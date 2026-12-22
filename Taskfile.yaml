@@ -1,0 +1,129 @@
+version: '3'
+
+# 形式検証の実行方法・制約・出力先は docs/process/formal-verification.md を SSOT とする。
+# 追加の引数は `--` の後に渡せる（例: task quint:run -- --max-steps=30）。
+
+vars:
+  VERIFIER_IMAGE: '{{.VERIFIER_IMAGE | default "formal-verifier-formal-verifier"}}'
+  VERIFIER_CACHE: formal-verifier-cache
+  DOCKER_RUN: >-
+    docker run --rm
+    -v "{{.ROOT_DIR}}":/workspace:ro
+    -v {{.VERIFIER_CACHE}}:/root/.quint
+    -w /tmp {{.VERIFIER_IMAGE}}
+  ALLOY_SPEC: docs/models/alloy/assertions.als
+  QUINT_SPEC: docs/models/quint/spec.qnt
+  TRACES_DIR: docs/models/quint/traces
+
+tasks:
+  default:
+    cmds:
+      - task --list
+
+  # 言語・フレームワークが決まったら中身を定義する。未定義のまま成功扱いにならないよう、今は失敗させる
+  test:
+    desc: 全テスト（言語決定後に定義する）
+    cmds:
+      - task: test:hooks
+      - task: test:scripts
+      - 'echo "アプリケーションのテストが未定義です（Taskfile の test を定義する）" >&2; exit 1'
+
+  test:mbt:
+    desc: Quint トレースを使うモデルベーステスト（言語決定後に定義する）
+    cmds:
+      - 'echo "test:mbt が未定義です（docs/process/model-based-testing.md）" >&2; exit 1'
+
+  lint:
+    desc: 静的解析（言語決定後に定義する）
+    cmds:
+      - 'echo "lint が未定義です" >&2; exit 1'
+
+  gen:
+    desc: schema/ からコードを生成する（言語決定後に定義する）
+    cmds:
+      - 'echo "gen が未定義です" >&2; exit 1'
+
+  init:
+    desc: 雛形を新しいプロジェクト用に初期化する（人間だけが実行する。例 task init GITHUB=no）
+    requires: { vars: [GITHUB] }
+    interactive: true
+    cmds:
+      - python3 -B scripts/init_project.py --github {{.GITHUB}} {{.CLI_ARGS}}
+
+  test:scripts:
+    desc: scripts/ のテスト
+    cmds:
+      - python3 -B -m unittest discover -s tests/scripts -v
+
+  test:hooks:
+    desc: Claude Code の hook（.claude/hooks/）のテスト
+    cmds:
+      - python3 -B -m unittest discover -s tests/hooks -v
+
+  # 引数（FILE / INV / -- の後の追加引数）は、コンテナ内のコマンド文字列に埋め込まず
+  # 位置パラメータ（"$@"）として渡す。空白や記号を含む式がホスト側のシェルで解釈されないようにするため。
+
+  alloy:
+    desc: Alloy の run / check をすべて実行する。expect と食い違えば失敗。結果は tmp/alloy_out/ に保存
+    vars:
+      FILE: '{{.FILE | default .ALLOY_SPEC}}'
+      OUT: 'tmp/alloy_out/{{base .FILE | trimSuffix ".als"}}.json'
+    cmds:
+      - mkdir -p tmp/alloy_out
+      - >-
+        {{.DOCKER_RUN}} sh -c 'alloy exec -f -q -t json -o /tmp/ao "$@" >&2;
+        s=$?; cat /tmp/ao/receipt.json 2>/dev/null; exit $s'
+        sh {{.CLI_ARGS}} {{printf "/workspace/%s" .FILE | shellQuote}} > {{.OUT | shellQuote}}
+      - echo "結果 {{.OUT}}"
+
+  quint:typecheck:
+    desc: Quint の型チェック
+    vars:
+      FILE: '{{.FILE | default .QUINT_SPEC}}'
+    cmds:
+      - '{{.DOCKER_RUN}} quint typecheck {{printf "/workspace/%s" .FILE | shellQuote}}'
+
+  quint:run:
+    desc: Quint のランダムシミュレーションで invariant を検査する（INV 省略時は全 invariant）。最後の実行のトレースを tmp/quint_out/run.itf.json に保存
+    vars:
+      FILE: '{{.FILE | default .QUINT_SPEC}}'
+      OUT: tmp/quint_out/run.itf.json
+    cmds:
+      - mkdir -p tmp/quint_out
+      - >-
+        {{.DOCKER_RUN}} sh -c 'mkdir -p /tmp/q; quint run --out-itf=/tmp/q/run.itf.json "$@" >&2;
+        s=$?; cat /tmp/q/run.itf.json 2>/dev/null; exit $s'
+        sh {{if .INV}}{{printf "--invariant=%s" .INV | shellQuote}}{{end}} {{printf "/workspace/%s" .FILE | shellQuote}} {{.CLI_ARGS}}
+        > {{.OUT | shellQuote}}
+
+  quint:verify:
+    desc: Quint のモデル検査（Apalache）で invariant を検査する（INV 省略時は全 invariant）
+    vars:
+      FILE: '{{.FILE | default .QUINT_SPEC}}'
+    cmds:
+      - >-
+        {{.DOCKER_RUN}} quint verify
+        {{if .INV}}{{printf "--invariant=%s" .INV | shellQuote}}{{end}} {{printf "/workspace/%s" .FILE | shellQuote}} {{.CLI_ARGS}}
+
+  quint:traces:
+    desc: モデルベーステスト用の正常系トレースを再現可能な seed で生成し、成功したときだけ traces/ を置き換える
+    vars:
+      FILE: '{{.FILE | default .QUINT_SPEC}}'
+      N: '{{.N | default "10"}}'
+      STEPS: '{{.STEPS | default "20"}}'
+      SEED: '{{.SEED | default "1"}}'
+    cmds:
+      - mkdir -p tmp
+      - |
+        set -e
+        new=$(mktemp -d tmp/traces.XXXXXX)
+        # 失敗しても一時ディレクトリを残さない（成功時は mv 済みなので何もしない）
+        trap 'if [ -e "$new" ]; then trash "$new"; fi; if [ -e "$new.tar" ]; then trash "$new.tar"; fi' EXIT
+        {{.DOCKER_RUN}} sh -c 'set -e; mkdir -p /tmp/o; quint run --mbt --out-itf=/tmp/o/trace_{seq}.itf.json "$@" >&2; tar -C /tmp/o -cf - .' \
+          sh --max-samples={{.N}} --n-traces={{.N}} --max-steps={{.STEPS}} --seed={{.SEED}} \
+          {{printf "/workspace/%s" .FILE | shellQuote}} {{.CLI_ARGS}} > "$new.tar"
+        tar -C "$new" -xf "$new.tar"
+        if [ -d {{.TRACES_DIR | shellQuote}} ]; then trash {{.TRACES_DIR | shellQuote}}; fi
+        mkdir -p "$(dirname {{.TRACES_DIR | shellQuote}})"
+        mv "$new" {{.TRACES_DIR | shellQuote}}
+        echo "生成 {{.TRACES_DIR}} (N={{.N}} STEPS={{.STEPS}} SEED={{.SEED}})"

@@ -1,0 +1,55 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(rm)",
+      "Bash(rm *)",
+      "Bash(*/rm *)",
+      "Bash(sudo rm *)",
+      "Bash(command rm *)",
+      "Bash(grm *)",
+      "Bash(rmdir *)",
+      "Bash(grmdir *)",
+      "Bash(unlink *)",
+      "Bash(gunlink *)",
+      "Bash(shred *)",
+      "Bash(gshred *)",
+      "Bash(find * -delete*)",
+      "Bash(gfind * -delete*)",
+      "Bash(xargs rm*)",
+      "Bash(xargs * rm *)",
+      "Bash(git clean *)",
+      "Bash(task init*)",
+      "Bash(python3 scripts/init_project.py*)"
+    ],
+    "ask": [
+      "Bash(git reset --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git branch -D *)",
+      "Bash(git worktree remove *)",
+      "Edit(/.claude/hooks/**)",
+      "Write(/.claude/hooks/**)",
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(git -C * push*)"
+    ],
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_bash.py\" || exit 2"
+          }
+        ]
+      }
+    ]
+  },
+  "autoMemoryEnabled": false
+}

@@ -1,0 +1,24 @@
+# 開発手法
+
+## 採用する手法
+
+- スキーマ駆動（スキーマを `schema/` に先に置き、コードや型は `task gen` で生成・検証する。API は OpenAPI で書く）
+- 可能な限り TDD
+- クリーンアーキテクチャ
+- 手順は go-task（`Taskfile.yaml`）にまとめ、手順の複雑さをタスクランナーに任せる。`test` / `lint` / `gen` / `test:mbt` は言語が決まったら定義する（それまでは失敗する）
+
+## 参考にするナレッジ
+
+- [The Twelve-Factor App](https://12factor.net/)
+- [Single source of truth](https://en.wikipedia.org/wiki/Single_source_of_truth)
+- [OpenAPI Best Practices](https://learn.openapis.org/best-practices.html)
+- [Clean Architecture](https://www.geeksforgeeks.org/system-design/complete-guide-to-clean-architecture/)
+
+## 言語・フレームワーク別（採用した場合のみ）
+
+採用する言語が決まったら、この表に追記する。言語以外でも、活用すべきナレッジがあれば「参考にするナレッジ」に加える。
+
+| 言語 / FW | ナレッジ |
+| --- | --- |
+| Go | [Effective Go](https://go.dev/doc/effective_go) |
+| React | [React Best Practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) |
