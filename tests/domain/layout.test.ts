@@ -30,6 +30,11 @@ async function always(
   )
 }
 
+/** 割合を調べるための、32 ビット全体に散らした種。どの実行でも同じ */
+const spread = Array.from({ length: 300 }, (_, i) =>
+  [0x9e3779b9, 0x85ebca6b, 0xc2b2ae35, 0x27d4eb2f].map((odd) => Math.imul(i + 1, odd) >>> 0),
+)
+
 const cellsOf = (rows: readonly string[], marks: string) =>
   rows.flatMap((row, y) =>
     Array.from(row, (mark, x) => ({ mark, x, y })).filter((c) => marks.includes(c.mark)),
@@ -72,6 +77,7 @@ describe('階の形', () => {
           expect(rows.every((row) => row.length === size.width)).toBe(true)
         }
         expect(terrain.every((row) => /^[ .#\-|+]*$/.test(row))).toBe(true)
+        expect(lighting.every((row) => /^[LDZ]*$/.test(row))).toBe(true)
         const edge = cellsOf(terrain, '.#+').filter(
           ({ x, y }) => x === 0 || y === 0 || x === size.width - 1 || y === size.height - 1,
         )
@@ -83,15 +89,19 @@ describe('階の形', () => {
     )
   })
 
-  test('部屋は最少の広さ以上で、壁かドアに囲まれ、部屋でない所に床はない', async () => {
+  test.each([
+    {},
+    { minRoomWidth: 6, minRoomHeight: 3, minColumns: 3, maxColumns: 4, minRows: 2, maxRows: 2 },
+  ])('部屋は最少の広さ以上で、壁かドアに囲まれ、部屋の外に床も壁もない（%o）', async (layout) => {
+    const least = { ...rules.layout, ...layout }
     await always(({ terrain, rooms }) => {
       expect(rooms.length).toBeGreaterThanOrEqual(2)
       const floors = rooms.flatMap(insideOf).map(key)
       expect(new Set(floors).size).toBe(floors.length)
       expect(new Set(cellsOf(terrain, '.').map(key))).toEqual(new Set(floors))
       for (const { x, y, width, height } of rooms) {
-        expect(width).toBeGreaterThanOrEqual(rules.layout.minRoomWidth)
-        expect(height).toBeGreaterThanOrEqual(rules.layout.minRoomHeight)
+        expect(width).toBeGreaterThanOrEqual(least.minRoomWidth)
+        expect(height).toBeGreaterThanOrEqual(least.minRoomHeight)
         for (const row of [y - 1, y + height]) {
           expect(terrain[row]?.slice(x - 1, x + width + 1)).toMatch(/^-[-+]*-$/)
         }
@@ -99,7 +109,9 @@ describe('階の形', () => {
           expect(`${terrain[row]?.[x - 1]}${terrain[row]?.[x + width]}`).toMatch(/^[|+][|+]$/)
         }
       }
-    })
+      const around = rooms.reduce((sum, { width, height }) => sum + 2 * (width + height) + 4, 0)
+      expect(cellsOf(terrain, '-|+')).toHaveLength(around)
+    }, layout)
   })
 
   test('どのドアも、片側が部屋の床、反対側が道で、一覧と地図が一致する。条件はまだ付かない', async () => {
@@ -116,23 +128,38 @@ describe('階の形', () => {
     })
   })
 
-  test('階ごとに部屋の数が変わる', () => {
-    // 3×3 に限らない
-    const counts = Array.from({ length: 50 }, (_, i) => lay([i, 1, 2, 3], 1).rooms.length)
-    expect(new Set(counts).size).toBeGreaterThan(3)
+  test('升目の数は、決めた範囲で階ごとに変わる。3×3 に限らない', () => {
+    // 全ての升目が部屋なら、部屋の数 = 横（3〜5）× 縦（2〜3）
+    const layout = { junctionPercent: 0, minColumns: 3, maxColumns: 5, minRows: 2, maxRows: 3 }
+    const counts = new Set(spread.map((seed) => lay(seed, 1, layout).rooms.length))
+    expect([...counts].toSorted((a, b) => a - b)).toEqual([6, 8, 9, 10, 12, 15])
+  })
+
+  test('部屋の広さと位置は、部屋ごとに変わる', () => {
+    const rooms = spread.flatMap((seed) => lay(seed, 1).rooms)
+    for (const side of ['x', 'y', 'width', 'height'] as const) {
+      expect(new Set(rooms.map((room) => room[side])).size).toBeGreaterThan(3)
+    }
   })
 
   test('INV-21: 乱数の状態が同じなら、同じ階になる', async () => {
     await fc.assert(
       fc.property(seeds, depths, (seed, depth) => {
+        expect(lay(seed, depth).rooms).not.toEqual([])
         expect(lay(seed, depth)).toEqual(lay(seed, depth))
       }),
     )
   })
 
-  test('升目が階に入りきらない数値なら、例外にする', () => {
-    expect(() => lay([1, 2, 3, 4], 1, { minColumns: 30, maxColumns: 30 })).toThrow()
-    expect(() => lay([1, 2, 3, 4], 1, { minRows: 12, maxRows: 12 })).toThrow()
+  test.each<Partial<Layout>>([
+    { maxColumns: 30 },
+    { maxRows: 12 },
+    { minRoomWidth: 20 },
+    { minRoomHeight: 10 },
+    { minColumns: 1, maxColumns: 1, minRows: 1, maxRows: 1 },
+    { minColumns: 5, maxColumns: 3 },
+  ])('使えない数値なら、抽選の結果によらず例外にする（%o）', (layout) => {
+    for (const seed of spread.slice(0, 50)) expect(() => lay(seed, 1, layout)).toThrow()
   })
 })
 
@@ -164,6 +191,23 @@ describe('INV-08、REQ-28: 階の中のつながり', () => {
       },
       { splitPercent: 0 },
     )
+  })
+
+  test('確率のとおりの割合で分かれ、道だけの升目ができ、回り道が増える', () => {
+    const split = spread.filter((seed) => groupsOf(lay(seed, 1, { splitPercent: 20 })).length === 2)
+    expect(split.length / spread.length).toBeGreaterThan(0.1)
+    expect(split.length / spread.length).toBeLessThan(0.3)
+
+    const nine = { minColumns: 3, maxColumns: 3, minRows: 3, maxRows: 3, splitPercent: 0 }
+    const mean = (count: (floor: FloorLayout) => number, layout: Partial<Layout>) =>
+      spread.reduce((sum, seed) => sum + count(lay(seed, 1, { ...nine, ...layout })), 0) / spread.length
+    const rooms = mean((floor) => floor.rooms.length, { junctionPercent: 20 })
+    expect(rooms).toBeGreaterThan(7)
+    expect(rooms).toBeLessThan(8.2)
+    // 16 + 2 × 4 × 40%
+    const doors = mean((floor) => floor.doors.length, { junctionPercent: 0, extraPathPercent: 40 })
+    expect(doors).toBeGreaterThan(18.5)
+    expect(doors).toBeLessThan(20)
   })
 
   test('道だけの升目が多くても、部屋は2つ以上あり、分けた両側に部屋がある', async () => {
@@ -213,19 +257,31 @@ describe('隠しドアと施錠ドア', () => {
         expect(lay(seed, 10, { [percent]: 0 }).doors.some((door) => door[state])).toBe(false)
       }),
     )
-    const count = (depth: number) =>
-      Array.from({ length: 100 }, (_, i) => lay([i, 1, 2, 3], depth, { [percent]: 5 }).doors)
-        .flat()
-        .filter((door) => door[state]).length
-    expect(count(10)).toBeGreaterThan(count(3))
+    const rate = (depth: number) => {
+      const doors = spread.flatMap((seed) => lay(seed, depth, { [percent]: 5 }).doors)
+      return doors.filter((door) => door[state]).length / doors.length
+    }
+    expect(rate(3)).toBeCloseTo(0.1, 1)
+    expect(rate(9)).toBeCloseTo(0.4, 1)
+  })
+
+  test('ドアごとに別々に決まる', () => {
+    const percent = { hiddenDoorPercentPerDepth: 50, lockedDoorPercentPerDepth: 50 }
+    const kinds = new Set(
+      lay([5, 6, 7, 8], 2, percent).doors.map(({ hidden, locked }) => `${hidden} ${locked}`),
+    )
+    expect(kinds.size).toBe(4)
   })
 })
 
 describe('REQ-32: 明るさ', () => {
   const lightsOf = ({ lighting, rooms }: FloorLayout) =>
-    rooms.map((room) => new Set(insideOf(room).map(({ x, y }) => lighting[y]?.[x])))
+    rooms.map(({ x, y, width, height }) => {
+      const around = { x: x - 1, y: y - 1, width: width + 2, height: height + 2, wing: 0 }
+      return new Set(insideOf(around).map((cell) => lighting[cell.y]?.[cell.x]))
+    })
 
-  test('1つの部屋の中は同じ明るさで、道は呪文で明るくなる暗闇', async () => {
+  test('部屋は、壁とドアも含めて1つの明るさで、道は呪文で明るくなる暗闇', async () => {
     await always((floor) => {
       expect(floor.rooms).not.toEqual([])
       for (const lights of lightsOf(floor)) expect(lights.size).toBe(1)
@@ -245,5 +301,22 @@ describe('REQ-32: 明るさ', () => {
         expect(lights(10, { darkRoomPercentPerDepth: 0, darkZonePercentPerDepth: 0 })).toEqual(new Set('L'))
       }),
     )
+  })
+
+  test('部屋ごとに別々に決まり、深いほど暗い部屋が増える', () => {
+    const rate = (depth: number, mark: string, layout: Partial<Layout>) => {
+      const lights = spread.flatMap((seed) => lightsOf(lay(seed, depth, layout)))
+      return lights.filter((marks) => marks.has(mark)).length / lights.length
+    }
+    const dark = { darkRoomPercentPerDepth: 5, darkZonePercentPerDepth: 0 }
+    expect(rate(3, 'D', dark)).toBeCloseTo(0.1, 1)
+    expect(rate(9, 'D', dark)).toBeCloseTo(0.4, 1)
+    const zone = { darkRoomPercentPerDepth: 0, darkZonePercentPerDepth: 5 }
+    expect(rate(3, 'Z', zone)).toBeCloseTo(0.1, 1)
+    expect(rate(9, 'Z', zone)).toBeCloseTo(0.4, 1)
+    const mixed = spread.filter(
+      (seed) => new Set(lightsOf(lay(seed, 9, dark)).flatMap((m) => [...m])).size === 2,
+    )
+    expect(mixed.length / spread.length).toBeGreaterThan(0.8)
   })
 })
