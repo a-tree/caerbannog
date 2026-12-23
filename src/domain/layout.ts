@@ -3,6 +3,7 @@ import type { Floor } from '../generated/save-data.ts'
 import { itemAt } from './arrays.ts'
 import { shuffle, type Dice, type Question } from './dice.ts'
 import type { DeepReadonly } from './game.ts'
+import { groupsOf, spanningTree, type Joint } from './joining.ts'
 
 // 1つの階の部屋と道を作る。方法は docs/design/dungeon-generation.md の「1つの階の部屋と道」
 
@@ -33,9 +34,7 @@ interface Block {
   readonly isRoom: boolean
 }
 /** 隣り合う2つの升目の組。first が左か上 */
-interface Pair {
-  readonly first: number
-  readonly second: number
+interface Pair extends Joint {
   readonly direction: 'across' | 'down'
 }
 
@@ -137,13 +136,7 @@ function connect(
   dice: Dice,
 ): { paths: Pair[]; wingOf: number[] } {
   const all = shuffle({ kind: 'PathOrder' }, pairs, dice)
-  const tree: Pair[] = []
-  let joinedSoFar = groupsOf(blocks.length, [])
-  for (const pair of all) {
-    if (joinedSoFar[pair.first] === joinedSoFar[pair.second]) continue
-    tree.push(pair)
-    joinedSoFar = merge(joinedSoFar, pair)
-  }
+  const tree = spanningTree(blocks.length, all)
 
   let kept = tree
   if (dice.chance({ kind: 'FloorSplit' }, splitPercent / 100)) {
@@ -166,19 +159,6 @@ function connect(
   )
   const numbers = [...new Set(groups)]
   return { paths: [...kept, ...extra], wingOf: groups.map((group) => numbers.indexOf(group)) }
-}
-
-/** 升目ごとの、つながっているまとまりの印。同じまとまりなら同じ値 */
-function groupsOf(count: number, paths: readonly Pair[]): number[] {
-  return paths.reduce(
-    merge,
-    Array.from({ length: count }, (_, cell) => cell),
-  )
-}
-function merge(groups: readonly number[], { first, second }: Pair): number[] {
-  const kept = itemAt(groups, first)
-  const gone = itemAt(groups, second)
-  return groups.map((group) => (group === gone ? kept : group))
 }
 
 // --- 地図に描く ---------------------------------------------------------------

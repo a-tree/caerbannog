@@ -44,8 +44,7 @@ export type Question =
         | 'ElevatorCount'
         | 'ElevatorRange'
         | 'Pitfall'
-        | 'LinkRoom'
-        | 'LinkCell'
+        | `${'Stairs' | 'Elevator' | 'Pitfall' | 'Landing'}${'Room' | 'Cell'}`
     }
 
 export interface Dice {
