@@ -18,7 +18,7 @@ interface Context {
 /** シナリオの今の状態に合う形状を作る（REQ-26, 27, 33）。モンスター・罠・宝箱はまだ置かない */
 export function createDungeon(scenario: DeepReadonly<Scenario>, context: Context): Dungeon {
   const { generation, floor } = context.rules
-  // 1つの条件を、別々の階の間の下り階段に付けられること
+  // 条件は、それぞれ別の階の間の下り階段に付ける。階が最も少ないときの、階の間の数を超えられない
   if (generation.maxConditions >= floor.minCount) {
     throw new Error('rules.json の maxConditions が、階の間の数より多い')
   }
@@ -33,7 +33,7 @@ export function createDungeon(scenario: DeepReadonly<Scenario>, context: Context
 
 /** 形状を1回だけ作る。置ききれないか、合否判定に合格しなければ undefined */
 export function buildDungeon(scenario: DeepReadonly<Scenario>, context: Context): Dungeon | undefined {
-  return build(scenario, context, ['Stairs', 'Doors'])
+  return judged(scenario, assembleDungeon(scenario, context))
 }
 
 /** 必ず合格する、単純な形状。どの移動も逆にたどれ、条件は下り階段だけに付く */
@@ -46,17 +46,21 @@ function buildSimpleDungeon(scenario: DeepReadonly<Scenario>, context: Context):
     connection: { ...rules.connection, extraStairsPercent: 0, maxElevators: 0, pitfallPercent: 0 },
     placement: { ...rules.placement, townWarpPercent: 0 },
   }
-  return build(scenario, { ...context, rules: plain }, ['Stairs'])
+  return judged(scenario, assembleDungeon(scenario, { ...context, rules: plain }, false))
 }
 
-function build(
+function judged(scenario: DeepReadonly<Scenario>, dungeon: Dungeon | undefined): Dungeon | undefined {
+  return dungeon && judgeDungeon(dungeon, scenario) === null ? dungeon : undefined
+}
+
+/** 合否を調べずに、形状を1回だけ作る。置ききれなければ undefined */
+export function assembleDungeon(
   scenario: DeepReadonly<Scenario>,
   { rules, dice }: Context,
-  gateKinds: Parameters<typeof placeScenario>[1]['gateKinds'],
+  allowDoorGates = true,
 ): Dungeon | undefined {
   const layouts = Array.from({ length: scenario.floorCount }, (_, i) => layFloor(i + 1, rules, dice))
   const board = createBoard(layouts, dice)
   const connections = connectFloors(layouts, rules, dice, board)
-  const dungeon = placeScenario(scenario, { layouts, connections, board, rules, dice, gateKinds })
-  return dungeon && judgeDungeon(dungeon, scenario) === null ? dungeon : undefined
+  return placeScenario(scenario, { layouts, connections, board, rules, dice, allowDoorGates })
 }

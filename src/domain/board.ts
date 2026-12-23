@@ -39,7 +39,7 @@ export function createBoard(layouts: readonly FloorLayout[], dice: Dice) {
     )
     return { ...place, x, y }
   }
-  const put = (purpose: Purpose, places: readonly Place[]): Position | undefined =>
+  const tryPut = (purpose: Purpose, places: readonly Place[]): Position | undefined =>
     positionOf(
       choose(
         purpose,
@@ -49,23 +49,23 @@ export function createBoard(layouts: readonly FloorLayout[], dice: Dice) {
 
   return {
     /** 挙げた部屋のどれかに置く。空いたマスがなければ undefined */
-    put,
-    /** 使ったマスの最も少ない部屋に置く */
-    place(purpose: Purpose, { depth, wing }: { depth: number; wing?: number }): Position {
+    tryPut,
+    /** 使ったマスの最も少ない部屋に、必ず置く */
+    putInEmptiest(purpose: Purpose, { depth, wing }: { depth: number; wing?: number }): Position {
       const rooms = placesAt(depth)
         .filter(({ room }) => wing === undefined || room.wing === wing)
         .map((place) => ({ place, placed: place.room.width * place.room.height - freeCells(place).length }))
         .filter(({ place }) => freeCells(place).length > 0)
       const fewest = Math.min(...rooms.map(({ placed }) => placed))
       return found(
-        put(
+        tryPut(
           purpose,
           rooms.filter(({ placed }) => placed === fewest).map(({ place }) => place),
         ),
       )
     },
     /** 通り抜けられないものを置く。通り道をふさがない所がなければ、置かない */
-    block(purpose: Purpose, depth: number): Position | undefined {
+    tryBlock(purpose: Purpose, depth: number): Position | undefined {
       const { doors } = itemAt(layouts, depth - 1)
       const candidates = placesAt(depth)
         // 縦も横も2マス以上あれば、1マスがふさがっても、残りはつながっている。2マスふさがると、分かれることがある
@@ -78,15 +78,15 @@ export function createBoard(layouts: readonly FloorLayout[], dice: Dice) {
       if (chosen) blocked.add(chosen.room)
       return positionOf(chosen)
     },
-    /** 落とし穴から落ちる先 */
-    land: (depth: number): Position => found(put('Landing', placesAt(depth))),
+    /** 落とし穴から落ちる先を、必ず選ぶ */
+    land: (depth: number): Position => found(tryPut('Landing', placesAt(depth))),
   }
 }
 
 function positionOf(spot: Position | undefined): Position | undefined {
   return spot && { depth: spot.depth, x: spot.x, y: spot.y }
 }
-/** 置ききれることは、数値の検査（connection.ts の requireUsable）で確かめてある */
+/** 必ず置くもの（階段・エレベーター・落ちる先）が入ることは、connection.ts の requireUsable で確かめてある */
 function found(position: Position | undefined): Position {
   if (!position) throw new Error('階に空いたマスがない')
   return position
@@ -94,3 +94,8 @@ function found(position: Position | undefined): Position {
 const isBeside = (a: Cell, b: Cell): boolean => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1
 const cellsOf = ({ x, y, width, height }: Room): Cell[] =>
   Array.from({ length: width * height }, (_, i) => ({ x: x + (i % width), y: y + Math.floor(i / width) }))
+
+export const placesOf = (layouts: readonly FloorLayout[]): Place[] =>
+  layouts.flatMap(({ rooms }, i) => rooms.map((room) => ({ depth: i + 1, room })))
+/** 部屋の中の1マス */
+export const positionIn = ({ depth, room: { x, y } }: Place): Position => ({ depth, x, y })

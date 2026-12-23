@@ -1,7 +1,7 @@
 import type { Rules } from '../generated/rules.ts'
 import type { Elevator, Position, Stairs } from '../generated/save-data.ts'
 import { itemAt } from './arrays.ts'
-import { createBoard, type Board, type Cell } from './board.ts'
+import type { Board, Cell } from './board.ts'
 import { shuffle, type Dice } from './dice.ts'
 import type { DeepReadonly } from './game.ts'
 import { spanningTree, type Joint } from './joining.ts'
@@ -51,7 +51,7 @@ export function connectFloors(
   layouts: readonly FloorLayout[],
   rules: DeepReadonly<Rules>,
   dice: Dice,
-  board: Board = createBoard(layouts, dice),
+  board: Board,
 ): Connections {
   requireUsable(layouts.length, rules)
   // 狭いまとまりにも必ず置けるよう、置く場所の決まっている階段を先に置く
@@ -88,11 +88,11 @@ function placeStairs(
   const add = ({ depth, x, y }: Position, direction: Stairs['direction'], to: Position | null) => {
     itemAt(stairs, depth - 1).push({ x, y, direction, to, conditionId: null })
   }
-  const entrance = board.place('Stairs', { depth: 1 })
+  const entrance = board.putInEmptiest('Stairs', { depth: 1 })
   add(entrance, 'Up', null)
   for (const { upper, lower } of flightsOf(layouts, rules, dice)) {
-    const top = board.place('Stairs', upper)
-    const bottom = board.place('Stairs', lower)
+    const top = board.putInEmptiest('Stairs', upper)
+    const bottom = board.putInEmptiest('Stairs', lower)
     add(top, 'Down', bottom)
     add(bottom, 'Up', top)
   }
@@ -104,7 +104,10 @@ function placeElevators(floorCount: number, rules: ConnectionRules, board: Board
   return Array.from({ length: count }, () => {
     const depths = dice.pick({ kind: 'ElevatorRange' }, rangesOf(floorCount, rules.minElevatorFloors))
     return {
-      stops: depths.map((depth) => ({ position: board.place('Elevator', { depth }), conditionId: null })),
+      stops: depths.map((depth) => ({
+        position: board.putInEmptiest('Elevator', { depth }),
+        conditionId: null,
+      })),
     }
   })
 }
@@ -115,7 +118,7 @@ function digPitfalls(floorCount: number, rules: ConnectionRules, board: Board, d
   // 落ちる先が別の落とし穴にならないよう、先に全ての穴の位置を決める
   const pits = depths.map((depth) =>
     depth < floorCount && dice.chance({ kind: 'Pitfall' }, rules.pitfallPercent / 100)
-      ? board.block('Pitfall', depth)
+      ? board.tryBlock('Pitfall', depth)
       : undefined,
   )
   return pits.map((pit) => (pit ? [{ x: pit.x, y: pit.y, dropsTo: board.land(pit.depth + 1) }] : []))

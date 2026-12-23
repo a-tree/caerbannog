@@ -8,7 +8,8 @@ import {
   chain,
   create,
   key,
-  passed,
+  placeOnce,
+  samples,
   scenarios,
   simple,
   townWarpsOf,
@@ -79,8 +80,17 @@ describe('INV-08〜10、INV-24、REQ-27、29、33、123、124、155〜157: ど�
 })
 
 describe('作り直し（REQ-33）', () => {
-  test('条件が4つあっても、ほとんどが1回で合格する', () => {
-    expect(passed(chain).length / spread.length).toBeGreaterThan(0.8)
+  // createDungeon は合格するまで作り直すので、配置の誤りは、1回目の結果でしか分からない
+  test('1回目の不合格は、まれな REQ-157 だけ', async () => {
+    const states = await fc.sample(scenarios, { numRuns: 400, seed: 32 })
+    const failures = states.flatMap((scenario, i) => {
+      const seed = spread[i % spread.length] ?? []
+      const dungeon = placeOnce(scenario, seed)
+      return dungeon ? (judgeDungeon(dungeon, scenario) ?? []) : ['置ききれない']
+    })
+    expect(failures.filter((rule) => rule !== 'REQ-157')).toEqual([])
+    expect(failures.length / states.length).toBeLessThan(0.03)
+    expect(samples.length / spread.length).toBeGreaterThan(0.95)
   })
 
   test('単純な形状は、落とし穴・エレベーター・街へのワープ地点がなく、階段は1組ずつ', async () => {

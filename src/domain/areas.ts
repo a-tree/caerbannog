@@ -1,4 +1,4 @@
-import type { Dungeon, Position } from '../generated/save-data.ts'
+import type { Floor, Position } from '../generated/save-data.ts'
 import type { DeepReadonly } from './game.ts'
 
 /**
@@ -26,7 +26,12 @@ export const SIDES = [
   { dx: 0, dy: -1 },
 ] as const
 
-export function mapAreas(dungeon: DeepReadonly<Dungeon>): AreaMap {
+/** 区画を決めるのに使う、階の項目 */
+type Ground = DeepReadonly<
+  Pick<Floor, 'depth' | 'width' | 'height' | 'terrain' | 'repeatableEvents' | 'traps'>
+>
+
+export function mapAreas(dungeon: { readonly floors: readonly Ground[] }): AreaMap {
   const kindOf: AreaKind[] = []
   const depthOf: number[] = []
   const grids = dungeon.floors.map(({ width, height, depth, terrain, repeatableEvents, traps }) => {

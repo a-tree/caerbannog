@@ -223,7 +223,7 @@
           "type": "integer",
           "minimum": 2,
           "maximum": 5,
-          "description": "1本のエレベーターが止まる階の数の最少。続いた階に止まる"
+          "description": "1本のエレベーターが止まる階の数の最少。続いた階に止まる。シナリオの配置で、通行条件を守れない階に止めず、これより減ることがある"
         },
         "pitfallPercent": {
           "type": "number",

@@ -7,16 +7,16 @@ import {
   create,
   gatesOf,
   passed,
+  placeOnce,
+  samples,
   placesOf,
   simple,
   townWarpsOf,
   walkable,
   type Changes,
 } from './generated.ts'
+import { scenarioWith } from './dungeons.ts'
 import { spread } from './seeds.ts'
-
-/** 条件が4つの形状の見本。作るのに時間がかかるので、使い回す */
-const samples = passed(chain)
 
 describe('通行条件（Issue #32 の決定）', () => {
   test('目的の場所は最下階にある', async () => {
@@ -56,6 +56,23 @@ describe('通行条件（Issue #32 の決定）', () => {
     { depth, x, y: y + 1 },
     { depth, x, y: y - 1 },
   ]
+
+  test('目的だけに必要な品、ワープ先、その登録イベントは、最後の条件の手前にある', () => {
+    for (const dungeon of samples) {
+      const registrations = dungeon.floors.flatMap(({ depth, repeatableEvents }) =>
+        repeatableEvents
+          .filter(({ effect }) => effect === 'WarpRegistration')
+          .map(({ x, y }) => ({ depth, x, y })),
+      )
+      const spots = [
+        ...chain.goal.requires.flatMap((id) => placesOf(dungeon).get(id) ?? []),
+        ...dungeon.warpPoints.map(({ position }) => position),
+        ...registrations,
+      ]
+      expect(spots).toHaveLength(3)
+      expect(spots.every(walkable(dungeon, chain, ['c4']))).toBe(true)
+    }
+  })
 
   test.each<[string, Changes]>([
     ['既定の数値', {}],
@@ -105,6 +122,43 @@ describe('エレベーター（Issue #32 の決定）', () => {
         expect(conditionId).toBe(passes.at(-1) ?? null)
       }
     }
+  })
+
+  /** 1回ずつ作った形状の、止まる階ごとの、通る条件の番号と、付いた条件 */
+  const stopsWith = (scenario: Scenario) =>
+    spread.slice(0, 100).flatMap((seed) => {
+      const dungeon = placeOnce(scenario, seed)
+      if (!dungeon) throw new Error('置ききれない')
+      const canWalk = scenario.conditions.map(({ id }) => walkable(dungeon, scenario, [id]))
+      return stopsOf(dungeon).map(({ position, conditionId }) => ({
+        stage: canWalk.filter((canReach) => !canReach(position)).length,
+        conditionId,
+      }))
+    })
+  /** 段階ごとに、付いた条件の種類 */
+  const conditionsByStage = (scenario: Scenario) =>
+    Object.fromEntries(
+      [...Map.groupBy(stopsWith(scenario), ({ stage }) => stage)].map(([stage, stops]) => [
+        stage,
+        [...new Set(stops.map(({ conditionId }) => conditionId))],
+      ]),
+    )
+  const three = scenarioWith({ c1: ['k1'], c2: ['k2'], c3: ['k3'] })
+
+  test('後の条件だけが揃っていても、前の揃っていない条件が付く', () => {
+    const held = three.keyItems.map((item) => (item.id === 'k2' ? { ...item, state: 'Held' as const } : item))
+    // c2 の先（段階2）にも、揃っていない c1 が付く
+    expect(conditionsByStage({ ...three, floorCount: 7, keyItems: held })).toEqual({
+      0: [null],
+      1: ['c1'],
+      2: ['c1'],
+      3: ['c3'],
+    })
+  })
+
+  test('REQ-124: 必要な品が前の条件と同じなら、その先の階には止めない', () => {
+    const shared = scenarioWith({ c1: ['k1', 'k2'], c2: ['k2'], c3: ['k3'] })
+    expect(conditionsByStage({ ...shared, floorCount: 7 })).toEqual({ 0: [null], 1: ['c1'], 3: ['c3'] })
   })
 
   test('初めから乗れるものも、最下階まで行けるものもある。どれも2つ以上の階に止まる', () => {

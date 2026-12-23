@@ -1,5 +1,6 @@
 import type { Dungeon, Position, Scenario } from '../generated/save-data.ts'
 import { mapAreas, SIDES, type AreaMap } from './areas.ts'
+import { missingElements } from './elements.ts'
 import type { DeepReadonly } from './game.ts'
 
 // ダンジョンの合否判定。方法は docs/design/dungeon-generation.md、理由は ADR 0001 と ADR 0005
@@ -110,18 +111,9 @@ export function graphOf(
   }
 }
 
-function elementsOf(
-  { floors }: DungeonView,
-  { keyItems, events, conditions }: ScenarioView,
-  nodeAt: (position: Position) => number,
-) {
-  const obtained = new Set([
-    ...keyItems.filter((item) => item.state !== 'NotFound').map((item) => item.id),
-    ...events.filter((event) => event.occurred).map((event) => event.id),
-  ])
-  const source = new Map(
-    events.flatMap(({ id, occurred, grants }) => (occurred ? [] : grants.map((item) => [item, id] as const))),
-  )
+function elementsOf({ floors }: DungeonView, scenario: ScenarioView, nodeAt: (position: Position) => number) {
+  const { conditions } = scenario
+  const missingOf = missingElements(scenario)
   const sites = new Map(
     floors.flatMap(({ depth, keyItems, oneTimeEvents }) => [
       ...keyItems.map(({ x, y, keyItemId }) => [keyItemId, { depth, x, y }] as const),
@@ -130,8 +122,7 @@ function elementsOf(
   )
   const siteOf: number[] = []
   const bits = new Map<string, number>()
-  const bitOf = (id: string): number => {
-    const element = source.get(id) ?? id
+  const bitOf = (element: string): number => {
     const known = bits.get(element)
     if (known !== undefined) return known
     const site = sites.get(element)
@@ -141,7 +132,7 @@ function elementsOf(
     return bit
   }
   const needs = conditions.map(({ requires }) =>
-    requires.reduce((set, id) => (obtained.has(id) ? set : set | bitOf(id)), 0),
+    [...missingOf(requires)].reduce((set, element) => set | bitOf(element), 0),
   )
   const numbers = new Map(conditions.map(({ id }, i) => [id, i]))
   const conditionOf = (id: string | null): number | null => {
