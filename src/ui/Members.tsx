@@ -109,7 +109,8 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       CONFIRM_ITEMS,
       (answer) => {
         if (answer === 'yes') perform(discard(true), `${name}を捨てました`)
-        else go({ at: 'Item', target, item })
+        // 品のメニューに戻ると、Enter の2度押しで先頭の「装備する」まで選んでしまう
+        else go(sheet)
       },
       () => {
         go({ at: 'Item', target, item })
