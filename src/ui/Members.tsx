@@ -5,7 +5,7 @@ import { ATTRIBUTES } from '../domain/roster.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import { ATTRIBUTE_NAMES, itemLabel, listKey, peopleOf, summaryOf } from './labels.ts'
-import { Menu } from './Menu.tsx'
+import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import type { TownProps } from './Town.tsx'
@@ -13,9 +13,9 @@ import type { TownProps } from './Town.tsx'
 type Place =
   | { readonly at: 'Who' }
   | { readonly at: 'Sheet'; readonly target: number }
-  | { readonly at: 'Item' | 'GiveTo'; readonly target: number; readonly item: number }
+  | { readonly at: 'Item' | 'GiveTo' | 'ConfirmDiscard'; readonly target: number; readonly item: number }
 
-/** パーティの者の確認、装備の付け外し、受け渡し（REQ-181） */
+/** パーティの者の確認、装備の付け外し、受け渡し、捨てること（REQ-181, 184） */
 export function Members(props: TownProps & { readonly onClose: () => void }) {
   const { game, session, tables, onMessage, onClose } = props
   const [place, setPlace] = useState<Place>({ at: 'Who' })
@@ -31,12 +31,30 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     back: () => void,
   ) => <Menu key={place.at} {...{ title, items, onChoose, onMessage }} onBack={back} />
 
+  /** 持ち物を開く。BISHOP が呪いを見分けたら知らせる（REQ-118） */
+  const inspect = (target: number) => {
+    const result = session.dispatch({ type: 'InspectCharacter', character: target })
+    if (result.type === 'Rejected') {
+      onMessage(messageOf(result))
+      return
+    }
+    const { events, game: after } = session.getState()
+    const inventory = after?.roster.find((c) => c.id === target)?.inventory ?? []
+    const names = events.flatMap((event) => {
+      const entry =
+        event.type === 'CurseDetected' ? inventory.find((e) => e.item.id === event.item) : undefined
+      return entry ? [itemName(entry.item, tables)] : []
+    })
+    setPlace({ at: 'Sheet', target })
+    onMessage(names.length === 0 ? '' : `司教が呪いを見抜きました: ${names.join('、')}`)
+  }
+
   if (place.at === 'Who') {
     return menu(
       '誰を見ますか？',
       peopleOf(game, tables, game.party.members),
       (id) => {
-        go({ at: 'Sheet', target: Number(id) })
+        inspect(Number(id))
       },
       onClose,
     )
@@ -80,6 +98,24 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     if (result.type === 'Rejected') onMessage(messageOf(result))
     else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
   }
+  const discard = (confirmed: boolean): Command => ({
+    ...{ type: 'DiscardItem', character: target },
+    ...{ item, confirmed },
+  })
+  if (place.at === 'ConfirmDiscard') {
+    const count = entry.item.quantity > 1 ? ` ${entry.item.quantity} 個` : ''
+    return menu(
+      `${name}${count}を捨てます。元に戻せません。よろしいですか？`,
+      CONFIRM_ITEMS,
+      (answer) => {
+        if (answer === 'yes') perform(discard(true), `${name}を捨てました`)
+        else go({ at: 'Item', target, item })
+      },
+      () => {
+        go({ at: 'Item', target, item })
+      },
+    )
+  }
   if (place.at === 'Item') {
     const equip: Command = { type: 'EquipItem', character: target, item }
     const unequip: Command = { type: 'UnequipItem', character: target, item }
@@ -95,11 +131,12 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
         { id: 'equip', key: 'e', label: '装備する', disabled: check(equip) },
         { id: 'unequip', key: 'r', label: '外す', disabled: check(unequip) },
         { id: 'give', key: 'g', label: '仲間に渡す', disabled: cannotGive() },
+        { id: 'discard', key: 'd', label: '捨てる', disabled: check(discard(true)) },
       ],
       (id) => {
         if (id === 'equip') perform(equip, `${name}を装備しました`)
         else if (id === 'unequip') perform(unequip, `${name}を外しました`)
-        else go({ at: 'GiveTo', target, item })
+        else go({ at: id === 'give' ? 'GiveTo' : 'ConfirmDiscard', target, item })
       },
       () => {
         go(sheet)

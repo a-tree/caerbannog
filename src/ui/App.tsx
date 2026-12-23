@@ -3,7 +3,7 @@ import type { Session, SessionResult } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import { fieldAction, type Pending } from './keys.ts'
-import { IME_MESSAGE, Menu } from './Menu.tsx'
+import { CONFIRM_ITEMS, IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf, saveMessageOf } from './messages.ts'
 import { Town } from './Town.tsx'
@@ -149,11 +149,6 @@ export function App({ session, tables }: { readonly session: Session; readonly t
 const START_ITEMS: readonly MenuItem[] = [
   { id: 'new', key: 'n', label: '新しいゲーム' },
   { id: 'load', key: 'l', label: '読み込み' },
-]
-// 押し間違いで失わないように、「いいえ」を最初に選んでおく
-const CONFIRM_ITEMS: readonly MenuItem[] = [
-  { id: 'no', key: 'n', label: 'いいえ' },
-  { id: 'yes', key: 'y', label: 'はい' },
 ]
 
 function systemItems({ mode }: Game): MenuItem[] {

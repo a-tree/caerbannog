@@ -228,11 +228,19 @@ describe('REQ-118: BISHOP の呪いの感知', () => {
   })
   test.each<[string, Partial<Character>]>([
     ['BISHOP でない', { class: 'Priest' }],
+    ['眠っている', { status: 'Asleep' }],
     ['麻痺している', { status: 'Paralyzed' }],
+    ['石化している', { status: 'Petrified' }],
     ['死亡している', { status: 'Dead', hp: 0 }],
+    ['灰になっている', { status: 'Ashes', hp: 0 }],
+    ['消失している', { status: 'Lost', hp: 0 }],
   ])('2人目が%sなら、確認できるが判明しない', (_label, change) => {
-    const before = withSecond(change)
+    const before = withSecond(change, 'Camp')
     expect(accepted(before, inspect())).toEqual(before)
+  })
+  test('毒や沈黙の BISHOP は、行動可能なので見分ける', () => {
+    const before = withSecond({ poisoned: true, silenced: true }, 'Camp')
+    expect(known(accepted(before, inspect(), undefined, {}, detected(11, 13)))).toEqual([11, 13])
   })
   test('名簿にいるだけの BISHOP は見分けない', () => {
     const before = accepted(withSecond({}), { type: 'RemoveFromParty', character: 2 })
@@ -242,6 +250,21 @@ describe('REQ-118: BISHOP の呪いの感知', () => {
     const inventory = [item(11, 'evil-helm-plus-2')]
     const before = having({ class: 'Bishop', alignment: 'Good', inventory })
     expect(accepted(before, inspect())).toEqual(before)
+  })
+  test('REQ-119: 判明済みの品は変えず、新しく分かった品だけを知らせる', () => {
+    const inventory = [
+      // 属性が合わずに呪われた品。確認しても、外せるようにはならない
+      item(11, 'evil-helm-plus-2', true, { curseKnown: true }),
+      item(12, 'cursed-robe', false, { curseKnown: true }),
+      item(13, 'cursed-helmet'),
+    ]
+    const before = gameIn('Town', (g) => {
+      addMember(g, { class: 'Bishop' })
+      Object.assign(g.roster[0] ?? {}, { class: 'Fighter', alignment: 'Good', inventory })
+    })
+    const after = accepted(before, inspect(), undefined, {}, detected(13))
+    expect(known(after)).toEqual([11, 12, 13])
+    expectRejected(after, unequip(11), 'Stuck')
   })
   test('死亡した者の品も判明する', () => {
     const before = gameIn('Camp', (g) => {
@@ -293,6 +316,10 @@ describe('REQ-184: 持ち物を捨てる', () => {
     const cursed = item(11, 'cursed-robe', false, { curseKnown: true })
     const after = accepted(having({ inventory: [cursed] }, 'Camp'), discard(11))
     expect(after.dungeon?.floors[0]?.items.at(-1)?.item).toEqual(cursed.item)
+  })
+  test('名簿にいても、パーティにいない者の品は捨てられない', () => {
+    const before = accepted(having({ inventory }), { type: 'RemoveFromParty', character: 1 })
+    expectRejected(before, discard(11), 'NotInParty')
   })
   test('死亡した者の品も捨てられる', () => {
     const before = having({ status: 'Dead', hp: 0, inventory })

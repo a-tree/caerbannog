@@ -72,3 +72,9 @@ export function Menu<Id extends string>(props: Props<Id>) {
 }
 
 export const IME_MESSAGE = '日本語入力がオンです。オフにしてください'
+
+/** 確認の答え。押し間違いで失わないように、「いいえ」を最初に選んでおく */
+export const CONFIRM_ITEMS: readonly MenuItem<'no' | 'yes'>[] = [
+  { id: 'no', key: 'n', label: 'いいえ' },
+  { id: 'yes', key: 'y', label: 'はい' },
+]

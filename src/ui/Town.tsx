@@ -8,7 +8,7 @@ import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
 import { peopleOf } from './labels.ts'
 import { Members } from './Members.tsx'
-import { Menu } from './Menu.tsx'
+import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { Shop } from './Shop.tsx'
@@ -117,7 +117,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
               disabled: emptyReason(members, 'パーティ'),
             },
             {
-              ...{ id: 'Members' as const, key: 'm', label: '仲間を見る（装備・受け渡し）' },
+              ...{ id: 'Members' as const, key: 'm', label: '仲間を見る（装備・受け渡し・捨てる）' },
               disabled: emptyReason(members, 'パーティ'),
             },
             ...goldItems,
@@ -263,7 +263,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
         const { target } = place
         return menu(
           `${nameOf(target)}を持ち物ごと削除します。元に戻せません。よろしいですか？`,
-          CONFIRM_DELETE_ITEMS,
+          CONFIRM_ITEMS,
           (id) => {
             if (id === 'no') go({ at: 'PickForDelete' })
             else
@@ -312,9 +312,4 @@ const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 
 const OUTSKIRTS_ITEMS: MenuItem[] = [
   { id: 'training', key: 't', label: '訓練所' },
   { id: 'dungeon', key: 'd', label: 'ダンジョン入口', disabled: NOT_YET },
-]
-// 押し間違いで失わないように、「いいえ」を最初に選んでおく
-const CONFIRM_DELETE_ITEMS: MenuItem<'no' | 'yes'>[] = [
-  { id: 'no', key: 'n', label: 'いいえ' },
-  { id: 'yes', key: 'y', label: 'はい' },
 ]

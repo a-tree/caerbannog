@@ -45,6 +45,8 @@ export type GameEvent =
   | { readonly type: 'WokeUp'; readonly character: number }
   /** 呪われて外せなくなった（REQ-119） */
   | { readonly type: 'CursedItemEquipped'; readonly character: number; readonly item: number }
+  /** BISHOP が、確認した者（character）の品の呪いを見分けた（REQ-118） */
+  | { readonly type: 'CurseDetected'; readonly character: number; readonly item: number }
 
 export interface Accepted {
   readonly type: 'Accepted'

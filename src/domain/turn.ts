@@ -44,6 +44,8 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'EquipItem':
     case 'UnequipItem':
     case 'GiveItem':
+    case 'DiscardItem':
+    case 'InspectCharacter':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return executeEquipment(game, command, context)
   }

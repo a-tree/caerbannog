@@ -3,7 +3,7 @@ import type { DeepReadonly, Game } from './game.ts'
 import { accept, reject, type Accepted, type Context, type Reason, type Rejected } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 
-/** 装備と受け渡し。規則は docs/design/town-rules.md の「装備」 */
+/** 持ち物の確認、装備、受け渡し、捨てること。規則は docs/design/town-rules.md の「装備」 */
 export type EquipmentCommand =
   | {
       readonly type: 'EquipItem' | 'UnequipItem'
@@ -12,6 +12,15 @@ export type EquipmentCommand =
       readonly item: number
     }
   | { readonly type: 'GiveItem'; readonly from: number; readonly to: number; readonly item: number }
+  /** confirmed は、品が消える街でだけ要る */
+  | {
+      readonly type: 'DiscardItem'
+      readonly character: number
+      readonly item: number
+      readonly confirmed: boolean
+    }
+  /** 持ち物を見る。BISHOP がいれば、呪いが判明する */
+  | { readonly type: 'InspectCharacter'; readonly character: number }
 
 type Member = Game['roster'][number]
 type Inventory = Member['inventory']
@@ -94,10 +103,12 @@ export function executeEquipment(
   if (command.type === 'GiveItem') return give(game, command, context)
   const wearer = memberOf(game, command.character)
   if (!wearer) return reject('NotInParty')
+  if (command.type === 'InspectCharacter') return inspect(game, wearer, context)
   if (command.type === 'EquipItem' && wearer.status !== 'Ok') return reject('NotOk')
   const entry = wearer.inventory.find((e) => e.item.id === command.item)
   if (!entry) return reject('NoItem')
   if (command.type === 'EquipItem') return equip(game, wearer, entry, context)
+  if (command.type === 'DiscardItem') return discard(game, wearer, entry, command.confirmed)
 
   if (!entry.equipped) return reject('NotEquipped')
   if (isStuck(entry)) return reject('Stuck')
@@ -145,4 +156,38 @@ function give(
   if (!received) return reject('NoRoom')
   const inventory = from.inventory.filter((e) => e !== entry)
   return accept(withCharacters(game, { ...from, inventory }, { ...to, inventory: received }))
+}
+
+/** 行動可能な BISHOP がパーティにいれば、元から呪われた品を全て見分ける（REQ-118） */
+function inspect(game: Game, owner: Member, { tables }: Context): Accepted {
+  const sensed = game.roster.some(
+    (c) => game.party.members.includes(c.id) && c.class === 'Bishop' && c.status === 'Ok',
+  )
+  const found = owner.inventory.filter(
+    ({ item }) => sensed && !item.curseKnown && definitionOf(item.definitionId, tables).cursed,
+  )
+  if (found.length === 0) return accept(game)
+  const inventory = owner.inventory.map((e) =>
+    found.includes(e) ? { ...e, item: { ...e.item, curseKnown: true } } : e,
+  )
+  return accept(
+    withCharacters(game, { ...owner, inventory }),
+    found.map(({ item }) => ({ type: 'CurseDetected', character: owner.id, item: item.id })),
+  )
+}
+
+/** キャンプでは足元の床に落とし、街では消す（REQ-184） */
+function discard(game: Game, owner: Member, entry: Entry, confirmed: boolean): Accepted | Rejected {
+  if (entry.equipped) return reject(isStuck(entry) ? 'Stuck' : 'Equipped')
+  const inventory = owner.inventory.filter((e) => e !== entry)
+  const removed = withCharacters(game, { ...owner, inventory })
+  if (game.mode === 'Town') return confirmed ? accept(removed) : reject('NeedsConfirmation')
+
+  const { dungeon, party } = game
+  if (!dungeon || !party.position) throw new Error('キャンプなのに、ダンジョンの中にいない')
+  const { depth, x, y } = party.position
+  const floors = dungeon.floors.map((floor) =>
+    floor.depth === depth ? { ...floor, items: [...floor.items, { x, y, item: entry.item }] } : floor,
+  )
+  return accept({ ...removed, dungeon: { ...dungeon, floors } })
 }
