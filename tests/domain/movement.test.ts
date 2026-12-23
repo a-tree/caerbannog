@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import type { Direction } from '../../src/domain/movement.ts'
-import type { Command, GameEvent } from '../../src/domain/turn.ts'
-import type { Item, MonsterParty } from '../../src/generated/save-data.ts'
+import type { Direction } from '../../src/domain/cells.ts'
+import type { Game } from '../../src/domain/game.ts'
+import { advance, type Command, type GameEvent } from '../../src/domain/turn.ts'
+import type { Item } from '../../src/generated/save-data.ts'
 import { lock, putKeyItem, scenarioWith } from './dungeons.ts'
 import { addMember, noDice, rules, tables } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
-import { floorOf, walkIn, type Parts, type Walk } from './walks.ts'
+import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts, type Walk } from './walks.ts'
 
 const move = (direction: Direction, pickUp = true): Command => ({ type: 'Move', direction, pickUp })
 const PICK_UP: Command = { type: 'PickUp' }
@@ -16,19 +17,6 @@ const item = (id: number, definitionId: string, extra: Partial<Item> = {}): Item
   ...{ id, definitionId, quantity: 1, curseKnown: false },
   ...extra,
 })
-const monster = (id: number, x: number, y: number): MonsterParty => ({
-  ...{ id, x, y, letter: 'a', mode: 'IdleAsleep', friendly: false, boss: false, lostSightTurns: 0 },
-  ...{ dazed: false },
-  groups: [{ monsterId: 'm1', identified: false, members: [{ hp: 3, status: 'Ok', silenced: false }] }],
-})
-const withLetter = () => {
-  const scenario = scenarioWith({})
-  scenario.letterMap = [
-    { depth: 1, letter: 'a', formation: [{ monsterId: 'm1', min: 1, max: 1 }], fromRest: false },
-  ]
-  return scenario
-}
-
 describe('REQ-35: 8方向の移動', () => {
   test.each<[Direction, number, number]>([
     ['Left', -1, 0],
@@ -47,19 +35,14 @@ describe('REQ-35: 8方向の移動', () => {
     expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' }, consecutiveRests: 0 })
   })
 
-  test('REQ-185: 出たマスと着いたマスから見えた所を記録する', () => {
+  test('REQ-185: 次の入力を待つときに、着いたマスから見えた所を記録する', () => {
     const { game } = walkIn(ROOM)
-    expect(floorOf(accepted(game, move('Left'))).explored).toEqual(ROOM.map(() => '1111111'))
+    const settled = (from: Game, direction: Direction) =>
+      floorOf(advance(accepted(from, move(direction)), { dice: noDice, rules, tables }).game).explored
+    expect(settled(game, 'Left')).toEqual(ROOM.map(() => '1111111'))
 
-    // 暗い部屋では、離れたマスからしか見えない所がある
     const dark = walkIn(ROOM, undefined, { lighting: ROOM.map(() => 'DDDDDDD') }).game
-    expect(floorOf(accepted(dark, move('Right'))).explored).toEqual([
-      '0000000',
-      '0011110',
-      '0011110',
-      '0011110',
-      '0000000',
-    ])
+    expect(settled(dark, 'Right')).toEqual(['0000000', '0001110', '0001110', '0001110', '0000000'])
   })
 })
 
@@ -289,7 +272,7 @@ describe('REQ-37, 38, 39, 41: 拾う', () => {
 describe('REQ-16, 17, 158, 173: ダンジョンに入る', () => {
   const MAP = ['------', '|<..>|', '|@...|', '------']
   const inTown = (edit?: (parts: Parts) => void) =>
-    walkIn(MAP, edit, { mode: 'Town', scenario: withLetter() }).game
+    walkIn(MAP, edit, { mode: 'Town', scenario: scenarioWithMonsters() }).game
 
   test('入口に着く。turn は進まず、物も拾わない', () => {
     const game = inTown(({ floor }) => (floor.items = [{ x: 1, y: 1, item: item(1500, 'dagger') }]))
@@ -316,10 +299,29 @@ describe('REQ-16, 17, 158, 173: ダンジョンに入る', () => {
       ({ floor }) => (floor.monsters = [monster(1600, 1, 1), monster(1601, 1, 2)]),
       {
         mode: 'Town',
-        scenario: withLetter(),
+        scenario: scenarioWithMonsters(),
       },
     )
     expect(accepted(game, ENTER).party.position).toEqual({ depth: 1, x: 1, y: 3 })
+  })
+
+  test('REQ-167: 着いたのがエレベーターなら、そこで条件が達成になる', () => {
+    const scenario = scenarioWithMonsters({ c1: ['k1'] })
+    const { game } = walkIn(
+      MAP,
+      ({ dungeon, floor }) => {
+        floor.monsters = [monster(1600, 1, 1)]
+        scenario.keyItems.forEach((k) => (k.state = 'Held'))
+        dungeon.elevators.push({
+          stops: [
+            { position: { depth: 1, x: 1, y: 2 }, conditionId: null },
+            { position: { depth: 5, x: 2, y: 1 }, conditionId: 'c1' },
+          ],
+        })
+      },
+      { mode: 'Town', scenario },
+    )
+    accepted(game, ENTER, noDice, {}, [{ type: 'ConditionAchieved', condition: 'c1' }])
   })
 
   test('REQ-17: 行動可能な者がいないか、進行中のシナリオがなければ入れない', () => {

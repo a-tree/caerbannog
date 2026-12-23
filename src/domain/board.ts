@@ -2,13 +2,10 @@ import type { Position } from '../generated/save-data.ts'
 import { itemAt } from './arrays.ts'
 import type { Dice, Purpose } from './dice.ts'
 import type { FloorLayout, Room } from './layout.ts'
+import type { Cell } from './cells.ts'
 
 // 階段や品を置くマスを選ぶ。つなぎ（connection.ts）と、シナリオの配置（placement.ts）で共有する
 
-export interface Cell {
-  readonly x: number
-  readonly y: number
-}
 /** ダンジョンの中の部屋 */
 export interface Place {
   readonly depth: number

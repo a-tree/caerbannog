@@ -154,6 +154,41 @@ describe('REQ-52, 127: 暗い部屋', () => {
     expect(reach(withClasses(...members))).toBe(sight)
   })
 
+  test('REQ-127: 見える距離の中なら、どの向きの壁とドアも同じように見える', () => {
+    const WIDE = [
+      '-----------',
+      '|<@......>|',
+      ...Array.from({ length: 7 }, () => '|.........|'),
+      '-----------',
+    ]
+    const from = (x: number, y: number) =>
+      visibleCells(
+        walkIn(
+          WIDE,
+          ({ save, first }) => {
+            first.class = 'Thief'
+            save.party.position = { depth: 1, x, y }
+          },
+          { lighting: allDark(WIDE) },
+        ).game,
+        tables,
+      )
+    // 部屋の4つの隅から、両側の壁の3マス先まで
+    for (const [x, y, dx, dy] of [
+      [1, 1, 1, 1],
+      [9, 1, -1, 1],
+      [1, 8, 1, -1],
+      [9, 8, -1, -1],
+    ] as const) {
+      const visible = from(x, y)
+      for (const far of [1, 2, 3, 4]) {
+        const label = `${x},${y} から ${far}`
+        expect(visible.has({ x: x + dx * far, y: y - dy }), label).toBe(far <= 3)
+        expect(visible.has({ x: x - dx, y: y + dy * far }), label).toBe(far <= 3)
+      }
+    }
+  })
+
   test('パーティの外の THIEF は数えない', () => {
     const { game } = walkIn(
       ROOM,
@@ -211,9 +246,12 @@ describe('REQ-186: 視線', () => {
   const floor = floorOf(game)
 
   test('壁とドアに遮られる。ドアが隠れていても同じ', () => {
-    expect(hasLineOfSight(floor, { x: 1, y: 1 }, { x: 3, y: 1 })).toBe(true)
-    expect(hasLineOfSight(floor, { x: 2, y: 1 }, { x: 5, y: 1 })).toBe(false)
-    expect(hasLineOfSight(floor, { x: 6, y: 1 }, { x: 8, y: 1 })).toBe(false)
+    const hidden = { ...floor, doors: floor.doors.map((door) => ({ ...door, hidden: true })) }
+    for (const view of [floor, hidden]) {
+      expect(hasLineOfSight(view, { x: 1, y: 1 }, { x: 3, y: 1 })).toBe(true)
+      expect(hasLineOfSight(view, { x: 2, y: 1 }, { x: 5, y: 1 })).toBe(false)
+      expect(hasLineOfSight(view, { x: 6, y: 1 }, { x: 8, y: 1 })).toBe(false)
+    }
   })
   test('見る側と見られる側を入れ替えても同じ', () => {
     // 柱を散らした広間。線が、ちょうどマスの境を通る組が多い
@@ -255,7 +293,7 @@ test('生成した階でも、明るい部屋に入れば、部屋の床と囲�
   const { game } = walkIn(['-----', '|<@>|', '-----'])
   let rooms = 0
   for (const floor of dungeon.floors) {
-    // 上り階段のある明るい部屋を、床から広げて求める
+    // 階段のある明るい部屋を、床から広げて求める
     for (const { x, y } of floor.stairs) {
       if (floor.lighting[y]?.[x] !== 'L') continue
       rooms++

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { createSession } from '../../src/application/session.ts'
-import type { Direction } from '../../src/domain/movement.ts'
+import type { Direction } from '../../src/domain/cells.ts'
 import { putKeyItem, scenarioWith } from '../domain/dungeons.ts'
-import { rules, tables } from '../domain/games.ts'
-import { walkIn, type Parts } from '../domain/walks.ts'
+import { addMember, rules, tables } from '../domain/games.ts'
+import { monster, scenarioWithMonsters, walkIn, type Parts } from '../domain/walks.ts'
 
 // REQ-36: 大文字の移動。1歩ずつ進め、止まるかどうかは domain に聞く
 
@@ -130,24 +130,30 @@ describe('REQ-36: 大文字の移動', () => {
       '    |.|     ',
       '    ---     ',
     ]
-    const scenario = scenarioWith({})
-    scenario.letterMap = [
-      { depth: 1, letter: 'a', formation: [{ monsterId: 'm1', min: 1, max: 1 }], fromRest: false },
-    ]
-    const monster =
+    const scenario = scenarioWithMonsters()
+    const place =
       (x: number, y: number) =>
-      ({ floor }: Parts) =>
-        floor.monsters.push({
-          ...{ id: 1600, x, y, letter: 'a', mode: 'IdleAsleep', friendly: false, boss: false },
-          ...{ lostSightTurns: 0, dazed: false },
-          groups: [
-            { monsterId: 'm1', identified: false, members: [{ hp: 3, status: 'Asleep', silenced: false }] },
-          ],
-        })
-    const hidden = run('Right', monster(5, 4), rows, scenario)
+      ({ floor }: Parts) => {
+        floor.monsters.push(monster(1600, x, y))
+      }
+    const hidden = run('Right', place(5, 4), rows, scenario)
     expect(xOf(hidden)).toBeGreaterThan(2)
     expect(xOf(hidden)).toBeLessThanOrEqual(5)
     // 見えているモンスターの手前まで進む
-    expect(xOf(run('Right', monster(8, 1), rows, scenario))).toBe(7)
+    expect(xOf(run('Right', place(8, 1), rows, scenario))).toBe(7)
+  })
+
+  test('REQ-172: 眠っている仲間が目覚めても止まらない', () => {
+    // 長く歩けば、決まった乱数でも途中で必ず目覚める
+    const rows = ['-'.repeat(60), `|<@${'.'.repeat(55)}>|`, '-'.repeat(60)]
+    const ran = run(
+      'Right',
+      ({ save }) => {
+        addMember(save, { status: 'Asleep' })
+      },
+      rows,
+    )
+    expect(ran.events).toEqual([{ type: 'WokeUp', character: 2 }])
+    expect(xOf(ran)).toBe(58)
   })
 })

@@ -1,11 +1,13 @@
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import type { Game } from './game.ts'
 import { executeInn, type InnCommand } from './inn.ts'
-import { enterDungeon, executeMovement, hasAbleMember, type MovementCommand } from './movement.ts'
+import { enterDungeon, executeMovement, type MovementCommand } from './movement.ts'
+import { hasAbleMember } from './party.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
+import { recordSeen } from './vision.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
 
@@ -31,7 +33,8 @@ export function execute(game: Game, command: Command, context: Context): Accepte
   if (game.phase.kind !== 'Input') return reject('Busy')
   switch (command.type) {
     case 'LeaveCamp':
-      return game.mode === 'Camp' ? accept({ ...game, mode: 'Exploration' }) : reject('WrongMode')
+      if (game.mode !== 'Camp') return reject('WrongMode')
+      return accept(recordSeen({ ...game, mode: 'Exploration' }, context.tables))
     case 'Wait':
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
@@ -89,18 +92,19 @@ export function advance(game: Game, context: Context): Accepted {
 }
 
 /** 眠っている味方の目覚め → モンスターの行動（REQ-172）。モンスターの分は Issue #9 で足す */
-function monsterTurn(game: Game, { dice, rules }: Context): Accepted {
+function monsterTurn(game: Game, { dice, rules, tables }: Context): Accepted {
   const probability = rules.wakePercent.individual / 100
   const woken = game.party.members.filter((id) => {
     const sleeping = game.roster.some((c) => c.id === id && c.status === 'Asleep')
     return sleeping && dice.chance({ kind: 'Wake', character: id }, probability)
   })
+  const next: Game = {
+    ...game,
+    phase: { kind: 'Input' },
+    roster: game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' } : c)),
+  }
   return accept(
-    {
-      ...game,
-      phase: { kind: 'Input' },
-      roster: game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' } : c)),
-    },
+    next.mode === 'Exploration' ? recordSeen(next, tables) : next,
     woken.map((character) => ({ type: 'WokeUp', character })),
   )
 }

@@ -1,5 +1,6 @@
-import type { Dungeon, Floor, Item, Position, Scenario } from '../generated/save-data.ts'
+import type { Item, Position, Scenario } from '../generated/save-data.ts'
 import { mapAreas } from './areas.ts'
+import type { Cell, DungeonView, FloorView } from './cells.ts'
 import { fitsClass, isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
@@ -17,9 +18,6 @@ export interface Violation {
 
 type Data = Pick<Context, 'rules' | 'tables'>
 type Report = (rule: string, detail: string) => void
-type Cell = DeepReadonly<{ x: number; y: number }>
-type DungeonView = DeepReadonly<Dungeon>
-type FloorView = DeepReadonly<Floor>
 type ScenarioView = DeepReadonly<Scenario>
 
 const DEAD: ReadonlySet<string> = new Set(['Dead', 'Ashes', 'Lost'])

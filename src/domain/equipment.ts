@@ -1,5 +1,7 @@
 import type { Item } from '../generated/save-data.ts'
+import { placeOf, withFloor } from './cells.ts'
 import type { DeepReadonly, Game } from './game.ts'
+import { ableMembers } from './party.ts'
 import { accept, reject, type Accepted, type Context, type Reason, type Rejected } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 
@@ -159,8 +161,7 @@ function give(
 }
 
 /** 行動可能な BISHOP がパーティにいて、呪われた品を見分けられるか（REQ-118） */
-export const hasCurseSense = ({ party, roster }: Game): boolean =>
-  roster.some((c) => party.members.includes(c.id) && c.class === 'Bishop' && c.status === 'Ok')
+export const hasCurseSense = (game: Game): boolean => ableMembers(game).some((c) => c.class === 'Bishop')
 
 /** 見分けられるなら、元から呪われた品を全て判明させる */
 function inspect(game: Game, owner: Member, { tables }: Context): Accepted {
@@ -185,11 +186,7 @@ function discard(game: Game, owner: Member, entry: Entry, confirmed: boolean): A
   const removed = withCharacters(game, { ...owner, inventory })
   if (game.mode === 'Town') return confirmed ? accept(removed) : reject('NeedsConfirmation')
 
-  const { dungeon, party } = game
-  if (!dungeon || !party.position) throw new Error('キャンプなのに、ダンジョンの中にいない')
-  const { depth, x, y } = party.position
-  const floors = dungeon.floors.map((floor) =>
-    floor.depth === depth ? { ...floor, items: [...floor.items, { x, y, item: entry.item }] } : floor,
-  )
-  return accept({ ...removed, dungeon: { ...dungeon, floors } })
+  const { dungeon, floor, position } = placeOf(game)
+  const items = [...floor.items, { x: position.x, y: position.y, item: entry.item }]
+  return accept({ ...removed, dungeon: withFloor(dungeon, { ...floor, items }) })
 }

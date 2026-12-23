@@ -1,7 +1,7 @@
-import type { Position } from '../generated/save-data.ts'
 import { SIDES } from './areas.ts'
-import { doorAt, floorAt, isGround, isSameCell, withFloor, type Cell, type FloorView } from './cells.ts'
-import type { DeepReadonly, Game } from './game.ts'
+import { doorAt, isGround, placeOf, STEPS, withFloor, type Cell, type FloorView } from './cells.ts'
+import type { Game } from './game.ts'
+import { ableMembers } from './party.ts'
 import { rowOf, type Tables } from './tables.ts'
 
 // パーティから見えるマス（REQ-52, 127, 185, 186）
@@ -36,50 +36,40 @@ export function hasLineOfSight(floor: FloorView, a: Cell, b: Cell): boolean {
 }
 
 /** 暗い所で見える距離。行動可能な者のうち、最も広い者に合わせる（REQ-127） */
-function sightOf({ party, roster }: Game, { exploration }: Tables): number {
-  const able = roster.filter((c) => party.members.includes(c.id) && c.status === 'Ok')
-  return Math.max(ADJACENT, ...able.map((c) => rowOf(exploration.classes, c.class).sight))
-}
+const sightOf = (game: Game, { exploration }: Tables): number =>
+  Math.max(ADJACENT, ...ableMembers(game).map((c) => rowOf(exploration.classes, c.class).sight))
 
+/** マスは、聞かれたときに調べる。少しのマスだけを聞くなら速い */
 export function visibleCells(game: Game, tables: Tables): Visible {
-  const { position, activeEffects } = game.party
-  if (!game.dungeon || !position) throw new Error('ダンジョンの中にいない')
-  const floor = floorAt(game.dungeon, position.depth)
-  const { width, height, lighting } = floor
+  const { position, floor } = placeOf(game)
+  const { lighting } = floor
   const lightAt = ({ x, y }: Cell) => lighting[y]?.[x]
-  const seen = new Uint8Array(width * height)
-  const visible: Visible = {
-    has: ({ x, y }) => x >= 0 && x < width && y >= 0 && y < height && seen[y * width + x] === 1,
-  }
-  if (lightAt(position) === 'Z') return visible
+  if (lightAt(position) === 'Z') return { has: () => false }
 
   const sight = sightOf(game, tables)
-  const hasLight = activeEffects.some(({ spell }) => LIGHTS.has(spell))
+  const hasLight = game.party.activeEffects.some(({ spell }) => LIGHTS.has(spell))
   const isLit = (cell: Cell) => lightAt(cell) === 'L' || (hasLight && lightAt(cell) === 'D')
+  const isNear = (cell: Cell) => distance(position, cell) <= sight
   const eyes = eyesOf(floor, position)
-  const cells = Array.from({ length: width * height }, (_, i) => ({ x: i % width, y: Math.floor(i / width) }))
-  const isInSight = (cell: Cell) => eyes.some((eye) => hasLineOfSight(floor, eye, cell))
-
-  /** 明るくて見えている床。囲む壁とドアも見える */
-  const litGround: Cell[] = []
-  for (const cell of cells) {
-    if (lightAt(cell) === 'Z') continue
-    const near = distance(position, cell) <= sight
-    const lit = isLit(cell) && isGround(floor, cell)
-    if (!(near || lit) || !isInSight(cell)) continue
-    seen[cell.y * width + cell.x] = 1
-    if (lit) litGround.push(cell)
+  const seesGround = (cell: Cell) =>
+    isGround(floor, cell) &&
+    lightAt(cell) !== 'Z' &&
+    (isNear(cell) || isLit(cell)) &&
+    eyes.some((eye) => hasLineOfSight(floor, eye, cell))
+  // 壁とドアは、見えている床の隣なら見える。線で調べると、手前の壁に遮られて見えない所ができる
+  const seesWall = (cell: Cell) =>
+    Object.values(STEPS).some(({ dx, dy }) => {
+      const ground = { x: cell.x + dx, y: cell.y + dy }
+      return (isNear(cell) || (isLit(cell) && isLit(ground))) && seesGround(ground)
+    })
+  return {
+    has: (cell) => {
+      const light = lightAt(cell)
+      if (light === undefined || light === 'Z') return false
+      if (distance(position, cell) <= ADJACENT) return true
+      return isGround(floor, cell) ? seesGround(cell) : seesWall(cell)
+    },
   }
-  // 壁は、線で調べると、手前の壁に遮られて見えない所ができる
-  for (const { x, y } of litGround) {
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const cell = { x: x + dx, y: y + dy }
-        if (!isGround(floor, cell) && isLit(cell)) seen[cell.y * width + cell.x] = 1
-      }
-    }
-  }
-  return visible
 }
 
 /** 見る所。ドアのマスでは、両側のマスから見たものも合わせる。部屋の隅が、ドアの横の壁に遮られないようにするため */
@@ -89,50 +79,24 @@ function eyesOf(floor: FloorView, position: Cell): Cell[] {
   return [position, ...sides.filter((cell) => isGround(floor, cell))]
 }
 
-/** 今見えるマスを、見た所として記録する（REQ-185） */
+/**
+ * 今見えるマスを、見た所として記録する（REQ-185）。Exploration で入力を待つ状態になるたびに呼ぶ。
+ * 新しく見えた所がなければ、同じ game を返す
+ */
 export function recordSeen(game: Game, tables: Tables): Game {
-  const { dungeon, party } = game
-  if (!dungeon || !party.position) throw new Error('ダンジョンの中にいない')
+  const { dungeon, floor } = placeOf(game)
   const visible = visibleCells(game, tables)
-  const floor = floorAt(dungeon, party.position.depth)
   const explored = floor.explored.map((row, y) =>
-    Array.from(row, (mark, x) => (visible.has({ x, y }) ? '1' : mark)).join(''),
+    Array.from(row, (mark, x) => (mark === '1' || visible.has({ x, y }) ? '1' : mark)).join(''),
   )
+  if (explored.every((row, y) => row === floor.explored[y])) return game
   return { ...game, dungeon: withFloor(dungeon, { ...floor, explored }) }
 }
 
-/** 見えているモンスターパーティの番号（REQ-185） */
+/** 見えているモンスターパーティの番号（REQ-185）。透明なモンスター（REQ-81）を除くのは、T-09 ができてから Issue #9 で足す */
 export function visibleMonsters(game: Game, tables: Tables): number[] {
-  const { dungeon, party } = game
-  if (!dungeon || !party.position) return []
+  const { monsters } = placeOf(game).floor
+  if (monsters.length === 0) return []
   const visible = visibleCells(game, tables)
-  return floorAt(dungeon, party.position.depth)
-    .monsters.filter((monsters) => visible.has(monsters))
-    .map(({ id }) => id)
-}
-
-/** そのマスに、足を止める物があるか（REQ-36）。見つけていない罠は、教えないように数えない */
-export function hasLandmark(
-  dungeon: DeepReadonly<Game['dungeon']>,
-  position: DeepReadonly<Position>,
-): boolean {
-  if (!dungeon) return false
-  const floor = floorAt(dungeon, position.depth)
-  const things: readonly Cell[] = [
-    ...[
-      floor.doors,
-      floor.stairs,
-      floor.items,
-      floor.keyItems,
-      floor.oneTimeEvents,
-      floor.repeatableEvents,
-    ].flat(),
-    ...floor.chests.filter(({ opened }) => !opened),
-    ...floor.traps.filter(({ state }) => state === 'Discovered'),
-    ...[
-      ...dungeon.markers,
-      ...dungeon.elevators.flatMap(({ stops }) => stops.map((stop) => stop.position)),
-    ].filter(({ depth }) => depth === position.depth),
-  ]
-  return things.some((thing) => isSameCell(thing, position))
+  return monsters.filter((party) => visible.has(party)).map(({ id }) => id)
 }

@@ -1,48 +1,33 @@
-import type { Item, Position } from '../generated/save-data.ts'
+import type { Position } from '../generated/save-data.ts'
 import { mapAreas } from './areas.ts'
 import {
+  canStep,
   doorAt,
   elevatorsAt,
   floorAt,
-  isGround,
   isSameCell,
   monsterAt,
-  withFloor,
+  placeOf,
+  STEPS,
   type Cell,
+  type Direction,
   type DungeonView,
-  type FloorView,
 } from './cells.ts'
-import { addItem, definitionOf, hasCurseSense, withCharacters } from './equipment.ts'
+import { achieve, achieveHere, isAchieved } from './conditions.ts'
 import type { DeepReadonly, Game } from './game.ts'
+import { hasAbleMember } from './party.ts'
+import { pickUp, takeItems } from './pickup.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import type { Tables } from './tables.ts'
-import { hasLandmark, recordSeen, visibleMonsters } from './vision.ts'
+import { recordSeen, visibleMonsters } from './vision.ts'
 
-// ダンジョンに入る、歩く、拾う。
+// ダンジョンに入る、歩く。
 // 着いたマスの罠とイベント、階段は Issue #8、モンスターとの接触は Issue #9 と #10 で足す
-
-const STEPS = {
-  Left: { dx: -1, dy: 0 },
-  Down: { dx: 0, dy: 1 },
-  Up: { dx: 0, dy: -1 },
-  Right: { dx: 1, dy: 0 },
-  UpLeft: { dx: -1, dy: -1 },
-  UpRight: { dx: 1, dy: -1 },
-  DownLeft: { dx: -1, dy: 1 },
-  DownRight: { dx: 1, dy: 1 },
-} as const
-export type Direction = keyof typeof STEPS
 
 export type MovementCommand =
   /** pickUp は、m の移動なら false（REQ-38） */
   | { readonly type: 'Move'; readonly direction: Direction; readonly pickUp: boolean }
   | { readonly type: 'PickUp' }
-
-/** ダンジョンの中の Game から、位置と形状とシナリオを取り出す */
-function placeOf({ dungeon, scenario, party: { position } }: Game) {
-  if (!dungeon || !scenario || !position) throw new Error('ダンジョンの中にいない')
-  return { dungeon, scenario, position, floor: floorAt(dungeon, position.depth) }
-}
 
 // --- 入る ----------------------------------------------------------------------
 
@@ -58,17 +43,15 @@ export function enterDungeon(game: Game, { tables }: Context): Accepted | Reject
     consecutiveRests: 0,
     party: { ...game.party, position },
   }
-  return accept(recordSeen(entered, tables))
-}
-
-/** 行動可能な者がパーティにいるか */
-export function hasAbleMember({ party, roster }: Game): boolean {
-  return roster.some((c) => party.members.includes(c.id) && c.status === 'Ok')
+  // 着いたのがエレベーターなら、条件が揃っていれば達成になる（REQ-167）
+  const { game: arrived, events } = achieveHere(entered)
+  return accept(recordSeen(arrived, tables), events)
 }
 
 /**
  * 着くマス。モンスターパーティがいれば、同じ区画の、歩いて最も近い空きマスにする（REQ-158）。
- * 同じ近さなら左、次に上を選ぶ
+ * 同じ近さなら左、次に上を選ぶ。target は区画（AreaMap の Area）の中のマスに限る。ドアのマスは1マスだけの区画なので、
+ * モンスターがいると着く所がない。ドアに置いた目印へ飛ぶときの着き先は Issue #11 で決める
  */
 export function landingAt(dungeon: DungeonView, target: DeepReadonly<Position>): Position {
   const { depth } = target
@@ -96,18 +79,6 @@ export function landingAt(dungeon: DungeonView, target: DeepReadonly<Position>):
 
 // --- 歩く ----------------------------------------------------------------------
 
-/** 地形として隣のマスへ動けるか。角とドアは斜めに通れない。施錠と条件は見ない */
-function canStep(floor: FloorView, from: Cell, to: Cell): boolean {
-  const isDoor = (cell: Cell) => doorAt(floor, cell)?.hidden === false
-  if (!isGround(floor, to) && !isDoor(to)) return false
-  if (from.x === to.x || from.y === to.y) return true
-  const corners = [
-    { x: from.x, y: to.y },
-    { x: to.x, y: from.y },
-  ]
-  return [from, to, ...corners].every((cell) => isGround(floor, cell))
-}
-
 /** 呼ぶ側が、Exploration の入力待ちで、行動可能な者がいることを確かめておく。turn は呼ぶ側が進める */
 export function executeMovement(game: Game, command: MovementCommand, context: Context): Accepted | Rejected {
   return command.type === 'PickUp' ? pickUp(game, context) : move(game, command, context)
@@ -129,12 +100,26 @@ function move(
   const opened = achieve(game, door ? [door.conditionId] : [])
   if (door && !isAchieved(opened.game, door.conditionId)) return reject('ConditionUnmet')
 
-  // 前のターンの間に見えるようになった所も、離れる前に記録する
-  const left = recordSeen(opened.game, context.tables)
-  const arrived = recordSeen({ ...left, party: { ...left.party, position: to } }, context.tables)
+  const arrived = { ...opened.game, party: { ...opened.game.party, position: to } }
   const taken = picksUp ? takeItems(arrived, context) : accept(arrived)
   const achieved = achieveHere(taken.game)
   return accept(achieved.game, [...opened.events, ...taken.events, ...achieved.events])
+}
+
+/** その出来事で、大文字の移動を止めるか。REQ-36 の「罠やイベントが起きたとき」と、拾った物のあるマス */
+const STOPS_RUN: Record<GameEvent['type'], boolean> = {
+  ItemPickedUp: true,
+  ItemLeft: true,
+  KeyItemFound: true,
+  ConditionAchieved: true,
+  CurseDetected: true,
+  WokeUp: false,
+  // 移動中には起きない
+  CursedItemEquipped: false,
+  LeveledUp: false,
+  SpellLearned: false,
+  AttributeChanged: false,
+  DiedOfOldAge: false,
 }
 
 /** 大文字の移動を、この1歩で止めるか（REQ-36）。before は歩く前、after は次の入力を待つ状態 */
@@ -145,116 +130,26 @@ export function stopsRun(
 ): boolean {
   const { position } = after.party
   if (after.mode !== 'Exploration' || after.phase.kind !== 'Input' || !position) return true
-  if (events.length > 0 || hasLandmark(after.dungeon, position)) return true
+  if (events.some(({ type }) => STOPS_RUN[type]) || (after.dungeon && hasLandmark(after.dungeon, position))) {
+    return true
+  }
   const known = visibleMonsters(before, tables)
   return visibleMonsters(after, tables).some((id) => !known.includes(id))
 }
 
-// --- 拾う ----------------------------------------------------------------------
-
-function pickUp(game: Game, context: Context): Accepted | Rejected {
-  const taken = takeItems(game, context)
-  if (taken.events.every(({ type }) => type === 'ItemLeft')) {
-    return reject(taken.events.length > 0 ? 'NoRoom' : 'NothingToPick')
-  }
-  const achieved = achieveHere(taken.game)
-  return accept(achieved.game, [...taken.events, ...achieved.events])
-}
-
-/** 足元のキーアイテムと、持てるアイテムを全て拾う。持てない物は床に残す（REQ-37, 41） */
-function takeItems(game: Game, context: Context): Accepted {
-  const { dungeon, scenario, position, floor } = placeOf(game)
-  const isHere = (cell: Cell) => isSameCell(cell, position)
-  const found = floor.keyItems.filter(isHere).map(({ keyItemId }) => keyItemId)
-  const events: GameEvent[] = found.map((keyItem) => ({ type: 'KeyItemFound', keyItem }))
-
-  let current = game
-  const left = floor.items.filter((placed) => {
-    if (!isHere(placed)) return true
-    const taken = giveToFirst(current, placed.item, context)
-    if (!taken) events.push({ type: 'ItemLeft', definitionId: placed.item.definitionId })
-    else {
-      current = taken.game
-      events.push(...taken.events)
-    }
-    return !taken
-  })
-  if (events.length === 0) return accept(game)
-  return accept(
-    {
-      ...current,
-      scenario: {
-        ...scenario,
-        keyItems: scenario.keyItems.map((k) => (found.includes(k.id) ? { ...k, state: 'Held' } : k)),
-      },
-      dungeon: withFloor(dungeon, {
-        ...floor,
-        items: left,
-        keyItems: floor.keyItems.filter((placed) => !isHere(placed)),
-      }),
-    },
-    events,
-  )
-}
-
-/** 並び順で、空きのある最初の者に持たせる。誰も持てなければ null。BISHOP がいれば、呪いが判明する（REQ-118） */
-function giveToFirst(game: Game, item: DeepReadonly<Item>, context: Context): Accepted | null {
-  const detected =
-    hasCurseSense(game) && !item.curseKnown && definitionOf(item.definitionId, context.tables).cursed
-  const received = detected ? { ...item, curseKnown: true } : item
-  for (const id of game.party.members) {
-    const member = game.roster.find((c) => c.id === id)
-    const inventory = member && addItem(member.inventory, received, context)
-    if (!inventory) continue
-    const { definitionId, quantity } = item
-    return accept(withCharacters(game, { ...member, inventory }), [
-      { type: 'ItemPickedUp', character: id, definitionId, quantity },
-      ...(detected ? [{ type: 'CurseDetected' as const, character: id, item: item.id }] : []),
-    ])
-  }
-  return null
-}
-
-// --- 通行条件 ------------------------------------------------------------------
-
-function isAchieved({ scenario }: Game, conditionId: string | null): boolean {
-  return conditionId === null || scenario?.conditions.find(({ id }) => id === conditionId)?.achieved === true
-}
-
-/** 必要なものが揃っている条件を達成済みにし、使ったキーアイテムを使用済みにする（REQ-167） */
-function achieve(game: Game, conditionIds: readonly (string | null)[]): Accepted {
-  const { scenario } = game
-  if (!scenario) return accept(game)
-  const owned = new Set([
-    ...scenario.keyItems.filter(({ state }) => state !== 'NotFound').map(({ id }) => id),
-    ...scenario.events.filter(({ occurred }) => occurred).map(({ id }) => id),
-  ])
-  const met = scenario.conditions.filter(
-    ({ id, achieved, requires }) =>
-      !achieved && conditionIds.includes(id) && requires.every((required) => owned.has(required)),
-  )
-  if (met.length === 0) return accept(game)
-  const used = new Set(met.flatMap(({ requires }) => requires))
-  return accept(
-    {
-      ...game,
-      scenario: {
-        ...scenario,
-        keyItems: scenario.keyItems.map((k) => (used.has(k.id) ? { ...k, state: 'Used' } : k)),
-        conditions: scenario.conditions.map((c) => (met.includes(c) ? { ...c, achieved: true } : c)),
-      },
-    },
-    met.map(({ id }) => ({ type: 'ConditionAchieved', condition: id })),
-  )
-}
-
-/** 今いるマスの階段とエレベーターの条件。エレベーターでは、止まるどの階の条件も達成できる */
-function achieveHere(game: Game): Accepted {
-  const { dungeon, position, floor } = placeOf(game)
-  const stairs = floor.stairs.filter((cell) => isSameCell(cell, position))
-  const stops = elevatorsAt(dungeon, position).flatMap((elevator) => elevator.stops)
-  return achieve(
-    game,
-    [...stairs, ...stops].map(({ conditionId }) => conditionId),
-  )
+/** そのマスに、足を止める物があるか（REQ-36）。見つけていない罠は、教えないように数えない */
+function hasLandmark(dungeon: DungeonView, position: DeepReadonly<Position>): boolean {
+  const floor = floorAt(dungeon, position.depth)
+  const things: readonly Cell[] = [
+    ...floor.doors,
+    ...floor.stairs,
+    ...floor.items,
+    ...floor.keyItems,
+    ...floor.oneTimeEvents,
+    ...floor.repeatableEvents,
+    ...floor.chests.filter(({ opened }) => !opened),
+    ...floor.traps.filter(({ state }) => state === 'Discovered'),
+    ...dungeon.markers.filter(({ depth }) => depth === position.depth),
+  ]
+  return things.some((thing) => isSameCell(thing, position)) || elevatorsAt(dungeon, position).length > 0
 }

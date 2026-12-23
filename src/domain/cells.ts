@@ -1,5 +1,5 @@
 import type { Dungeon, Position } from '../generated/save-data.ts'
-import type { DeepReadonly } from './game.ts'
+import type { DeepReadonly, Game } from './game.ts'
 
 // 階のマスを調べる関数。隠しドアは、見つけるまで壁として扱う
 
@@ -40,3 +40,34 @@ export const elevatorsAt = (
   elevators.filter(({ stops }) =>
     stops.some((stop) => stop.position.depth === position.depth && isSameCell(stop.position, position)),
   )
+
+/** ダンジョンの中の Game から、位置と形状とシナリオを取り出す */
+export function placeOf({ dungeon, scenario, party: { position } }: Game) {
+  if (!dungeon || !scenario || !position) throw new Error('ダンジョンの中にいない')
+  return { dungeon, scenario, position, floor: floorAt(dungeon, position.depth) }
+}
+
+/** 8方向の1歩 */
+export const STEPS = {
+  Left: { dx: -1, dy: 0 },
+  Down: { dx: 0, dy: 1 },
+  Up: { dx: 0, dy: -1 },
+  Right: { dx: 1, dy: 0 },
+  UpLeft: { dx: -1, dy: -1 },
+  UpRight: { dx: 1, dy: -1 },
+  DownLeft: { dx: -1, dy: 1 },
+  DownRight: { dx: 1, dy: 1 },
+} as const
+export type Direction = keyof typeof STEPS
+
+/** 地形として隣のマスへ動けるか。角とドアは斜めに通れない。施錠と条件は見ない */
+export function canStep(floor: FloorView, from: Cell, to: Cell): boolean {
+  const isDoor = (cell: Cell) => doorAt(floor, cell)?.hidden === false
+  if (!isGround(floor, to) && !isDoor(to)) return false
+  if (from.x === to.x || from.y === to.y) return true
+  const corners = [
+    { x: from.x, y: to.y },
+    { x: to.x, y: from.y },
+  ]
+  return [from, to, ...corners].every((cell) => isGround(floor, cell))
+}

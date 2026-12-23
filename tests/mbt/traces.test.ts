@@ -252,10 +252,8 @@ describe('モデルと同じ結果になる', () => {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
     } else if (after.action === 'buyItem') {
       expect(countItems(game)).toEqual(countItems(toGame(after.game)))
-    } else if (after.action === 'enterDungeon') {
-      expect(forgetExplored(game)).toEqual(toGame(after.game))
     } else {
-      expect(game).toEqual(toGame(after.game))
+      expect(forgetExplored(game)).toEqual(toGame(after.game))
     }
   })
 })

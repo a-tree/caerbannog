@@ -1,5 +1,12 @@
 import type { Game } from '../../src/domain/game.ts'
-import type { Character, Dungeon, Position, SaveData, Scenario } from '../../src/generated/save-data.ts'
+import type {
+  Character,
+  Dungeon,
+  MonsterParty,
+  Position,
+  SaveData,
+  Scenario,
+} from '../../src/generated/save-data.ts'
 import { draw, scenarioWith } from './dungeons.ts'
 import { gameIn } from './games.ts'
 
@@ -51,4 +58,18 @@ export const floorOf = (game: Game, depth = 1) => {
   const floor = game.dungeon?.floors[depth - 1]
   if (!floor) throw new Error(`${depth} 階がない`)
   return floor
+}
+
+/** 眠っているモンスターパーティ。文字 a の編成があるシナリオで使う */
+export const monster = (id: number, x: number, y: number): MonsterParty => ({
+  ...{ id, x, y, letter: 'a', mode: 'IdleAsleep', friendly: false, boss: false, lostSightTurns: 0 },
+  ...{ dazed: false },
+  groups: [{ monsterId: 'm1', identified: false, members: [{ hp: 3, status: 'Asleep', silenced: false }] }],
+})
+export function scenarioWithMonsters(conditions: Record<string, string[]> = {}): Scenario {
+  const formation = [{ monsterId: 'm1', min: 1, max: 1 }]
+  return {
+    ...scenarioWith(conditions),
+    letterMap: [{ depth: 1, letter: 'a', formation, fromRest: false }],
+  }
 }
