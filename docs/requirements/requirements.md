@@ -308,7 +308,7 @@ EARS 記法の要件と、操作ごとの契約（DbC）。用語は [glossary.m
 | `NewGame` 新しいゲーム | - | 進行中のゲームがない、または上書きを確認済み | `Town`。名簿は空で、シナリオはない。turn は 0 | 拒否 | REQ-116, 165 |
 | `CreateCharacter` 作成 | name, race, alignment, bonusAllocation, class | `Town`。名簿が20人未満。名前が有効。クラス条件を満たす | 名簿が1人増える。`Ok`、レベル1、abrielUnlocked は偽 | 拒否 | REQ-18〜22 |
 | `AddToParty` 加える | character | `Town`。6人未満。名簿にいて未加入。属性が合う | 列の末尾に加わる | 拒否 | REQ-09, 10 |
-| `BuyItem` 購入 | character, item | `Town`。所持金 ≥ 価格。持ち物に空き。在庫あり | 所持金とアイテムの場所が同時に変わる | 拒否 | REQ-11, 12 |
+| `BuyItem` 購入 | character, item, quantity | `Town`。所持金 ≥ 価格 × quantity。持ち物に空きがあるか、同じ品の束に足せる。在庫 ≥ quantity | 所持金とアイテムの場所が同時に変わる | 拒否 | REQ-11, 12 |
 | `SellItem` 売却 | character, item | `Town`。本人の所持品。呪われた装備中の品でない | 同上 | 拒否 | REQ-11 |
 | `HealAtTemple` 治療 | target, payer | `Town`。target が `Paralyzed` / `Petrified` / `Dead` / `Ashes`。所持金 ≥ 料金 | 料金が減る。成功なら `Ok`、hp ≥ 1 で、年齢が進む。蘇生の失敗なら `Dead`→`Ashes`、`Ashes`→`Lost` | 拒否 | REQ-13, 14, 117 |
 | `RestAtInn` 宿泊 | character, roomType, weeks | `Town`。`Ok`。馬小屋か、HP が上限なら weeks = 0。ほかは 1 ≤ weeks ≤ HP が上限になる週数。所持金 ≥ 1週の料金 × weeks | 泊まった週の分だけ料金が減り、HP が回復し、年齢が進む。MP が回復する。経験値が足りればレベルが1つ上がる。そのとき老衰すれば `Lost` で hp = 0 | 拒否 | REQ-15, 117 |

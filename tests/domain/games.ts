@@ -1,10 +1,16 @@
 import rulesJson from '../../src/data/rules.json' with { type: 'json' }
+import races from '../../src/data/t01-races.json' with { type: 'json' }
+import classRequirements from '../../src/data/t02-class-requirements.json' with { type: 'json' }
+import classAbilities from '../../src/data/t03-class-abilities.json' with { type: 'json' }
+import spellLearning from '../../src/data/t07-spell-learning.json' with { type: 'json' }
 import type { Dice, Question } from '../../src/domain/dice.ts'
 import type { CombatState, Game, GameMode, Phase } from '../../src/domain/game.ts'
+import type { Tables } from '../../src/domain/tables.ts'
 import type { Character, SaveData } from '../../src/generated/save-data.ts'
 import { character, sampleSave } from '../schema/sample.ts'
 
 export const rules = rulesJson
+export const tables = { races, classRequirements, classAbilities, spellLearning } as Tables
 
 const combat: CombatState = {
   round: 1,
@@ -61,4 +67,26 @@ export function freeze<T>(value: T): T {
     Object.values(value).forEach(freeze)
   }
   return value
+}
+
+/** 抽選の種類ごとに、答えを出す順に並べておく Dice。asked に、聞かれた種類と範囲（か確率）が残る */
+export function queuedDice(answers: Partial<Record<Question['kind'], (boolean | number)[]>>) {
+  const queues = new Map(Object.entries(answers).map(([kind, values]) => [kind, [...values]]))
+  const asked: [Question['kind'], ...number[]][] = []
+  const take = (question: Question, ...range: number[]) => {
+    asked.push([question.kind, ...range])
+    const answer = queues.get(question.kind)?.shift()
+    if (answer === undefined) throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
+    return answer
+  }
+  const dice: Dice = {
+    chance: (question, probability) => take(question, probability) as boolean,
+    pick: (question) => {
+      throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
+    },
+    roll: (question, min, max) => take(question, min, max) as number,
+  }
+  /** 使わなかった答えの数 */
+  const unused = () => [...queues.values()].flat().length
+  return { dice, asked, unused }
 }

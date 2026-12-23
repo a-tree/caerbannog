@@ -10,6 +10,7 @@ import {
   noDice,
   rules,
   scriptedDice,
+  tables,
   withPhase,
 } from './games.ts'
 
@@ -20,7 +21,7 @@ const gameIn: typeof sampleIn = (mode, edit) =>
     game.party.activeEffects = []
     edit?.(game)
   })
-const context = { dice: noDice, rules }
+const context = { dice: noDice, rules, tables }
 const WAIT: Command = { type: 'Wait' }
 const LEAVE: Command = { type: 'LeaveCamp' }
 
@@ -72,7 +73,7 @@ describe('REQ-05: ターンを使う行動', () => {
     const asked: unknown[] = []
     const dice = scriptedDice((question, probability) => {
       asked.push([question, probability])
-      return question.character === 1
+      return question.kind === 'Wake' && question.character === 1
     })
     const before = freeze(
       withPhase(
@@ -84,7 +85,7 @@ describe('REQ-05: ターンを使う行動', () => {
         { kind: 'MonsterPhase' },
       ),
     )
-    const { game, events } = advance(before, { dice, rules })
+    const { game, events } = advance(before, { dice, rules, tables })
     const probability = rules.wakePercent.individual / 100
     expect(asked).toEqual([
       [{ kind: 'Wake', character: 1 }, probability],
