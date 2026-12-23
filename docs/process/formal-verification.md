@@ -39,7 +39,7 @@ flowchart LR
 | Quint のモデル検査（Apalache） | `task quint:verify` | 画面 |
 | MBT 用トレースの生成 | `task quint:traces`（`N` `STEPS` `SEED` を指定可） | `docs/models/quint/traces/` |
 
-- 対象ファイルは既定で `docs/models/alloy/assertions.als` と `docs/models/quint/spec.qnt`。`FILE=...` で変えられる
+- 対象ファイルは既定で `docs/models/alloy/assertions.als` と `docs/models/quint/spec.qnt`。`quint:verify` だけは、主要な流れを抜き出した `docs/models/quint/core.qnt`（`spec.qnt` は大きすぎて Apalache で調べられない）。`FILE=...` で変えられる
 - 追加の引数は `--` の後に渡す（例: `task quint:verify -- --max-steps=10`）。空白や記号を含む値もそのままコンテナに渡る
 - 落とし穴（observation・デッドロック・verify の意味など）は [cautions.md](../conventions/cautions.md#形式検証)
 

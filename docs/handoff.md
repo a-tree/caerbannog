@@ -4,14 +4,18 @@
 
 ## 今の状態
 
-段階1（仕様と要件）が終わり、人間が仕様を承認した（2026-12-22）。実装タスクは Issue に登録済み。
-ブランチ `task/0001-requirements` を main に取り込んだら、段階2を始める。
+段階2（形式検証）が終わり、結果を人間に報告し、ADR 0001 と 0002 が「採用」になった（2026-12-23）。
+main に取り込み済み（PR #14）。段階3はまだ始めていない。
 
 ## 次にやること
 
-- [Issue #2: 仕様を形式検証する](https://github.com/a-tree/caerbannog/issues/2)
+- 人間の確認を得てから、段階3（設計）に進む: [Issue #3](https://github.com/a-tree/caerbannog/issues/3)
 
 ## 注意点
 
 - 仕様は [docs/requirements/](requirements/requirements.md) を正とする。docs/request.md と食い違うときは仕様を優先する
+- PR のマージは手元で行う（[git.md](conventions/git.md#pull-request-のマージgithub-を使う場合)）。GitHub のマージボタンは使わない
 - GitHub の a-tree/caerbannog は公開リポジトリ（2026-12-22 時点）。push の前に、公開のままでよいか人間に確認する
+- 条件の飛び越し（落とし穴とエレベーターでは防ぎ、呪文では認める）は、遊んでみて見直す可能性がある（ADR 0001）
+- 検証の範囲外は ADR 0001 と 0002 の「検証の限界」にある。実装のテストで補う
+- `task quint:verify` は30〜40分かかる。Docker のメモリーが約4GBなので、同時に1つだけ動かす
