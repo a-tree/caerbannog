@@ -1,6 +1,8 @@
 import type { Dungeon, Floor, Item, Position, Scenario } from '../generated/save-data.ts'
+import { mapAreas } from './areas.ts'
 import { fitsClass, isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
+import { findUnsolvable, graphOf, isSafe } from './judgement.ts'
 import { isValidName, normalizeName } from './name.ts'
 import type { Context } from './result.ts'
 
@@ -25,8 +27,7 @@ const DEAD: ReadonlySet<string> = new Set(['Dead', 'Ashes', 'Lost'])
 /**
  * スキーマで表せない規則を調べ、破られているものを全て返す。
  * 読み込んだデータと、テストでの全ての操作の後の状態に使う（docs/design/architecture.md）。
- * まだ調べないもの: 区画の計算が要る INV-08〜10, 15, 24 の残り（Issue #7）、
- * 戦闘中の INV-16, 29, 30（Issue #10）
+ * まだ調べないもの: 戦闘中の INV-16, 29, 30（Issue #10）
  */
 export function findViolations(game: Game, { rules, tables }: Data): Violation[] {
   const found: Violation[] = []
@@ -47,6 +48,8 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
     if (dungeon.markers.length + registered > rules.limits.warpSlots) {
       report('INV-27', '目印と登録済みのワープ先が多すぎる')
     }
+    // 参照先や要素の数が正しくないと計算できないので、ほかに違反がないときだけ調べる
+    if (found.length === 0) checkAreas(game, dungeon, scenario, report)
   }
   return found
 }
@@ -183,6 +186,9 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
   for (const id of requires) if (!obtainable.has(id)) report('REF', `必要なもの ${id} がない`)
   for (const id of events.flatMap((event) => event.grants)) {
     if (!keyItemIds.has(id)) report('REF', `イベントが与える ${id} がない`)
+  }
+  for (const id of duplicates(events.flatMap((event) => event.grants))) {
+    report('REQ-155', `${id} を得る場所が2か所以上ある`)
   }
 
   // 同時に手に入るイベントと品は1つに数える（docs/design/dungeon-generation.md の「要素」）
@@ -338,6 +344,32 @@ function checkPlacement(dungeon: DungeonView, scenario: ScenarioView, report: Re
     if (!registrations.has(id)) report('REQ-156', `ワープ先 ${id} を登録するイベントB がない`)
   }
   for (const id of points.keys()) if (!warps.has(id)) report('REF', `ワープ先 ${id} がシナリオにない`)
+}
+
+/** 区画の計算が要る不変条件。生成のときだけの規則（REQ-123, 124, 157）は調べない */
+function checkAreas(game: Game, dungeon: DungeonView, scenario: ScenarioView, report: Report): void {
+  const areas = mapAreas(dungeon)
+  const free = new Set(
+    dungeon.floors.flatMap(({ depth, terrain, monsters }) => {
+      const taken = new Set(monsters.map(({ x, y }) => `${x},${y}`))
+      return terrain.flatMap((row, y) =>
+        Array.from(row, (_, x) => (taken.has(`${x},${y}`) ? undefined : areas.at({ depth, x, y }))),
+      )
+    }),
+  )
+  areas.kindOf.forEach((kind, area) => {
+    if (kind === 'Area' && !free.has(area)) {
+      report('INV-15', `${areas.depthOf[area] ?? 0} 階に、空きマスのない区画がある`)
+    }
+  })
+
+  // INV-10 は、この2つから必ず成り立つ（ADR 0001 の「根拠」）
+  const unsolvable = findUnsolvable(graphOf(dungeon, scenario, areas))
+  if (unsolvable === 'INV-08') report(unsolvable, '入口から行けない区画がある')
+  if (unsolvable === 'INV-09') report(unsolvable, '達成できない通行条件がある')
+  if (!isSafe(dungeon, scenario, game.party.position ?? dungeon.entrance)) {
+    report('INV-24', 'パーティのいる場所か、そこから行ける場所から、街に戻れない')
+  }
 }
 
 function countBy(values: readonly string[]): Map<string, number> {
