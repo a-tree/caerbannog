@@ -1,6 +1,7 @@
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import type { Game } from './game.ts'
 import { executeInn, type InnCommand } from './inn.ts'
+import { enterDungeon, executeMovement, hasAbleMember, type MovementCommand } from './movement.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
@@ -12,6 +13,8 @@ export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts
 export type Command =
   | { readonly type: 'LeaveCamp' }
   | { readonly type: 'Wait' }
+  | { readonly type: 'EnterDungeon' }
+  | MovementCommand
   | RosterCommand
   | CreationCommand
   | ShopCommand
@@ -33,6 +36,16 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       return accept(endTurn({ ...game, consecutiveRests: 0 }))
+    case 'EnterDungeon':
+      return game.mode === 'Town' ? enterDungeon(game, context) : reject('WrongMode')
+    case 'Move':
+    case 'PickUp': {
+      if (game.mode !== 'Exploration') return reject('WrongMode')
+      if (!hasAbleMember(game)) return reject('NoAbleMember')
+      const result = executeMovement(game, command, context)
+      if (result.type === 'Rejected') return result
+      return accept(endTurn({ ...result.game, consecutiveRests: 0 }), result.events)
+    }
     case 'StartCreation':
     case 'ChangeClass':
     case 'DeleteCharacter':
@@ -57,11 +70,6 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return executeEquipment(game, command, context)
   }
-}
-
-/** 行動可能な者がパーティにいるか */
-function hasAbleMember({ party, roster }: Game): boolean {
-  return roster.some((c) => party.members.includes(c.id) && c.status === 'Ok')
 }
 
 /** ターンを使う行動の終わり（REQ-05）。毒（REQ-174）は Issue #8、効果の期限（REQ-94）は Issue #11 で足す */

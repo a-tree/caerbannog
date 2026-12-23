@@ -104,6 +104,15 @@ type Question = { kind: 'Wake'; monsterParty: number } | { kind: 'Hit'; attacker
 - `rngState` は保存する。読み込み直して同じ操作をすると、同じ結果になる（INV-21）
 - テスト: 質問ごとに答えを決めておける `Dice` を使う
 
+## 視界
+
+実装は [vision.ts](../../src/domain/vision.ts)。規則は [requirements.md](../requirements/requirements.md#視界)。
+
+- 見えるマスは `Game` に入れず、`visibleCells` でそのつど求める（80×24 で 1 ms 前後）。今見えていないマスは、階の `explored` で分かる
+- マスの中心を結ぶ直線が、壁とドアを通らなければ見える。モンスターの視認（REQ-75）にも、同じ `hasLineOfSight` を使う
+- 壁とドアは、線ではなく「見えている明るい床に隣り合うか」で決める。線だけだと、手前の壁に遮られて、同じ壁の先が見えなくなるため
+- `explored` に書くのは、歩く前と歩いた後。モンスターの行動の間や呪文で見えるようになった所も、次に動くときに記録される
+
 ## 形式モデルとの突き合わせ（MBT）
 
 [model-based-testing.md](../process/model-based-testing.md) のアダプタは、次の対応で作る。

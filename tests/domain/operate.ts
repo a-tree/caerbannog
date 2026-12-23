@@ -20,8 +20,12 @@ export function accepted(
   if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
   expect(result.events).toEqual(events)
   expect(findViolations(result.game, context)).toEqual([])
-  if (result.game.phase.kind === 'Input') {
-    expect(validate(toSaveData(result.game)), JSON.stringify(validate.errors)).toBe(true)
+  const { game: after } = result
+  if (after.phase.kind === 'Input' || after.mode === 'Exploration') {
+    // 移動中は保存できないので、キャンプに入ったものとして形式を調べる
+    const mode = after.mode === 'Exploration' ? 'Camp' : after.mode
+    const save = toSaveData({ ...after, mode, phase: { kind: 'Input' } })
+    expect(validate(save), JSON.stringify(validate.errors)).toBe(true)
   }
   return result.game
 }

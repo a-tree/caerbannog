@@ -18,6 +18,10 @@ export type Reason =
   | 'NoGold'
   | 'NoRoom'
   | 'NotTreatable'
+  | 'Blocked'
+  | 'ConditionUnmet'
+  | 'NoActiveScenario'
+  | 'NothingToPick'
   // ここから下は、モデルが扱わないもの
   | 'NoCharacter'
   | 'NotInParty'
@@ -42,13 +46,14 @@ export type Reason =
   | 'Equipped'
   | 'SameCharacter'
   | 'InvalidWeeks'
+  | 'DoorLocked'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 export type GameEvent =
   | { readonly type: 'WokeUp'; readonly character: number }
   /** 呪われて外せなくなった（REQ-119） */
   | { readonly type: 'CursedItemEquipped'; readonly character: number; readonly item: number }
-  /** BISHOP が、確認した者（character）の品の呪いを見分けた（REQ-118） */
+  /** BISHOP が、確認した者か拾った者（character）の品の呪いを見分けた（REQ-118） */
   | { readonly type: 'CurseDetected'; readonly character: number; readonly item: number }
   // 宿屋で起きた順に並ぶ
   | { readonly type: 'LeveledUp'; readonly character: number; readonly level: number }
@@ -60,6 +65,18 @@ export type GameEvent =
       readonly change: 1 | -1
     }
   | { readonly type: 'DiedOfOldAge'; readonly character: number }
+  // 歩いて着いたマスで起きた順に並ぶ
+  | {
+      readonly type: 'ItemPickedUp'
+      readonly character: number
+      readonly definitionId: string
+      readonly quantity: number
+    }
+  /** 全員の持ち物が一杯で、床に残した（REQ-41） */
+  | { readonly type: 'ItemLeft'; readonly definitionId: string }
+  | { readonly type: 'KeyItemFound'; readonly keyItem: string }
+  /** 通行条件が達成になった（REQ-167） */
+  | { readonly type: 'ConditionAchieved'; readonly condition: string }
 
 export interface Accepted {
   readonly type: 'Accepted'

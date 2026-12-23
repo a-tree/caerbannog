@@ -1,6 +1,7 @@
 import { createDice } from '../domain/dice.ts'
 import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
 import { findViolations, type Violation } from '../domain/invariants.ts'
+import { stopsRun, type Direction } from '../domain/movement.ts'
 import { restock } from '../domain/shop.ts'
 import { fromSaveData, toSaveData } from '../domain/save.ts'
 import { advance, canAdvance, execute } from '../domain/turn.ts'
@@ -48,6 +49,8 @@ export interface Session {
   /** 変化を購読する。戻り値を呼ぶとやめる */
   readonly subscribe: (listener: () => void) => () => void
   readonly dispatch: (command: Command) => SessionResult
+  /** 大文字の移動。止まる所まで1歩ずつ進める（REQ-36） */
+  readonly run: (direction: Direction) => SessionResult
   /** 操作を試し、拒否される理由を返す。できるなら null。状態も乱数も変えない（選べない項目の表示に使う） */
   readonly check: (command: Command) => Reason | null
   readonly newGame: (options: { readonly confirmed: boolean }) => SessionResult
@@ -85,14 +88,21 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
     dispatch: (command) => {
       if (loading) return reject('Busy')
       if (!state.game) return reject('WrongMode')
-      let step = withDice(state.game, data, (current, context) => execute(current, command, context))
-      if (step.type === 'Rejected') return step
-      const events = [...step.events]
-      while (canAdvance(step.game)) {
-        step = withDice(step.game, data, advance)
+      const result = perform(state.game, data, command)
+      return result.type === 'Rejected' ? result : update(result)
+    },
+    run: (direction) => {
+      if (loading) return reject('Busy')
+      if (!state.game) return reject('WrongMode')
+      const events: GameEvent[] = []
+      for (let game = state.game; ;) {
+        const step = perform(game, data, { type: 'Move', direction, pickUp: true })
+        // ぶつかった。1歩も動いていなければ、拒否として理由を示す
+        if (step.type === 'Rejected') return game === state.game ? step : update({ game, events })
         events.push(...step.events)
+        if (stopsRun(game, step, data.tables)) return update({ game: step.game, events })
+        game = step.game
       }
-      return update({ game: step.game, events })
     },
     check: (command) => {
       if (loading) return 'Busy'
@@ -140,6 +150,18 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
 }
 
 const reject = (reason: Reason): Rejected => ({ type: 'Rejected', reason })
+
+/** 操作を1つ行い、次の入力か選択を待つまで進める */
+function perform(game: Game, data: GameData, command: Command): Accepted | Rejected {
+  let step = withDice(game, data, (current, context) => execute(current, command, context))
+  if (step.type === 'Rejected') return step
+  const events = [...step.events]
+  while (canAdvance(step.game)) {
+    step = withDice(step.game, data, advance)
+    events.push(...step.events)
+  }
+  return { ...step, events }
+}
 
 /** Game の乱数の状態から Dice を作り、使った後の状態を書き戻す。Dice は次の呼び出しに使い回さない */
 function withDice<R extends Accepted | Rejected>(

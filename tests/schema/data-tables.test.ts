@@ -8,6 +8,7 @@ import experience from '../../src/data/t04-experience.json' with { type: 'json' 
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spells from '../../src/data/t07-spell-learning.json' with { type: 'json' }
 import town from '../../src/data/t11-town-services.json' with { type: 'json' }
+import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
 
 // 全てのデータ表が、同じ名前のスキーマに合うことを確かめる（docs/design/data-tables.md）
 
@@ -253,4 +254,13 @@ test('T-05: 専用品がある', () => {
   const byId = new Map(items.items.map((i) => [i.id, i]))
   expect(byId.get('muramasa-blade')).toMatchObject({ classes: ['Samurai'], invoke: 'GainStrength' })
   expect(byId.get('lords-garb')).toMatchObject({ classes: ['Lord'], invoke: 'HealPartyFully' })
+})
+
+test('REQ-52, 127: 暗い所で見える距離は THIEF > NINJA > ほかのクラス = 隣のマスまで', () => {
+  expect(exploration.classes.map((c) => c.id)).toEqual(CLASSES)
+  const sight = Object.fromEntries(exploration.classes.map((c) => [c.id, c.sight]))
+  const { Thief: thief = 0, Ninja: ninja = 0, ...others } = sight
+  expect(thief).toBeGreaterThan(ninja)
+  expect(ninja).toBeGreaterThan(1)
+  expect(new Set(Object.values(others))).toEqual(new Set([1]))
 })

@@ -158,11 +158,13 @@ function give(
   return accept(withCharacters(game, { ...from, inventory }, { ...to, inventory: received }))
 }
 
-/** 行動可能な BISHOP がパーティにいれば、元から呪われた品を全て見分ける（REQ-118） */
+/** 行動可能な BISHOP がパーティにいて、呪われた品を見分けられるか（REQ-118） */
+export const hasCurseSense = ({ party, roster }: Game): boolean =>
+  roster.some((c) => party.members.includes(c.id) && c.class === 'Bishop' && c.status === 'Ok')
+
+/** 見分けられるなら、元から呪われた品を全て判明させる */
 function inspect(game: Game, owner: Member, { tables }: Context): Accepted {
-  const sensed = game.roster.some(
-    (c) => game.party.members.includes(c.id) && c.class === 'Bishop' && c.status === 'Ok',
-  )
+  const sensed = hasCurseSense(game)
   const found = owner.inventory.filter(
     ({ item }) => sensed && !item.curseKnown && definitionOf(item.definitionId, tables).cursed,
   )
