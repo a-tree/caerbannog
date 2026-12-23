@@ -199,7 +199,21 @@ function toFloor(model: ModelState['saved'], depth: number): Floor {
     doors: [],
     traps: [],
     chests: [],
-    stairs: [],
+    // 2階の上り階段と、1階の条件つきの下り階段はモデルと同じ。ほかは、足した階をつなぐもの
+    stairs: [
+      {
+        ...{ x: 0, y: 0, direction: 'Up' as const, conditionId: null },
+        to: depth === 1 ? null : { depth: depth - 1, x: 3, y: 0 },
+      },
+      ...(depth < DEPTHS.length
+        ? [
+            {
+              ...{ x: 3, y: 0, direction: 'Down' as const, conditionId: depth === 1 ? 'c1' : null },
+              to: { depth: depth + 1, x: 0, y: 0 },
+            },
+          ]
+        : []),
+    ],
     items: [...model.dungeon.itemOnFloor].flatMap(([key, count], index) => {
       const cell = JSON.parse(key) as Position
       if (cell.depth !== depth || count === 0) return []

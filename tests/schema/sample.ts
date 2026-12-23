@@ -4,7 +4,7 @@ import type { Character, Floor, MonsterParty, SaveData } from '../../src/generat
 const position = () => ({ depth: 1, x: 1, y: 1 })
 const LAST = 5
 
-/** 1列だけの階。左から、上り階段、下り階段、罠、宝箱とモンスター、イベントA かボス、ワープ先の登録 */
+/** 1列だけの階。左から、上り階段、下り階段、ワープ先の登録、宝箱とモンスター、イベントA かボス、落とし穴 */
 function floor(depth: number): Floor {
   return {
     depth,
@@ -15,7 +15,7 @@ function floor(depth: number): Floor {
     explored: ['00000000', '01000000', '00000000'],
     doors: [],
     traps: [
-      { x: 3, y: 1, trapType: 'pit', state: 'Hidden' as const, dropsTo: { depth: depth + 1, x: 3, y: 1 } },
+      { x: 6, y: 1, trapType: 'pit', state: 'Hidden' as const, dropsTo: { depth: depth + 1, x: 3, y: 1 } },
     ].filter(() => depth < LAST),
     chests: [{ x: 4, y: 1, trap: null, opened: false, gold: 10, items: [] }],
     stairs: [
@@ -29,7 +29,7 @@ function floor(depth: number): Floor {
     oneTimeEvents: depth === 1 ? [{ x: 5, y: 1, eventId: 'e1' }] : [],
     repeatableEvents:
       depth === 2
-        ? [{ x: 6, y: 1, definitionId: 'altar', effect: 'WarpRegistration', warpDestinationId: 'w1' }]
+        ? [{ x: 3, y: 1, definitionId: 'altar', effect: 'WarpRegistration', warpDestinationId: 'w1' }]
         : [],
     monsters: [
       {
