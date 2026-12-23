@@ -5,11 +5,10 @@
 ## 今の状態
 
 段階2（形式検証）が終わり、結果を人間に報告し、ADR 0001 と 0002 が「採用」になった（2026-12-23）。
-成果物はブランチ `task/0002-formal-verification` にコミット済み。main への取り込みはこれから。
+main に取り込み済み（PR #14）。段階3はまだ始めていない。
 
 ## 次にやること
 
-- [Issue #2: 仕様を形式検証する](https://github.com/a-tree/caerbannog/issues/2) の Pull Request を作って取り込む
 - 人間の確認を得てから、段階3（設計）に進む: [Issue #3](https://github.com/a-tree/caerbannog/issues/3)
 
 ## 注意点
