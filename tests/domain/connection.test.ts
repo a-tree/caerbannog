@@ -1,5 +1,6 @@
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
+import { createBoard } from '../../src/domain/board.ts'
 import { connectFloors, type Connections } from '../../src/domain/connection.ts'
 import { createDice } from '../../src/domain/dice.ts'
 import { judgeDungeon } from '../../src/domain/judgement.ts'
@@ -26,7 +27,7 @@ function build(seed: readonly number[], count: number, changes: Changes = {}): B
   }
   const dice = createDice(seed)
   const layouts = Array.from({ length: count }, (_, i) => layFloor(i + 1, changed, dice))
-  return { layouts, ...connectFloors(layouts, changed, dice) }
+  return { layouts, ...connectFloors(layouts, changed, dice, createBoard(layouts, dice)) }
 }
 /** どの種と階数でも成り立つことを確かめる */
 async function always(check: (built: Built, count: number) => void, changes: Changes = {}) {

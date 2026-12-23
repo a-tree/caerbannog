@@ -10,6 +10,7 @@
     "generation",
     "layout",
     "connection",
+    "placement",
     "duration",
     "range",
     "rest",
@@ -222,13 +223,27 @@
           "type": "integer",
           "minimum": 2,
           "maximum": 5,
-          "description": "1本のエレベーターが止まる階の数の最少。続いた階に止まる"
+          "description": "1本のエレベーターが止まる階の数の最少。続いた階に止まる。シナリオの配置で、通行条件を守れない階に止めず、これより減ることがある"
         },
         "pitfallPercent": {
           "type": "number",
           "minimum": 0,
           "maximum": 100,
           "description": "最下階を除く各階に、落とし穴を1つ置く確率"
+        }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "description": "シナリオの配置",
+      "additionalProperties": false,
+      "required": ["townWarpPercent"],
+      "properties": {
+        "townWarpPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "下半分の階のそれぞれに、街へのワープ地点を1つ置く確率"
         }
       }
     },
