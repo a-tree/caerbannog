@@ -9,6 +9,7 @@
     "floor",
     "generation",
     "layout",
+    "connection",
     "duration",
     "range",
     "rest",
@@ -197,6 +198,37 @@
           "minimum": 0,
           "maximum": 100,
           "description": "部屋が、ダークゾーンになる確率。(階 - 1) を掛け、暗闇より先に決める（REQ-32）"
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "description": "階をつなぐ階段・エレベーター・落とし穴",
+      "additionalProperties": false,
+      "required": ["extraStairsPercent", "maxElevators", "minElevatorFloors", "pitfallPercent"],
+      "properties": {
+        "extraStairsPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "どちらも分かれていない上下の階の間に、階段をもう1組置く確率"
+        },
+        "maxElevators": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "エレベーターの本数の最多。0 からこの数までを同じ確率で選ぶ"
+        },
+        "minElevatorFloors": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 5,
+          "description": "1本のエレベーターが止まる階の数の最少。続いた階に止まる"
+        },
+        "pitfallPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "最下階を除く各階に、落とし穴を1つ置く確率"
         }
       }
     },

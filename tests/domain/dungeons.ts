@@ -1,5 +1,27 @@
 import type { Dungeon, Floor, Position, Scenario } from '../../src/generated/save-data.ts'
 
+/** 地形だけの、明るい階 */
+export function emptyFloor(depth: number, terrain: readonly string[]): Floor {
+  const width = terrain[0]?.length ?? 0
+  return {
+    depth,
+    width,
+    height: terrain.length,
+    terrain: [...terrain],
+    lighting: terrain.map(() => 'L'.repeat(width)),
+    explored: terrain.map(() => '0'.repeat(width)),
+    doors: [],
+    traps: [],
+    chests: [],
+    stairs: [],
+    items: [],
+    keyItems: [],
+    oneTimeEvents: [],
+    repeatableEvents: [],
+    monsters: [],
+  }
+}
+
 /**
  * 文字の地図から形状を作る。階ごとに1つの地図で、` .#-|+` のほかの文字は、床の上の印になる。
  * - `<` `>` は階段。それぞれ、上の階の最初の `>` と、下の階の最初の `<` に着く。地下1階の `<` は街へ出て、入口にもなる
@@ -29,15 +51,11 @@ export function draw(...maps: readonly (readonly string[])[]): {
         .filter((s) => s.mark === mark && s.position.depth === depth)
         .map(({ position: { x, y } }) => ({ x, y }))
     return {
-      depth,
-      width,
-      height: rows.length,
-      terrain: rows.map((row) => row.replace(/[^ .#\-|+]/g, '.')),
-      lighting: rows.map(() => 'L'.repeat(width)),
-      explored: rows.map(() => '0'.repeat(width)),
+      ...emptyFloor(
+        depth,
+        rows.map((row) => row.replace(/[^ .#\-|+]/g, '.')),
+      ),
       doors: marked('+').map((cell) => ({ ...cell, hidden: false, locked: false, conditionId: null })),
-      traps: [],
-      chests: [],
       stairs: [
         ...marked('<').map((cell) => ({
           ...cell,
@@ -52,16 +70,12 @@ export function draw(...maps: readonly (readonly string[])[]): {
           conditionId: null,
         })),
       ],
-      items: [],
-      keyItems: [],
-      oneTimeEvents: [],
       repeatableEvents: marked('W').map((cell) => ({
         ...cell,
         definitionId: 'town',
         effect: 'TownWarp' as const,
         warpDestinationId: null,
       })),
-      monsters: [],
     }
   })
   const entrance = at('<')
