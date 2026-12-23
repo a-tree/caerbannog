@@ -4,13 +4,13 @@
 
 ## 今の状態
 
-段階3（設計）を、ブランチ `task/0003-design` で進めている（2026-12-23）。設計文書、スキーマ、開発の土台を作り、3つの視点のレビューの指摘に対応した。
-ADR 0003〜0005 は「採用」になった。Pull Request を作り、main への取り込みを待っている。
+段階3（設計）が終わり、ADR 0003〜0005 が「採用」になった（2026-12-23）。main に取り込み済み（PR #15）。
+段階4（実装）はまだ始めていない。
 
 ## 次にやること
 
-- 段階3を終える（Pull Request の確認と、main への取り込み）: [Issue #3](https://github.com/a-tree/caerbannog/issues/3)
-- 次は [Issue #4](https://github.com/a-tree/caerbannog/issues/4)（データ表）か [Issue #5](https://github.com/a-tree/caerbannog/issues/5)（ゲームの土台）
+- ゲームの土台とセーブを作る: [Issue #5](https://github.com/a-tree/caerbannog/issues/5)
+- データ表は、街とキャラクター（Issue #6）までに必要な分から作る: [Issue #4](https://github.com/a-tree/caerbannog/issues/4)
 
 ## 注意点
 
