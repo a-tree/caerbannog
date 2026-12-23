@@ -71,6 +71,8 @@ export default defineConfig(
     rules: {
       // コマンドや状態の場合分けの漏れを、コンパイル時に見つける
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      // tsc の noUnusedParameters と同じく、_ で始まる引数は使わなくてよい
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
     },
   },

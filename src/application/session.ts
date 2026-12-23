@@ -1,0 +1,143 @@
+import { createDice } from '../domain/dice.ts'
+import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
+import { findViolations, type Violation } from '../domain/invariants.ts'
+import { fromSaveData, toSaveData } from '../domain/save.ts'
+import { advance, canAdvance, execute } from '../domain/turn.ts'
+import type { Accepted, Command, Context, GameEvent, Reason, Rejected } from '../domain/turn.ts'
+import type { Rules } from '../generated/rules.ts'
+import type { SaveData } from '../generated/save-data.ts'
+
+/** 読み込むファイル。ブラウザの File がそのまま合う */
+export interface SaveSource {
+  readonly size: number
+  text(): Promise<string>
+}
+/** ファイルを拒否した理由の内訳 */
+export type FileProblem =
+  'Unreadable' | 'TooLarge' | 'NotJson' | 'UnsupportedVersion' | 'WrongFormat' | 'RuleViolation'
+export type ParsedSave =
+  | { readonly type: 'Parsed'; readonly save: SaveData }
+  | { readonly type: 'Broken'; readonly problem: FileProblem }
+
+export interface Ports {
+  /** 乱数の最初の状態（32 ビットの整数4つ） */
+  newRngState(): number[]
+  /** ダウンロードさせる。始められなければ例外を投げる */
+  download(save: DeepReadonly<SaveData>): void
+  /** 大きさ、JSON、版、スキーマを調べる */
+  parse(source: SaveSource): Promise<ParsedSave>
+}
+
+export type SessionResult = (
+  { readonly type: 'Accepted' } | (Rejected & { readonly problem?: FileProblem | undefined })
+) & {
+  /** 破られている不変条件。読み込みでは拒否した原因、セーブでは「このファイルは読み込めない」の警告 */
+  readonly violations?: readonly Violation[] | undefined
+}
+
+export interface SessionState {
+  /** アプリを開いた直後は null（REQ-165） */
+  readonly game: Game | null
+  /** 直前の操作で起きたこと */
+  readonly events: readonly GameEvent[]
+}
+
+/** そのまま渡せるように、メソッドではなく関数の項目にする */
+export interface Session {
+  readonly getState: () => SessionState
+  /** 変化を購読する。戻り値を呼ぶとやめる */
+  readonly subscribe: (listener: () => void) => () => void
+  readonly dispatch: (command: Command) => SessionResult
+  readonly newGame: (options: { readonly confirmed: boolean }) => SessionResult
+  /** 受理は「ダウンロードを始めた」の意味。その後の取り消しは、ブラウザから分からない（REQ-115） */
+  readonly save: () => SessionResult
+  readonly load: (source: SaveSource, options: { readonly confirmed: boolean }) => Promise<SessionResult>
+}
+
+/** game を渡すと、その状態から始める（テスト用） */
+export function createSession(ports: Ports, rules: DeepReadonly<Rules>, game: Game | null = null): Session {
+  let state: SessionState = { game, events: [] }
+  /** ファイルを読んでいる間は、ほかの操作を受け付けない（REQ-07） */
+  let loading = false
+  const listeners = new Set<() => void>()
+
+  const update = (next: SessionState): SessionResult => {
+    state = next
+    for (const listener of [...listeners]) listener()
+    return { type: 'Accepted' }
+  }
+  const refusal = (confirmed: boolean): Rejected | null => {
+    if (loading) return reject('Busy')
+    return state.game && !confirmed ? reject('NeedsConfirmation') : null
+  }
+
+  return {
+    getState: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    dispatch: (command) => {
+      if (loading) return reject('Busy')
+      if (!state.game) return reject('WrongMode')
+      let step = withDice(state.game, rules, (current, context) => execute(current, command, context))
+      if (step.type === 'Rejected') return step
+      const events = [...step.events]
+      while (canAdvance(step.game)) {
+        step = withDice(step.game, rules, advance)
+        events.push(...step.events)
+      }
+      return update({ game: step.game, events })
+    },
+    newGame: ({ confirmed }) =>
+      refusal(confirmed) ?? update({ game: newGame(ports.newRngState()), events: [] }),
+    save: () => {
+      if (loading) return reject('Busy')
+      if (!state.game) return reject('WrongMode')
+      const save = toSaveData(state.game)
+      if ('type' in save) return save
+      try {
+        ports.download(save)
+      } catch {
+        return reject('DownloadFailed')
+      }
+      // プログラムの誤りで不変条件が破れていても、進行を失わせないようにファイルは渡す
+      const violations = findViolations(state.game, rules)
+      return violations.length > 0 ? { type: 'Accepted', violations } : { type: 'Accepted' }
+    },
+    load: async (source, { confirmed }) => {
+      const refused = refusal(confirmed)
+      if (refused) return refused
+      loading = true
+      let parsed: ParsedSave
+      try {
+        parsed = await ports.parse(source)
+      } catch {
+        parsed = { type: 'Broken', problem: 'Unreadable' }
+      } finally {
+        loading = false
+      }
+      if (parsed.type === 'Broken') return { ...reject('BrokenFile'), problem: parsed.problem }
+      const loaded = fromSaveData(parsed.save)
+      const violations = findViolations(loaded, rules)
+      if (violations.length > 0) {
+        return { ...reject('BrokenFile'), problem: 'RuleViolation', violations }
+      }
+      return update({ game: loaded, events: [] })
+    },
+  }
+}
+
+const reject = (reason: Reason): Rejected => ({ type: 'Rejected', reason })
+
+/** Game の乱数の状態から Dice を作り、使った後の状態を書き戻す。Dice は次の呼び出しに使い回さない */
+function withDice<R extends Accepted | Rejected>(
+  game: Game,
+  rules: DeepReadonly<Rules>,
+  step: (game: Game, context: Context) => R,
+): R {
+  const dice = createDice(game.rngState)
+  const result = step(game, { dice, rules })
+  if (result.type === 'Rejected') return result
+  return { ...result, game: { ...result.game, rngState: dice.state() } }
+}

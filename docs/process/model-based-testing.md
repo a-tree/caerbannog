@@ -17,6 +17,7 @@ flowchart LR
 
 - `task quint:traces` は `quint run --mbt` で正常系のトレースを `N` 本（既定 10）生成する
 - `SEED` を固定しているので、同じモデルからは同じトレースが再生成される。モデルを変えたら再生成してコミットする
+- `task quint:traces:files` は、セーブ・読み込みと拒否に絞ったトレースを `traces-files/` に生成する。既定のトレースには、これらがほとんど現れないため。`task quint:traces:goal` は、ボスを倒して目的を果たす場面に絞り、`traces-goal/` に生成する
 - モデルに違反があると生成は失敗し、既存の `traces/` は置き換わらない
 
 ## トレース（ITF 形式）の読み方
@@ -38,6 +39,7 @@ flowchart LR
   1. `traces/*.itf.json` を順に読む
   2. 各ステップの `mbt::actionTaken` に対応する実装の操作を、`mbt::nondetPicks` の引数で呼ぶ
   3. 実装の状態（または応答）をモデルの変数と比較する
-- action 名と実装の操作の対応表は、アダプタのコード内に1か所だけ置く
+- トレースを通して再生するのではなく、1ステップごとに、直前のモデルの状態を実装に移して同じ操作をし、結果を比べる。未実装の操作が途中にあっても、残りを確かめられる
+- action 名と実装の操作の対応表は、アダプタのコード内（`tests/mbt/traces.test.ts` の `ACTIONS`）に1か所だけ置く。未実装の操作は、作る Issue の番号とともに `PLANNED` に書き、実装したら移す
 - 異常系の action（`lastResult` が `Rejected` になるもの）も、実装がエラーを返すことを確かめる
-- 実行は `task test:mbt` にまとめる（言語が決まったら Taskfile に定義する）
+- 実行は `task test:mbt` にまとめる

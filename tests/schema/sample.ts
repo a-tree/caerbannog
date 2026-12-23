@@ -1,27 +1,40 @@
-import type { Character, Floor, SaveData } from '../../src/generated/save-data.ts'
+import rules from '../../src/data/rules.json' with { type: 'json' }
+import type { Character, Floor, MonsterParty, SaveData } from '../../src/generated/save-data.ts'
 
-const position = { depth: 1, x: 1, y: 1 }
+const position = () => ({ depth: 1, x: 1, y: 1 })
+const LAST = 5
 
+/** 1列だけの階。左から、上り階段、下り階段、罠、宝箱とモンスター、イベントA かボス、ワープ先の登録 */
 function floor(depth: number): Floor {
   return {
     depth,
-    width: 5,
+    width: 8,
     height: 3,
-    terrain: ['-----', '|...|', '-----'],
-    lighting: ['LLLLL', 'LLDZL', 'LLLLL'],
-    explored: ['00000', '01000', '00000'],
+    terrain: ['--------', '|......|', '--------'],
+    lighting: ['LLLLLLLL', 'LLDZLLLL', 'LLLLLLLL'],
+    explored: ['00000000', '01000000', '00000000'],
     doors: [],
-    traps: [{ x: 2, y: 1, trapType: 'pit', state: 'Hidden', dropsTo: { depth: 2, x: 1, y: 1 } }],
-    chests: [{ x: 3, y: 1, trap: null, opened: false, gold: 10, items: [] }],
-    stairs: [{ x: 1, y: 1, direction: 'Up', to: null, conditionId: null }],
+    traps: [
+      { x: 3, y: 1, trapType: 'pit', state: 'Hidden' as const, dropsTo: { depth: depth + 1, x: 3, y: 1 } },
+    ].filter(() => depth < LAST),
+    chests: [{ x: 4, y: 1, trap: null, opened: false, gold: 10, items: [] }],
+    stairs: [
+      { x: 1, y: 1, direction: 'Up' as const, to: depth === 1 ? null : { depth: depth - 1, x: 2, y: 1 } },
+      { x: 2, y: 1, direction: 'Down' as const, to: { depth: depth + 1, x: 1, y: 1 } },
+    ]
+      .filter(({ direction }) => direction === 'Up' || depth < LAST)
+      .map((stairs) => ({ ...stairs, conditionId: null })),
     items: [],
     keyItems: [],
-    oneTimeEvents: [],
-    repeatableEvents: [],
+    oneTimeEvents: depth === 1 ? [{ x: 5, y: 1, eventId: 'e1' }] : [],
+    repeatableEvents:
+      depth === 2
+        ? [{ x: 6, y: 1, definitionId: 'altar', effect: 'WarpRegistration', warpDestinationId: 'w1' }]
+        : [],
     monsters: [
       {
-        id: 3,
-        x: 3,
+        id: 100 + depth,
+        x: 4,
         y: 1,
         letter: 'a',
         mode: 'IdleAsleep',
@@ -33,12 +46,30 @@ function floor(depth: number): Floor {
           { monsterId: 'm1', identified: false, members: [{ hp: 3, status: 'Asleep', silenced: false }] },
         ],
       },
+      ...(depth === LAST ? [boss()] : []),
+    ],
+  }
+}
+
+function boss(): MonsterParty {
+  return {
+    id: 199,
+    x: 5,
+    y: 1,
+    letter: rules.boss.letter,
+    mode: 'IdleWandering',
+    friendly: false,
+    boss: true,
+    lostSightTurns: 0,
+    dazed: false,
+    groups: [
+      { monsterId: 'rabbit', identified: false, members: [{ hp: 50, status: 'Ok', silenced: false }] },
     ],
   }
 }
 
 export function character(id: number, name: string): Character {
-  const points = { Mage: [2, 0, 0, 0, 0, 0, 0], Priest: [0, 0, 0, 0, 0, 0, 0] }
+  const points = () => ({ Mage: [2, 0, 0, 0, 0, 0, 0], Priest: [0, 0, 0, 0, 0, 0, 0] })
   return {
     id,
     name,
@@ -51,11 +82,13 @@ export function character(id: number, name: string): Character {
     xp: 0,
     hp: 4,
     maxHp: 4,
-    mp: points,
-    maxMp: points,
+    mp: points(),
+    maxMp: points(),
     knownSpells: ['katino'],
     gold: 100,
-    inventory: [{ item: { id: 2, definitionId: 'i1', quantity: 1, curseKnown: false }, equipped: true }],
+    inventory: [
+      { item: { id: 1000 + id, definitionId: 'i1', quantity: 1, curseKnown: false }, equipped: true },
+    ],
     status: 'Ok',
     poisoned: false,
     silenced: false,
@@ -63,7 +96,7 @@ export function character(id: number, name: string): Character {
   }
 }
 
-/** キャンプ中の、形式の正しいセーブデータ。値そのものに意味はない */
+/** キャンプ中の、形式も不変条件も正しいセーブデータ。値そのものに意味はない */
 export function sampleSave(): SaveData {
   return {
     formatVersion: 1,
@@ -72,11 +105,11 @@ export function sampleSave(): SaveData {
       turn: 12,
       consecutiveRests: 0,
       rngState: [1, 2, 3, 4],
-      nextId: 4,
+      nextId: 2000,
       roster: [character(1, '魔法使いティム')],
       party: {
         members: [1],
-        position,
+        position: position(),
         activeEffects: [{ spell: 'milwa', duration: 'LongTurns', remainingTurns: 200 }],
       },
       shopStock: [{ definitionId: 'i1', quantity: null }],
@@ -89,21 +122,24 @@ export function sampleSave(): SaveData {
           boss: { monsterId: 'rabbit', defeated: false },
           treasure: null,
         },
-        letterMap: [
-          { depth: 1, letter: 'a', formation: [{ monsterId: 'm1', min: 1, max: 3 }], fromRest: false },
-        ],
+        letterMap: [1, 2, 3, 4, 5].map((depth) => ({
+          depth,
+          letter: 'a',
+          formation: [{ monsterId: 'm1', min: 1, max: 3 }],
+          fromRest: false,
+        })),
         keyItems: [{ id: 'k1', definitionId: 'key', state: 'NotFound' }],
         events: [{ id: 'e1', definitionId: 'gift', grants: ['k1'], occurred: false }],
         conditions: [{ id: 'c1', requires: ['k1'], achieved: false }],
         warpDestinations: [{ id: 'w1', definitionId: 'shrine', registered: false }],
       },
       dungeon: {
-        entrance: position,
+        entrance: position(),
         floors: [1, 2, 3, 4, 5].map(floor),
         elevators: [],
-        warpPoints: [{ warpDestinationId: 'w1', position }],
+        warpPoints: [{ warpDestinationId: 'w1', position: { depth: 2, x: 3, y: 1 } }],
         goalAt: { depth: 5, x: 3, y: 1 },
-        markers: [position],
+        markers: [position()],
       },
     },
   }

@@ -1,0 +1,420 @@
+import { describe, expect, test } from 'vitest'
+import { findViolations } from '../../src/domain/invariants.ts'
+import type { Floor, SaveData, Scenario } from '../../src/generated/save-data.ts'
+import { addMember, freeze, gameIn, MODES, rules } from './games.ts'
+
+type Saved = SaveData['game']
+
+function must<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('見本にない')
+  return value
+}
+const hero = (g: Saved) => must(g.roster[0])
+const floor = (g: Saved, depth = 1): Floor => must(g.dungeon?.floors[depth - 1])
+const scenario = (g: Saved): Scenario => must(g.scenario)
+const foe = (g: Saved, depth = 1) => must(floor(g, depth).monsters[0])
+
+test.each(MODES)('正しい状態には違反がない: %s', (mode) => {
+  expect(findViolations(freeze(gameIn(mode)), rules)).toEqual([])
+})
+
+/** イベントA が起きて、与えられたキーアイテムを持っている */
+function giveKeyItem(g: Saved): void {
+  must(scenario(g).events[0]).occurred = true
+  floor(g).oneTimeEvents = []
+  must(scenario(g).keyItems[0]).state = 'Held'
+}
+/** 通行条件を達成して、キーアイテムを使った */
+function openPassage(g: Saved): void {
+  giveKeyItem(g)
+  must(scenario(g).keyItems[0]).state = 'Used'
+  must(scenario(g).conditions[0]).achieved = true
+}
+function addDoor(g: Saved): void {
+  floor(g).terrain[1] = '|..+...|'
+  floor(g).doors.push({ x: 3, y: 1, hidden: false, locked: false, conditionId: null })
+}
+/** ボスを倒して、目的を果たした */
+function achieveGoal(g: Saved): void {
+  openPassage(g)
+  floor(g, 5).monsters.pop()
+  must(scenario(g).goal.boss).defeated = true
+  scenario(g).status = 'GoalMet'
+}
+
+describe('冒険の途中の、正しい状態を違反にしない', () => {
+  test.each<[string, (g: Saved) => unknown]>([
+    [
+      'ドアがある',
+      (g) => {
+        addDoor(g)
+      },
+    ],
+    [
+      '眠り、毒、沈黙を受けた仲間',
+      (g) => {
+        addMember(g, { status: 'Asleep', poisoned: true, silenced: true })
+      },
+    ],
+    ['イベントA でキーアイテムを得た', giveKeyItem],
+    ['通行条件を達成した', openPassage],
+    ['ボスを倒して、まだ街に戻っていない', achieveGoal],
+    ['ワープ先を登録した', (g) => (must(scenario(g).warpDestinations[0]).registered = true)],
+    ['宝箱を開けて、中身を持っている', (g) => (must(floor(g).chests[0]).opened = true)],
+    ['モンスターを倒した', (g) => floor(g).monsters.pop()],
+    [
+      '床に置かれた未入手のキーアイテム',
+      (g) => {
+        must(scenario(g).events[0]).grants = []
+        floor(g, 3).keyItems.push({ x: 5, y: 1, keyItemId: 'k1' })
+      },
+    ],
+    [
+      '仲間が死亡している',
+      (g) => {
+        addMember(g, { status: 'Dead', hp: 0 })
+      },
+    ],
+    [
+      '上限ちょうどの目印',
+      (g) => {
+        must(g.dungeon).markers = [1, 2, 3, 4].flatMap((depth) => [1, 2].map((x) => ({ depth, x, y: 1 })))
+      },
+    ],
+  ])('%s', (_name, edit) => {
+    expect(findViolations(gameIn('Camp', edit), rules)).toEqual([])
+  })
+})
+
+describe('破られた規則を見つける', () => {
+  test.each<[string, string, (g: Saved) => unknown]>([
+    // 番号
+    ['ID', 'キャラクターの番号の重複', (g) => g.roster.push({ ...hero(g), name: '別人', inventory: [] })],
+    [
+      'INV-04',
+      '1つのアイテムが2か所にある',
+      (g) => floor(g).items.push({ x: 1, y: 1, item: must(hero(g).inventory[0]).item }),
+    ],
+    [
+      'INV-04',
+      '宝箱の中との重複',
+      (g) => must(floor(g).chests[0]).items.push(must(hero(g).inventory[0]).item),
+    ],
+    ['ID', '違う階のモンスターパーティの番号の重複', (g) => (foe(g, 2).id = foe(g, 1).id)],
+    ['ID', '次に使う番号が、使用中の番号以下', (g) => (g.nextId = 1001)],
+    // キャラクター
+    [
+      'REQ-21',
+      '同じ名前',
+      (g) => {
+        addMember(g, { name: hero(g).name })
+      },
+    ],
+    ['REQ-21', '空白だけの名前', (g) => (hero(g).name = '　 ')],
+    ['INV-02', '名簿にいない者', (g) => g.party.members.push(99)],
+    ['INV-03', 'hp が maxHp を超える', (g) => (hero(g).hp = 5)],
+    ['INV-03', 'hp 0 で Ok', (g) => (hero(g).hp = 0)],
+    [
+      'INV-03',
+      'hp があるのに Dead',
+      (g) => {
+        addMember(g, { status: 'Dead' })
+      },
+    ],
+    ['INV-06', 'MP が上限を超える', (g) => (hero(g).mp.Mage[0] = 3)],
+    // 状態
+    ['INV-14', 'Camp なのに位置がない', (g) => (g.party.position = null)],
+    [
+      'INV-14',
+      'Camp なのにシナリオも形状もない',
+      (g) => {
+        g.scenario = null
+        g.dungeon = null
+      },
+    ],
+    ['INV-14', 'Camp なのに誰もいない', (g) => (g.party.members = [])],
+    ['REQ-108', '全滅したままの Camp', (g) => Object.assign(hero(g), { status: 'Paralyzed' })],
+    ['REQ-94', '残りターンのない短い効果', (g) => (must(g.party.activeEffects[0]).remainingTurns = null)],
+    [
+      'REQ-94',
+      '残りターンのある冒険中の効果',
+      (g) => (must(g.party.activeEffects[0]).duration = 'WholeExpedition'),
+    ],
+    // シナリオ
+    ['REF', 'シナリオが進行中なのに形状がない', (g) => (g.dungeon = null)],
+    [
+      'ID',
+      'シナリオ内の ID の重複',
+      (g) => {
+        must(scenario(g).events[0]).id = 'k1'
+        must(floor(g).oneTimeEvents[0]).eventId = 'k1'
+      },
+    ],
+    ['REF', '目的に必要なものがない', (g) => scenario(g).goal.requires.push('none')],
+    ['REF', 'イベントが与える品がない', (g) => must(scenario(g).events[0]).grants.push('none')],
+    ['REF', '通行条件に必要なものがない', (g) => must(scenario(g).conditions[0]).requires.push('none')],
+    ['INV-07', '階数がシナリオと違う', (g) => (scenario(g).floorCount = 6)],
+    [
+      'INV-13',
+      '同じ階の同じ文字に2つの編成',
+      (g) => scenario(g).letterMap.push(must(scenario(g).letterMap[0])),
+    ],
+    ['SHAPE', '最少が最多より多い編成', (g) => (must(must(scenario(g).letterMap[0]).formation[0]).min = 4)],
+    [
+      'INV-27',
+      '目印とワープ先の合計が 8 を超える',
+      (g) => {
+        must(scenario(g).warpDestinations[0]).registered = true
+        must(g.dungeon).markers = [1, 2, 3, 4].flatMap((depth) => [1, 2].map((x) => ({ depth, x, y: 1 })))
+      },
+    ],
+    // 形状
+    ['SHAPE', '行の数が高さと違う', (g) => floor(g).terrain.pop()],
+    ['SHAPE', '地形の行の長さが幅と違う', (g) => (floor(g).terrain[1] = '|....|')],
+    ['SHAPE', '明るさの行の長さが幅と違う', (g) => (floor(g).lighting[1] = 'L')],
+    ['SHAPE', '踏破の行の長さが幅と違う', (g) => (floor(g).explored[1] = '0')],
+    [
+      'SHAPE',
+      'ドアのないマスのドア',
+      (g) => floor(g).doors.push({ x: 3, y: 1, hidden: false, locked: false, conditionId: null }),
+    ],
+    ['SHAPE', '地図の外の宝箱', (g) => (must(floor(g).chests[0]).x = 7)],
+    ['SHAPE', '壁の中の罠', (g) => (must(floor(g).traps[0]).y = 0)],
+    [
+      'SHAPE',
+      '壁の中の床のアイテム',
+      (g) =>
+        floor(g).items.push({
+          x: 0,
+          y: 1,
+          item: { id: 5, definitionId: 'i1', quantity: 1, curseKnown: false },
+        }),
+    ],
+    ['SHAPE', '壁の中の入口', (g) => (must(g.dungeon).entrance.y = 0)],
+    ['SHAPE', '壁の中の目的地', (g) => (must(g.dungeon).goalAt.y = 0)],
+    ['SHAPE', '壁の中の目印', (g) => (must(must(g.dungeon).markers[0]).y = 0)],
+    ['SHAPE', '壁の中のワープ先', (g) => (must(must(g.dungeon).warpPoints[0]).position.y = 0)],
+    ['SHAPE', '壁の中に着く落とし穴', (g) => (must(must(floor(g).traps[0]).dropsTo).y = 0)],
+    ['SHAPE', '上へ落ちる落とし穴', (g) => (must(must(floor(g, 2).traps[0]).dropsTo).depth = 1)],
+    ['SHAPE', '2階下へ降りる階段', (g) => (must(must(floor(g).stairs[1]).to).depth = 3)],
+    ['SHAPE', '着く先のない下り階段', (g) => (must(floor(g).stairs[1]).to = null)],
+    ['SHAPE', '地下2階から街へ出る階段', (g) => (must(floor(g, 2).stairs[0]).to = null)],
+    [
+      'SHAPE',
+      '壁の中に止まるエレベーター',
+      (g) =>
+        must(g.dungeon).elevators.push({
+          stops: [1, 2].map((depth) => ({ position: { depth, x: 0, y: 1 }, conditionId: null })),
+        }),
+    ],
+    ['REF', '階段の条件がない', (g) => (must(floor(g).stairs[1]).conditionId = 'none')],
+    [
+      'REF',
+      'エレベーターの条件がない',
+      (g) =>
+        must(g.dungeon).elevators.push({
+          stops: [1, 2].map((depth) => ({ position: { depth, x: 3, y: 1 }, conditionId: 'none' })),
+        }),
+    ],
+    [
+      'REF',
+      '置かれたキーアイテムがシナリオにない',
+      (g) => floor(g).keyItems.push({ x: 3, y: 1, keyItemId: 'none' }),
+    ],
+    [
+      'REF',
+      '置かれたイベントがシナリオにない',
+      (g) => floor(g).oneTimeEvents.push({ x: 3, y: 1, eventId: 'none' }),
+    ],
+    [
+      'REF',
+      'イベントB の登録するワープ先がない',
+      (g) =>
+        floor(g).repeatableEvents.push({
+          x: 3,
+          y: 1,
+          definitionId: 'r',
+          effect: 'WarpRegistration',
+          warpDestinationId: null,
+        }),
+    ],
+    [
+      'REQ-155',
+      '手に入れたキーアイテムが置かれている',
+      (g) => {
+        must(scenario(g).keyItems[0]).state = 'Held'
+        floor(g).keyItems.push({ x: 3, y: 1, keyItemId: 'k1' })
+      },
+    ],
+    ['REQ-155', '発生済みのイベントA が置かれている', (g) => (must(scenario(g).events[0]).occurred = true)],
+    ['REQ-155', '未発生のイベントA が置かれていない', (g) => (floor(g).oneTimeEvents = [])],
+    [
+      'REQ-155',
+      '未発生のイベントA が2か所にある',
+      (g) => floor(g, 2).oneTimeEvents.push({ x: 5, y: 1, eventId: 'e1' }),
+    ],
+    ['REQ-155', '未入手のキーアイテムを得る方法がない', (g) => (must(scenario(g).events[0]).grants = [])],
+    ['REQ-156', 'ワープ先の場所がない', (g) => (must(g.dungeon).warpPoints = [])],
+    [
+      'REQ-155',
+      '未入手のキーアイテムが2か所にある',
+      (g) => {
+        must(scenario(g).events[0]).grants = []
+        for (const x of [3, 5]) floor(g, 2).keyItems.push({ x, y: 1, keyItemId: 'k1' })
+      },
+    ],
+    ['REQ-156', 'ワープ先を登録するイベントB がない', (g) => (floor(g, 2).repeatableEvents = [])],
+    [
+      'REQ-167',
+      '品が揃っていないのに達成済みの条件',
+      (g) => (must(scenario(g).conditions[0]).achieved = true),
+    ],
+    ['INV-10', '倒していないボスがいない', (g) => floor(g, 5).monsters.pop()],
+    ['REQ-121', '倒したボスがいる', (g) => (must(scenario(g).goal.boss).defeated = true)],
+    ['REQ-16', '地下2階の入口', (g) => (must(g.dungeon).entrance.depth = 2)],
+    ['SHAPE', '下り階段の着く先が、上り階段でない', (g) => (must(must(floor(g).stairs[1]).to).x = 3)],
+    ['SHAPE', '上り階段の着く先が、下り階段でない', (g) => (must(must(floor(g, 2).stairs[0]).to).x = 3)],
+    [
+      'LIMIT',
+      '条件と目的に必要な品が 9 個',
+      (g) => {
+        for (let i = 0; i < 8; i++) {
+          scenario(g).keyItems.push({ id: `x${i}`, definitionId: 'key', state: 'NotFound' })
+          floor(g).keyItems.push({ x: 3, y: 1, keyItemId: `x${i}` })
+          const user = i < 4 ? must(scenario(g).conditions[0]) : scenario(g).goal
+          user.requires.push(`x${i}`)
+        }
+      },
+    ],
+    ['SHAPE', 'ドアの情報がないドアのマス', (g) => (floor(g).terrain[1] = '|..+...|')],
+    [
+      'SHAPE',
+      '同じマスに2つのドア',
+      (g) => {
+        addDoor(g)
+        addDoor(g)
+      },
+    ],
+    ['INV-13', 'ボスと同じ文字の編成', (g) => (must(floor(g, 5).monsters[1]).letter = 'a')],
+    ['REQ-143', 'ボスを倒していないのに GoalMet', (g) => (scenario(g).status = 'GoalMet')],
+    [
+      'REQ-143',
+      '宝を手に入れていないのに GoalMet',
+      (g) => {
+        achieveGoal(g)
+        scenario(g).goal.treasure = { definitionId: 't1', taken: false }
+      },
+    ],
+    [
+      'REQ-143',
+      '必要な品が揃わないのに GoalMet',
+      (g) => {
+        achieveGoal(g)
+        scenario(g).keyItems.push({ id: 'k2', definitionId: 'key', state: 'NotFound' })
+        scenario(g).goal.requires.push('k2')
+        floor(g).keyItems.push({ x: 3, y: 1, keyItemId: 'k2' })
+      },
+    ],
+    [
+      'REQ-96',
+      'パーティにいない者が眠っている',
+      (g) => {
+        addMember(g, { status: 'Asleep' })
+        g.party.members.pop()
+      },
+    ],
+    // モンスター
+    ['INV-15', 'モンスターパーティが壁の中', (g) => (foe(g).y = 0)],
+    ['INV-15', 'パーティが壁の中', (g) => (must(g.party.position).y = 0)],
+    ['INV-15', 'パーティとモンスターパーティが同じマス', (g) => (foe(g).x = 1)],
+    ['INV-15', '2組のモンスターパーティが同じマス', (g) => floor(g).monsters.push({ ...foe(g), id: 200 })],
+    ['INV-28', '友好的な Hostile', (g) => Object.assign(foe(g), { friendly: true, mode: 'Hostile' })],
+    ['INV-13', 'ほかの階にだけ割り当てのある文字の', (g) => scenario(g).letterMap.shift()],
+    ['INV-13', '割り当てのない文字のモンスターパーティ', (g) => (foe(g).letter = 'Z')],
+  ])('%s: %s', (rule, _name, edit) => {
+    const found = findViolations(gameIn('Camp', edit), rules)
+    // ほかの規則に引っかかっただけの偶然の成功を防ぐ
+    expect([...new Set(found.map((v) => v.rule))]).toEqual([rule])
+  })
+
+  test.each<[string, string, (g: Saved) => unknown]>([
+    ['REF', 'シナリオがないのに形状がある', (g) => (g.scenario = null)],
+    ['REQ-96', '眠ったまま', (g) => (hero(g).status = 'Asleep')],
+    ['REQ-96', '毒が残っている', (g) => (hero(g).poisoned = true)],
+    ['REQ-96', '沈黙が残っている', (g) => (hero(g).silenced = true)],
+    ['REQ-143', 'ボスを倒していないのに達成', (g) => (scenario(g).status = 'Completed')],
+    ['INV-14', '位置がある', (g) => (g.party.position = { depth: 1, x: 1, y: 1 })],
+    [
+      'INV-22',
+      '有効な効果がある',
+      (g) => g.party.activeEffects.push({ spell: 'milwa', duration: 'LongTurns', remainingTurns: 3 }),
+    ],
+    ['INV-27', '目印がある', (g) => (must(g.dungeon).markers = [{ depth: 1, x: 1, y: 1 }])],
+    ['REQ-143', '目的を果たしたのに達成になっていない', (g) => (scenario(g).status = 'GoalMet')],
+  ])('Town で %s: %s', (rule, _name, edit) => {
+    const found = findViolations(gameIn('Town', edit), rules)
+    expect(found.map((v) => v.rule)).toContain(rule)
+  })
+
+  test('街では、全員が戦闘不能のパーティも、空のパーティも正しい', () => {
+    expect(
+      findViolations(
+        gameIn('Town', (g) => (hero(g).status = 'Paralyzed')),
+        rules,
+      ),
+    ).toEqual([])
+    expect(
+      findViolations(
+        gameIn('Town', (g) => (g.party.members = [])),
+        rules,
+      ),
+    ).toEqual([])
+  })
+
+  test.each([
+    ['Completed', achieveGoal],
+    ['Abandoned', () => undefined],
+  ] as const)('%s のシナリオは街でだけ正しい', (status, prepare) => {
+    const edit = (g: Saved) => {
+      prepare(g)
+      scenario(g).status = status
+    }
+    expect(findViolations(gameIn('Town', edit), rules)).toEqual([])
+    expect(findViolations(gameIn('Camp', edit), rules)).not.toEqual([])
+  })
+
+  test('INV-07: 階の番号が順番どおりでない', () => {
+    const found = findViolations(
+      gameIn('Camp', (g) => (floor(g, 2).depth = 3)),
+      rules,
+    )
+    // 階の番号がずれると、階段や落とし穴の着く先もおかしくなる
+    expect(found.map((v) => v.rule)).toContain('INV-07')
+  })
+
+  test('INV-14, INV-22: 戦闘の状態は Combat のときだけある', () => {
+    const { combat } = gameIn('Combat')
+    expect(findViolations({ ...gameIn('Camp'), combat }, rules)).not.toEqual([])
+    expect(findViolations({ ...gameIn('Combat'), combat: null }, rules)).not.toEqual([])
+  })
+
+  test('REQ-121: 戦闘に参加中なら、倒したボスがまだ階にいてもよい', () => {
+    const game = gameIn('Combat', (g) => {
+      const boss = must(floor(g, 5).monsters.pop())
+      floor(g, 5).monsters.push(boss)
+      achieveGoal(g)
+      floor(g, 5).monsters.push({ ...boss, mode: 'Hostile', groups: [] })
+    })
+    const combat = { ...must(game.combat), participants: [101, 199] }
+    expect(findViolations({ ...game, combat }, rules)).toEqual([])
+    expect(findViolations(game, rules).map((v) => v.rule)).toEqual(['REQ-121'])
+  })
+
+  test('INV-16: 戦闘の参加者は Hostile', () => {
+    const found = findViolations(
+      gameIn('Combat', (g) => (foe(g).mode = 'IdleWandering')),
+      rules,
+    )
+    expect(found.map((v) => v.rule)).toContain('INV-16')
+  })
+})

@@ -1,0 +1,21 @@
+body {
+  margin: 1rem;
+  background: #111;
+  color: #ddd;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.menu ul {
+  padding: 0;
+  list-style: none;
+}
+.menu button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: pre;
+  cursor: pointer;
+}
+.menu button[aria-disabled='true'] {
+  opacity: 0.5;
+}

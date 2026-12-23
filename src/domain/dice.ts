@@ -1,0 +1,45 @@
+/** 何のための抽選か。テストでは、これを見て答えを決める */
+export type Question = { readonly kind: 'Wake'; readonly character: number }
+
+export interface Dice {
+  /** probability は 0〜1 */
+  chance(question: Question, probability: number): boolean
+  pick<T>(question: Question, candidates: readonly T[]): T
+  /** min と max を含む整数 */
+  roll(question: Question, min: number, max: number): number
+}
+
+const RANGE = 2 ** 32
+
+/** 疑似乱数（sfc32）の Dice。state() で今の内部状態を取り出し、Game の rngState に書き戻す */
+export function createDice(rngState: readonly number[]): Dice & { state(): number[] } {
+  let [a = 0, b = 0, c = 0, counter = 0] = rngState
+
+  /** 32 ビットの符号なし整数 */
+  const next = (): number => {
+    const out = (a + b + counter) >>> 0
+    counter = (counter + 1) >>> 0
+    a = (b ^ (b >>> 9)) >>> 0
+    b = (c + (c << 3)) >>> 0
+    c = (((c << 21) | (c >>> 11)) + out) >>> 0
+    return out
+  }
+  /** 0 以上 size 未満の整数。割り切れない端の値は引き直して、偏りをなくす */
+  const below = (size: number): number => {
+    if (!Number.isInteger(size) || size < 1 || size > RANGE) throw new Error(`抽選の範囲がおかしい: ${size}`)
+    const limit = RANGE - (RANGE % size)
+    let n = next()
+    while (n >= limit) n = next()
+    return n % size
+  }
+
+  return {
+    chance: (_question, probability) => next() < probability * RANGE,
+    pick: (_question, candidates) => {
+      const index = below(candidates.length)
+      return candidates[index] as (typeof candidates)[number]
+    },
+    roll: (_question, min, max) => min + below(max - min + 1),
+    state: () => [a, b, c, counter],
+  }
+}

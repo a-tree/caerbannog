@@ -14,7 +14,8 @@
     "restAmbush",
     "wakePercent",
     "monster",
-    "combat"
+    "combat",
+    "boss"
   ],
   "properties": {
     "limits": {
@@ -236,6 +237,19 @@
           "type": "number",
           "minimum": 0,
           "description": "かばったときのダメージの倍率（REQ-151）"
+        }
+      }
+    },
+    "boss": {
+      "type": "object",
+      "description": "最後のボス",
+      "additionalProperties": false,
+      "required": ["letter"],
+      "properties": {
+        "letter": {
+          "type": "string",
+          "pattern": "^[A-Za-z]$",
+          "description": "移動画面でボスを表す文字。シナリオを作るとき、ボスのいる階の編成には割り当てない（INV-13）。変えても、作成済みのシナリオの文字は変わらない"
         }
       }
     }

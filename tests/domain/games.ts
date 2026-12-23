@@ -1,0 +1,64 @@
+import rulesJson from '../../src/data/rules.json' with { type: 'json' }
+import type { Dice, Question } from '../../src/domain/dice.ts'
+import type { CombatState, Game, GameMode, Phase } from '../../src/domain/game.ts'
+import type { Character, SaveData } from '../../src/generated/save-data.ts'
+import { character, sampleSave } from '../schema/sample.ts'
+
+export const rules = rulesJson
+
+const combat: CombatState = {
+  round: 1,
+  participants: [101],
+  wasFriendly: [],
+  summoned: [],
+  hiddenCharacters: [],
+  deadAtStart: [],
+  effects: [],
+}
+
+/** 見本のセーブデータから、指定した状態のゲームを作る。edit は元のデータを書き換える */
+export function gameIn(mode: GameMode, edit: (save: SaveData['game']) => void = () => undefined): Game {
+  const { game } = sampleSave()
+  if (mode === 'Town') {
+    game.party.position = null
+    game.party.activeEffects = []
+    if (game.dungeon) game.dungeon.markers = []
+  }
+  if (mode === 'Combat') {
+    // 参加者は Hostile（INV-16）
+    const foe = game.dungeon?.floors[0]?.monsters[0]
+    if (foe) foe.mode = 'Hostile'
+  }
+  edit(game)
+  return { ...game, mode, phase: { kind: 'Input' }, combat: mode === 'Combat' ? combat : null }
+}
+
+export const withPhase = (game: Game, phase: Phase): Game => ({ ...game, phase })
+
+/** 2人目を加える。1人目は見本のまま */
+export function addMember(save: SaveData['game'], change: Partial<Character>): void {
+  save.roster.push({ ...character(2, '2人目'), ...change })
+  save.party.members.push(2)
+}
+
+export const MODES: readonly GameMode[] = ['Town', 'Exploration', 'Camp', 'Combat']
+
+/** 抽選ごとに答えを決める Dice。chance 以外は使われたら失敗する */
+export function scriptedDice(answer: (question: Question, probability: number) => boolean): Dice {
+  const unexpected = (question: Question): never => {
+    throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
+  }
+  return { chance: answer, pick: unexpected, roll: unexpected }
+}
+export const noDice = scriptedDice((question) => {
+  throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
+})
+
+/** 中まで変更できない値にする。関数が引数を書き換えたら例外になる */
+export function freeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    Object.values(value).forEach(freeze)
+  }
+  return value
+}
