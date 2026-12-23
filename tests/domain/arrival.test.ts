@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import type { Game } from '../../src/domain/game.ts'
 import type { Context } from '../../src/domain/result.ts'
 import { advance, canAdvance, execute, type Command, type GameEvent } from '../../src/domain/turn.ts'
-import type { Character, Position, Scenario } from '../../src/generated/save-data.ts'
-import { digPit, draw, emptyFloor, floorAt, lock, putEvent, putKeyItem, scenarioWith } from './dungeons.ts'
+import type { Character, Dungeon, Position, Scenario } from '../../src/generated/save-data.ts'
+import { digPit, draw, floorAt, lock, putEvent, putKeyItem, scenarioWith } from './dungeons.ts'
 import { addMember, freeze, noDice, noDungeon, rules, tables } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
@@ -222,27 +222,57 @@ describe('REQ-55, 56, 166: 落とし穴', () => {
     expect(after.party.position).toEqual(at2(1))
     expect(floorOf(after).monsters).toMatchObject([{ mode: 'IdleWandering' }])
   })
-  test('REQ-166: 落ちた先の落とし穴にも落ち、その先のイベントも起きる', () => {
+  test('REQ-166: 落ちた先のイベントが起きる。穴のマスのイベントは起きない', () => {
     const last: Position = { depth: 5, x: 2, y: 1 }
     const game = dropTo(
-      at2(3),
+      last,
       ({ dungeon }) => {
-        // 穴が階段をふさぐと帰れなくなるので、2階を1マス広げる
-        const terrain = ['-----', '|...|', '-----']
-        const { doors, stairs } = floorAt(dungeon, at2(3))
-        dungeon.floors[1] = { ...emptyFloor(2, terrain), doors, stairs }
-        digPit(dungeon, at2(3), last)
-        putEvent(dungeon, last, 'e1')
+        putEvent(dungeon, { depth: 1, ...PIT }, 'e1')
+        putEvent(dungeon, last, 'e2')
       },
-      scenarioWith({}, { goal: ['e1'] }),
+      scenarioWith({}, { goal: ['e2'], grants: { e1: [] } }),
     )
-    const after = accepted(game, RIGHT, noDice, {}, [
-      sprung,
-      sprung,
-      { type: 'OneTimeEventOccurred', event: 'e1' },
-    ])
+    const after = accepted(game, RIGHT, noDice, {}, [sprung, { type: 'OneTimeEventOccurred', event: 'e2' }])
     expect(after.party.position).toEqual(last)
     expect(after.turn).toBe(game.turn + 1)
+    expect(floorOf(after).oneTimeEvents).toEqual(floorOf(game).oneTimeEvents)
+  })
+})
+
+describe('REQ-158, 166: モンスターを避けて着いたマスのイベントも起きる', () => {
+  /** 2階に着くと、モンスターを避けて、ワープ先の登録のマスに着く */
+  const arriveBeside = (mark: string, edit?: (parts: Parts) => void) =>
+    walkIn(
+      ['-------', '|<E>..|', '|@....|', '-------'],
+      standOn(mark, (parts) => {
+        const { dungeon, scenario } = parts
+        const landing = floorAt(dungeon, at2(1))
+        landing.repeatableEvents = [
+          { x: 2, y: 1, definitionId: 'altar', effect: 'WarpRegistration', warpDestinationId: 'w1' },
+        ]
+        landing.monsters = [monster(1600, 1, 1)]
+        scenario.warpDestinations = [{ id: 'w1', definitionId: 'shrine', registered: false }]
+        dungeon.warpPoints = [{ warpDestinationId: 'w1', position: { depth: 5, x: 2, y: 1 } }]
+        edit?.(parts)
+      }),
+      { scenario: scenarioBelow() },
+    ).game
+  const event: GameEvent = { type: 'RepeatableEventOccurred', definitionId: 'altar' }
+  const waiting = {
+    phase: { kind: 'WarpChoice', warp: 'w1', monstersNext: true },
+    party: { position: at2(2) },
+  }
+
+  test('階段', () => {
+    expect(accepted(arriveBeside('>'), DOWN, noDice, {}, [event])).toMatchObject(waiting)
+  })
+  test('エレベーター', () => {
+    const game = arriveBeside('E', ({ dungeon, at }) => {
+      dungeon.elevators.push({
+        stops: [at('E'), at2(1)].map((position) => ({ position, conditionId: null })),
+      })
+    })
+    expect(accepted(game, ride(2), noDice, {}, [event])).toMatchObject(waiting)
   })
 })
 
@@ -419,6 +449,11 @@ describe('REQ-139, 161: ワープ先の登録', () => {
     const asleep: Game = { ...waiting, roster: waiting.roster.map((c) => ({ ...c, status: 'Asleep' })) }
     accepted(asleep, { type: 'DeclineWarp' })
   })
+  test('枠に空きがあれば自動で登録されるので、見送ることも入れ替えることもできない', () => {
+    const waiting = enter(before(SLOTS - 2))
+    expectRejected(waiting, { type: 'DeclineWarp' }, 'Busy')
+    expectRejected(waiting, register({ kind: 'Warp', id: 'w2' }), 'Busy')
+  })
   test('登録を待っていないときは答えられず、待っている間はほかの操作ができない', () => {
     expectRejected(before(1), { type: 'DeclineWarp' }, 'WrongMode')
     expectRejected(before(1), register({ kind: 'Warp', id: 'w2' }), 'WrongMode')
@@ -483,10 +518,34 @@ describe('街への帰還', () => {
     expect(after.roster.map((c) => c.status)).toEqual(['Ok', 'Ok', 'Paralyzed', 'Dead'])
     expect(after.roster.map((c) => c.poisoned || c.silenced)).toEqual([false, false, false, false])
   })
-  test('INV-11, 20: 登録済みのワープ先と、集めた品は残る', () => {
-    const scenario = scenarioWith({}, { goal: ['k1'] })
-    scenario.keyItems.forEach((k) => (k.state = 'Held'))
-    const { game, after } = home(undefined, scenario)
+  test('INV-11, 20: ワープ先の登録、集めた品、起きたイベント、達成済みの条件は、そのまま残る', () => {
+    const scenario = scenarioWith({ c1: ['k1'] }, { goal: ['k2', 'e2'], grants: { e1: [] } })
+    scenario.keyItems.forEach((k) => (k.state = k.id === 'k1' ? 'Used' : 'Held'))
+    scenario.events.forEach((e) => (e.occurred = e.id === 'e1'))
+    scenario.conditions.forEach((c) => (c.achieved = true))
+    scenario.warpDestinations = [
+      { id: 'w1', definitionId: 'shrine', registered: true },
+      { id: 'w2', definitionId: 'shrine', registered: false },
+    ]
+    /** まだ起きていないイベントと、ワープ先を置く */
+    const furnish = (dungeon: Dungeon): Dungeon => {
+      const spot: Position = { depth: 1, x: 3, y: 1 }
+      const warps = ['w1', 'w2']
+      putEvent(dungeon, spot, 'e2')
+      dungeon.warpPoints = warps.map((warpDestinationId) => ({ warpDestinationId, position: spot }))
+      floorAt(dungeon, spot).repeatableEvents = warps.map((warpDestinationId) => ({
+        ...{ x: 3, y: 1, definitionId: 'altar', effect: 'WarpRegistration', warpDestinationId },
+      }))
+      return dungeon
+    }
+    const { game } = walkIn(
+      MAP,
+      standOn('<', ({ dungeon }) => {
+        furnish(dungeon)
+      }),
+      { scenario },
+    )
+    const after = accepted(game, UP, noDice, { createDungeon: () => furnish(structuredClone(rebuilt)) })
     expect(after.scenario).toEqual(game.scenario)
     expect(after.roster).toEqual(game.roster)
   })
@@ -532,19 +591,6 @@ describe('街への帰還', () => {
       dungeon: rebuilt,
     })
     expect(after.party.position).toBeNull()
-  })
-  test('REQ-166: 落とし穴の先が街へのワープ地点でも、街に戻る', () => {
-    const { game } = walkIn(MAP, ({ dungeon }) => {
-      digPit(dungeon, { depth: 1, x: 3, y: 1 }, { depth: 5, x: 2, y: 1 })
-      floorAt(dungeon, { depth: 5, x: 2, y: 1 }).repeatableEvents = [
-        { x: 2, y: 1, definitionId: 'town', effect: 'TownWarp', warpDestinationId: null },
-      ]
-    })
-    const after = accepted(game, RIGHT, noDice, rebuilding(), [
-      sprung,
-      { type: 'RepeatableEventOccurred', definitionId: 'town' },
-    ])
-    expect(after.mode).toBe('Town')
   })
 })
 

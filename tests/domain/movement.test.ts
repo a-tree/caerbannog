@@ -295,6 +295,14 @@ describe('REQ-16, 17, 158, 173: ダンジョンに入る', () => {
     expect(block([1, 1], [1, 2])).toEqual({ depth: 1, x: 2, y: 1 })
     expect(block([1, 1], [1, 2], [2, 1], [2, 2])).toEqual({ depth: 1, x: 3, y: 1 })
   })
+  test('REQ-158: 同じ近さなら、左、次に上のマスに着く', () => {
+    const { game } = walkIn(
+      ['-----', '|...|', '|.<>|', '|@..|', '-----'],
+      ({ floor }) => (floor.monsters = [monster(1600, 2, 2)]),
+      { mode: 'Town', scenario: scenarioWithMonsters() },
+    )
+    expect(accepted(game, ENTER).party.position).toEqual({ depth: 1, x: 1, y: 1 })
+  })
   test('REQ-158: ドアやその向こうではなく、同じ区画のマスに着く', () => {
     const rows = ['------', '|<+.>|', '|.|..|', '|@|..|', '------']
     const { game } = walkIn(

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { createSession } from '../../src/application/session.ts'
 import type { Direction } from '../../src/domain/cells.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
-import { digPit, putKeyItem, scenarioWith } from '../domain/dungeons.ts'
+import { digPit, emptyFloor, putEvent, putKeyItem, scenarioWith } from '../domain/dungeons.ts'
 import { addMember, rules, tables } from '../domain/games.ts'
 import { monster, scenarioWithMonsters, walkIn, type Parts } from '../domain/walks.ts'
 
@@ -172,10 +172,26 @@ describe('REQ-26, 44: 街への帰還', () => {
   })
 })
 
-test('REQ-36: 落とし穴に落ちたら、そこで止まる', () => {
-  const ran = run('Right', ({ dungeon }) => {
-    digPit(dungeon, { depth: 1, x: 5, y: 1 }, { depth: 5, x: 2, y: 1 })
+describe('REQ-36: 罠やイベントが起きたら、先に進めても止まる', () => {
+  test('落とし穴', () => {
+    const ran = run('Right', ({ dungeon }) => {
+      const [, second] = dungeon.floors
+      if (!second) throw new Error('2階がない')
+      // 落ちた先の右に、まだ歩ける床がある
+      dungeon.floors[1] = {
+        ...emptyFloor(2, ['--------', '|......|', '--------']),
+        stairs: second.stairs,
+      }
+      digPit(dungeon, { depth: 1, x: 5, y: 1 }, { depth: 2, x: 3, y: 1 })
+    })
+    expect(ran.after?.party.position).toEqual({ depth: 2, x: 3, y: 1 })
+    expect(ran.after?.phase).toEqual({ kind: 'Input' })
   })
-  expect(ran.after?.party.position).toEqual({ depth: 5, x: 2, y: 1 })
-  expect(ran.after?.phase).toEqual({ kind: 'Input' })
+  test('イベントA', () => {
+    const scenario = scenarioWith({}, { goal: ['e1'] })
+    const place = ({ dungeon }: Parts) => {
+      putEvent(dungeon, { depth: 1, x: 5, y: 1 }, 'e1')
+    }
+    expect(xOf(run('Right', place, HALL, scenario))).toBe(5)
+  })
 })

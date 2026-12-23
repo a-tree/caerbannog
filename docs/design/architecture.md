@@ -49,7 +49,7 @@ flowchart LR
 
 `FriendlyChoice` と `BonusAllocation` 以外は [types.qnt](../models/quint/types.qnt) と同じ。宝箱などの、その場のメニュー（REQ-176〜178）は、選ぶまで状態が変わらないので `phase` にせず、`ui` が出す。
 
-- 区画の番号や、安全な行き先の表（[dungeon-generation.md](dungeon-generation.md)）は形状から計算できるので、`Game` にもセーブデータにも入れず、`Dungeon` ごとに計算結果を覚えておく
+- 区画の番号や、安全な行き先の表（[dungeon-generation.md](dungeon-generation.md)）は形状から計算できるので、`Game` にもセーブデータにも入れず、必要なときに計算する（区画は、10階でも1回 1 ms 未満）
 
 ## 1つの操作の流れ
 

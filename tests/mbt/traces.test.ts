@@ -115,6 +115,7 @@ const ACTIONS: Record<string, Run> = {
     const direction = game.position.y === 0 ? 'Up' : 'Down'
     return run(toGame(game), { type: 'Move', direction, pickUp: true })
   },
+  // トレースには上り階段しか出てこない。下り階段、追跡、着く先のモンスターは tests/domain/arrival.test.ts で確かめる
   useStairs: ({ game }, after) => {
     const { dungeon } = toGame(after.game)
     const direction = game.position.x === 0 ? 'Up' : 'Down'

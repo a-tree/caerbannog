@@ -233,6 +233,7 @@ describe('破られた規則を見つける', () => {
     ['SHAPE', '壁の中の目印', (g) => (must(must(g.dungeon).markers[0]).y = 0)],
     ['SHAPE', '壁の中のワープ先', (g) => (must(must(g.dungeon).warpPoints[0]).position.y = 0)],
     ['SHAPE', '壁の中に着く落とし穴', (g) => (must(must(floor(g).traps[0]).dropsTo).y = 0)],
+    ['SHAPE', '別の落とし穴に着く落とし穴', (g) => (must(must(floor(g).traps[0]).dropsTo).x = 6)],
     ['SHAPE', '上へ落ちる落とし穴', (g) => (must(must(floor(g, 2).traps[0]).dropsTo).depth = 1)],
     ['SHAPE', '2階下へ降りる階段', (g) => (must(must(floor(g).stairs[1]).to).depth = 3)],
     ['SHAPE', '着く先のない下り階段', (g) => (must(floor(g).stairs[1]).to = null)],

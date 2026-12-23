@@ -70,7 +70,7 @@ export type GameEvent =
       readonly change: 1 | -1
     }
   | { readonly type: 'DiedOfOldAge'; readonly character: number }
-  // 歩いて着いたマスで起きた順に並ぶ
+  // 着いたマスで起きた順に並ぶ
   | {
       readonly type: 'ItemPickedUp'
       readonly character: number

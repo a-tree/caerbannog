@@ -28,8 +28,8 @@ const FLOATS = 'litofeit'
 
 /**
  * 着くマス。モンスターパーティがいれば、同じ区画の、歩いて最も近い空きマスにする（REQ-158）。
- * 同じ近さなら左、次に上を選ぶ。target は区画（AreaMap の Area）の中のマスに限る。ドアのマスは1マスだけの区画なので、
- * モンスターがいると着く所がない。ドアに置いた目印へ飛ぶときの着き先は Issue #11 で決める
+ * 同じ近さなら左、次に上を選ぶ。target は区画（AreaMap の Area）の中のマスに限る（階段などの着く先は findViolations で調べる）。
+ * ドア・落とし穴・街へのワープ地点は1マスだけの区画なので、モンスターがいると着く所がない。ドアに置いた目印へ飛ぶときの着き先は Issue #11 で決める
  */
 export function landingAt(dungeon: DungeonView, target: DeepReadonly<Position>): Position {
   const { depth } = target
@@ -56,23 +56,20 @@ export function landingAt(dungeon: DungeonView, target: DeepReadonly<Position>):
 }
 
 /**
- * 階段・エレベーター・落とし穴で target へ移る。物は拾わない（REQ-173）。
- * 別の階なら、元の階の追跡をやめさせる（REQ-125）
+ * 階段・エレベーター・落とし穴で、別の階の target へ移る。
+ * 物は拾わず（REQ-173）、元の階の追跡をやめさせる（REQ-125）
  */
 export function travel(game: Game, target: DeepReadonly<Position>): Arrival {
-  const { dungeon, position, floor } = placeOf(game)
-  const left =
-    target.depth === position.depth
-      ? dungeon
-      : withFloor(dungeon, {
-          ...floor,
-          monsters: floor.monsters.map((party) => ({
-            ...party,
-            mode: party.mode === 'Hostile' ? 'IdleWandering' : party.mode,
-            lostSightTurns: 0,
-            dazed: false,
-          })),
-        })
+  const { dungeon, floor } = placeOf(game)
+  const left = withFloor(dungeon, {
+    ...floor,
+    monsters: floor.monsters.map((party) => ({
+      ...party,
+      mode: party.mode === 'Hostile' ? 'IdleWandering' : party.mode,
+      lostSightTurns: 0,
+      dazed: false,
+    })),
+  })
   return arrive({
     ...game,
     dungeon: left,

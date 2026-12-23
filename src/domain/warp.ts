@@ -1,6 +1,6 @@
 import type { Rules } from '../generated/rules.ts'
-import type { Position } from '../generated/save-data.ts'
-import { isSameCell, placeOf } from './cells.ts'
+import type { Position, Scenario } from '../generated/save-data.ts'
+import { isSameCell, placeOf, type DungeonView } from './cells.ts'
 import type { DeepReadonly, Game, Phase } from './game.ts'
 import { accept, reject, type Accepted, type Rejected } from './result.ts'
 
@@ -18,10 +18,13 @@ export type WarpCommand =
     }
   | { readonly type: 'DeclineWarp' }
 
+/** 使っている枠の数（INV-27） */
+export const usedSlots = ({ markers }: DungeonView, { warpDestinations }: DeepReadonly<Scenario>): number =>
+  markers.length + warpDestinations.filter(({ registered }) => registered).length
+
 export function hasFreeSlot(game: Game, { limits }: DeepReadonly<Rules>): boolean {
   const { dungeon, scenario } = placeOf(game)
-  const registered = scenario.warpDestinations.filter((warp) => warp.registered).length
-  return dungeon.markers.length + registered < limits.warpSlots
+  return usedSlots(dungeon, scenario) < limits.warpSlots
 }
 
 /** 登録し、続きの処理に進む */
@@ -41,8 +44,14 @@ export function registerWarp(game: Game, choice: WarpChoice): Accepted {
   )
 }
 
-/** 行動可能な者がいなくても、答えられる（REQ-168） */
-export function answerWarpChoice(game: Game, choice: WarpChoice, command: WarpCommand): Accepted | Rejected {
+/** 行動可能な者がいなくても、答えられる（REQ-168）。枠に空きがあれば自動で登録するので、答えられない */
+export function answerWarpChoice(
+  game: Game,
+  choice: WarpChoice,
+  command: WarpCommand,
+  rules: DeepReadonly<Rules>,
+): Accepted | Rejected {
+  if (hasFreeSlot(game, rules)) return reject('Busy')
   if (command.type === 'DeclineWarp') return accept(close(game, choice))
   const { dungeon, scenario } = placeOf(game)
   const { replace } = command

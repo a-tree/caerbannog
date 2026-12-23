@@ -38,7 +38,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     return reject(game.phase.kind === 'Input' ? 'WrongMode' : 'Busy')
   }
   if (command.type === 'RegisterWarp' || command.type === 'DeclineWarp') {
-    if (game.phase.kind === 'WarpChoice') return answerWarpChoice(game, game.phase, command)
+    if (game.phase.kind === 'WarpChoice') return answerWarpChoice(game, game.phase, command, context.rules)
     return reject(game.phase.kind === 'Input' ? 'WrongMode' : 'Busy')
   }
   if (game.phase.kind !== 'Input') return reject('Busy')
