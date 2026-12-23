@@ -558,9 +558,10 @@ module spec {
     done("RemoveFromParty", { ...game, party: game.party.select(x => x != c) }),
   }
 
-  // [REQ-11][REQ-12] 目印か弾を、1個 1 のお金で買う
+  // [REQ-11][REQ-12][REQ-180] 目印か弾を、1個 1 のお金で買う
   pure def buyReason(g: Game, c: int): Reason =
-    if (g.roster.get(c).gold < 1) NoGold
+    if (g.roster.get(c).status != Ok) NotOk
+    else if (g.roster.get(c).gold < 1) NoGold
     else if (itemsOf(g.roster.get(c)) >= MAX_ITEMS) NoRoom
     else Pass
   action buyItem(c: int, isMarker: bool): bool = all {

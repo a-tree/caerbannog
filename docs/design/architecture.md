@@ -76,7 +76,7 @@ sequenceDiagram
 - `Command` は、プレイヤーの操作を表す型。例: `{ type: 'Move', direction, pickUp }`
   - [操作ごとの契約](../requirements/requirements.md#操作ごとの契約dbc) にある、プレイヤーが始める操作
   - 作成の契約（`CreateCharacter`）は、`StartCreation`（名前・種族・属性）、`CreateCharacter`（配分・クラス）、`CancelCreation`（やめる）の3つに分ける。間にボーナス点の抽選があるため
-  - 契約の表にない操作: パーティから外す、削除、解呪、装備と取り外し、受け渡し、並べ替え、アイテムの使用、キャンプの呪文、効果の解除（REQ-09, 11, 24, 49）、戦闘の各行動（REQ-83）、選択待ちへの答え（戦う、見逃す、登録を見送る）
+  - 契約の表にない操作: パーティから外す、削除、並べ替え、アイテムの使用、キャンプの呪文、効果の解除（REQ-09, 24, 49）、戦闘の各行動（REQ-83）、選択待ちへの答え（戦う、見逃す、登録を見送る）
 - `execute` は操作そのもの、`advance` は `MonsterTurn` か `JoinCombat` を1つ進める。順序は [ADR 0002](../adr/0002-game-state-transitions.md) のとおり
 - `context` は、`dice`（乱数）、`tables`（データ表）、`rules`（[rules.json](../../src/data/rules.json)）、`createDungeon`（形状の生成。テストでは決まった形状を返すものに差し替える）
 - 拒否は例外ではなく戻り値で表す。例外は、起きるはずのない状態（プログラムの誤り）だけに使う
