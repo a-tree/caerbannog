@@ -188,11 +188,163 @@ describe('REQ-49, REQ-181: 受け渡し', () => {
   })
 })
 
+describe('REQ-118: BISHOP の呪いの感知', () => {
+  const inspect = (character = 1): Command => ({ type: 'InspectCharacter', character })
+  const detected = (...items: number[]) =>
+    items.map((id) => ({ type: 'CurseDetected' as const, character: 1, item: id }))
+  /** 1人目が呪われた品を2つ持ち、2人目が change の者 */
+  const withSecond = (change: Partial<Character>, mode: 'Town' | 'Camp' = 'Town'): Game =>
+    gameIn(mode, (g) => {
+      addMember(g, { class: 'Bishop', ...change })
+      const inventory = [item(11, 'cursed-robe'), item(12, 'staff', true), item(13, 'cursed-helmet')]
+      Object.assign(g.roster[0] ?? {}, { inventory })
+    })
+  const known = (game: Game, id = 1) =>
+    find(game, id)
+      .inventory.filter((e) => e.item.curseKnown)
+      .map((e) => e.item.id)
+
+  test.each(['Town', 'Camp'] as const)('%s で確認した者の、呪われた品だけが全て判明する', (mode) => {
+    const before = withSecond({}, mode)
+    const after = accepted(before, inspect(), undefined, {}, detected(11, 13))
+    expect(known(after)).toEqual([11, 13])
+    const unknown = (e: Character['inventory'][number]) => ({ ...e, item: { ...e.item, curseKnown: false } })
+    const roster = after.roster.map((c) => ({ ...c, inventory: c.inventory.map(unknown) }))
+    expect({ ...after, roster }).toEqual(before)
+  })
+  test('BISHOP は自分の品も見分ける', () => {
+    const before = having({ class: 'Bishop', inventory: [item(11, 'cursed-robe')] })
+    expect(known(accepted(before, inspect(), undefined, {}, detected(11)))).toEqual([11])
+  })
+  test('確認していない者の品は判明しない', () => {
+    const before = withSecond({ inventory: [item(21, 'cursed-robe')] })
+    expect(known(accepted(before, inspect(), undefined, {}, detected(11, 13)), 2)).toEqual([])
+  })
+  test('BISHOP がいなくなっても判明したままで、もう一度は知らせない', () => {
+    const after = accepted(withSecond({}), inspect(), undefined, {}, detected(11, 13))
+    expect(accepted(after, inspect())).toEqual(after)
+    const alone = accepted(after, { type: 'RemoveFromParty', character: 2 })
+    expect(known(accepted(alone, inspect()))).toEqual([11, 13])
+  })
+  test.each<[string, Partial<Character>]>([
+    ['BISHOP でない', { class: 'Priest' }],
+    ['眠っている', { status: 'Asleep' }],
+    ['麻痺している', { status: 'Paralyzed' }],
+    ['石化している', { status: 'Petrified' }],
+    ['死亡している', { status: 'Dead', hp: 0 }],
+    ['灰になっている', { status: 'Ashes', hp: 0 }],
+    ['消失している', { status: 'Lost', hp: 0 }],
+  ])('2人目が%sなら、確認できるが判明しない', (_label, change) => {
+    const before = withSecond(change, 'Camp')
+    expect(accepted(before, inspect())).toEqual(before)
+  })
+  test('毒や沈黙の BISHOP は、行動可能なので見分ける', () => {
+    const before = withSecond({ poisoned: true, silenced: true }, 'Camp')
+    expect(known(accepted(before, inspect(), undefined, {}, detected(11, 13)))).toEqual([11, 13])
+  })
+  test('名簿にいるだけの BISHOP は見分けない', () => {
+    const before = accepted(withSecond({}), { type: 'RemoveFromParty', character: 2 })
+    expect(accepted(before, inspect())).toEqual(before)
+  })
+  test('属性が合わないだけの品は判明しない', () => {
+    const inventory = [item(11, 'evil-helm-plus-2')]
+    const before = having({ class: 'Bishop', alignment: 'Good', inventory })
+    expect(accepted(before, inspect())).toEqual(before)
+  })
+  test('REQ-119: 判明済みの品は変えず、新しく分かった品だけを知らせる', () => {
+    const inventory = [
+      // 属性が合わずに呪われた品。確認しても、外せるようにはならない
+      item(11, 'evil-helm-plus-2', true, { curseKnown: true }),
+      item(12, 'cursed-robe', false, { curseKnown: true }),
+      item(13, 'cursed-helmet'),
+    ]
+    const before = gameIn('Town', (g) => {
+      addMember(g, { class: 'Bishop' })
+      Object.assign(g.roster[0] ?? {}, { class: 'Fighter', alignment: 'Good', inventory })
+    })
+    const after = accepted(before, inspect(), undefined, {}, detected(13))
+    expect(known(after)).toEqual([11, 12, 13])
+    expectRejected(after, unequip(11), 'Stuck')
+  })
+  test('死亡した者の品も判明する', () => {
+    const before = gameIn('Camp', (g) => {
+      addMember(g, { class: 'Bishop' })
+      Object.assign(g.roster[0] ?? {}, { status: 'Dead', hp: 0, inventory: [item(11, 'cursed-robe')] })
+    })
+    expect(known(accepted(before, inspect(), undefined, {}, detected(11)))).toEqual([11])
+  })
+  test('パーティにいない者は確認できない', () => {
+    const before = accepted(withSecond({}), { type: 'RemoveFromParty', character: 1 })
+    expectRejected(before, inspect(), 'NotInParty')
+    expectRejected(before, inspect(99), 'NotInParty')
+  })
+})
+
+describe('REQ-184: 持ち物を捨てる', () => {
+  const discard = (id: number, confirmed = true, character = 1): Command => ({
+    ...{ type: 'DiscardItem', character },
+    ...{ item: id, confirmed },
+  })
+  const five = item(11, 'marker', false, { quantity: 5 })
+  const inventory = [five, item(12, 'staff')]
+  const stuck = item(11, 'cursed-robe', true, { curseKnown: true })
+
+  test('INV-04: キャンプでは、同じ品が束ごと足元の床に移る。確認は要らず、turn も進まない', () => {
+    const before = gameIn('Camp', (g) => {
+      Object.assign(g.roster[0] ?? {}, { inventory })
+      // 1階でない場所でも、いる階に落ちる
+      g.party.position = { depth: 2, x: 2, y: 1 }
+    })
+    const after = accepted(before, discard(11, false))
+    expect(find(after, 1).inventory).toEqual([item(12, 'staff')])
+    const floors = before.dungeon?.floors.map((floor) =>
+      floor.depth === 2 ? { ...floor, items: [...floor.items, { x: 2, y: 1, item: five.item }] } : floor,
+    )
+    expect(after).toEqual({ ...before, roster: after.roster, dungeon: { ...before.dungeon, floors } })
+    // 同じマスに、いくつでも置ける
+    const both = accepted(after, discard(12, false))
+    expect(both.dungeon?.floors[1]?.items.slice(-2).map((placed) => placed.item.id)).toEqual([11, 12])
+  })
+  test('街では、確認した後に品が消える。床にも店にも出ない', () => {
+    const before = having({ inventory })
+    expectRejected(before, discard(11, false), 'NeedsConfirmation')
+    const after = accepted(before, discard(11))
+    expect(find(after, 1).inventory).toEqual([item(12, 'staff')])
+    expect(after).toEqual({ ...before, roster: after.roster })
+  })
+  test('判明した呪いは、床に落としても判明したまま', () => {
+    const cursed = item(11, 'cursed-robe', false, { curseKnown: true })
+    const after = accepted(having({ inventory: [cursed] }, 'Camp'), discard(11))
+    expect(after.dungeon?.floors[0]?.items.at(-1)?.item).toEqual(cursed.item)
+  })
+  test('名簿にいても、パーティにいない者の品は捨てられない', () => {
+    const before = accepted(having({ inventory }), { type: 'RemoveFromParty', character: 1 })
+    expectRejected(before, discard(11), 'NotInParty')
+  })
+  test('死亡した者の品も捨てられる', () => {
+    const before = having({ status: 'Dead', hp: 0, inventory })
+    expect(find(accepted(before, discard(11)), 1).inventory).toHaveLength(1)
+  })
+  describe.each(['Town', 'Camp'] as const)('%s で拒否する', (mode) => {
+    test.each<[string, Character['inventory'], Command, Reason]>([
+      ['装備中', [item(11, 'staff', true)], discard(11), 'Equipped'],
+      ['呪われて外せない', [stuck], discard(11), 'Stuck'],
+      ['持っていない', [], discard(11), 'NoItem'],
+      ['パーティにいない', [], discard(11, true, 99), 'NotInParty'],
+      ['確認の前でも、捨てられない理由を先に返す', [stuck], discard(11, false), 'Stuck'],
+    ])('%s', (_label, mine, command, reason) => {
+      expectRejected(having({ inventory: mine }, mode), command, reason)
+    })
+  })
+})
+
 describe('REQ-06: 移動中と戦闘中には使えない', () => {
   test.each(['Exploration', 'Combat'] as const)('%s', (mode) => {
     const commands: Command[] = [
       ...[equip(1001), unequip(1001)],
       { type: 'GiveItem', from: 1, to: 2, item: 1001 },
+      { type: 'InspectCharacter', character: 1 },
+      { type: 'DiscardItem', character: 1, item: 1001, confirmed: true },
     ]
     for (const command of commands) expectRejected(gameIn(mode), command, 'WrongMode')
   })

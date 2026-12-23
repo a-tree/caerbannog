@@ -5,7 +5,7 @@ import type { Command } from '../domain/turn.ts'
 import type { Items } from '../generated/t05-items.ts'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
 import { itemLabel, KINDS, listKey, peopleOf } from './labels.ts'
-import { Menu } from './Menu.tsx'
+import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import type { TownProps } from './Town.tsx'
@@ -279,8 +279,3 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
     }
   }
 }
-
-const CONFIRM_ITEMS: readonly MenuItem<'no' | 'yes'>[] = [
-  { id: 'no', key: 'n', label: 'いいえ' },
-  { id: 'yes', key: 'y', label: 'はい' },
-]
