@@ -1,6 +1,9 @@
+import { armorClass, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Alignment, Attributes, LifeStatus } from '../generated/save-data.ts'
+import type { Items } from '../generated/t05-items.ts'
+import type { MenuItem } from './menu.ts'
 
 export const ALIGNMENTS: Record<Alignment, string> = { Good: '善', Neutral: '中立', Evil: '悪' }
 export const ATTRIBUTE_NAMES: Record<keyof Attributes, string> = {
@@ -21,12 +24,43 @@ const STATUSES: Record<LifeStatus, string> = {
   Lost: '消失',
 }
 
-/** 名簿の1行 */
-export function summaryOf(c: Game['roster'][number], tables: Tables): string {
-  const race = rowOf(tables.races.races, c.race).name
-  const className = rowOf(tables.classRequirements.classes, c.class).name
-  return `${c.name}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
+export const KINDS: Record<Items['items'][number]['kind'], string> = {
+  Weapon: '武器',
+  Armor: '防具',
+  Potion: '薬',
+  Scroll: '巻物',
+  MagicItem: '魔法の品',
+  Marker: '目印',
 }
 
-/** 一覧の n 番目の項目のキー。名簿の上限 20 人まで足りる */
-export const listKey = (index: number): string => 'abcdefghijklmnopqrstuvwxyz'[index] ?? ''
+type Member = Game['roster'][number]
+
+/** 名簿の1行 */
+export function summaryOf(c: Member, tables: Tables): string {
+  const race = rowOf(tables.races.races, c.race).name
+  const className = rowOf(tables.classRequirements.classes, c.class).name
+  return `${c.name}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  AC ${armorClass(c, tables)}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
+}
+
+/** 持ち物の1つ。装備中なら先頭に E を付ける */
+export function itemLabel({ item, equipped }: Member['inventory'][number], tables: Tables): string {
+  const count = item.quantity > 1 ? ` × ${item.quantity}` : ''
+  return `${equipped ? 'E' : ' '} ${itemName(item, tables)}${count}`
+}
+
+/** キャラクターの一覧。選べない者には、その理由を付ける */
+export const peopleOf = (
+  { roster }: Game,
+  tables: Tables,
+  ids: readonly number[],
+  reasonOf?: (id: number) => string | undefined,
+): MenuItem[] =>
+  ids.flatMap((id, index) => {
+    const c = roster.find((candidate) => candidate.id === id)
+    if (!c) return []
+    return [{ id: String(id), key: listKey(index), label: summaryOf(c, tables), disabled: reasonOf?.(id) }]
+  })
+
+const LIST_KEYS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+/** 一覧の n 番目の項目のキー。商店の武器の一覧（在庫が増えても 52 種類以下）まで足りる */
+export const listKey = (index: number): string => LIST_KEYS[index] ?? ''

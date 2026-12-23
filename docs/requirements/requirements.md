@@ -313,7 +313,7 @@ EARS 記法の要件と、操作ごとの契約（DbC）。用語は [glossary.m
 | `CreateCharacter` 作成 | name, race, alignment, bonusAllocation, class | `Town`。名簿が20人未満。名前が有効。ボーナス点を使い切り、どの能力値も上限（T-01）以下。クラス条件を満たす | 名簿が1人増える。`Ok`、レベル1、abrielUnlocked は偽 | 拒否 | REQ-18〜22 |
 | `ChangeClass` 転職 | character, class | `Town`。`Ok`。今と違うクラスで、クラス条件を満たす | クラスが変わり、レベル1、経験値 0、能力値は種族の初期値、MP は 0 になり、MP の上限は計算し直す。年齢が進む。覚えた呪文は失わず、転職で覚える呪文（T-07）が加わる。呪いで外せない品のほかは装備が外れる | 拒否 | REQ-23, 117, 141 |
 | `AddToParty` 加える | character | `Town`。6人未満。名簿にいて未加入。属性が合う | 列の末尾に加わる | 拒否 | REQ-09, 10 |
-| `BuyItem` 購入 | character, item, quantity | `Town`。パーティにいて、行動可能。店に並んでいる品。所持金 ≥ 価格 × quantity。持ち物に空きがあるか、同じ品の束に足せる。在庫 ≥ quantity | 所持金とアイテムの場所が同時に変わる | 拒否 | REQ-11, 12, 180 |
+| `BuyItem` 購入 | character, item, quantity | `Town`。パーティにいて、行動可能。店に並んでいる品。1 ≤ quantity ≤ 束の上限。所持金 ≥ 価格 × quantity。持ち物に空きがあるか、同じ品の束に足せる。在庫 ≥ quantity | 所持金とアイテムの場所が同時に変わる | 拒否 | REQ-11, 12, 180 |
 | `SellItem` 売却 | character, item | `Town`。パーティにいて、行動可能。本人の所持品。呪われた装備中の品でない | 同上。束は丸ごと売る | 拒否 | REQ-11, 180 |
 | `UncurseItem` 解呪 | character, item | `Town`。パーティにいて、行動可能。本人の所持品で、呪いが判明している。所持金 ≥ 料金 | 料金が減り、その品が消える | 拒否 | REQ-11, 180 |
 | `EquipItem` 装備 | character, item | `Town` か `Camp`。パーティにいて、行動可能。本人の所持品で、まだ装備していない。部位とクラスが合う。同じ部位に、呪いで外せない品がない | 装備中になり、同じ部位の品は外れる。呪われた品か、属性の合わない品なら、呪いが判明する | 拒否 | REQ-49, 119, 181 |

@@ -1,0 +1,144 @@
+import type { Item } from '../generated/save-data.ts'
+import type { DeepReadonly, Game } from './game.ts'
+import { accept, reject, type Accepted, type Context, type Reason, type Rejected } from './result.ts'
+import { rowOf, type Tables } from './tables.ts'
+
+/** 装備と受け渡し。規則は docs/design/town-rules.md の「装備」 */
+export type EquipmentCommand =
+  | {
+      readonly type: 'EquipItem' | 'UnequipItem'
+      readonly character: number
+      /** アイテムの番号 */
+      readonly item: number
+    }
+  | { readonly type: 'GiveItem'; readonly from: number; readonly to: number; readonly item: number }
+
+type Member = Game['roster'][number]
+type Inventory = Member['inventory']
+type Entry = Inventory[number]
+type Definition = Tables['items']['items'][number]
+
+export const definitionOf = (definitionId: string, { items }: Tables): Definition =>
+  rowOf(items.items, definitionId)
+
+/** 画面に出す名前。呪いは、判明しているときだけ示す（REQ-120） */
+export function itemName({ definitionId, curseKnown }: DeepReadonly<Item>, tables: Tables): string {
+  return definitionOf(definitionId, tables).name + (curseKnown ? '(呪)' : '')
+}
+
+/** 呪いで外せないか（REQ-119） */
+export const isStuck = ({ equipped, item }: Entry): boolean => equipped && item.curseKnown
+
+const isMisaligned = ({ alignment }: Definition, wearer: Pick<Member, 'alignment'>): boolean =>
+  alignment !== null && alignment !== wearer.alignment
+
+/** 装備すると呪われるか。元から呪われた品か、属性の合わない品 */
+export const isCursedFor = (definition: Definition, wearer: Pick<Member, 'alignment'>): boolean =>
+  definition.cursed || isMisaligned(definition, wearer)
+
+/** AC。小さいほど良い（REQ-150） */
+export function armorClass(wearer: Member, tables: Tables): number {
+  const { classes, limits, misaligned, unarmoredNinja } = tables.classAbilities
+  const worn = wearer.inventory
+    .filter((e) => e.equipped)
+    .map((e) => definitionOf(e.item.definitionId, tables))
+  let ac = limits.baseAc - rowOf(classes, wearer.class).acBonus
+  for (const definition of worn) {
+    ac += isMisaligned(definition, wearer) ? misaligned.acPenalty : -definition.ac
+  }
+  if (wearer.class === 'Ninja' && worn.length === 0) {
+    ac -= unarmoredNinja.base + Math.floor(wearer.level / unarmoredNinja.levelDivisor)
+  }
+  return ac
+}
+
+/** 品を加えた持ち物。同じ品の束の空きから先に使い、残りを新しい枠に入れる。入りきらなければ null */
+export function addItem(
+  inventory: Inventory,
+  item: DeepReadonly<Item>,
+  { rules, tables }: Pick<Context, 'rules' | 'tables'>,
+): Inventory | null {
+  const { maxStack } = definitionOf(item.definitionId, tables)
+  let left = item.quantity
+  const filled = inventory.map((entry) => {
+    if (entry.item.definitionId !== item.definitionId) return entry
+    const added = Math.min(left, maxStack - entry.item.quantity)
+    left -= added
+    return added === 0 ? entry : { ...entry, item: { ...entry.item, quantity: entry.item.quantity + added } }
+  })
+  if (left === 0) return filled
+  if (filled.length >= rules.limits.inventory) return null
+  return [...filled, { item: { ...item, quantity: left }, equipped: false }]
+}
+
+/** パーティにいる者。いなければ undefined */
+export const memberOf = ({ party, roster }: Game, id: number): Member | undefined =>
+  party.members.includes(id) ? roster.find((c) => c.id === id) : undefined
+
+/** 名簿の者を、番号が同じ者に置き換える */
+export const withCharacters = (game: Game, ...changed: readonly Member[]): Game => ({
+  ...game,
+  roster: game.roster.map((c) => changed.find(({ id }) => id === c.id) ?? c),
+})
+
+/** 呼ぶ側が、街かキャンプの入力待ちであることを確かめておく */
+export function executeEquipment(
+  game: Game,
+  command: EquipmentCommand,
+  context: Context,
+): Accepted | Rejected {
+  if (command.type === 'GiveItem') return give(game, command, context)
+  const wearer = memberOf(game, command.character)
+  if (!wearer) return reject('NotInParty')
+  if (command.type === 'EquipItem' && wearer.status !== 'Ok') return reject('NotOk')
+  const entry = wearer.inventory.find((e) => e.item.id === command.item)
+  if (!entry) return reject('NoItem')
+  if (command.type === 'EquipItem') return equip(game, wearer, entry, context)
+
+  if (!entry.equipped) return reject('NotEquipped')
+  if (isStuck(entry)) return reject('Stuck')
+  const inventory = wearer.inventory.map((e) => (e === entry ? { ...e, equipped: false } : e))
+  return accept(withCharacters(game, { ...wearer, inventory }))
+}
+
+function equip(game: Game, wearer: Member, entry: Entry, { tables }: Context): Accepted | Rejected {
+  const definition = definitionOf(entry.item.definitionId, tables)
+  const sameSlot = (e: Entry) =>
+    e.equipped && definitionOf(e.item.definitionId, tables).slot === definition.slot
+  const refusal = (): Reason | null => {
+    if (entry.equipped) return 'AlreadyEquipped'
+    if (definition.slot === null) return 'NotEquippable'
+    if (!definition.classes.includes(wearer.class)) return 'WrongClass'
+    return wearer.inventory.some((e) => sameSlot(e) && isStuck(e)) ? 'Stuck' : null
+  }
+  const reason = refusal()
+  if (reason) return reject(reason)
+
+  const cursed = isCursedFor(definition, wearer)
+  const inventory = wearer.inventory.map((e) => {
+    if (e === entry) return { item: { ...e.item, curseKnown: e.item.curseKnown || cursed }, equipped: true }
+    return sameSlot(e) ? { ...e, equipped: false } : e
+  })
+  return accept(
+    withCharacters(game, { ...wearer, inventory }),
+    cursed ? [{ type: 'CursedItemEquipped', character: wearer.id, item: entry.item.id }] : [],
+  )
+}
+
+function give(
+  game: Game,
+  command: Extract<EquipmentCommand, { type: 'GiveItem' }>,
+  context: Context,
+): Accepted | Rejected {
+  const from = memberOf(game, command.from)
+  const to = memberOf(game, command.to)
+  if (!from || !to) return reject('NotInParty')
+  if (from === to) return reject('SameCharacter')
+  const entry = from.inventory.find((e) => e.item.id === command.item)
+  if (!entry) return reject('NoItem')
+  if (entry.equipped) return reject(isStuck(entry) ? 'Stuck' : 'Equipped')
+  const received = addItem(to.inventory, entry.item, context)
+  if (!received) return reject('NoRoom')
+  const inventory = from.inventory.filter((e) => e !== entry)
+  return accept(withCharacters(game, { ...from, inventory }, { ...to, inventory: received }))
+}

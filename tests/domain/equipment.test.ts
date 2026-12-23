@@ -48,14 +48,18 @@ describe('REQ-49, REQ-181: 装備と取り外し', () => {
     ['装備していない品を外す', { inventory: [item(11, 'staff')] }, unequip(11), 'NotEquipped'],
     ['持っていない品を装備', {}, equip(99), 'NoItem'],
     ['持っていない品を外す', {}, unequip(99), 'NoItem'],
-    [
-      '死亡した者は装備できない',
-      { status: 'Dead', hp: 0, inventory: [item(11, 'staff')] },
-      equip(11),
-      'NotOk',
-    ],
   ])('拒否する: %s', (_label, change, command, reason) => {
     expectRejected(having(change), command, reason)
+  })
+  test.each([
+    ['Asleep', 4],
+    ['Paralyzed', 4],
+    ['Petrified', 4],
+    ['Dead', 0],
+    ['Ashes', 0],
+    ['Lost', 0],
+  ] as const)('行動可能でない者（%s）は装備できない', (status, hp) => {
+    expectRejected(having({ status, hp, inventory: [item(11, 'staff')] }, 'Camp'), equip(11), 'NotOk')
   })
   test('死亡した者の装備は外せる', () => {
     const before = having({ status: 'Dead', hp: 0, inventory: [item(11, 'staff', true)] })
@@ -85,6 +89,16 @@ describe('REQ-119: 呪い', () => {
     expectRejected(after, unequip(11), 'Stuck')
     expectRejected(after, equip(12), 'Stuck')
   })
+  test('呪われた鎧を着ていても、ほかの部位は付け外しできる', () => {
+    const inventory = [item(11, 'cursed-robe', true, { curseKnown: true }), item(12, 'staff')]
+    const after = accepted(having({ inventory }), equip(12))
+    expect(equipped(after)).toEqual([11, 12])
+    expect(equipped(accepted(after, unequip(12)))).toEqual([11])
+  })
+  test('REQ-120: 判明した後も、装備できるクラスは通常品と同じ', () => {
+    const inventory = [item(11, 'cursed-helmet', false, { curseKnown: true })]
+    expectRejected(having({ inventory }), equip(11), 'WrongClass')
+  })
   test('判明していても、装備していなければ装備でき、外せなくなる', () => {
     const after = equipCursed({ inventory: [item(11, 'cursed-robe', false, { curseKnown: true })] })
     expectRejected(after, unequip(11), 'Stuck')
@@ -98,6 +112,14 @@ describe('REQ-119: 呪い', () => {
     const change = { class: 'Fighter' as const, alignment, inventory: [item(11, id)] }
     const after = cursed ? equipCursed(change) : accepted(having(change), equip(11))
     expect(find(after, 1).inventory[0]?.item.curseKnown).toBe(cursed)
+    // 属性が合わずに呪われた品も、元から呪われた品と同じに扱う
+    const sell: Command = { type: 'SellItem', character: 1, item: 11 }
+    if (!cursed) return
+    expectRejected(after, unequip(11), 'Stuck')
+    expectRejected(after, sell, 'Stuck')
+    const rich = { ...after, roster: after.roster.map((c) => ({ ...c, gold: 9999 })) }
+    const uncurse: Command = { type: 'UncurseItem', character: 1, item: 11 }
+    expect(find(accepted(rich, uncurse), 1).inventory).toEqual([])
   })
   test('REQ-120: 判明した品の名前にだけ「(呪)」が付く', () => {
     const name = (curseKnown: boolean, id = 'cursed-robe') =>
@@ -138,7 +160,9 @@ describe('REQ-49, REQ-181: 受け渡し', () => {
   test('相手の持ち物が一杯でも、束に全て足せるなら渡せる', () => {
     const theirs = [...daggers(7), item(30, 'marker', false, { quantity: 6 })]
     const two = item(11, 'marker', false, { quantity: 2 })
-    expect(find(accepted(pair([two], theirs), give(11)), 1).inventory).toEqual([])
+    const after = accepted(pair([two], theirs), give(11))
+    expect(find(after, 1).inventory).toEqual([])
+    expect(find(after, 2).inventory).toEqual([...daggers(7), item(30, 'marker', false, { quantity: 8 })])
     expectRejected(pair([item(11, 'marker', false, { quantity: 3 })], theirs), give(11), 'NoRoom')
   })
   test('死亡した者とも受け渡しできる', () => {

@@ -5,10 +5,13 @@ import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import type { CharacterClass } from '../generated/save-data.ts'
 import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
-import { listKey, summaryOf } from './labels.ts'
+import { Gold, GOLD_ITEMS } from './Gold.tsx'
+import { peopleOf } from './labels.ts'
+import { Members } from './Members.tsx'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
+import { Shop } from './Shop.tsx'
 
 export interface TownProps {
   readonly game: Game
@@ -23,6 +26,9 @@ type Place =
       readonly at:
         | 'Town'
         | 'Tavern'
+        | 'Members'
+        | 'Shop'
+        | 'Inn'
         | 'Add'
         | 'Remove'
         | 'Outskirts'
@@ -31,6 +37,7 @@ type Place =
         | 'PickForChange'
         | 'PickForDelete'
     }
+  | { readonly at: 'Gold'; readonly action: 'GatherGold' | 'ShareGold'; readonly from: 'Tavern' | 'Inn' }
   | { readonly at: 'ChangeClass' | 'ConfirmDelete'; readonly target: number }
 
 const NOT_YET = 'まだ作っていません'
@@ -61,15 +68,11 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
     if (reasons.includes(null)) return undefined
     return reasons.includes('NotOk') ? disabledBy('NotOk') : '転職できるクラスがありません'
   }
-  /** キャラクターの一覧。選べない者には、その理由を付ける */
-  const people = (ids: readonly number[], reasonOf?: (id: number) => string | undefined): MenuItem[] =>
-    ids.flatMap((id, index) => {
-      const c = game.roster.find((candidate) => candidate.id === id)
-      if (!c) return []
-      return [{ id: String(id), key: listKey(index), label: summaryOf(c, tables), disabled: reasonOf?.(id) }]
-    })
+  const people = (ids: readonly number[], reasonOf?: (id: number) => string | undefined) =>
+    peopleOf(game, tables, ids, reasonOf)
   const everyone = game.roster.map((c) => c.id)
   const { members } = game.party
+  const goldItems = GOLD_ITEMS.map((item) => ({ ...item, disabled: emptyReason(members, 'パーティ') }))
 
   if (game.phase.kind === 'BonusAllocation') {
     return <AllocateBonus creation={game.phase} session={session} tables={tables} onMessage={onMessage} />
@@ -100,20 +103,62 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
       case 'Town':
         return menu('街', TOWN_ITEMS, (id) => {
           if (id === 'system') onSystem()
-          else go({ at: id === 'tavern' ? 'Tavern' : 'Outskirts' })
+          else if (id !== 'temple') go({ at: PLACES[id] })
         })
       case 'Tavern':
         return menu(
           '酒場',
           [
-            { id: 'Add', key: 'a', label: '仲間を加える', disabled: emptyReason(everyone, '名簿') },
-            { id: 'Remove', key: 'r', label: '仲間を外す', disabled: emptyReason(members, 'パーティ') },
+            { id: 'Add' as const, key: 'a', label: '仲間を加える', disabled: emptyReason(everyone, '名簿') },
+            {
+              id: 'Remove' as const,
+              key: 'r',
+              label: '仲間を外す',
+              disabled: emptyReason(members, 'パーティ'),
+            },
+            {
+              ...{ id: 'Members' as const, key: 'm', label: '仲間を見る（装備・受け渡し）' },
+              disabled: emptyReason(members, 'パーティ'),
+            },
+            ...goldItems,
           ],
           (id) => {
-            go({ at: id })
+            if (id === 'GatherGold' || id === 'ShareGold') go({ at: 'Gold', action: id, from: 'Tavern' })
+            else go({ at: id })
           },
           { at: 'Town' },
         )
+      case 'Inn':
+        return menu(
+          '宿屋',
+          [{ id: 'Rest' as const, key: 'r', label: '泊まる', disabled: NOT_YET }, ...goldItems],
+          (id) => {
+            if (id !== 'Rest') go({ at: 'Gold', action: id, from: 'Inn' })
+          },
+          { at: 'Town' },
+        )
+      case 'Gold':
+        return (
+          <Gold
+            {...{ game, session, tables, onMessage }}
+            action={place.action}
+            onClose={() => {
+              setPlace({ at: place.from })
+            }}
+          />
+        )
+      case 'Members':
+      case 'Shop': {
+        const Screen = place.at === 'Shop' ? Shop : Members
+        return (
+          <Screen
+            {...{ game, session, tables, onMessage }}
+            onClose={() => {
+              go({ at: place.at === 'Shop' ? 'Town' : 'Tavern' })
+            }}
+          />
+        )
+      }
       case 'Add': {
         const add = (id: number): Command => ({ type: 'AddToParty', character: id })
         return menu(
@@ -255,10 +300,11 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
 const emptyReason = (ids: readonly number[], where: string) =>
   ids.length === 0 ? `${where}に誰もいません` : undefined
 
+const PLACES = { shop: 'Shop', inn: 'Inn', tavern: 'Tavern', outskirts: 'Outskirts' } as const
 const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 'system'>[] = [
-  { id: 'shop', key: 'b', label: '商店', disabled: NOT_YET },
+  { id: 'shop', key: 'b', label: '商店' },
   { id: 'temple', key: 'p', label: '寺院', disabled: NOT_YET },
-  { id: 'inn', key: 'i', label: '宿屋', disabled: NOT_YET },
+  { id: 'inn', key: 'i', label: '宿屋' },
   { id: 'tavern', key: 't', label: '酒場' },
   { id: 'outskirts', key: 'e', label: '町外れ' },
   { id: 'system', key: 's', label: 'システム' },

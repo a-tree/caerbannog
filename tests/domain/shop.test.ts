@@ -36,6 +36,8 @@ test('REQ-08: 新しいゲームの在庫は T-05 のとおりで、呪われた
   const { shopStock } = newGame([1, 2, 3, 4], tables)
   const stock = new Map(shopStock.map((row) => [row.definitionId, row.quantity]))
   expect(stock.size).toBe(shopStock.length)
+  const expected = tables.items.items.filter((row) => row.stock !== 0)
+  expect(shopStock).toEqual(expected.map((row) => ({ definitionId: row.id, quantity: row.stock })))
   expect(stock.get('long-sword')).toBeNull()
   expect(stock.get('short-sword-plus-1')).toBe(2)
   expect(stock.get('halito-scroll')).toBe(25)
@@ -58,6 +60,13 @@ describe('REQ-11: 購入', () => {
   test('無限の品は、買っても減らない', () => {
     const before = shop({ gold: 100, inventory: [] })
     expect(accepted(before, buy('marker')).shopStock).toEqual(before.shopStock)
+  })
+  test('個数の分だけ在庫が減り、買い切ると売り切れになる', () => {
+    const before = shop({ gold: 100, inventory: [] }, [{ definitionId: 'marker', quantity: 5 }])
+    const after = accepted(before, buy('marker', 3))
+    expect(after.shopStock).toEqual([{ definitionId: 'marker', quantity: 2 }])
+    expectRejected(after, buy('marker', 3), 'OutOfStock')
+    expectRejected(accepted(after, buy('marker', 2)), buy('marker'), 'NotSold')
   })
   test('クラスの合わない品も買える', () => {
     const before = shop({ gold: 750, inventory: [] }, [{ definitionId: 'plate-mail', quantity: null }])
@@ -92,6 +101,8 @@ describe('REQ-11: 購入', () => {
     ['表にない品', {}, buy('nothing'), 'NotSold'],
     ['REQ-120: 呪われた品は、在庫があっても並ばない', { gold: 9999 }, buy('cursed-robe'), 'NotSold'],
     ['0個', {}, buy('marker', 0), 'InvalidQuantity'],
+    ['負の個数', {}, buy('marker', -1), 'InvalidQuantity'],
+    ['束の上限を超える個数', { gold: 9999 }, buy('marker', 9), 'InvalidQuantity'],
     ['端数の個数', {}, buy('marker', 1.5), 'InvalidQuantity'],
     ['束にならない品を2個', { gold: 9999 }, buy('katino-scroll', 2), 'InvalidQuantity'],
   ])('拒否する: %s', (label, change, command, reason) => {
@@ -112,15 +123,24 @@ describe('REQ-11: 売却', () => {
     const after = accepted(before, sell(11))
     expect(find(after, 1)).toMatchObject({ gold: 3, inventory: [] })
     expect(after.shopStock).toEqual([{ definitionId: 'dagger', quantity: 1 }])
-    expect(accepted(shop({ inventory: [item(11, 'dagger')] }, after.shopStock), sell(11)).shopStock).toEqual([
-      { definitionId: 'dagger', quantity: 2 },
-    ])
+    expect(
+      accepted(shop({ inventory: [item(11, 'dagger')] }, [{ definitionId: 'dagger', quantity: 1 }]), sell(11))
+        .shopStock,
+    ).toEqual([{ definitionId: 'dagger', quantity: 2 }])
   })
   test('無限の品の在庫は無限のまま。束は丸ごと売る', () => {
     const before = shop({ gold: 0, inventory: [item(11, 'marker', { quantity: 5 })] })
     const after = accepted(before, sell(11))
     expect(find(after, 1)).toMatchObject({ gold: 25, inventory: [] })
     expect(after.shopStock).toEqual(before.shopStock)
+  })
+  test('束は、個数の分だけ在庫が増え、端数は合計から切り捨てる', () => {
+    const items = tables.items.items.map((row) => (row.id === 'marker' ? { ...row, price: 5 } : row))
+    const stock = [{ definitionId: 'marker', quantity: 1 }]
+    const before = shop({ gold: 0, inventory: [item(11, 'marker', { quantity: 3 })] }, stock)
+    const after = accepted(before, sell(11), undefined, { tables: { ...tables, items: { items } } })
+    expect(find(after, 1).gold).toBe(7)
+    expect(after.shopStock).toEqual([{ definitionId: 'marker', quantity: 4 }])
   })
   test('呪われていなければ、装備したまま売れる', () => {
     const before = shop({ gold: 0, inventory: [item(11, 'staff', {}, true)] })
@@ -208,6 +228,10 @@ describe('REQ-182, REQ-183: お金を集める・分ける', () => {
   test('1人のお金を全員に等しく足し、端数は元の人に残る', () => {
     // 100 = 33 × 3 + 1
     expect(golds(accepted(purses(), share(1)))).toEqual([34, 40, 63, 999])
+  })
+  test('死亡した者にも集められ、その者のお金も分けられる', () => {
+    expect(golds(accepted(purses(), gather(3)))).toEqual([0, 0, 137, 999])
+    expect(golds(accepted(purses(), share(3)))).toEqual([110, 17, 10, 999])
   })
   test('人数より少なければ動かない', () => {
     const game = purses()

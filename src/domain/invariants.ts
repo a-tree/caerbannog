@@ -1,7 +1,8 @@
-import type { Rules } from '../generated/rules.ts'
 import type { Dungeon, Floor, Item, Position, Scenario } from '../generated/save-data.ts'
+import { isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { isValidName, normalizeName } from './name.ts'
+import type { Context } from './result.ts'
 
 export interface Violation {
   /**
@@ -12,6 +13,7 @@ export interface Violation {
   readonly detail: string
 }
 
+type Data = Pick<Context, 'rules' | 'tables'>
 type Report = (rule: string, detail: string) => void
 type Cell = DeepReadonly<{ x: number; y: number }>
 type DungeonView = DeepReadonly<Dungeon>
@@ -23,16 +25,17 @@ const DEAD: ReadonlySet<string> = new Set(['Dead', 'Ashes', 'Lost'])
 /**
  * スキーマで表せない規則を調べ、破られているものを全て返す。
  * 読み込んだデータと、テストでの全ての操作の後の状態に使う（docs/design/architecture.md）。
- * まだ調べないもの: 装備の部位 INV-05（Issue #6）、区画の計算が要る INV-08〜10, 15, 24 の残り（Issue #7）、
+ * まだ調べないもの: 区画の計算が要る INV-08〜10, 15, 24 の残り（Issue #7）、
  * 戦闘中の INV-16, 29, 30（Issue #10）
  */
-export function findViolations(game: Game, rules: DeepReadonly<Rules>): Violation[] {
+export function findViolations(game: Game, { rules, tables }: Data): Violation[] {
   const found: Violation[] = []
   const report: Report = (rule, detail) => found.push({ rule, detail })
   const { scenario, dungeon } = game
 
   checkNumbers(game, report)
   checkCharacters(game, report)
+  checkItems(game, { rules, tables }, report)
   checkMode(game, report)
   if (scenario) checkScenario(scenario, rules, report)
   if (dungeon && !scenario) report('REF', 'シナリオがないのに形状がある')
@@ -54,15 +57,20 @@ function duplicates<T>(values: readonly T[]): T[] {
   return values.filter((value) => seen.size === seen.add(value).size)
 }
 
-/** キャラクター、アイテム、モンスターパーティは、nextId から採った1続きの番号を使う */
-function checkNumbers(game: Game, report: Report): void {
-  const floors = game.dungeon?.floors ?? []
-  const items: DeepReadonly<Item>[] = [
-    ...game.roster.flatMap((c) => c.inventory.map((entry) => entry.item)),
+/** 商店の在庫を除く、全てのアイテム */
+function itemsOf({ roster, dungeon }: Game): DeepReadonly<Item>[] {
+  const floors = dungeon?.floors ?? []
+  return [
+    ...roster.flatMap((c) => c.inventory.map((entry) => entry.item)),
     ...floors.flatMap((floor) => floor.items.map((placed) => placed.item)),
     ...floors.flatMap((floor) => floor.chests.flatMap((chest) => chest.items)),
   ]
-  const itemIds = items.map((item) => item.id)
+}
+
+/** キャラクター、アイテム、モンスターパーティは、nextId から採った1続きの番号を使う */
+function checkNumbers(game: Game, report: Report): void {
+  const floors = game.dungeon?.floors ?? []
+  const itemIds = itemsOf(game).map((item) => item.id)
   const others = [
     ...game.roster.map((c) => c.id),
     ...floors.flatMap((floor) => floor.monsters.map((m) => m.id)),
@@ -100,6 +108,39 @@ function checkCharacters({ roster, party }: Game, report: Report): void {
   }
 }
 
+function checkItems(game: Game, { rules, tables }: Data, report: Report): void {
+  const definitions = new Map(tables.items.items.map((row) => [row.id, row]))
+  for (const { id, definitionId, quantity } of itemsOf(game)) {
+    const definition = definitions.get(definitionId)
+    if (!definition) report('REF', `アイテム ${id} の ${definitionId} が表にない`)
+    else if (quantity > definition.maxStack) report('LIMIT', `アイテム ${id} の数が、束の上限を超えている`)
+  }
+  const stocked = game.shopStock.map((row) => row.definitionId)
+  for (const id of stocked) if (!definitions.has(id)) report('REF', `在庫の ${id} が表にない`)
+  for (const id of duplicates(stocked)) report('ID', `在庫の ${id} が重複している`)
+
+  for (const c of game.roster) {
+    if (c.inventory.length > rules.limits.inventory) report('LIMIT', `${c.id} の持ち物が多すぎる`)
+    const worn = c.inventory.flatMap(({ equipped, item }) => {
+      const definition = definitions.get(item.definitionId)
+      return equipped && definition ? [{ item, definition }] : []
+    })
+    const slots = worn.map(({ definition }) => definition.slot)
+    if (slots.includes(null)) report('INV-05', `${c.id} が、装備できない品を装備している`)
+    if (duplicates(slots.filter((slot) => slot !== null)).length > 0) {
+      report('INV-05', `${c.id} が、同じ部位に2つ以上装備している`)
+    }
+    for (const { item, definition } of worn) {
+      // 呪いで外せない品だけは、転職の後にクラスが合わなくなっても残る
+      if (item.curseKnown || definition.slot === null) continue
+      if (isCursedFor(definition, c)) report('REQ-119', `装備中の ${item.id} の呪いが判明していない`)
+      if (!definition.classes.includes(c.class)) {
+        report('REQ-49', `${c.id} が、クラスの合わない ${item.id} を装備している`)
+      }
+    }
+  }
+}
+
 function checkMode(game: Game, report: Report): void {
   const { mode, party, scenario, dungeon, roster } = game
   if ((game.combat !== null) !== (mode === 'Combat')) report('INV-14', '戦闘の状態が Combat と合わない')
@@ -131,7 +172,7 @@ function checkMode(game: Game, report: Report): void {
   }
 }
 
-function checkScenario(scenario: ScenarioView, rules: DeepReadonly<Rules>, report: Report): void {
+function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Report): void {
   const { goal, keyItems, events, conditions, warpDestinations, letterMap } = scenario
   const parts = [...keyItems, ...events, ...conditions, ...warpDestinations].map((part) => part.id)
   for (const id of duplicates(parts)) report('ID', `シナリオ内の ID ${id} が重複している`)

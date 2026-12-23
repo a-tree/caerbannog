@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest'
-import type { Dice } from '../../src/domain/dice.ts'
 import type { Game, Phase } from '../../src/domain/game.ts'
 import { toSaveData } from '../../src/domain/save.ts'
 import type { Tables } from '../../src/domain/tables.ts'

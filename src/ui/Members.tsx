@@ -1,0 +1,145 @@
+import { useState } from 'react'
+import { armorClass, itemName } from '../domain/equipment.ts'
+import type { Game } from '../domain/game.ts'
+import { ATTRIBUTES } from '../domain/roster.ts'
+import type { Tables } from '../domain/tables.ts'
+import type { Command } from '../domain/turn.ts'
+import { ATTRIBUTE_NAMES, itemLabel, listKey, peopleOf, summaryOf } from './labels.ts'
+import { Menu } from './Menu.tsx'
+import type { MenuItem } from './menu.ts'
+import { disabledBy, messageOf } from './messages.ts'
+import type { TownProps } from './Town.tsx'
+
+type Place =
+  | { readonly at: 'Who' }
+  | { readonly at: 'Sheet'; readonly target: number }
+  | { readonly at: 'Item' | 'GiveTo'; readonly target: number; readonly item: number }
+
+/** パーティの者の確認、装備の付け外し、受け渡し（REQ-181） */
+export function Members(props: TownProps & { readonly onClose: () => void }) {
+  const { game, session, tables, onMessage, onClose } = props
+  const [place, setPlace] = useState<Place>({ at: 'Who' })
+  const go = (next: Place) => {
+    onMessage('')
+    setPlace(next)
+  }
+  const check = (command: Command) => disabledBy(session.check(command))
+  const menu = <Id extends string>(
+    title: string,
+    items: readonly MenuItem<Id>[],
+    onChoose: (id: Id) => void,
+    back: () => void,
+  ) => <Menu key={place.at} {...{ title, items, onChoose, onMessage }} onBack={back} />
+
+  if (place.at === 'Who') {
+    return menu(
+      '誰を見ますか？',
+      peopleOf(game, tables, game.party.members),
+      (id) => {
+        go({ at: 'Sheet', target: Number(id) })
+      },
+      onClose,
+    )
+  }
+
+  const { target } = place
+  const person = game.roster.find((c) => c.id === target)
+  if (!person) throw new Error(`${target} が名簿にいない`)
+  const sheet = { at: 'Sheet', target } as const
+  if (place.at === 'Sheet') {
+    return (
+      <>
+        <Sheet person={person} tables={tables} />
+        {menu(
+          person.inventory.length === 0 ? '持ち物はありません（Esc で戻る）' : '持ち物（E は装備中）',
+          person.inventory.map((entry, index) => ({
+            id: String(entry.item.id),
+            key: listKey(index),
+            label: itemLabel(entry, tables),
+          })),
+          (id) => {
+            go({ at: 'Item', target, item: Number(id) })
+          },
+          () => {
+            go({ at: 'Who' })
+          },
+        )}
+      </>
+    )
+  }
+
+  const { item } = place
+  const entry = person.inventory.find((e) => e.item.id === item)
+  if (!entry) throw new Error(`${target} が ${item} を持っていない`)
+  const name = itemName(entry.item, tables)
+  /** 操作して、できたら持ち物の一覧に戻る */
+  const perform = (command: Command, done: string) => {
+    const result = session.dispatch(command)
+    if (result.type === 'Accepted') setPlace(sheet)
+    const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
+    if (result.type === 'Rejected') onMessage(messageOf(result))
+    else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
+  }
+  if (place.at === 'Item') {
+    const equip: Command = { type: 'EquipItem', character: target, item }
+    const unequip: Command = { type: 'UnequipItem', character: target, item }
+    const others = game.party.members.filter((id) => id !== target)
+    const cannotGive = () => {
+      if (others.length === 0) return '渡せる仲間がいません'
+      return entry.equipped ? disabledBy(entry.item.curseKnown ? 'Stuck' : 'Equipped') : undefined
+    }
+    return menu(
+      `${person.name}の${name}`,
+      [
+        { id: 'equip', key: 'e', label: '装備する', disabled: check(equip) },
+        { id: 'unequip', key: 'r', label: '外す', disabled: check(unequip) },
+        { id: 'give', key: 'g', label: '仲間に渡す', disabled: cannotGive() },
+      ],
+      (id) => {
+        if (id === 'equip') perform(equip, `${name}を装備しました`)
+        else if (id === 'unequip') perform(unequip, `${name}を外しました`)
+        else go({ at: 'GiveTo', target, item })
+      },
+      () => {
+        go(sheet)
+      },
+    )
+  }
+  const give = (to: number): Command => ({ type: 'GiveItem', from: target, to, item })
+  return menu(
+    `${name}を誰に渡しますか？`,
+    peopleOf(
+      game,
+      tables,
+      game.party.members.filter((id) => id !== target),
+      (id) => check(give(id)),
+    ),
+    (id) => {
+      const to = game.roster.find((c) => String(c.id) === id)
+      perform(give(Number(id)), `${to?.name ?? ''}に${name}を渡しました`)
+    },
+    () => {
+      go({ at: 'Item', target, item })
+    },
+  )
+}
+
+/** キャラクターの詳しい情報 */
+function Sheet({ person, tables }: { readonly person: Game['roster'][number]; readonly tables: Tables }) {
+  const known = tables.spellLearning.spells.filter((spell) => person.knownSpells.includes(spell.id))
+  const years = Math.floor(person.age / tables.races.aging.weeksPerYear)
+  const points = (school: 'Mage' | 'Priest') =>
+    person.mp[school].map((left, level) => `${left}/${person.maxMp[school][level] ?? 0}`).join(' ')
+  return (
+    <section>
+      <h2>{summaryOf(person, tables)}</h2>
+      <p>{ATTRIBUTES.map((key) => `${ATTRIBUTE_NAMES[key]} ${person.attributes[key]}`).join('  ')}</p>
+      <p>
+        AC {armorClass(person, tables)} / {person.gold} G / 経験値 {person.xp} / {years} 歳
+      </p>
+      <p>魔術師の MP {points('Mage')}</p>
+      <p>僧侶の MP {points('Priest')}</p>
+      <p>呪文: {known.length === 0 ? 'なし' : known.map((spell) => spell.name).join('、')}</p>
+    </section>
+  )
+}

@@ -1,12 +1,19 @@
+import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import type { Game } from './game.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
+import { executeShop, type ShopCommand } from './shop.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
 
 /** プレイヤーの操作。Wait は、方向の入力で Enter を押して turn だけ進めること（REQ-38, 65） */
 export type Command =
-  { readonly type: 'LeaveCamp' } | { readonly type: 'Wait' } | RosterCommand | CreationCommand
+  | { readonly type: 'LeaveCamp' }
+  | { readonly type: 'Wait' }
+  | RosterCommand
+  | CreationCommand
+  | ShopCommand
+  | EquipmentCommand
 
 /** 操作を1つ行う。拒否なら状態も turn も変えない（REQ-06） */
 export function execute(game: Game, command: Command, context: Context): Accepted | Rejected {
@@ -28,6 +35,17 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'AddToParty':
     case 'RemoveFromParty':
       return game.mode === 'Town' ? executeRoster(game, command, context) : reject('WrongMode')
+    case 'BuyItem':
+    case 'SellItem':
+    case 'UncurseItem':
+    case 'GatherGold':
+    case 'ShareGold':
+      return game.mode === 'Town' ? executeShop(game, command, context) : reject('WrongMode')
+    case 'EquipItem':
+    case 'UnequipItem':
+    case 'GiveItem':
+      if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
+      return executeEquipment(game, command, context)
   }
 }
 

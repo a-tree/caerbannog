@@ -378,9 +378,27 @@ describe('破られた規則を見つける', () => {
       '同じ部位に2つ装備している',
       (g) => hero(g).inventory.push({ ...entry('dagger'), equipped: true }),
     ],
-    ['INV-05', '装備しない品を装備している', (g) => equipOnly(g, 'marker')],
-    ['REQ-49', 'クラスの合わない品を装備している', (g) => equipOnly(g, 'plate-mail')],
-    ['REQ-119', '呪われた品を装備したのに、判明していない', (g) => equipOnly(g, 'cursed-robe')],
+    [
+      'INV-05',
+      '装備しない品を装備している',
+      (g) => {
+        equipOnly(g, 'marker')
+      },
+    ],
+    [
+      'REQ-49',
+      'クラスの合わない品を装備している',
+      (g) => {
+        equipOnly(g, 'plate-mail')
+      },
+    ],
+    [
+      'REQ-119',
+      '呪われた品を装備したのに、判明していない',
+      (g) => {
+        equipOnly(g, 'cursed-robe')
+      },
+    ],
     [
       'REQ-119',
       '属性の合わない品を装備したのに、判明していない',
