@@ -36,6 +36,16 @@ export type Question =
         | 'DoorHidden'
         | 'DoorLocked'
     }
+  // 階をつなぐ階段・エレベーター・落とし穴
+  | {
+      readonly kind:
+        | 'StairsOrder'
+        | 'ExtraStairs'
+        | 'ElevatorCount'
+        | 'ElevatorRange'
+        | 'Pitfall'
+        | `${'Stairs' | 'Elevator' | 'Pitfall' | 'Landing'}${'Room' | 'Cell'}`
+    }
 
 export interface Dice {
   /** probability は 0〜1 */
@@ -54,6 +64,11 @@ export function rollDice(
   let total = bonus
   for (let i = 0; i < count; i++) total += dice.roll(question, 1, sides)
   return total
+}
+
+export function shuffle<T>(question: Question, items: readonly T[], dice: Dice): T[] {
+  const left = [...items]
+  return items.flatMap(() => left.splice(dice.roll(question, 0, left.length - 1), 1))
 }
 
 const RANGE = 2 ** 32

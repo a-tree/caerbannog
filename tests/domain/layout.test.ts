@@ -3,14 +3,13 @@ import { describe, expect, test } from 'vitest'
 import { createDice } from '../../src/domain/dice.ts'
 import { layFloor, type FloorLayout } from '../../src/domain/layout.ts'
 import { rules } from './games.ts'
+import { seeds, spread } from './seeds.ts'
 
 type Layout = typeof rules.layout
 interface Size {
   width: number
   height: number
 }
-const word = fc.integer({ min: 0, max: 0xffffffff })
-const seeds = fc.tuple(word, word, word, word)
 const depths = fc.integer({ min: 1, max: 10 })
 
 function lay(seed: readonly number[], depth: number, layout: Partial<Layout> = {}, size: Partial<Size> = {}) {
@@ -28,11 +27,6 @@ async function always(
     }),
   )
 }
-
-/** 割合を調べるための、32 ビット全体に散らした種。どの実行でも同じ */
-const spread = Array.from({ length: 300 }, (_, i) =>
-  [0x9e3779b9, 0x85ebca6b, 0xc2b2ae35, 0x27d4eb2f].map((odd) => Math.imul(i + 1, odd) >>> 0),
-)
 
 const cellsOf = (rows: readonly string[], marks: string) =>
   rows.flatMap((row, y) =>

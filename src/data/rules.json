@@ -32,6 +32,12 @@
     "darkRoomPercentPerDepth": 8,
     "darkZonePercentPerDepth": 1
   },
+  "connection": {
+    "extraStairsPercent": 25,
+    "maxElevators": 2,
+    "minElevatorFloors": 3,
+    "pitfallPercent": 50
+  },
   "duration": {
     "shortTurns": 20,
     "longTurns": 200
