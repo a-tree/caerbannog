@@ -2,6 +2,7 @@ import type { Alignment, Attributes, Character, CharacterClass, Race } from '../
 import { rollDice, type Dice } from './dice.ts'
 import type { DeepReadonly, Game, Phase } from './game.ts'
 import { maxPoints, noPoints } from './magic.ts'
+import { isValidName, normalizeName } from './name.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 
@@ -32,7 +33,6 @@ type Result = Accepted | Rejected
 type Member = Game['roster'][number]
 
 export const ATTRIBUTES = ['strength', 'iq', 'piety', 'vitality', 'agility', 'luck'] as const
-const NAME_LENGTH = 16
 
 /** 街での操作。呼ぶ側が、街の入力待ちであることを確かめておく */
 export function executeRoster(game: Game, command: RosterCommand, context: Context): Result {
@@ -77,10 +77,8 @@ function startCreation(
   { dice, rules, tables }: Context,
 ): Result {
   if (game.roster.length >= rules.limits.roster) return reject('RosterFull')
-  const name = command.name.trim()
-  // サロゲートペアも1文字と数える
-  const length = Array.from(name).length
-  if (length === 0 || length > NAME_LENGTH) return reject('InvalidName')
+  const name = normalizeName(command.name)
+  if (!isValidName(name)) return reject('InvalidName')
   if (game.roster.some((c) => c.name === name)) return reject('NameTaken')
   const { race, alignment } = command
   const bonus = rollBonus(dice, tables)
@@ -150,13 +148,23 @@ export function executeCreation(
   const hp = rollStartingHp(command.class, attributes.vitality, dice, tables)
   const points = maxPoints(learned, tables)
   const made: Character = {
-    ...{ id: game.nextId, name, race, alignment, attributes },
+    id: game.nextId,
+    name,
+    race,
+    alignment,
+    attributes,
     ...learned,
     age: rollDice(dice, { kind: 'StartingAge' }, tables.races.aging.startWeeks),
-    ...{ xp: 0, hp, maxHp: hp, mp: points, maxMp: points },
+    xp: 0,
+    hp,
+    maxHp: hp,
+    mp: points,
+    maxMp: points,
     gold: rollDice(dice, { kind: 'StartingGold' }, tables.classAbilities.initialGold.amount),
     inventory: [],
-    ...{ status: 'Ok', poisoned: false, silenced: false },
+    status: 'Ok',
+    poisoned: false,
+    silenced: false,
   }
   return accept({ ...idle, nextId: game.nextId + 1, roster: [...game.roster, made] })
 }
@@ -191,7 +199,8 @@ function changeClass(game: Game, target: Member, chosen: CharacterClass, { dice,
   const changed = {
     ...target,
     class: chosen,
-    ...{ level: 1, xp: 0 },
+    level: 1,
+    xp: 0,
     attributes: rowOf(races, target.race).attributes,
     age: target.age + aging.classChangeWeeks + years * aging.weeksPerYear,
     knownSpells: [...new Set([...target.knownSpells, ...classChangeSpells])],

@@ -1,6 +1,7 @@
 import type { Rules } from '../generated/rules.ts'
 import type { Dungeon, Floor, Item, Position, Scenario } from '../generated/save-data.ts'
 import type { DeepReadonly, Game } from './game.ts'
+import { isValidName, normalizeName } from './name.ts'
 
 export interface Violation {
   /**
@@ -76,8 +77,9 @@ function checkNumbers(game: Game, report: Report): void {
 function checkCharacters({ roster, party }: Game, report: Report): void {
   for (const name of duplicates(roster.map((c) => c.name))) report('REQ-21', `名前「${name}」が重複している`)
   for (const c of roster) {
-    if (c.name.trim() === '') report('REQ-21', `${c.id} の名前が空白だけ`)
-    else if (c.name.trim() !== c.name) report('REQ-21', `${c.id} の名前の前後に空白がある`)
+    if (!isValidName(c.name) || normalizeName(c.name) !== c.name) {
+      report('REQ-21', `${c.id} の名前が、登録できる形でない`)
+    }
     if (c.hp > c.maxHp) report('INV-03', `${c.id} の hp が上限を超えている`)
     if ((c.hp === 0) !== DEAD.has(c.status))
       report('INV-03', `${c.id} の hp ${c.hp} と ${c.status} が合わない`)
@@ -87,6 +89,8 @@ function checkCharacters({ roster, party }: Game, report: Report): void {
       }
     }
   }
+  const alignments = new Set(roster.filter((c) => party.members.includes(c.id)).map((c) => c.alignment))
+  if (alignments.has('Good') && alignments.has('Evil')) report('INV-02', 'Good と Evil が混在している')
   const ids = new Set(roster.map((c) => c.id))
   for (const id of party.members) if (!ids.has(id)) report('INV-02', `パーティの ${id} が名簿にいない`)
   for (const { spell, duration, remainingTurns } of party.activeEffects) {

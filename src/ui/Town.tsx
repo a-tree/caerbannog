@@ -4,7 +4,7 @@ import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import type { CharacterClass } from '../generated/save-data.ts'
-import { AllocateBonus, StartCreation } from './Creation.tsx'
+import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
 import { listKey, summaryOf } from './labels.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
@@ -19,8 +19,18 @@ export interface TownProps {
 
 /** 街の中で開いている画面。target は、選んだキャラクター */
 type Place =
-  | { readonly at: 'Town' | 'Tavern' | 'Add' | 'Remove' | 'Outskirts' | 'Training' }
-  | { readonly at: 'Create' | 'PickForChange' | 'PickForDelete' }
+  | {
+      readonly at:
+        | 'Town'
+        | 'Tavern'
+        | 'Add'
+        | 'Remove'
+        | 'Outskirts'
+        | 'Training'
+        | 'Create'
+        | 'PickForChange'
+        | 'PickForDelete'
+    }
   | { readonly at: 'ChangeClass' | 'ConfirmDelete'; readonly target: number }
 
 const NOT_YET = 'まだ作っていません'
@@ -38,13 +48,25 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
     onMessage(result.type === 'Accepted' ? done : messageOf(result))
   }
   const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
-  /** キャラクターの一覧。選べない者には、試した操作が拒否される理由を付ける */
-  const people = (ids: readonly number[], attempt?: (id: number) => Command): MenuItem[] =>
+  const check = (command: Command) => disabledBy(session.check(command))
+  const classes = tables.classRequirements.classes
+  const changeClass = (character: number, to: CharacterClass): Command => ({
+    type: 'ChangeClass',
+    character,
+    class: to,
+  })
+  /** どのクラスにも転職できない理由 */
+  const cannotChange = (id: number): string | undefined => {
+    const reasons = classes.map((row) => session.check(changeClass(id, row.id)))
+    if (reasons.includes(null)) return undefined
+    return reasons.includes('NotOk') ? disabledBy('NotOk') : '転職できるクラスがありません'
+  }
+  /** キャラクターの一覧。選べない者には、その理由を付ける */
+  const people = (ids: readonly number[], reasonOf?: (id: number) => string | undefined): MenuItem[] =>
     ids.flatMap((id, index) => {
       const c = game.roster.find((candidate) => candidate.id === id)
       if (!c) return []
-      const disabled = attempt && disabledBy(session.check(attempt(id)))
-      return [{ id: String(id), key: listKey(index), label: summaryOf(c, tables), disabled }]
+      return [{ id: String(id), key: listKey(index), label: summaryOf(c, tables), disabled: reasonOf?.(id) }]
     })
   const everyone = game.roster.map((c) => c.id)
   const { members } = game.party
@@ -52,7 +74,12 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
   if (game.phase.kind === 'BonusAllocation') {
     return <AllocateBonus creation={game.phase} session={session} tables={tables} onMessage={onMessage} />
   }
-  const menu = (title: string, items: MenuItem[], onChoose: (id: string) => void, back?: Place) => (
+  const menu = <Id extends string>(
+    title: string,
+    items: readonly MenuItem<Id>[],
+    onChoose: (id: Id) => void,
+    back?: Place,
+  ) => (
     <Menu
       key={place.at}
       title={title}
@@ -83,7 +110,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
             { id: 'Remove', key: 'r', label: '仲間を外す', disabled: emptyReason(members, 'パーティ') },
           ],
           (id) => {
-            go({ at: id === 'Add' ? 'Add' : 'Remove' })
+            go({ at: id })
           },
           { at: 'Town' },
         )
@@ -91,7 +118,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
         const add = (id: number): Command => ({ type: 'AddToParty', character: id })
         return menu(
           '誰を加えますか？',
-          people(everyone, add),
+          people(everyone, (id) => check(add(id))),
           (id) => {
             perform(add(Number(id)), `${nameOf(Number(id))}が加わりました`, place)
           },
@@ -106,7 +133,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
             perform(
               { type: 'RemoveFromParty', character: Number(id) },
               `${nameOf(Number(id))}を外しました`,
-              place,
+              members.length === 1 ? { at: 'Tavern' } : place,
             )
           },
           { at: 'Tavern' },
@@ -122,15 +149,22 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
         )
       case 'Training': {
         const disabled = emptyReason(everyone, '名簿')
+        // 名簿の空きは、名前より先に調べられる
+        const full = session.check(startCreation('')) === 'RosterFull'
         return menu(
           '訓練所',
           [
-            { id: 'Create', key: 'c', label: 'キャラクターを作る' },
+            {
+              id: 'Create',
+              key: 'c',
+              label: 'キャラクターを作る',
+              disabled: full ? disabledBy('RosterFull') : undefined,
+            },
             { id: 'PickForChange', key: 'h', label: '転職する', disabled },
             { id: 'PickForDelete', key: 'd', label: '削除する', disabled },
           ],
           (id) => {
-            go({ at: id as 'Create' | 'PickForChange' | 'PickForDelete' })
+            go({ at: id })
           },
           { at: 'Outskirts' },
         )
@@ -149,7 +183,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
       case 'PickForChange':
         return menu(
           '誰が転職しますか？',
-          people(everyone),
+          people(everyone, cannotChange),
           (id) => {
             go({ at: 'ChangeClass', target: Number(id) })
           },
@@ -157,19 +191,16 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
         )
       case 'ChangeClass': {
         const { target } = place
-        const change = (to: CharacterClass): Command => ({
-          ...{ type: 'ChangeClass', character: target },
-          class: to,
-        })
-        const classes = tables.classRequirements.classes
         return menu(
           `${nameOf(target)}: どのクラスに転職しますか？`,
           classes.map(({ id, name }, index) => ({
-            ...{ id, key: String(index + 1), label: name },
-            disabled: disabledBy(session.check(change(id))),
+            id,
+            key: String(index + 1),
+            label: name,
+            disabled: check(changeClass(target, id)),
           })),
           (id) => {
-            perform(change(id as CharacterClass), `${nameOf(target)}は転職しました`, { at: 'Training' })
+            perform(changeClass(target, id), `${nameOf(target)}は転職しました`, { at: 'Training' })
           },
           { at: 'PickForChange' },
         )
@@ -177,7 +208,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
       case 'PickForDelete':
         return menu(
           '誰を削除しますか？',
-          people(everyone, (id) => ({ type: 'DeleteCharacter', character: id, confirmed: true })),
+          people(everyone, (id) => check({ type: 'DeleteCharacter', character: id, confirmed: true })),
           (id) => {
             go({ at: 'ConfirmDelete', target: Number(id) })
           },
@@ -224,7 +255,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
 const emptyReason = (ids: readonly number[], where: string) =>
   ids.length === 0 ? `${where}に誰もいません` : undefined
 
-const TOWN_ITEMS: MenuItem[] = [
+const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 'system'>[] = [
   { id: 'shop', key: 'b', label: '商店', disabled: NOT_YET },
   { id: 'temple', key: 'p', label: '寺院', disabled: NOT_YET },
   { id: 'inn', key: 'i', label: '宿屋', disabled: NOT_YET },
@@ -237,7 +268,7 @@ const OUTSKIRTS_ITEMS: MenuItem[] = [
   { id: 'dungeon', key: 'd', label: 'ダンジョン入口', disabled: NOT_YET },
 ]
 // 押し間違いで失わないように、「いいえ」を最初に選んでおく
-const CONFIRM_DELETE_ITEMS: MenuItem[] = [
+const CONFIRM_DELETE_ITEMS: MenuItem<'no' | 'yes'>[] = [
   { id: 'no', key: 'n', label: 'いいえ' },
   { id: 'yes', key: 'y', label: 'はい' },
 ]

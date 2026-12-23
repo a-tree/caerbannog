@@ -1,24 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { menuAction, type MenuItem } from './menu.ts'
 import { useKeys } from './useKeys.ts'
 
-interface Props {
+interface Props<Id extends string> {
   readonly title: string
-  readonly items: readonly MenuItem[]
-  readonly onChoose: (id: string) => void
+  readonly items: readonly MenuItem<Id>[]
+  readonly onChoose: (id: Id) => void
   /** 左右キーで増減したとき。使わないメニューでは省く */
-  readonly onAdjust?: ((id: string, delta: 1 | -1) => void) | undefined
+  readonly onAdjust?: ((id: Id, delta: 1 | -1) => void) | undefined
   readonly onBack?: (() => void) | undefined
   /** 選べない理由などを示す */
   readonly onMessage: (text: string) => void
 }
 
 /** 縦に並んだメニュー。キー、上下キーと Enter、クリックで選ぶ（docs/design/ui.md） */
-export function Menu({ title, items, onChoose, onAdjust, onBack, onMessage }: Props) {
+export function Menu<Id extends string>(props: Props<Id>) {
+  const { title, items, onChoose, onAdjust, onBack, onMessage } = props
   const [selected, setCursor] = useState(0)
   // 項目が減っても、範囲の外を指さないようにする
   const cursor = Math.max(0, Math.min(selected, items.length - 1))
-  const choose = (item: MenuItem) => {
+  const list = useRef<HTMLUListElement>(null)
+  // 上下キーで選んだ項目が画面の外なら、見えるところまで動かす
+  useEffect(() => {
+    list.current?.children[cursor]?.scrollIntoView({ block: 'nearest' })
+  }, [cursor])
+  const choose = (item: MenuItem<Id>) => {
     if (item.disabled === undefined) onChoose(item.id)
     else onMessage(item.disabled)
   }
@@ -39,7 +45,7 @@ export function Menu({ title, items, onChoose, onAdjust, onBack, onMessage }: Pr
   return (
     <section className="menu">
       <h2>{title}</h2>
-      <ul>
+      <ul ref={list}>
         {items.map((item, index) => (
           <li key={item.id}>
             <button

@@ -1,5 +1,13 @@
 import { useEffect, useEffectEvent } from 'react'
-import { readKey } from './keys.ts'
+import { readKey, type KeyInput } from './keys.ts'
+
+export function toKeyInput(event: KeyboardEvent): KeyInput {
+  const { key, ctrlKey, altKey, metaKey, isComposing, repeat, target } = event
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
+  const { keyCode } = event
+  const inTextField = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+  return { key, ctrlKey, altKey, metaKey, isComposing, repeat, keyCode, inTextField }
+}
 
 /**
  * 画面全体のキー入力を受け取る。handle は、使ったキーなら true を返し、そのときだけブラウザの動作を止める。
@@ -12,11 +20,7 @@ export function useKeys(
   active = true,
 ): void {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    const { key, ctrlKey, altKey, metaKey, isComposing, repeat, target } = event
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const { keyCode } = event
-    const inTextField = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
-    const reading = readKey({ key, ctrlKey, altKey, metaKey, isComposing, repeat, keyCode, inTextField })
+    const reading = readKey(toKeyInput(event))
     if (reading.type === 'Ime') onIme()
     if (reading.type === 'Key' && handle(reading.key, reading.repeat)) event.preventDefault()
   })

@@ -108,6 +108,7 @@ describe('REQ-21: 名前', () => {
   test.each<[string, string, Reason]>([
     ['空', '', 'InvalidName'],
     ['空白だけ', ' \u3000\t', 'InvalidName'],
+    ['見えない文字だけ', '\u200b\u2060', 'InvalidName'],
     ['17文字', 'あ'.repeat(17), 'InvalidName'],
     ['サロゲートペアの17文字', '𠮷'.repeat(17), 'InvalidName'],
     ['既存の名前', '魔法使いティム', 'NameTaken'],
@@ -124,6 +125,13 @@ describe('REQ-21: 名前', () => {
   ])('%s は使える', (_label, name) => {
     const { dice } = queuedDice({ BonusPoints: [1], ExtraBonusPoints: [false] })
     expect(accepted(gameIn('Town'), start({ name }), dice).phase).toMatchObject({ name })
+  })
+
+  test('合成済みの形に揃えてから数え、重複も調べる', () => {
+    const { dice } = queuedDice({ BonusPoints: [1], ExtraBonusPoints: [false] })
+    const { phase } = accepted(gameIn('Town'), start({ name: 'カ\u3099'.repeat(16) }), dice)
+    expect(phase).toMatchObject({ name: 'ガ'.repeat(16) })
+    expectRejected(withSecond({ name: 'ガイ' }), start({ name: 'カ\u3099イ' }), 'NameTaken')
   })
 
   test('前後の空白を除いてから数え、途中の空白は残す', () => {

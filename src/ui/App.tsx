@@ -17,6 +17,8 @@ export function App({ session, tables }: { readonly session: Session; readonly t
   const { game } = useSyncExternalStore(session.subscribe, session.getState)
   const [overlay, setOverlay] = useState<Overlay>('None')
   const [message, setMessage] = useState('')
+  /** 読み込みの間は、画面を出さない。終わるまでに別の画面へ進ませないため */
+  const [loading, setLoading] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const started = game !== null
 
@@ -46,7 +48,10 @@ export function App({ session, tables }: { readonly session: Session; readonly t
     const file = input.files?.[0]
     if (!file) return
     setMessage('読み込んでいます')
-    const result = await session.load(file, { confirmed: started })
+    setLoading(true)
+    const result = await session.load(file, { confirmed: started }).finally(() => {
+      setLoading(false)
+    })
     // 同じファイルをもう一度選べるようにする
     input.value = ''
     finish(result)
@@ -128,8 +133,8 @@ export function App({ session, tables }: { readonly session: Session; readonly t
   return (
     <main>
       <h1>The Cave of Caerbannog</h1>
-      {screen()}
       <p role="status">{message}</p>
+      {loading ? null : screen()}
       <input
         ref={fileInput}
         type="file"
