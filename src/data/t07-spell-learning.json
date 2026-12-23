@@ -1,0 +1,1699 @@
+{
+  "spells": [
+    {
+      "id": "katino",
+      "name": "KATINO",
+      "school": "Mage",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "halito",
+      "name": "HALITO",
+      "school": "Mage",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "dumapic",
+      "name": "DUMAPIC",
+      "school": "Mage",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mogref",
+      "name": "MOGREF",
+      "school": "Mage",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "bolatu",
+      "name": "BOLATU",
+      "school": "Mage",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "dilto",
+      "name": "DILTO",
+      "school": "Mage",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "sopic",
+      "name": "SOPIC",
+      "school": "Mage",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "basopic",
+      "name": "BASOPIC",
+      "school": "Mage",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "melito",
+      "name": "MELITO",
+      "school": "Mage",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "ponti",
+      "name": "PONTI",
+      "school": "Mage",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "desto",
+      "name": "DESTO",
+      "school": "Mage",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "morlis",
+      "name": "MORLIS",
+      "school": "Mage",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mahalito",
+      "name": "MAHALITO",
+      "school": "Mage",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "molito",
+      "name": "MOLITO",
+      "school": "Mage",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "cortu",
+      "name": "CORTU",
+      "school": "Mage",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "calific",
+      "name": "CALIFIC",
+      "school": "Mage",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "kantios",
+      "name": "KANTIOS",
+      "school": "Mage",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mamorlis",
+      "name": "MAMORLIS",
+      "school": "Mage",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "lahalito",
+      "name": "LAHALITO",
+      "school": "Mage",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "dalto",
+      "name": "DALTO",
+      "school": "Mage",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "tzalik",
+      "name": "TZALIK",
+      "school": "Mage",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "rokdo",
+      "name": "ROKDO",
+      "school": "Mage",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "litofeit",
+      "name": "LITOFEIT",
+      "school": "Mage",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "vaskyre",
+      "name": "VASKYRE",
+      "school": "Mage",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "madalto",
+      "name": "MADALTO",
+      "school": "Mage",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "makanito",
+      "name": "MAKANITO",
+      "school": "Mage",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "bacortu",
+      "name": "BACORTU",
+      "school": "Mage",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "palios",
+      "name": "PALIOS",
+      "school": "Mage",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "socordi",
+      "name": "SOCORDI",
+      "school": "Mage",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "lakanito",
+      "name": "LAKANITO",
+      "school": "Mage",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "masopic",
+      "name": "MASOPIC",
+      "school": "Mage",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "haman",
+      "name": "HAMAN",
+      "school": "Mage",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "ladalto",
+      "name": "LADALTO",
+      "school": "Mage",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "lokara",
+      "name": "LOKARA",
+      "school": "Mage",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mamogref",
+      "name": "MAMOGREF",
+      "school": "Mage",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "zilwan",
+      "name": "ZILWAN",
+      "school": "Mage",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "tiltowait",
+      "name": "TILTOWAIT",
+      "school": "Mage",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "malor",
+      "name": "MALOR",
+      "school": "Mage",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mahaman",
+      "name": "MAHAMAN",
+      "school": "Mage",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mawxiwtz",
+      "name": "MAWXIWTZ",
+      "school": "Mage",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "abriel",
+      "name": "ABRIEL",
+      "school": "Mage",
+      "level": 7,
+      "learnable": false,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋では習得せず、シナリオの達成で使えるようになる（REQ-141）"
+        }
+      ]
+    },
+    {
+      "id": "dios",
+      "name": "DIOS",
+      "school": "Priest",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "porfic",
+      "name": "PORFIC",
+      "school": "Priest",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "milwa",
+      "name": "MILWA",
+      "school": "Priest",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "badios",
+      "name": "BADIOS",
+      "school": "Priest",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "kalki",
+      "name": "KALKI",
+      "school": "Priest",
+      "level": 1,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "calfo",
+      "name": "CALFO",
+      "school": "Priest",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "montino",
+      "name": "MONTINO",
+      "school": "Priest",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "manifo",
+      "name": "MANIFO",
+      "school": "Priest",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "katu",
+      "name": "KATU",
+      "school": "Priest",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "matu",
+      "name": "MATU",
+      "school": "Priest",
+      "level": 2,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "lomilwa",
+      "name": "LOMILWA",
+      "school": "Priest",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "latumapic",
+      "name": "LATUMAPIC",
+      "school": "Priest",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "dialko",
+      "name": "DIALKO",
+      "school": "Priest",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "bamatu",
+      "name": "BAMATU",
+      "school": "Priest",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "hakanido",
+      "name": "HAKANIDO",
+      "school": "Priest",
+      "level": 3,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "dial",
+      "name": "DIAL",
+      "school": "Priest",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "latumofis",
+      "name": "LATUMOFIS",
+      "school": "Priest",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "maporfic",
+      "name": "MAPORFIC",
+      "school": "Priest",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "bariko",
+      "name": "BARIKO",
+      "school": "Priest",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "badial",
+      "name": "BADIAL",
+      "school": "Priest",
+      "level": 4,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "dialma",
+      "name": "DIALMA",
+      "school": "Priest",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "di",
+      "name": "DI",
+      "school": "Priest",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "badi",
+      "name": "BADI",
+      "school": "Priest",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "badialma",
+      "name": "BADIALMA",
+      "school": "Priest",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "litokan",
+      "name": "LITOKAN",
+      "school": "Priest",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "bamordi",
+      "name": "BAMORDI",
+      "school": "Priest",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mogato",
+      "name": "MOGATO",
+      "school": "Priest",
+      "level": 5,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "madi",
+      "name": "MADI",
+      "school": "Priest",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mabadi",
+      "name": "MABADI",
+      "school": "Priest",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "lorto",
+      "name": "LORTO",
+      "school": "Priest",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "kakamen",
+      "name": "KAKAMEN",
+      "school": "Priest",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "loktofeit",
+      "name": "LOKTOFEIT",
+      "school": "Priest",
+      "level": 6,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "kadorto",
+      "name": "KADORTO",
+      "school": "Priest",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "malikto",
+      "name": "MALIKTO",
+      "school": "Priest",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "mabariko",
+      "name": "MABARIKO",
+      "school": "Priest",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "bakadi",
+      "name": "BAKADI",
+      "school": "Priest",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    },
+    {
+      "id": "ihalon",
+      "name": "IHALON",
+      "school": "Priest",
+      "level": 7,
+      "learnable": true,
+      "sources": [
+        {
+          "fields": ["name", "school", "level"],
+          "kind": "new",
+          "note": "REQ-92 の一覧"
+        },
+        {
+          "fields": ["learnable"],
+          "kind": "new",
+          "note": "宿屋で習得する（REQ-15）"
+        }
+      ]
+    }
+  ],
+  "starting": [
+    {
+      "id": "Fighter",
+      "spells": [],
+      "classChangeSpells": [],
+      "sources": [
+        {
+          "fields": ["spells", "classChangeSpells"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "Mage",
+      "spells": ["halito", "katino"],
+      "classChangeSpells": ["katino"],
+      "sources": [
+        {
+          "fields": ["spells", "classChangeSpells"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "Priest",
+      "spells": ["dios", "badios"],
+      "classChangeSpells": ["dios"],
+      "sources": [
+        {
+          "fields": ["spells", "classChangeSpells"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "Thief",
+      "spells": [],
+      "classChangeSpells": [],
+      "sources": [
+        {
+          "fields": ["spells", "classChangeSpells"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "Bishop",
+      "spells": ["halito", "katino"],
+      "classChangeSpells": [],
+      "sources": [
+        {
+          "fields": ["spells", "classChangeSpells"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "Samurai",
+      "spells": [],
+      "classChangeSpells": [],
+      "sources": [
+        {
+          "fields": ["spells", "classChangeSpells"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "Lord",
+      "spells": [],
+      "classChangeSpells": [],
+      "sources": [
+        {
+          "fields": ["spells", "classChangeSpells"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "Ninja",
+      "spells": [],
+      "classChangeSpells": [],
+      "sources": [
+        {
+          "fields": ["spells", "classChangeSpells"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    }
+  ],
+  "growth": [
+    {
+      "class": "Mage",
+      "school": "Mage",
+      "levelOffset": 0,
+      "levelStep": 2,
+      "sources": [
+        {
+          "fields": ["class", "school", "levelOffset", "levelStep"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "呪文レベル n の MP は、レベル - levelOffset - (n-1) × levelStep と、その呪文レベルで覚えている呪文の数の、大きい方"
+        }
+      ]
+    },
+    {
+      "class": "Priest",
+      "school": "Priest",
+      "levelOffset": 0,
+      "levelStep": 2,
+      "sources": [
+        {
+          "fields": ["class", "school", "levelOffset", "levelStep"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "呪文レベル n の MP は、レベル - levelOffset - (n-1) × levelStep と、その呪文レベルで覚えている呪文の数の、大きい方"
+        }
+      ]
+    },
+    {
+      "class": "Bishop",
+      "school": "Mage",
+      "levelOffset": 0,
+      "levelStep": 4,
+      "sources": [
+        {
+          "fields": ["class", "school", "levelOffset", "levelStep"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "呪文レベル n の MP は、レベル - levelOffset - (n-1) × levelStep と、その呪文レベルで覚えている呪文の数の、大きい方"
+        }
+      ]
+    },
+    {
+      "class": "Bishop",
+      "school": "Priest",
+      "levelOffset": 3,
+      "levelStep": 4,
+      "sources": [
+        {
+          "fields": ["class", "school", "levelOffset", "levelStep"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "呪文レベル n の MP は、レベル - levelOffset - (n-1) × levelStep と、その呪文レベルで覚えている呪文の数の、大きい方"
+        }
+      ]
+    },
+    {
+      "class": "Samurai",
+      "school": "Mage",
+      "levelOffset": 3,
+      "levelStep": 3,
+      "sources": [
+        {
+          "fields": ["class", "school", "levelOffset", "levelStep"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "呪文レベル n の MP は、レベル - levelOffset - (n-1) × levelStep と、その呪文レベルで覚えている呪文の数の、大きい方"
+        }
+      ]
+    },
+    {
+      "class": "Lord",
+      "school": "Priest",
+      "levelOffset": 3,
+      "levelStep": 2,
+      "sources": [
+        {
+          "fields": ["class", "school", "levelOffset", "levelStep"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "呪文レベル n の MP は、レベル - levelOffset - (n-1) × levelStep と、その呪文レベルで覚えている呪文の数の、大きい方"
+        }
+      ]
+    }
+  ],
+  "learning": {
+    "die": 30,
+    "mageAttribute": "iq",
+    "priestAttribute": "piety",
+    "maxPoints": 9,
+    "sources": [
+      {
+        "fields": ["die", "mageAttribute", "priestAttribute", "maxPoints"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "MP が 1 以上ある呪文レベルの、まだ覚えていない呪文を spells の順に調べ、0〜die-1 の乱数が能力値未満なら覚える。ただし、その呪文レベルの呪文を1つも覚えていない間は、乱数によらず覚える（必ず覚えるのは最初の1つだけ）"
+      }
+    ]
+  }
+}

@@ -1,6 +1,13 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { expect, test } from 'vitest'
+import races from '../../src/data/t01-races.json' with { type: 'json' }
+import requirements from '../../src/data/t02-class-requirements.json' with { type: 'json' }
+import abilities from '../../src/data/t03-class-abilities.json' with { type: 'json' }
+import experience from '../../src/data/t04-experience.json' with { type: 'json' }
+import items from '../../src/data/t05-items.json' with { type: 'json' }
+import spells from '../../src/data/t07-spell-learning.json' with { type: 'json' }
+import town from '../../src/data/t11-town-services.json' with { type: 'json' }
 
 // 全てのデータ表が、同じ名前のスキーマに合うことを確かめる（docs/design/data-tables.md）
 
@@ -16,4 +23,234 @@ test.each(files)('%s がスキーマに合う', async (file) => {
   }
   const valid = module.default(JSON.parse(await readFile(`src/data/${file}`, 'utf8')))
   expect(valid, JSON.stringify(module.default.errors)).toBe(true)
+})
+
+type Table = Record<string, unknown>
+interface Sourced {
+  readonly label: string
+  readonly row: Table & { sources: { fields: string[]; kind: string }[] }
+}
+const table = async (name: string): Promise<Table> =>
+  JSON.parse(await readFile(`src/data/${name}.json`, 'utf8')) as Table
+
+/** 表の中で sources を持つ全ての値。rows の要素と、全体に効く決まり */
+async function sourcedRows(): Promise<Sourced[]> {
+  const found: Sourced[] = []
+  const visit = (value: unknown, label: string): void => {
+    if (typeof value !== 'object' || value === null) return
+    if ('sources' in value) found.push({ label, row: value as Sourced['row'] })
+    else for (const [key, child] of Object.entries(value)) visit(child, `${label}.${key}`)
+  }
+  for (const file of files.filter((name) => /^t\d\d-/.test(name)))
+    visit(await table(basename(file, '.json')), file)
+  return found
+}
+
+test('全ての項目に、出典がちょうど1つある', async () => {
+  const rows = await sourcedRows()
+  expect(rows.length).toBeGreaterThan(100)
+  for (const { label, row } of rows) {
+    const sourced = row.sources.flatMap((source) => source.fields).sort()
+    const fields = Object.keys(row).filter((key) => key !== 'id' && key !== 'sources')
+    expect(sourced, label).toEqual(fields.sort())
+  }
+})
+
+test('sources を持つ値のほかに、出典のない値がない', async () => {
+  const visit = (value: unknown, label: string): void => {
+    if (typeof value === 'object' && value !== null) {
+      if ('sources' in value) return
+      for (const [key, child] of Object.entries(value)) visit(child, `${label}.${key}`)
+    } else throw new Error(`出典がない: ${label}`)
+  }
+  for (const file of files.filter((name) => /^t\d\d-/.test(name)))
+    visit(await table(basename(file, '.json')), file)
+})
+
+const RACES = ['Human', 'Elf', 'Dwarf', 'Gnome', 'Halfling']
+const CLASSES = ['Fighter', 'Mage', 'Priest', 'Thief', 'Bishop', 'Samurai', 'Lord', 'Ninja']
+
+test('REQ-19: 5種族と8クラスがそろう', () => {
+  expect(races.races.map((r) => r.id)).toEqual(RACES)
+  for (const rows of [requirements.classes, abilities.classes, experience.classes]) {
+    expect(rows.map((r) => r.id)).toEqual(CLASSES)
+  }
+})
+
+test('REQ-18, 20: どの種族も、最大のボーナス点なら LORD と NINJA 以外のクラスになれる', () => {
+  const { extraBonus, extraBonusBelow } = races.creation
+  // 上限の1つ手前から、もう一度だけ足されたとき
+  const most = extraBonusBelow - 1 + extraBonus
+  for (const race of races.races) {
+    for (const { id, minimum } of requirements.classes) {
+      // この2つは原典でも、作成したときには届かない
+      if (id === 'Lord' || id === 'Ninja') continue
+      const needed = Object.entries(minimum).map(([key, value]) =>
+        Math.max(0, value - race.attributes[key as keyof typeof race.attributes]),
+      )
+      expect(
+        needed.reduce((a, b) => a + b),
+        `${race.id} ${id}`,
+      ).toBeLessThanOrEqual(most)
+    }
+  }
+})
+
+test('REQ-15: 経験値は、1段ごとに一定の倍率（端数切り捨て）で増える', () => {
+  for (const { id, totals, beyond } of experience.classes) {
+    const divisor = ['Bishop', 'Samurai', 'Lord', 'Ninja'].includes(id) ? 57 : 58
+    const next = (value: number): number => Math.floor((value * 100) / divisor)
+    totals.slice(1).forEach((total, i) => {
+      expect(total, `${id} ${i + 3}`).toBe(next(totals[i] ?? 0))
+    })
+    const last = totals.at(-1) ?? 0
+    expect(beyond, id).toBe(next(last) - last)
+  }
+})
+
+test('REQ-92: 呪文が、要求の一覧から KANDI を除いたものと一致する', async () => {
+  const request = await readFile('docs/request.md', 'utf8')
+  const section = request.slice(request.indexOf('\nMAGE\n'), request.indexOf('\n移動中のキャンプ'))
+  const expected: string[] = []
+  let school = ''
+  let level = 0
+  for (const line of section.split('\n')) {
+    if (line === 'MAGE' || line === 'PRIEST') school = line === 'MAGE' ? 'Mage' : 'Priest'
+    level = Number(/^- LV(\d)/.exec(line)?.[1] ?? level)
+    const name = /^ {2}- ([A-Z]+)\s*$/.exec(line)?.[1]
+    if (name && name !== 'KANDI') {
+      expected.push(
+        `${school} ${level} ${name.replace('KADOLTO', 'KADORTO').replace('MABALIKO', 'MABARIKO')}`,
+      )
+    }
+  }
+  expect(spells.spells.map((s) => `${s.school} ${s.level} ${s.name}`)).toEqual(expected)
+  expect(spells.spells.map((s) => s.id)).toEqual(spells.spells.map((s) => s.name.toLowerCase()))
+})
+
+test('REQ-15: 最初に覚えている呪文と ABRIEL の扱い', () => {
+  const known = new Map(spells.spells.map((s) => [s.id, s]))
+  expect(spells.starting.map((s) => s.id)).toEqual(CLASSES)
+  for (const { id, spells: starting, classChangeSpells } of spells.starting) {
+    const school = id === 'Priest' ? 'Priest' : 'Mage'
+    for (const spell of [...starting, ...classChangeSpells]) {
+      expect(known.get(spell), `${id} ${spell}`).toMatchObject({ level: 1, school })
+    }
+    expect(starting.length > 0, id).toBe(['Mage', 'Priest', 'Bishop'].includes(id))
+    expect(classChangeSpells.length > 0, id).toBe(['Mage', 'Priest'].includes(id))
+  }
+  // ABRIEL は達成でだけ使えるようになる（REQ-141）
+  expect(spells.spells.filter((s) => !s.learnable).map((s) => s.id)).toEqual(['abriel'])
+})
+
+test('アイテムの ID が重複せず、参照先がある', () => {
+  const ids = items.items.map((i) => i.id)
+  expect(new Set(ids).size).toBe(ids.length)
+  const spellIds = spells.spells.map((s) => s.id)
+  for (const { id, spell, breaks, looksLike } of items.items) {
+    if (spell) expect(spellIds, id).toContain(spell)
+    if (breaks) expect(ids, id).toContain(breaks.becomes)
+    if (looksLike) expect(ids, id).toContain(looksLike)
+  }
+})
+
+test('REQ-120: 呪われた品は、呪われていない同じ部位の品と同じ名前で、店に並ばない', () => {
+  const byId = new Map(items.items.map((i) => [i.id, i]))
+  for (const item of items.items) {
+    expect(item.looksLike !== null, item.id).toBe(item.cursed)
+    if (!item.cursed) continue
+    const normal = byId.get(item.looksLike ?? '')
+    const { name, slot, kind, price, classes, alignment, maxStack } = item
+    expect(normal, item.id).toMatchObject({
+      name,
+      slot,
+      kind,
+      price,
+      classes,
+      alignment,
+      maxStack,
+      cursed: false,
+    })
+    expect(item.stock, item.id).toBe(0)
+  }
+  // 呪いのほかに、同じ名前の品はない
+  const names = items.items.filter((i) => !i.cursed).map((i) => i.name)
+  expect(new Set(names).size).toBe(names.length)
+})
+
+test('種別と部位、使える者、効果が対応する', () => {
+  for (const item of items.items) {
+    const slots = {
+      Weapon: ['Weapon'],
+      Armor: ['Armor', 'Shield', 'Helmet', 'Gauntlets'],
+      MagicItem: ['Accessory'],
+    }[item.kind]
+    // 壊れたアイテムだけは、使えない
+    if (item.id === 'broken-item') expect(item).toMatchObject({ slot: null, classes: [], spell: null })
+    else {
+      if (slots) expect(slots, item.id).toContain(item.slot)
+      else expect(item.slot, item.id).toBeNull()
+      expect(item.classes, item.id).not.toEqual([])
+    }
+    // 薬と巻物は、使うと効果があり、壊れることがある
+    if (item.kind === 'Potion' || item.kind === 'Scroll') {
+      expect(item.spell, item.id).not.toBeNull()
+      expect(item.breaks, item.id).not.toBeNull()
+    }
+    expect(item.breaks?.becomes, item.id).not.toBe(item.id)
+    expect(item.damage !== null, item.id).toBe(item.slot === 'Weapon')
+  }
+})
+
+test('REQ-13〜15, 136: 街の値と目印', () => {
+  expect(town.temple.map((t) => t.id)).toEqual(['Paralyzed', 'Petrified', 'Dead', 'Ashes'])
+  for (const { id, success, hp } of town.temple) {
+    const revives = id === 'Dead' || id === 'Ashes'
+    expect(success !== null, id).toBe(revives)
+    // 死亡と灰は hp = 0 なので、必ず回復させる（INV-03）
+    expect(hp !== 'Unchanged', id).toBe(revives)
+  }
+  const paid = town.rooms.filter((r) => r.cost > 0)
+  expect(paid.length).toBeGreaterThan(0)
+  for (const room of paid) {
+    expect(room.hp, room.id).toBeGreaterThan(0)
+    expect(room.ageWeeks, room.id).toBe(1)
+  }
+  // 無料の部屋では HP が回復せず、年も取らない
+  expect(town.rooms.filter((r) => r.cost === 0)).toMatchObject([{ hp: 0, ageWeeks: 0 }])
+  expect(items.items.filter((i) => i.kind === 'Marker')).toMatchObject([{ id: 'marker', stock: null }])
+})
+
+test('REQ-93: 呪文を使うクラスと系統の組ごとに、MP の増え方が1つある', () => {
+  expect(spells.growth.map((g) => `${g.class} ${g.school}`).sort()).toEqual([
+    'Bishop Mage',
+    'Bishop Priest',
+    'Lord Priest',
+    'Mage Mage',
+    'Priest Priest',
+    'Samurai Mage',
+  ])
+})
+
+test('REQ-18: 生命力 3〜18 のどれにも、HP の修正が1つだけある', () => {
+  for (let vitality = 3; vitality <= races.creation.attributeMax; vitality++) {
+    const matched = abilities.vitalityHp.modifiers.filter((m) => m.from <= vitality && vitality <= m.to)
+    expect(matched.length, String(vitality)).toBe(1)
+  }
+  for (const race of races.races) {
+    for (const value of Object.values(race.attributes)) {
+      expect(value, race.id).toBeGreaterThanOrEqual(3)
+      expect(value, race.id).toBeLessThanOrEqual(races.creation.attributeMax)
+    }
+  }
+})
+
+test('REQ-150: LORD だけ AC が良い', () => {
+  expect(abilities.classes.filter((c) => c.acBonus > 0).map((c) => c.id)).toEqual(['Lord'])
+})
+
+test('T-05: 専用品がある', () => {
+  const byId = new Map(items.items.map((i) => [i.id, i]))
+  expect(byId.get('muramasa-blade')).toMatchObject({ classes: ['Samurai'], invoke: 'GainStrength' })
+  expect(byId.get('lords-garb')).toMatchObject({ classes: ['Lord'], invoke: 'HealPartyFully' })
 })

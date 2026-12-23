@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TownServices",
+  "description": "T-11 寺院の料金と成功率、宿屋の料金と回復量、商店の割合（REQ-11, 13〜15, 117）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["temple", "templeAging", "rooms", "shop"],
+  "properties": {
+    "temple": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "寺院",
+        "additionalProperties": false,
+        "required": ["id", "costPerLevel", "success", "hp", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["Paralyzed", "Petrified", "Dead", "Ashes"],
+            "description": "治療する状態"
+          },
+          "costPerLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "料金は、これに患者のレベルを掛ける"
+          },
+          "success": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["base", "perVitality"],
+                "properties": {
+                  "base": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "%",
+                    "maximum": 100
+                  },
+                  "perVitality": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "生命力1ごとに増える %"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "蘇生の成功率。null は必ず成功する"
+          },
+          "hp": {
+            "type": "string",
+            "enum": ["Unchanged", "One", "Full"],
+            "description": "治療した後の HP"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "templeAging": {
+      "type": "object",
+      "description": "寺院での加齢",
+      "additionalProperties": false,
+      "required": ["weeks", "sources"],
+      "properties": {
+        "weeks": {
+          "$ref": "#/$defs/Dice"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "宿屋の部屋",
+        "additionalProperties": false,
+        "required": ["id", "name", "cost", "hp", "ageWeeks", "sources"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "name": {
+            "type": "string",
+            "description": "表示名"
+          },
+          "cost": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "1週間の料金"
+          },
+          "hp": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "1週間で回復する HP"
+          },
+          "ageWeeks": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "1週間の宿泊で進む年齢（週）"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "shop": {
+      "type": "object",
+      "description": "商店",
+      "additionalProperties": false,
+      "required": ["sellPercent", "uncursePercent", "sources"],
+      "properties": {
+        "sellPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "売値",
+          "maximum": 100
+        },
+        "uncursePercent": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "解呪の料金",
+          "maximum": 100
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Dice": {
+      "type": "object",
+      "description": "ダイス。2d8+1 なら count 2, sides 8, bonus 1",
+      "additionalProperties": false,
+      "required": ["count", "sides", "bonus"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "個数"
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "面の数"
+        },
+        "bonus": {
+          "type": "integer",
+          "description": "足す数"
+        }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    },
+    "Id": {
+      "type": "string",
+      "description": "ID",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 64
+    }
+  }
+}

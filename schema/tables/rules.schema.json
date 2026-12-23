@@ -15,6 +15,7 @@
     "wakePercent",
     "monster",
     "combat",
+    "experience",
     "boss"
   ],
   "properties": {
@@ -22,7 +23,7 @@
       "type": "object",
       "description": "人数と個数の上限",
       "additionalProperties": false,
-      "required": ["roster", "party", "enemyGroups", "warpSlots"],
+      "required": ["roster", "party", "inventory", "enemyGroups", "warpSlots"],
       "properties": {
         "roster": {
           "type": "integer",
@@ -33,6 +34,11 @@
           "type": "integer",
           "minimum": 1,
           "description": "パーティの人数（INV-02）"
+        },
+        "inventory": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1人の持ち物の枠。束は1枠と数える（REQ-12）。Wizardry I と同じ 8"
         },
         "enemyGroups": {
           "type": "integer",
@@ -237,6 +243,19 @@
           "type": "number",
           "minimum": 0,
           "description": "かばったときのダメージの倍率（REQ-151）"
+        }
+      }
+    },
+    "experience": {
+      "type": "object",
+      "description": "経験値",
+      "additionalProperties": false,
+      "required": ["multiplier"],
+      "properties": {
+        "multiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "レベルに必要な経験値（T-04 の totals と beyond）に掛ける。端数は切り捨て。大きいほどレベルが上がりにくい（REQ-15）"
         }
       }
     },

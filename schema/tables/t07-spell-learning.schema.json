@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpellLearning",
+  "description": "T-07 呪文の習得と MP の規則（REQ-15, 93）。呪文の効果は T-08",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spells", "starting", "growth", "learning"],
+  "properties": {
+    "spells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "呪文",
+        "additionalProperties": false,
+        "required": ["id", "name", "school", "level", "learnable", "sources"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "school": {
+            "$ref": "#/$defs/School"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "learnable": {
+            "type": "boolean",
+            "description": "宿屋で習得できるか"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "starting": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "クラスごとの最初の呪文",
+        "additionalProperties": false,
+        "required": ["id", "spells", "classChangeSpells", "sources"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/CharacterClass"
+          },
+          "spells": {
+            "type": "array",
+            "description": "作成したときに覚えている呪文",
+            "items": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "classChangeSpells": {
+            "type": "array",
+            "description": "転職したときに覚える呪文",
+            "items": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "growth": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "MP の増え方",
+        "additionalProperties": false,
+        "required": ["class", "school", "levelOffset", "levelStep", "sources"],
+        "properties": {
+          "class": {
+            "$ref": "#/$defs/CharacterClass"
+          },
+          "school": {
+            "$ref": "#/$defs/School"
+          },
+          "levelOffset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "levelStep": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "learning": {
+      "type": "object",
+      "description": "習得の判定",
+      "additionalProperties": false,
+      "required": ["die", "mageAttribute", "priestAttribute", "maxPoints", "sources"],
+      "properties": {
+        "die": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mageAttribute": {
+          "type": "string",
+          "enum": ["strength", "iq", "piety", "vitality", "agility", "luck"]
+        },
+        "priestAttribute": {
+          "type": "string",
+          "enum": ["strength", "iq", "piety", "vitality", "agility", "luck"]
+        },
+        "maxPoints": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "呪文レベルごとの MP の上限"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    },
+    "Id": {
+      "type": "string",
+      "description": "ID",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 64
+    },
+    "CharacterClass": {
+      "type": "string",
+      "enum": ["Fighter", "Mage", "Priest", "Thief", "Bishop", "Samurai", "Lord", "Ninja"],
+      "description": "クラス"
+    },
+    "School": {
+      "type": "string",
+      "enum": ["Mage", "Priest"],
+      "description": "呪文の系統"
+    }
+  }
+}

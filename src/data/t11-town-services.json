@@ -1,0 +1,231 @@
+{
+  "temple": [
+    {
+      "id": "Paralyzed",
+      "costPerLevel": 100,
+      "success": null,
+      "hp": "Unchanged",
+      "sources": [
+        {
+          "fields": ["costPerLevel", "success", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、SHOPS）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "必ず成功する"
+        }
+      ]
+    },
+    {
+      "id": "Petrified",
+      "costPerLevel": 200,
+      "success": null,
+      "hp": "Unchanged",
+      "sources": [
+        {
+          "fields": ["costPerLevel", "success", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、SHOPS）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "必ず成功する"
+        }
+      ]
+    },
+    {
+      "id": "Dead",
+      "costPerLevel": 250,
+      "success": {
+        "base": 51,
+        "perVitality": 3
+      },
+      "hp": "One",
+      "sources": [
+        {
+          "fields": ["costPerLevel", "success", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、SHOPS）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "成功率（%）は base + 生命力 × perVitality。解説に多い 50 と 40 は、コードの比較（乱数 0〜99 がこの値を超えたら失敗）では 1 大きくなる"
+        }
+      ]
+    },
+    {
+      "id": "Ashes",
+      "costPerLevel": 500,
+      "success": {
+        "base": 41,
+        "perVitality": 3
+      },
+      "hp": "Full",
+      "sources": [
+        {
+          "fields": ["costPerLevel", "success", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、SHOPS）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "成功率（%）は base + 生命力 × perVitality。解説に多い 50 と 40 は、コードの比較（乱数 0〜99 がこの値を超えたら失敗）では 1 大きくなる"
+        }
+      ]
+    }
+  ],
+  "templeAging": {
+    "weeks": {
+      "count": 1,
+      "sides": 52,
+      "bonus": 0
+    },
+    "sources": [
+      {
+        "fields": ["weeks"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、SHOPS）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "成功したときだけ加齢する"
+      }
+    ]
+  },
+  "rooms": [
+    {
+      "id": "stables",
+      "name": "馬小屋",
+      "cost": 0,
+      "hp": 0,
+      "ageWeeks": 0,
+      "sources": [
+        {
+          "fields": ["cost", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "1週間分の料金と回復量"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        },
+        {
+          "fields": ["ageWeeks"],
+          "kind": "new",
+          "note": "Apple II 版 I のコードには宿泊の加齢がない。Wizardry Wiki の「有料の部屋は1週間ごと、馬小屋は1日」に合わせ、1週に満たない馬小屋は 0 にした（人間が決定、2026-12-23）"
+        }
+      ]
+    },
+    {
+      "id": "cots",
+      "name": "簡易寝台",
+      "cost": 10,
+      "hp": 1,
+      "ageWeeks": 1,
+      "sources": [
+        {
+          "fields": ["cost", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "1週間分の料金と回復量"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        },
+        {
+          "fields": ["ageWeeks"],
+          "kind": "new",
+          "note": "Apple II 版 I のコードには宿泊の加齢がない。Wizardry Wiki の「有料の部屋は1週間ごと、馬小屋は1日」に合わせ、1週に満たない馬小屋は 0 にした（人間が決定、2026-12-23）"
+        }
+      ]
+    },
+    {
+      "id": "economy",
+      "name": "エコノミールーム",
+      "cost": 50,
+      "hp": 3,
+      "ageWeeks": 1,
+      "sources": [
+        {
+          "fields": ["cost", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "1週間分の料金と回復量"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        },
+        {
+          "fields": ["ageWeeks"],
+          "kind": "new",
+          "note": "Apple II 版 I のコードには宿泊の加齢がない。Wizardry Wiki の「有料の部屋は1週間ごと、馬小屋は1日」に合わせ、1週に満たない馬小屋は 0 にした（人間が決定、2026-12-23）"
+        }
+      ]
+    },
+    {
+      "id": "merchant",
+      "name": "マーチャントスイート",
+      "cost": 200,
+      "hp": 7,
+      "ageWeeks": 1,
+      "sources": [
+        {
+          "fields": ["cost", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "1週間分の料金と回復量"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        },
+        {
+          "fields": ["ageWeeks"],
+          "kind": "new",
+          "note": "Apple II 版 I のコードには宿泊の加齢がない。Wizardry Wiki の「有料の部屋は1週間ごと、馬小屋は1日」に合わせ、1週に満たない馬小屋は 0 にした（人間が決定、2026-12-23）"
+        }
+      ]
+    },
+    {
+      "id": "royal",
+      "name": "ロイヤルスイート",
+      "cost": 500,
+      "hp": 10,
+      "ageWeeks": 1,
+      "sources": [
+        {
+          "fields": ["cost", "hp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "1週間分の料金と回復量"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        },
+        {
+          "fields": ["ageWeeks"],
+          "kind": "new",
+          "note": "Apple II 版 I のコードには宿泊の加齢がない。Wizardry Wiki の「有料の部屋は1週間ごと、馬小屋は1日」に合わせ、1週に満たない馬小屋は 0 にした（人間が決定、2026-12-23）"
+        }
+      ]
+    }
+  ],
+  "shop": {
+    "sellPercent": 50,
+    "uncursePercent": 50,
+    "sources": [
+      {
+        "fields": ["sellPercent", "uncursePercent"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、SHOPS）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "どちらも買値に対する割合（端数切り捨て）"
+      }
+    ]
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "classes": [
+    {
+      "id": "Fighter",
+      "totals": [1000, 1724, 2972, 5124, 8834, 15231, 26260, 45275, 78060, 134586, 232044, 400075],
+      "beyond": 289709,
+      "sources": [
+        {
+          "fields": ["totals", "beyond"],
+          "kind": "original",
+          "work": "Wizardry I（得物屋24時間の必要経験値の表）",
+          "url": "https://emonoya.net/faq/chara/exp_1-3.html"
+        }
+      ]
+    },
+    {
+      "id": "Mage",
+      "totals": [1100, 1896, 3268, 5634, 9713, 16746, 28872, 49779, 85825, 147974, 255127, 439874],
+      "beyond": 318529,
+      "sources": [
+        {
+          "fields": ["totals", "beyond"],
+          "kind": "original",
+          "work": "Wizardry I（得物屋24時間の必要経験値の表）",
+          "url": "https://emonoya.net/faq/chara/exp_1-3.html"
+        }
+      ]
+    },
+    {
+      "id": "Priest",
+      "totals": [1050, 1810, 3120, 5379, 9274, 15989, 27567, 47529, 81946, 141286, 243596, 419993],
+      "beyond": 304132,
+      "sources": [
+        {
+          "fields": ["totals", "beyond"],
+          "kind": "original",
+          "work": "Wizardry I（得物屋24時間の必要経験値の表）",
+          "url": "https://emonoya.net/faq/chara/exp_1-3.html",
+          "note": "得物屋の表と違う値がある（レベル 11 は 141289）。1段ごとに一定の倍率で増える規則と、the-spoiler.com の表（https://the-spoiler.com/RPG/Sir-Tech/wizardry.1.1/WIZ1.HTM）に合わせた"
+        }
+      ]
+    },
+    {
+      "id": "Thief",
+      "totals": [900, 1551, 2674, 4610, 7948, 13703, 23625, 40732, 70227, 121081, 208760, 359931],
+      "beyond": 260639,
+      "sources": [
+        {
+          "fields": ["totals", "beyond"],
+          "kind": "original",
+          "work": "Wizardry I（得物屋24時間の必要経験値の表）",
+          "url": "https://emonoya.net/faq/chara/exp_1-3.html"
+        }
+      ]
+    },
+    {
+      "id": "Bishop",
+      "totals": [1200, 2105, 3692, 6477, 11363, 19935, 34973, 61356, 107642, 188845, 331307, 581240],
+      "beyond": 438479,
+      "sources": [
+        {
+          "fields": ["totals", "beyond"],
+          "kind": "original",
+          "work": "Wizardry I（得物屋24時間の必要経験値の表）",
+          "url": "https://emonoya.net/faq/chara/exp_1-3.html"
+        }
+      ]
+    },
+    {
+      "id": "Samurai",
+      "totals": [1250, 2192, 3845, 6745, 11833, 20759, 36419, 63892, 112091, 196650, 345000, 605263],
+      "beyond": 456601,
+      "sources": [
+        {
+          "fields": ["totals", "beyond"],
+          "kind": "original",
+          "work": "Wizardry I（得物屋24時間の必要経験値の表）",
+          "url": "https://emonoya.net/faq/chara/exp_1-3.html"
+        }
+      ]
+    },
+    {
+      "id": "Lord",
+      "totals": [1300, 2280, 4000, 7017, 12310, 21596, 37887, 66468, 116610, 204578, 358908, 629663],
+      "beyond": 475008,
+      "sources": [
+        {
+          "fields": ["totals", "beyond"],
+          "kind": "original",
+          "work": "Wizardry I（得物屋24時間の必要経験値の表）",
+          "url": "https://emonoya.net/faq/chara/exp_1-3.html"
+        }
+      ]
+    },
+    {
+      "id": "Ninja",
+      "totals": [1450, 2543, 4461, 7826, 13729, 24085, 42254, 74129, 130050, 228157, 400275, 702236],
+      "beyond": 529756,
+      "sources": [
+        {
+          "fields": ["totals", "beyond"],
+          "kind": "original",
+          "work": "Wizardry I（得物屋24時間の必要経験値の表）",
+          "url": "https://emonoya.net/faq/chara/exp_1-3.html",
+          "note": "得物屋の表と違う値がある（レベル 5 は 7829、レベル 14 は 1231993）。1段ごとに一定の倍率で増える規則と、the-spoiler.com の表（https://the-spoiler.com/RPG/Sir-Tech/wizardry.1.1/WIZ1.HTM）に合わせた"
+        }
+      ]
+    }
+  ],
+  "attributeChange": {
+    "chance": 75,
+    "ageLossDie": 130,
+    "loseMaxOneIn": 6,
+    "deathVitality": 2,
+    "sources": [
+      {
+        "fields": ["chance", "ageLossDie", "loseMaxOneIn", "deathVitality"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "能力値ごとに chance % で変わる。0〜ageLossDie-1 の乱数が年齢（年）未満なら1減り、そうでなければ上限まで1増える。18 のときに減るのは loseMaxOneIn 分の1だけ。生命力が deathVitality になると老衰で Lost"
+      }
+    ]
+  }
+}
