@@ -42,6 +42,11 @@ const REASONS: Record<Reason, string> = {
   ConditionUnmet: '通るための条件が揃っていません',
   NoActiveScenario: '進行中のシナリオがありません',
   NothingToPick: '拾える物がありません',
+  NotOnStairs: 'ここに、その向きの階段はありません',
+  NotOnElevator: 'ここにエレベーターはありません',
+  NoSuchStop: 'その階には止まりません',
+  SeenByHostile: '敵に見られているので、キャンプに入れません',
+  NothingToRemove: '消すものがありません',
 }
 const PROBLEMS: Record<FileProblem, string> = {
   Unreadable: 'ファイルを開けませんでした',

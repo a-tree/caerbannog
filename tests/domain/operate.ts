@@ -5,7 +5,7 @@ import { findViolations } from '../../src/domain/invariants.ts'
 import { toSaveData } from '../../src/domain/save.ts'
 import { execute, type Command, type Context, type GameEvent, type Reason } from '../../src/domain/turn.ts'
 import validate from '../../src/generated/validate-save-data.js'
-import { freeze, noDice, rules, tables } from './games.ts'
+import { freeze, noDice, noDungeon, rules, tables } from './games.ts'
 
 /** 操作が受理され、結果が保存できる正しい状態であることも確かめる */
 export function accepted(
@@ -15,7 +15,7 @@ export function accepted(
   using: Partial<Context> = {},
   events: GameEvent[] = [],
 ): Game {
-  const context = { dice, rules, tables, ...using }
+  const context = { dice, rules, tables, createDungeon: noDungeon, ...using }
   const result = execute(freeze(game), command, context)
   if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
   expect(result.events).toEqual(events)
@@ -31,7 +31,7 @@ export function accepted(
 }
 /** 理由を返すだけで、抽選もしない（REQ-06） */
 export function expectRejected(game: Game, command: Command, reason: Reason, limits = rules.limits): void {
-  const context = { dice: noDice, rules: { ...rules, limits }, tables }
+  const context = { dice: noDice, rules: { ...rules, limits }, tables, createDungeon: noDungeon }
   expect(execute(freeze(game), command, context)).toEqual({ type: 'Rejected', reason })
 }
 export function find(game: Game, id: number): Game['roster'][number] {

@@ -1,5 +1,5 @@
 import type { Rules } from '../generated/rules.ts'
-import type { Attributes } from '../generated/save-data.ts'
+import type { Attributes, Dungeon, Scenario } from '../generated/save-data.ts'
 import type { Dice } from './dice.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import type { Tables } from './tables.ts'
@@ -22,6 +22,9 @@ export type Reason =
   | 'ConditionUnmet'
   | 'NoActiveScenario'
   | 'NothingToPick'
+  | 'NotOnStairs'
+  | 'SeenByHostile'
+  | 'NothingToRemove'
   // ここから下は、モデルが扱わないもの
   | 'NoCharacter'
   | 'NotInParty'
@@ -47,6 +50,8 @@ export type Reason =
   | 'SameCharacter'
   | 'InvalidWeeks'
   | 'DoorLocked'
+  | 'NotOnElevator'
+  | 'NoSuchStop'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 export type GameEvent =
@@ -65,7 +70,7 @@ export type GameEvent =
       readonly change: 1 | -1
     }
   | { readonly type: 'DiedOfOldAge'; readonly character: number }
-  // 歩いて着いたマスで起きた順に並ぶ
+  // 着いたマスで起きた順に並ぶ
   | {
       readonly type: 'ItemPickedUp'
       readonly character: number
@@ -77,6 +82,15 @@ export type GameEvent =
   | { readonly type: 'KeyItemFound'; readonly keyItem: string }
   /** 通行条件が達成になった（REQ-167） */
   | { readonly type: 'ConditionAchieved'; readonly condition: string }
+  | { readonly type: 'TrapSprung'; readonly trapType: string }
+  /** イベントA（REQ-104） */
+  | { readonly type: 'OneTimeEventOccurred'; readonly event: string }
+  /** イベントB（REQ-105） */
+  | { readonly type: 'RepeatableEventOccurred'; readonly definitionId: string }
+  | { readonly type: 'WarpRegistered'; readonly warp: string }
+  // 街に戻ったとき
+  | { readonly type: 'ScenarioCompleted' }
+  | { readonly type: 'AbrielUnlocked'; readonly character: number }
 
 export interface Accepted {
   readonly type: 'Accepted'
@@ -92,6 +106,11 @@ export interface Context {
   readonly dice: Dice
   readonly rules: DeepReadonly<Rules>
   readonly tables: Tables
+  /** 形状の生成（generation.ts）。テストでは、決まった形状を返すものに差し替える */
+  readonly createDungeon: (
+    scenario: DeepReadonly<Scenario>,
+    context: { readonly rules: DeepReadonly<Rules>; readonly dice: Dice },
+  ) => Dungeon
 }
 
 export const reject = (reason: Reason): Rejected => ({ type: 'Rejected', reason })

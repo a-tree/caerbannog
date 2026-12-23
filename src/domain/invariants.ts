@@ -6,6 +6,7 @@ import type { DeepReadonly, Game } from './game.ts'
 import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
 import { isValidName, normalizeName } from './name.ts'
 import type { Context } from './result.ts'
+import { usedSlots } from './warp.ts'
 
 export interface Violation {
   /**
@@ -17,6 +18,7 @@ export interface Violation {
 }
 
 type Data = Pick<Context, 'rules' | 'tables'>
+
 type Report = (rule: string, detail: string) => void
 type ScenarioView = DeepReadonly<Scenario>
 
@@ -42,8 +44,7 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
     checkFloors(dungeon, scenario, report)
     checkPlacement(dungeon, scenario, report)
     checkMonsters(game, dungeon, scenario, report)
-    const registered = scenario.warpDestinations.filter((warp) => warp.registered).length
-    if (dungeon.markers.length + registered > rules.limits.warpSlots) {
+    if (usedSlots(dungeon, scenario) > rules.limits.warpSlots) {
       report('INV-27', '目印と登録済みのワープ先が多すぎる')
     }
     // 参照先や要素の数が正しくないと計算できないので、ほかに違反がないときだけ調べる
@@ -360,6 +361,20 @@ function checkPlacement(dungeon: DungeonView, scenario: ScenarioView, report: Re
 /** 区画の計算が要る不変条件。生成のときだけの規則（REQ-123, 124, 157）は調べない */
 function checkAreas(game: Game, dungeon: DungeonView, scenario: ScenarioView, report: Report): void {
   const areas = mapAreas(dungeon)
+  // モンスターを避けて着けるように、着く先は1マスだけの区画（ドア、落とし穴、街へのワープ地点）にしない（REQ-158）
+  const landings = [
+    dungeon.entrance,
+    ...dungeon.elevators.flatMap(({ stops }) => stops.map(({ position }) => position)),
+    ...dungeon.floors.flatMap(({ stairs, traps }) => [
+      ...stairs.flatMap(({ to }) => to ?? []),
+      ...traps.flatMap(({ dropsTo }) => dropsTo ?? []),
+    ]),
+  ]
+  for (const landing of landings) {
+    if (areas.kindOf[areas.at(landing) ?? -1] !== 'Area') {
+      report('SHAPE', `${landing.depth} 階の着く先が、ドア・落とし穴・街へのワープ地点と重なっている`)
+    }
+  }
   const free = new Set(
     dungeon.floors.flatMap(({ depth, terrain, monsters }) => {
       const taken = new Set(monsters.map(({ x, y }) => `${x},${y}`))

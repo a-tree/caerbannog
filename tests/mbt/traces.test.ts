@@ -3,11 +3,18 @@ import { createSession, type Ports, type SessionResult } from '../../src/applica
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
-import { execute, type Accepted, type Command, type Rejected } from '../../src/domain/turn.ts'
+import {
+  advance,
+  execute,
+  type Accepted,
+  type Command,
+  type Context,
+  type Rejected,
+} from '../../src/domain/turn.ts'
 import type { Tables } from '../../src/domain/tables.ts'
-import type { SaveData } from '../../src/generated/save-data.ts'
+import type { Dungeon, SaveData } from '../../src/generated/save-data.ts'
 import { parseSaveFile } from '../../src/infrastructure/save-file.ts'
-import { freeze, noDice, queuedDice, rules, tables as realTables } from '../domain/games.ts'
+import { freeze, noDice, noDungeon, queuedDice, rules, tables as realTables } from '../domain/games.ts'
 import { readTraces, toGame, type ModelState } from './model.ts'
 
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
@@ -35,7 +42,7 @@ interface Step {
 }
 type Run = (before: ModelState, after: ModelState) => Step | Promise<Step>
 
-const context = { dice: noDice, rules, tables }
+const context: Context = { dice: noDice, rules, tables, createDungeon: noDungeon }
 /** モデルは、クラスの条件（能力値と属性）を扱わない。条件は tests/domain で確かめる */
 const anyClass: Tables = {
   ...tables,
@@ -108,6 +115,26 @@ const ACTIONS: Record<string, Run> = {
     const direction = game.position.y === 0 ? 'Up' : 'Down'
     return run(toGame(game), { type: 'Move', direction, pickUp: true })
   },
+  // トレースには上り階段しか出てこない。下り階段、追跡、着く先のモンスターは tests/domain/arrival.test.ts で確かめる
+  useStairs: ({ game }, after) => {
+    const { dungeon } = toGame(after.game)
+    const direction = game.position.x === 0 ? 'Up' : 'Down'
+    return run(
+      toGame(game),
+      { type: 'UseStairs', direction },
+      {
+        ...context,
+        createDungeon: () => structuredClone(dungeon) as Dungeon,
+      },
+    )
+  },
+  // 枠に空きがあるので、自動で登録する
+  registerWarp: ({ game }) => {
+    const result = advance(toGame(game), context)
+    return { result, game: result.game }
+  },
+  enterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
+  rejectEnterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
   // 処理の途中には、どの操作も効かない（REQ-07）
   rejectBusyInput: ({ game }) => run(toGame(game), { type: 'Wait' }),
@@ -140,10 +167,7 @@ const ACTIONS: Record<string, Run> = {
 
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
-  8: [
-    ...['enterCamp', 'move', 'passFriendly', 'registerWarp', 'rejectEnterCamp'],
-    ...['rest', 'restAndAmbush', 'useStairs'],
-  ],
+  8: [...['move', 'passFriendly', 'rest', 'restAndAmbush']],
   9: ['castSpellInField', 'monsterTurn', 'rangedAttack'],
   10: ['joinCombat', 'moveIntoMonster', 'reinforcementWaits', 'resolveRound'],
   11: [
