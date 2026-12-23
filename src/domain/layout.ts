@@ -1,5 +1,5 @@
 import type { Rules } from '../generated/rules.ts'
-import type { Door } from '../generated/save-data.ts'
+import type { Floor } from '../generated/save-data.ts'
 import type { Dice, Question } from './dice.ts'
 import type { DeepReadonly } from './game.ts'
 
@@ -15,10 +15,7 @@ export interface Room {
   readonly wing: number
 }
 /** 1つの階の部屋と道。階段や中身はまだない */
-export interface FloorLayout {
-  readonly terrain: string[]
-  readonly lighting: string[]
-  readonly doors: Door[]
+export interface FloorLayout extends Pick<Floor, 'terrain' | 'lighting' | 'doors'> {
   readonly rooms: readonly Room[]
 }
 
@@ -43,8 +40,11 @@ interface Pair {
 
 /** 部屋の両側の壁 */
 const WALLS = 2
-/** 升目の間に空けるマス */
-const GAP = 1
+/**
+ * 升目の間に空けるマス。1 にすると、ドアに挟まれた1マスだけの道ができ、
+ * 空きマスを残す規則（INV-15、REQ-164）のためにモンスターが通れなくなる
+ */
+const GAP = 2
 
 export function layFloor(depth: number, rules: DeepReadonly<Rules>, dice: Dice): FloorLayout {
   const { floor, layout } = rules
@@ -64,6 +64,7 @@ function requireUsable({ floor, layout }: DeepReadonly<Rules>): void {
     minColumns <= maxColumns &&
     minRows <= maxRows &&
     minColumns * minRows >= 2 &&
+    minRoomWidth * minRoomHeight >= 2 &&
     Math.floor(floor.width / maxColumns) >= leastCell(minRoomWidth) &&
     Math.floor(floor.height / maxRows) >= leastCell(minRoomHeight)
   if (!isUsable) throw new Error('rules.json の layout の数値では、階に部屋を並べられない')
@@ -80,7 +81,7 @@ function divide(length: number, min: number, max: number, minRoom: number, dice:
     if (i === count) return length
     return i * size + dice.roll({ kind: 'GridLine' }, -shift, shift)
   })
-  return lines.slice(1).map((next, i) => ({ start: lines[i] ?? 0, end: next - GAP - 1 }))
+  return lines.slice(1).map((next, i) => ({ start: itemAt(lines, i), end: next - GAP - 1 }))
 }
 
 // --- 升目に部屋を置く ---------------------------------------------------------
@@ -109,7 +110,7 @@ function placeBlocks(
 
 /** 範囲の中に、least マス以上（canGrow でなければちょうど least マス）の範囲を決める */
 function within({ start, end }: Span, least: number, canGrow: boolean, dice: Dice): Span {
-  const size = canGrow ? dice.roll({ kind: 'RoomPlace' }, least, end - start + 1) : least
+  const size = canGrow ? dice.roll({ kind: 'RoomSize' }, least, end - start + 1) : least
   const from = dice.roll({ kind: 'RoomPlace' }, start, end - size + 1)
   return { start: from, end: from + size - 1 }
 }
@@ -136,9 +137,11 @@ function connect(
 ): { paths: Pair[]; wingOf: number[] } {
   const all = shuffle({ kind: 'PathOrder' }, pairs, dice)
   const tree: Pair[] = []
+  let joinedSoFar = groupsOf(blocks.length, [])
   for (const pair of all) {
-    const groups = groupsOf(blocks.length, tree)
-    if (groups[pair.first] !== groups[pair.second]) tree.push(pair)
+    if (joinedSoFar[pair.first] === joinedSoFar[pair.second]) continue
+    tree.push(pair)
+    joinedSoFar = merge(joinedSoFar, pair)
   }
 
   let kept = tree
@@ -166,14 +169,24 @@ function connect(
 
 /** 升目ごとの、つながっているまとまりの印。同じまとまりなら同じ値 */
 function groupsOf(count: number, paths: readonly Pair[]): number[] {
-  return paths.reduce<number[]>(
-    (groups, { first, second }) =>
-      groups.map((group) => (group === groups[second] ? (groups[first] ?? group) : group)),
+  return paths.reduce(
+    merge,
     Array.from({ length: count }, (_, cell) => cell),
   )
 }
+function merge(groups: readonly number[], { first, second }: Pair): number[] {
+  const kept = itemAt(groups, first)
+  const gone = itemAt(groups, second)
+  return groups.map((group) => (group === gone ? kept : group))
+}
 
 // --- 地図に描く ---------------------------------------------------------------
+
+type Terrain = ' ' | '.' | '#' | '-' | '|' | '+'
+type Light = 'L' | 'D' | 'Z'
+type Grid<Mark> = Mark[][]
+/** 地下1階には起きず、深いほど起きやすいこと */
+type Deeper = (question: Question, percentPerDepth: number) => boolean
 
 function draw(
   depth: number,
@@ -183,89 +196,103 @@ function draw(
   paths: readonly Pair[],
   wingOf: readonly number[],
 ): FloorLayout {
-  const terrain = Array.from({ length: floor.height }, () => Array<string>(floor.width).fill(' '))
-  const lighting = Array.from({ length: floor.height }, () => Array<string>(floor.width).fill('D'))
-  const doors: Door[] = []
-  const rooms: Room[] = []
-  /** 地下1階には起きず、深いほど起きやすいこと */
-  const deeper = (question: Question, percentPerDepth: number) =>
+  const terrain = gridOf<Terrain>(floor, ' ')
+  const lighting = gridOf<Light>(floor, 'D')
+  const deeper: Deeper = (question, percentPerDepth) =>
     dice.chance(question, (percentPerDepth * (depth - 1)) / 100)
 
-  blocks.forEach(({ across, down, isRoom }, cell) => {
-    if (!isRoom) {
-      fill(terrain, across, down, '#')
-      return
+  const rooms = blocks.flatMap((block, cell): Room[] => {
+    if (!block.isRoom) {
+      fill(terrain, block.across, block.down, '#')
+      return []
     }
-    const inside = { across: shrink(across), down: shrink(down) }
-    fill(terrain, across, down, '-')
-    fill(terrain, across, inside.down, '|')
-    fill(terrain, inside.across, inside.down, '.')
-    const light = deeper({ kind: 'RoomLighting' }, layout.darkZonePercentPerDepth)
-      ? 'Z'
-      : deeper({ kind: 'RoomLighting' }, layout.darkRoomPercentPerDepth)
-        ? 'D'
-        : 'L'
-    fill(lighting, across, down, light)
-    rooms.push({
-      x: inside.across.start,
-      y: inside.down.start,
-      width: sizeOf(inside.across),
-      height: sizeOf(inside.down),
-      wing: wingOf[cell] ?? 0,
-    })
+    fill(lighting, block.across, block.down, lightOf(layout, deeper))
+    return [{ ...drawRoom(terrain, block), wing: itemAt(wingOf, cell) }]
   })
-
-  for (const { first, second, direction } of paths) {
-    const from = blocks[first]
-    const to = blocks[second]
-    if (!from || !to) throw new Error('升目がない')
-    /** 道の進む向きを along、それと直角の向きを side とする */
-    const side = direction === 'across' ? 'down' : 'across'
-    const put = (along: Span, across: Span, mark: string) => {
-      if (direction === 'across') fill(terrain, along, across, mark)
-      else fill(terrain, across, along, mark)
-    }
-    const exitOf = (block: Block) => {
-      const { start, end } = block.isRoom ? shrink(block[side]) : block[side]
-      return dice.roll({ kind: 'PathRoute' }, start, end)
-    }
-    const exits = [exitOf(from), exitOf(to)] as const
-    const edges = [from[direction].end, to[direction].start] as const
-    // 曲がる位置は2つの間に限るので、どちらの部屋とも重ならない
-    const turn = dice.roll({ kind: 'PathRoute' }, edges[0] + 1, edges[1] - 1)
-    put({ start: edges[0] + 1, end: turn }, at(exits[0]), '#')
-    put(at(turn), { start: Math.min(...exits), end: Math.max(...exits) }, '#')
-    put({ start: turn, end: edges[1] - 1 }, at(exits[1]), '#')
-
-    for (const [i, block] of [from, to].entries()) {
-      if (!block.isRoom) continue
-      const edge = edges[i] ?? 0
-      const exit = exits[i] ?? 0
-      put(at(edge), at(exit), '+')
-      doors.push({
-        ...(direction === 'across' ? { x: edge, y: exit } : { x: exit, y: edge }),
-        hidden: deeper({ kind: 'DoorHidden' }, layout.hiddenDoorPercentPerDepth),
-        locked: deeper({ kind: 'DoorLocked' }, layout.lockedDoorPercentPerDepth),
-        conditionId: null,
-      })
-    }
-  }
-  const join = (grid: string[][]) => grid.map((row) => row.join(''))
-  return { terrain: join(terrain), lighting: join(lighting), doors, rooms }
+  const doors = paths
+    .flatMap((path) => drawPath(terrain, blocks, path, dice))
+    .map((position) => ({
+      ...position,
+      hidden: deeper({ kind: 'DoorHidden' }, layout.hiddenDoorPercentPerDepth),
+      locked: deeper({ kind: 'DoorLocked' }, layout.lockedDoorPercentPerDepth),
+      conditionId: null,
+    }))
+  return { terrain: terrain.map(joined), lighting: lighting.map(joined), doors, rooms }
 }
 
-const at = (position: number): Span => ({ start: position, end: position })
+function lightOf(layout: LayoutRules, deeper: Deeper): Light {
+  if (deeper({ kind: 'RoomIsDarkZone' }, layout.darkZonePercentPerDepth)) return 'Z'
+  return deeper({ kind: 'RoomIsDark' }, layout.darkRoomPercentPerDepth) ? 'D' : 'L'
+}
+
+function drawRoom(terrain: Grid<Terrain>, { across, down }: Block): Omit<Room, 'wing'> {
+  const inside = { across: shrink(across), down: shrink(down) }
+  fill(terrain, across, down, '-')
+  fill(terrain, across, inside.down, '|')
+  fill(terrain, inside.across, inside.down, '.')
+  return {
+    x: inside.across.start,
+    y: inside.down.start,
+    width: sizeOf(inside.across),
+    height: sizeOf(inside.down),
+  }
+}
+
+/** 道を描き、部屋に着く所をドアにする。ドアの位置を返す */
+function drawPath(
+  terrain: Grid<Terrain>,
+  blocks: readonly Block[],
+  { first, second, direction }: Pair,
+  dice: Dice,
+): { x: number; y: number }[] {
+  const from = itemAt(blocks, first)
+  const to = itemAt(blocks, second)
+  // 道の進む向きを along、それと直角の向きを sideways とする
+  const isAcross = direction === 'across'
+  const put = (along: Span, sideways: Span, mark: Terrain) => {
+    if (isAcross) fill(terrain, along, sideways, mark)
+    else fill(terrain, sideways, along, mark)
+  }
+  const endOf = (block: Block, edge: number) => {
+    const wall = isAcross ? block.down : block.across
+    const { start, end } = block.isRoom ? shrink(wall) : wall
+    return { isRoom: block.isRoom, edge, exit: dice.roll({ kind: 'PathExit' }, start, end) }
+  }
+  const near = endOf(from, from[direction].end)
+  const far = endOf(to, to[direction].start)
+
+  // 曲がる位置は2つの間に限るので、どちらの部屋とも重ならない
+  const turn = dice.roll({ kind: 'PathTurn' }, near.edge + 1, far.edge - 1)
+  put({ start: near.edge + 1, end: turn }, only(near.exit), '#')
+  put(only(turn), { start: Math.min(near.exit, far.exit), end: Math.max(near.exit, far.exit) }, '#')
+  put({ start: turn, end: far.edge - 1 }, only(far.exit), '#')
+
+  return [near, far]
+    .filter(({ isRoom }) => isRoom)
+    .map(({ edge, exit }) => {
+      put(only(edge), only(exit), '+')
+      return isAcross ? { x: edge, y: exit } : { x: exit, y: edge }
+    })
+}
+
+const only = (position: number): Span => ({ start: position, end: position })
 const shrink = ({ start, end }: Span): Span => ({ start: start + 1, end: end - 1 })
 const sizeOf = ({ start, end }: Span): number => end - start + 1
+const joined = (row: readonly string[]): string => row.join('')
 
-function fill(grid: string[][], across: Span, down: Span, mark: string): void {
+function gridOf<Mark>({ width, height }: { width: number; height: number }, mark: Mark): Grid<Mark> {
+  return Array.from({ length: height }, () => Array<Mark>(width).fill(mark))
+}
+function fill<Mark>(grid: Grid<Mark>, across: Span, down: Span, mark: NoInfer<Mark>): void {
   for (const row of grid.slice(down.start, down.end + 1)) row.fill(mark, across.start, across.end + 1)
 }
 
+function itemAt<T>(items: readonly T[], index: number): T {
+  const item = items[index]
+  if (item === undefined) throw new Error(`${index} 番目がない`)
+  return item
+}
 function shuffle<T>(question: Question, items: readonly T[], dice: Dice): T[] {
   const left = [...items]
-  return items.map(() => {
-    const [item] = left.splice(dice.roll(question, 0, left.length - 1), 1)
-    return item as T
-  })
+  return items.flatMap(() => left.splice(dice.roll(question, 0, left.length - 1), 1))
 }

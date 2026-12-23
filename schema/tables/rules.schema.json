@@ -62,11 +62,13 @@
         "width": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 200,
           "description": "マス"
         },
         "height": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 200,
           "description": "マス"
         },
         "minCount": {
@@ -147,7 +149,7 @@
         "minRoomWidth": {
           "type": "integer",
           "minimum": 1,
-          "description": "部屋の床の幅の最少（マス）"
+          "description": "部屋の床の幅の最少（マス）。高さの最少と掛けて 2 以上にする"
         },
         "minRoomHeight": {
           "type": "integer",
@@ -158,7 +160,7 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100,
-          "description": "升目が、部屋ではなく道の曲がり角や行き止まりになる確率。部屋は必ず2つ以上残す"
+          "description": "升目が、部屋ではなく道の曲がり角や行き止まりになる確率。部屋は必ず2つ残し、それ以外の升目で判定する"
         },
         "extraPathPercent": {
           "type": "number",
@@ -188,7 +190,7 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100,
-          "description": "部屋が、呪文で明るくなる暗闇になる確率。(階 - 1) を掛ける（REQ-32）"
+          "description": "ダークゾーンでない部屋が、呪文で明るくなる暗闇になる確率。(階 - 1) を掛ける（REQ-32）"
         },
         "darkZonePercentPerDepth": {
           "type": "number",

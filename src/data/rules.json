@@ -28,7 +28,7 @@
     "extraPathPercent": 40,
     "splitPercent": 20,
     "hiddenDoorPercentPerDepth": 2,
-    "lockedDoorPercentPerDepth": 2,
+    "lockedDoorPercentPerDepth": 1,
     "darkRoomPercentPerDepth": 8,
     "darkZonePercentPerDepth": 1
   },
