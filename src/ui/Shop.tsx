@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { definitionOf, itemName } from '../domain/equipment.ts'
+import { definitionOf, fitsClass, itemName } from '../domain/equipment.ts'
 import { goodsOf, sellPrice, uncursePrice } from '../domain/shop.ts'
 import type { Command } from '../domain/turn.ts'
 import type { Items } from '../generated/t05-items.ts'
@@ -19,6 +19,7 @@ type Place =
   | { readonly at: 'Who' }
   | { readonly at: 'Gold'; readonly action: 'GatherGold' | 'ShareGold' }
   | { readonly at: 'Counter' | 'Kinds' | 'Sell' | 'Uncurse'; readonly customer: number }
+  | { readonly at: 'ConfirmSell'; readonly customer: number; readonly item: number }
   | { readonly at: 'Goods'; readonly customer: number; readonly kind: Kind }
   | {
       readonly at: 'Quantity' | 'ConfirmClass'
@@ -77,7 +78,10 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
   }
   if (place.at === 'Who') {
     const cannotTrade = (id: number) =>
-      game.roster.some((c) => c.id === id && c.status === 'Ok') ? undefined : disabledBy('NotOk')
+      // 行動可能かどうかは、品より先に調べられる
+      session.check({ type: 'SellItem', character: id, item: 0 }) === 'NotOk'
+        ? disabledBy('NotOk')
+        : undefined
     return menu(
       '誰が取引しますか？',
       peopleOf(game, tables, game.party.members, cannotTrade),
@@ -103,7 +107,11 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
     ...{ type: 'BuyItem', character: customer },
     ...{ definitionId, quantity },
   })
-  const usable = (definitionId: string) => definitionOf(definitionId, tables).classes.includes(person.class)
+  const usable = (definitionId: string) => fitsClass(definitionOf(definitionId, tables), person)
+
+  /** 買い切ったら、一覧が詰まるので種別の選択に戻る */
+  const afterBuying = (id: string, quantity: number, list: Place): Place =>
+    goods.some((row) => row.id === id && row.quantity === quantity) ? { at: 'Kinds', customer } : list
 
   switch (place.at) {
     case 'Counter': {
@@ -158,7 +166,7 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
           const chosen = { customer, kind, goods: id, quantity: 1 }
           if (maxStack > 1) go({ at: 'Quantity', ...chosen })
           else if (!usable(id)) go({ at: 'ConfirmClass', ...chosen })
-          else perform(buy(id, 1), `${definitionOf(id, tables).name}を買いました`, place)
+          else perform(buy(id, 1), `${definitionOf(id, tables).name}を買いました`, afterBuying(id, 1, place))
         },
         () => {
           go({ at: 'Kinds', customer })
@@ -174,7 +182,7 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
         go(list)
       }
       const purchase = () => {
-        perform(buy(id, quantity), `${name}を買いました`, list)
+        perform(buy(id, quantity), `${name}を買いました`, afterBuying(id, quantity, list))
       }
       if (place.at === 'ConfirmClass') {
         return menu(
@@ -211,13 +219,31 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
         },
       )
       function adjust(delta: 1 | -1) {
-        setPlace({
+        go({
           ...list,
           at: 'Quantity',
           goods: id,
           quantity: Math.min(maxStack, Math.max(1, quantity + delta)),
         })
       }
+    }
+    case 'ConfirmSell': {
+      const { item } = place
+      const entry = person.inventory.find((e) => e.item.id === item)
+      if (!entry) throw new Error(`${customer} が ${item} を持っていない`)
+      const name = itemName(entry.item, tables)
+      const back = () => {
+        go({ at: 'Sell', customer })
+      }
+      return menu(
+        title(`${name}は装備中です。売りますか？`),
+        CONFIRM_ITEMS,
+        (answer) => {
+          if (answer === 'no') back()
+          else perform({ type: 'SellItem', character: customer, item }, `${name}を売りました`, counter)
+        },
+        back,
+      )
     }
     case 'Sell':
     case 'Uncurse': {
@@ -239,8 +265,14 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
           const entry = person.inventory.find((e) => String(e.item.id) === id)
           if (!entry) return
           const name = itemName(entry.item, tables)
-          const next = person.inventory.length === 1 ? counter : place
-          perform(trade(entry.item.id), selling ? `${name}を売りました` : `${name}は消え去りました`, next)
+          if (selling && entry.equipped) go({ at: 'ConfirmSell', customer, item: entry.item.id })
+          // 一覧が詰まって、2度押しで次の品まで売らないように、店のメニューに戻る
+          else
+            perform(
+              trade(entry.item.id),
+              selling ? `${name}を売りました` : `${name}は消え去りました`,
+              counter,
+            )
         },
         backToCounter,
       )

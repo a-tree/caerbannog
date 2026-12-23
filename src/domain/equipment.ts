@@ -36,6 +36,10 @@ const isMisaligned = ({ alignment }: Definition, wearer: Pick<Member, 'alignment
 export const isCursedFor = (definition: Definition, wearer: Pick<Member, 'alignment'>): boolean =>
   definition.cursed || isMisaligned(definition, wearer)
 
+/** 装備か使用ができるクラスか */
+export const fitsClass = (definition: Definition, wearer: Pick<Member, 'class'>): boolean =>
+  definition.classes.includes(wearer.class)
+
 /** AC。小さいほど良い（REQ-150） */
 export function armorClass(wearer: Member, tables: Tables): number {
   const { classes, limits, misaligned, unarmoredNinja } = tables.classAbilities
@@ -108,7 +112,7 @@ function equip(game: Game, wearer: Member, entry: Entry, { tables }: Context): A
   const refusal = (): Reason | null => {
     if (entry.equipped) return 'AlreadyEquipped'
     if (definition.slot === null) return 'NotEquippable'
-    if (!definition.classes.includes(wearer.class)) return 'WrongClass'
+    if (!fitsClass(definition, wearer)) return 'WrongClass'
     return wearer.inventory.some((e) => sameSlot(e) && isStuck(e)) ? 'Stuck' : null
   }
   const reason = refusal()

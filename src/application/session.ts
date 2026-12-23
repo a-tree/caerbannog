@@ -1,6 +1,7 @@
 import { createDice } from '../domain/dice.ts'
 import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
 import { findViolations, type Violation } from '../domain/invariants.ts'
+import { restock } from '../domain/shop.ts'
 import { fromSaveData, toSaveData } from '../domain/save.ts'
 import { advance, canAdvance, execute } from '../domain/turn.ts'
 import type { Accepted, Command, Context, GameEvent, Reason, Rejected } from '../domain/turn.ts'
@@ -133,7 +134,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       if (violations.length > 0) {
         return { ...reject('BrokenFile'), problem: 'RuleViolation', violations }
       }
-      return update({ game: loaded, events: [] })
+      return update({ game: restock(loaded, data.tables), events: [] })
     },
   }
 }

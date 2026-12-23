@@ -85,8 +85,9 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     const unequip: Command = { type: 'UnequipItem', character: target, item }
     const others = game.party.members.filter((id) => id !== target)
     const cannotGive = () => {
-      if (others.length === 0) return '渡せる仲間がいません'
-      return entry.equipped ? disabledBy(entry.item.curseKnown ? 'Stuck' : 'Equipped') : undefined
+      const reasons = others.map((to) => session.check({ type: 'GiveItem', from: target, to, item }))
+      if (reasons.length === 0) return '渡せる仲間がいません'
+      return reasons.includes(null) ? undefined : disabledBy(reasons[0] ?? null)
     }
     return menu(
       `${person.name}の${name}`,

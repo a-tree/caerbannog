@@ -1,11 +1,18 @@
 import { describe, expect, test, vi } from 'vitest'
 import { createSession, type ParsedSave, type Ports, type SaveSource } from '../../src/application/session.ts'
 import type { Game } from '../../src/domain/game.ts'
+import { initialStock } from '../../src/domain/shop.ts'
 import type { Command } from '../../src/domain/turn.ts'
 import type { SaveData } from '../../src/generated/save-data.ts'
 import { gameIn, MODES, rules, tables } from '../domain/games.ts'
-import { sampleSave } from '../schema/sample.ts'
+import { sampleSave as savedGame } from '../schema/sample.ts'
 
+/** 見本に、今の版の在庫を全て入れたもの */
+function sampleSave(): SaveData {
+  const save = savedGame()
+  save.game.shopStock = initialStock(tables).map((row) => ({ ...row }))
+  return save
+}
 const ACCEPTED = { type: 'Accepted' }
 const SOURCE: SaveSource = { size: 1, text: () => Promise.resolve('') }
 const parsed = (save: SaveData): ParsedSave => ({ type: 'Parsed', save })
@@ -252,6 +259,16 @@ describe('REQ-112, REQ-114: 読み込み', () => {
     expect(await loading).toEqual(ACCEPTED)
     expect(session.dispatch({ type: 'LeaveCamp' })).toEqual(ACCEPTED)
   })
+})
+
+test('REQ-11: 在庫のない古いセーブデータは、最初の在庫で補う。売り切れた品は補わない', async () => {
+  const old = sampleSave()
+  old.game.shopStock = [{ definitionId: 'halito-scroll', quantity: 0 }]
+  const { session } = await startInCamp({}, old)
+  const stock = new Map(session.getState().game?.shopStock.map((row) => [row.definitionId, row.quantity]))
+  expect(stock.get('halito-scroll')).toBe(0)
+  expect(stock.get('long-sword')).toBeNull()
+  expect(stock.has('cursed-robe')).toBe(false)
 })
 
 describe('REQ-06: check は、操作を試すだけで何も変えない', () => {

@@ -31,6 +31,13 @@ export const initialStock = ({ items }: Tables): Stock =>
     .filter(({ stock }) => stock !== 0)
     .map(({ id, stock }) => ({ definitionId: id, quantity: stock }))
 
+/** 表にあって在庫の行がない品を、最初の在庫で補う。品が増える前のセーブデータのため（売り切れの行は残るので、補わない） */
+export function restock(game: Game, tables: Tables): Game {
+  const known = new Set(game.shopStock.map((row) => row.definitionId))
+  const missing = initialStock(tables).filter((row) => !known.has(row.definitionId))
+  return missing.length === 0 ? game : { ...game, shopStock: [...game.shopStock, ...missing] }
+}
+
 /** 店に並んでいる品。呪われた品は、在庫があっても並ばない（REQ-120） */
 export const goodsOf = ({ shopStock }: Game, tables: Tables): Stock =>
   shopStock.filter(

@@ -1,5 +1,5 @@
 import type { Dungeon, Floor, Item, Position, Scenario } from '../generated/save-data.ts'
-import { isCursedFor } from './equipment.ts'
+import { fitsClass, isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { isValidName, normalizeName } from './name.ts'
 import type { Context } from './result.ts'
@@ -134,7 +134,7 @@ function checkItems(game: Game, { rules, tables }: Data, report: Report): void {
       // 呪いで外せない品だけは、転職の後にクラスが合わなくなっても残る
       if (item.curseKnown || definition.slot === null) continue
       if (isCursedFor(definition, c)) report('REQ-119', `装備中の ${item.id} の呪いが判明していない`)
-      if (!definition.classes.includes(c.class)) {
+      if (!fitsClass(definition, c)) {
         report('REQ-49', `${c.id} が、クラスの合わない ${item.id} を装備している`)
       }
     }

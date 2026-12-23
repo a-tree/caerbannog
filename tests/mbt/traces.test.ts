@@ -23,7 +23,7 @@ const tables: Tables = freeze({
             { ...row, price: 1 },
             { ...row, id: 'ammo', price: 1, maxStack: 99 },
           ]
-        : [row],
+        : [],
     ),
   },
 })
