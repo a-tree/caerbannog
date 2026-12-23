@@ -1,0 +1,37 @@
+import { expect } from 'vitest'
+import type { Dice } from '../../src/domain/dice.ts'
+import type { Game } from '../../src/domain/game.ts'
+import { findViolations } from '../../src/domain/invariants.ts'
+import { toSaveData } from '../../src/domain/save.ts'
+import { execute, type Command, type Context, type GameEvent, type Reason } from '../../src/domain/turn.ts'
+import validate from '../../src/generated/validate-save-data.js'
+import { freeze, noDice, rules, tables } from './games.ts'
+
+/** 操作が受理され、結果が保存できる正しい状態であることも確かめる */
+export function accepted(
+  game: Game,
+  command: Command,
+  dice: Dice = noDice,
+  using: Partial<Context> = {},
+  events: GameEvent[] = [],
+): Game {
+  const context = { dice, rules, tables, ...using }
+  const result = execute(freeze(game), command, context)
+  if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
+  expect(result.events).toEqual(events)
+  expect(findViolations(result.game, context)).toEqual([])
+  if (result.game.phase.kind === 'Input') {
+    expect(validate(toSaveData(result.game)), JSON.stringify(validate.errors)).toBe(true)
+  }
+  return result.game
+}
+/** 理由を返すだけで、抽選もしない（REQ-06） */
+export function expectRejected(game: Game, command: Command, reason: Reason, limits = rules.limits): void {
+  const context = { dice: noDice, rules: { ...rules, limits }, tables }
+  expect(execute(freeze(game), command, context)).toEqual({ type: 'Rejected', reason })
+}
+export function find(game: Game, id: number): Game['roster'][number] {
+  const found = game.roster.find((c) => c.id === id)
+  if (!found) throw new Error(`${id} が名簿にいない`)
+  return found
+}

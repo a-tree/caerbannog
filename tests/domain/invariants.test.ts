@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { findViolations } from '../../src/domain/invariants.ts'
 import type { Floor, SaveData, Scenario } from '../../src/generated/save-data.ts'
-import { addMember, freeze, gameIn, MODES, rules } from './games.ts'
+import { addMember, data, freeze, gameIn, MODES } from './games.ts'
 
 type Saved = SaveData['game']
 
@@ -14,8 +14,19 @@ const floor = (g: Saved, depth = 1): Floor => must(g.dungeon?.floors[depth - 1])
 const scenario = (g: Saved): Scenario => must(g.scenario)
 const foe = (g: Saved, depth = 1) => must(floor(g, depth).monsters[0])
 
+const entry = (
+  definitionId: string,
+  change: { id?: number; quantity?: number; curseKnown?: boolean } = {},
+) => ({
+  item: { id: 5, definitionId, quantity: 1, curseKnown: false, ...change },
+  equipped: false,
+})
+const equipOnly = (g: Saved, definitionId: string, curseKnown = false) => {
+  hero(g).inventory = [{ ...entry(definitionId, { curseKnown }), equipped: true }]
+}
+
 test.each(MODES)('正しい状態には違反がない: %s', (mode) => {
-  expect(findViolations(freeze(gameIn(mode)), rules)).toEqual([])
+  expect(findViolations(freeze(gameIn(mode)), data)).toEqual([])
 })
 
 /** イベントA が起きて、与えられたキーアイテムを持っている */
@@ -56,6 +67,20 @@ describe('冒険の途中の、正しい状態を違反にしない', () => {
         addMember(g, { status: 'Asleep', poisoned: true, silenced: true })
       },
     ],
+    [
+      '判明した呪いの品を装備している',
+      (g) => {
+        equipOnly(g, 'cursed-robe', true)
+      },
+    ],
+    [
+      '転職の後も外せない、クラスの合わない呪いの品',
+      (g) => {
+        equipOnly(g, 'cursed-helmet', true)
+      },
+    ],
+    ['まだ装備していない、判明していない呪いの品', (g) => hero(g).inventory.push(entry('cursed-robe'))],
+    ['束の上限ちょうど', (g) => hero(g).inventory.push(entry('marker', { quantity: 8 }))],
     ['イベントA でキーアイテムを得た', giveKeyItem],
     ['通行条件を達成した', openPassage],
     ['ボスを倒して、まだ街に戻っていない', achieveGoal],
@@ -82,7 +107,7 @@ describe('冒険の途中の、正しい状態を違反にしない', () => {
       },
     ],
   ])('%s', (_name, edit) => {
-    expect(findViolations(gameIn('Camp', edit), rules)).toEqual([])
+    expect(findViolations(gameIn('Camp', edit), data)).toEqual([])
   })
 })
 
@@ -197,7 +222,7 @@ describe('破られた規則を見つける', () => {
         floor(g).items.push({
           x: 0,
           y: 1,
-          item: { id: 5, definitionId: 'i1', quantity: 1, curseKnown: false },
+          item: { id: 5, definitionId: 'staff', quantity: 1, curseKnown: false },
         }),
     ],
     ['SHAPE', '壁の中の入口', (g) => (must(g.dungeon).entrance.y = 0)],
@@ -337,12 +362,39 @@ describe('破られた規則を見つける', () => {
     ['INV-15', 'モンスターパーティが壁の中', (g) => (foe(g).y = 0)],
     ['INV-15', 'パーティが壁の中', (g) => (must(g.party.position).y = 0)],
     ['INV-15', 'パーティとモンスターパーティが同じマス', (g) => (foe(g).x = 1)],
+    ['REF', '表にない所持品', (g) => (must(hero(g).inventory[0]).item.definitionId = 'nothing')],
+    ['REF', '表にない在庫', (g) => (must(g.shopStock[0]).definitionId = 'nothing')],
+    ['ID', '同じ品の在庫が2行ある', (g) => g.shopStock.push({ definitionId: 'staff', quantity: 1 })],
+    ['LIMIT', '束の上限を超える数', (g) => hero(g).inventory.push(entry('marker', { quantity: 9 }))],
+    [
+      'LIMIT',
+      '持ち物が9つ',
+      (g) => {
+        for (let i = 0; i < 8; i++) hero(g).inventory.push(entry('dagger', { id: 10 + i }))
+      },
+    ],
+    [
+      'INV-05',
+      '同じ部位に2つ装備している',
+      (g) => hero(g).inventory.push({ ...entry('dagger'), equipped: true }),
+    ],
+    ['INV-05', '装備しない品を装備している', (g) => equipOnly(g, 'marker')],
+    ['REQ-49', 'クラスの合わない品を装備している', (g) => equipOnly(g, 'plate-mail')],
+    ['REQ-119', '呪われた品を装備したのに、判明していない', (g) => equipOnly(g, 'cursed-robe')],
+    [
+      'REQ-119',
+      '属性の合わない品を装備したのに、判明していない',
+      (g) => {
+        hero(g).class = 'Fighter'
+        equipOnly(g, 'evil-helm-plus-2')
+      },
+    ],
     ['INV-15', '2組のモンスターパーティが同じマス', (g) => floor(g).monsters.push({ ...foe(g), id: 200 })],
     ['INV-28', '友好的な Hostile', (g) => Object.assign(foe(g), { friendly: true, mode: 'Hostile' })],
     ['INV-13', 'ほかの階にだけ割り当てのある文字の', (g) => scenario(g).letterMap.shift()],
     ['INV-13', '割り当てのない文字のモンスターパーティ', (g) => (foe(g).letter = 'Z')],
   ])('%s: %s', (rule, _name, edit) => {
-    const found = findViolations(gameIn('Camp', edit), rules)
+    const found = findViolations(gameIn('Camp', edit), data)
     // ほかの規則に引っかかっただけの偶然の成功を防ぐ
     expect([...new Set(found.map((v) => v.rule))]).toEqual([rule])
   })
@@ -362,7 +414,7 @@ describe('破られた規則を見つける', () => {
     ['INV-27', '目印がある', (g) => (must(g.dungeon).markers = [{ depth: 1, x: 1, y: 1 }])],
     ['REQ-143', '目的を果たしたのに達成になっていない', (g) => (scenario(g).status = 'GoalMet')],
   ])('Town で %s: %s', (rule, _name, edit) => {
-    const found = findViolations(gameIn('Town', edit), rules)
+    const found = findViolations(gameIn('Town', edit), data)
     expect(found.map((v) => v.rule)).toContain(rule)
   })
 
@@ -370,13 +422,13 @@ describe('破られた規則を見つける', () => {
     expect(
       findViolations(
         gameIn('Town', (g) => (hero(g).status = 'Paralyzed')),
-        rules,
+        data,
       ),
     ).toEqual([])
     expect(
       findViolations(
         gameIn('Town', (g) => (g.party.members = [])),
-        rules,
+        data,
       ),
     ).toEqual([])
   })
@@ -389,14 +441,14 @@ describe('破られた規則を見つける', () => {
       prepare(g)
       scenario(g).status = status
     }
-    expect(findViolations(gameIn('Town', edit), rules)).toEqual([])
-    expect(findViolations(gameIn('Camp', edit), rules)).not.toEqual([])
+    expect(findViolations(gameIn('Town', edit), data)).toEqual([])
+    expect(findViolations(gameIn('Camp', edit), data)).not.toEqual([])
   })
 
   test('INV-07: 階の番号が順番どおりでない', () => {
     const found = findViolations(
       gameIn('Camp', (g) => (floor(g, 2).depth = 3)),
-      rules,
+      data,
     )
     // 階の番号がずれると、階段や落とし穴の着く先もおかしくなる
     expect(found.map((v) => v.rule)).toContain('INV-07')
@@ -404,8 +456,8 @@ describe('破られた規則を見つける', () => {
 
   test('INV-14, INV-22: 戦闘の状態は Combat のときだけある', () => {
     const { combat } = gameIn('Combat')
-    expect(findViolations({ ...gameIn('Camp'), combat }, rules)).not.toEqual([])
-    expect(findViolations({ ...gameIn('Combat'), combat: null }, rules)).not.toEqual([])
+    expect(findViolations({ ...gameIn('Camp'), combat }, data)).not.toEqual([])
+    expect(findViolations({ ...gameIn('Combat'), combat: null }, data)).not.toEqual([])
   })
 
   test('REQ-121: 戦闘に参加中なら、倒したボスがまだ階にいてもよい', () => {
@@ -416,14 +468,14 @@ describe('破られた規則を見つける', () => {
       floor(g, 5).monsters.push({ ...boss, mode: 'Hostile', groups: [] })
     })
     const combat = { ...must(game.combat), participants: [101, 199] }
-    expect(findViolations({ ...game, combat }, rules)).toEqual([])
-    expect(findViolations(game, rules).map((v) => v.rule)).toEqual(['REQ-121'])
+    expect(findViolations({ ...game, combat }, data)).toEqual([])
+    expect(findViolations(game, data).map((v) => v.rule)).toEqual(['REQ-121'])
   })
 
   test('INV-16: 戦闘の参加者は Hostile', () => {
     const found = findViolations(
       gameIn('Combat', (g) => (foe(g).mode = 'IdleWandering')),
-      rules,
+      data,
     )
     expect(found.map((v) => v.rule)).toContain('INV-16')
   })

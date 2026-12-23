@@ -4,6 +4,7 @@ import { advance, canAdvance, execute, type Command } from '../../src/domain/tur
 import { findViolations } from '../../src/domain/invariants.ts'
 import {
   addMember,
+  data,
   freeze,
   gameIn as sampleIn,
   MODES,
@@ -26,7 +27,7 @@ const WAIT: Command = { type: 'Wait' }
 const LEAVE: Command = { type: 'LeaveCamp' }
 
 test('REQ-165, REQ-02: 新しいゲームは、名簿が空でシナリオのない Town から、turn 0 で始まる', () => {
-  const game = newGame([1, 2, 3, 4])
+  const game = newGame([1, 2, 3, 4], tables)
   expect(game).toMatchObject({
     mode: 'Town',
     phase: { kind: 'Input' },
@@ -38,7 +39,7 @@ test('REQ-165, REQ-02: 新しいゲームは、名簿が空でシナリオのな
     dungeon: null,
     rngState: [1, 2, 3, 4],
   })
-  expect(findViolations(game, rules)).toEqual([])
+  expect(findViolations(game, data)).toEqual([])
 })
 
 describe('REQ-05: ターンを使う行動', () => {

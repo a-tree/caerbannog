@@ -87,7 +87,7 @@ export function character(id: number, name: string): Character {
     knownSpells: ['katino'],
     gold: 100,
     inventory: [
-      { item: { id: 1000 + id, definitionId: 'i1', quantity: 1, curseKnown: false }, equipped: true },
+      { item: { id: 1000 + id, definitionId: 'staff', quantity: 1, curseKnown: false }, equipped: true },
     ],
     status: 'Ok',
     poisoned: false,
@@ -112,7 +112,7 @@ export function sampleSave(): SaveData {
         position: position(),
         activeEffects: [{ spell: 'milwa', duration: 'LongTurns', remainingTurns: 200 }],
       },
-      shopStock: [{ definitionId: 'i1', quantity: null }],
+      shopStock: [{ definitionId: 'staff', quantity: null }],
       scenario: {
         status: 'Active',
         floorCount: 5,

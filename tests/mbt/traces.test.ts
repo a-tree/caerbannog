@@ -7,11 +7,26 @@ import { execute, type Accepted, type Command, type Rejected } from '../../src/d
 import type { Tables } from '../../src/domain/tables.ts'
 import type { SaveData } from '../../src/generated/save-data.ts'
 import { parseSaveFile } from '../../src/infrastructure/save-file.ts'
-import { noDice, queuedDice, rules, tables } from '../domain/games.ts'
+import { freeze, noDice, queuedDice, rules, tables as realTables } from '../domain/games.ts'
 import { readTraces, toGame, type ModelState } from './model.ts'
 
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
 // ステップごとに移すので、まだ作っていない操作がトレースの途中にあっても、残りを確かめられる
+
+/** モデルの目印と弾は、どちらも1個 1 のお金。弾は T-06（Issue #9）ができるまでの仮の行 */
+const tables: Tables = freeze({
+  ...realTables,
+  items: {
+    items: realTables.items.items.flatMap((row) =>
+      row.id === 'marker'
+        ? [
+            { ...row, price: 1 },
+            { ...row, id: 'ammo', price: 1, maxStack: 99 },
+          ]
+        : [row],
+    ),
+  },
+})
 
 /** 比べる結果。game は、操作の後の状態 */
 interface Step {
@@ -73,6 +88,13 @@ const ACTIONS: Record<string, Run> = {
     const command: Command = { type: 'ChangeClass', character, class: changed.class.tag }
     return run(toGame(game), command, { ...context, dice, tables: anyClass })
   },
+  buyItem: ({ game }, after) => {
+    const [character, bought] = only(
+      [...after.game.roster].filter(([id, c]) => c.gold !== game.roster.get(id)?.gold),
+    )
+    const definitionId = bought.markers === game.roster.get(character)?.markers ? 'ammo' : 'marker'
+    return run(toGame(game), { type: 'BuyItem', character, definitionId, quantity: 1 })
+  },
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
   // 処理の途中には、どの操作も効かない（REQ-07）
   rejectBusyInput: ({ game }) => run(toGame(game), { type: 'Wait' }),
@@ -105,7 +127,6 @@ const ACTIONS: Record<string, Run> = {
 
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
-  19: ['buyItem'],
   20: ['rejectHealAtTemple'],
   8: [
     ...['enterCamp', 'enterDungeon', 'move', 'passFriendly', 'registerWarp', 'rejectEnterCamp', 'rejectMove'],
@@ -141,6 +162,17 @@ function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
   return { ...expected, roster: expected.roster.map(keep) }
 }
 
+/** モデルは品の番号と枠を持たず、数だけを数える */
+function countItems(game: Game) {
+  const count = (c: Game['roster'][number], id: string) =>
+    c.inventory.reduce((sum, { item }) => sum + (item.definitionId === id ? item.quantity : 0), 0)
+  const roster = game.roster.map((c) => ({
+    ...c,
+    inventory: { marker: count(c, 'marker'), ammo: count(c, 'ammo') },
+  }))
+  return { ...game, nextId: 0, roster }
+}
+
 function run(game: Game, command: Command, using = context): Step {
   const result = execute(game, command, using)
   return { result, game: result.type === 'Accepted' ? result.game : game }
@@ -168,7 +200,7 @@ test('トレースの全ての操作が、実装済みか、作る Issue が決�
 
 test('モデルが通る全ての状態を、不変条件の検査が正しいと認める', () => {
   const wrong = steps.flatMap(({ name, after }) =>
-    findViolations(toGame(after.game), rules).map((violation) => ({ name, ...violation })),
+    findViolations(toGame(after.game), { rules, tables }).map((violation) => ({ name, ...violation })),
   )
   expect(wrong).toEqual([])
 })
@@ -197,6 +229,8 @@ describe('モデルと同じ結果になる', () => {
       })
     } else if (after.action === 'changeClass') {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
+    } else if (after.action === 'buyItem') {
+      expect(countItems(game)).toEqual(countItems(toGame(after.game)))
     } else {
       expect(game).toEqual(toGame(after.game))
     }

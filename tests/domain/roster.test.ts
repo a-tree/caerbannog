@@ -1,41 +1,15 @@
 import { describe, expect, test } from 'vitest'
 import type { Dice } from '../../src/domain/dice.ts'
 import type { Game, Phase } from '../../src/domain/game.ts'
-import { findViolations } from '../../src/domain/invariants.ts'
 import { toSaveData } from '../../src/domain/save.ts'
 import type { Tables } from '../../src/domain/tables.ts'
-import { execute, type Command, type Context, type Reason } from '../../src/domain/turn.ts'
+import type { Command, Reason } from '../../src/domain/turn.ts'
 import type { Attributes, Character } from '../../src/generated/save-data.ts'
-import validate from '../../src/generated/validate-save-data.js'
 import { character } from '../schema/sample.ts'
-import { addMember, freeze, gameIn, MODES, noDice, queuedDice, rules, tables, withPhase } from './games.ts'
+import { addMember, gameIn, MODES, queuedDice, rules, tables, withPhase } from './games.ts'
+import { accepted, expectRejected, find } from './operate.ts'
 
 // 訓練所と酒場（Issue #18）。期待する値は、T-01〜03, 07 から手で計算したもの
-
-/** 操作が受理され、結果が保存できる正しい状態であることも確かめる */
-function accepted(game: Game, command: Command, dice: Dice = noDice, using: Partial<Context> = {}): Game {
-  const result = execute(freeze(game), command, { dice, rules, tables, ...using })
-  if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
-  expect(result.events).toEqual([])
-  expect(findViolations(result.game, rules)).toEqual([])
-  if (result.game.phase.kind === 'Input') {
-    expect(validate(toSaveData(result.game)), JSON.stringify(validate.errors)).toBe(true)
-  }
-  return result.game
-}
-/** 理由を返すだけで、抽選もしない（REQ-06） */
-function expectRejected(game: Game, command: Command, reason: Reason, limits = rules.limits): void {
-  const context = { dice: noDice, rules: { ...rules, limits }, tables }
-  expect(execute(freeze(game), command, context)).toEqual({
-    type: 'Rejected',
-    reason,
-  })
-}
-function find(game: Game, id: number): Game['roster'][number] {
-  const found = game.roster.find((c) => c.id === id)
-  if (!found) throw new Error(`${id} が名簿にいない`)
-  return found
-}
 
 /** 1人目（id 1、Good）だけがパーティにいる街に、パーティにいない2人目を加え、change で変える */
 const withSecond = (change: Partial<Character> = {}): Game =>
@@ -370,10 +344,12 @@ describe('REQ-23, REQ-117: 転職', () => {
 
   test('呪われて外せない品だけは、装備したまま。呪いが判明していても、装備していなければそのまま', () => {
     const entry = (id: number, equipped: boolean, curseKnown: boolean) => ({
-      item: { id, definitionId: 'i1', quantity: 1, curseKnown },
+      item: { id, definitionId: 'staff', quantity: 1, curseKnown },
       equipped,
     })
-    const inventory = [entry(11, true, true), entry(12, true, false), entry(13, false, true)]
+    const helmet = entry(12, true, false)
+    helmet.item.definitionId = 'diadem-of-malor'
+    const inventory = [entry(11, true, true), helmet, entry(13, false, true)]
     const after = accepted(withSecond({ ...veteran, inventory }), change('Priest'), years(1).dice)
     expect(find(after, 2).inventory.map((e) => [e.item.id, e.equipped])).toEqual([
       [11, true],

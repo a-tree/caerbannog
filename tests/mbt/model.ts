@@ -334,7 +334,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             ],
       ),
     },
-    shopStock: [],
+    shopStock: ['marker', 'ammo'].map((definitionId) => ({ definitionId, quantity: null })),
     scenario:
       status === 'NoScenario'
         ? null
