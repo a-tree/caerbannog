@@ -13,6 +13,8 @@ vars:
     -w /tmp {{.VERIFIER_IMAGE}}
   ALLOY_SPEC: docs/models/alloy/assertions.als
   QUINT_SPEC: docs/models/quint/spec.qnt
+  # spec.qnt は大きすぎて Apalache で調べられないので、verify は主要な流れだけのモデルを対象にする
+  QUINT_VERIFY_SPEC: docs/models/quint/core.qnt
   TRACES_DIR: docs/models/quint/traces
 
 tasks:
@@ -99,7 +101,7 @@ tasks:
   quint:verify:
     desc: Quint のモデル検査（Apalache）で invariant を検査する（INV 省略時は全 invariant）
     vars:
-      FILE: '{{.FILE | default .QUINT_SPEC}}'
+      FILE: '{{.FILE | default .QUINT_VERIFY_SPEC}}'
     cmds:
       - >-
         {{.DOCKER_RUN}} quint verify
