@@ -38,14 +38,25 @@ export type Question =
     }
   // 階をつなぐ階段・エレベーター・落とし穴
   | {
-      readonly kind:
-        | 'StairsOrder'
-        | 'ExtraStairs'
-        | 'ElevatorCount'
-        | 'ElevatorRange'
-        | 'Pitfall'
-        | `${'Stairs' | 'Elevator' | 'Pitfall' | 'Landing'}${'Room' | 'Cell'}`
+      readonly kind: 'StairsOrder' | 'ExtraStairs' | 'ElevatorCount' | 'ElevatorRange' | 'Pitfall'
     }
+  // シナリオの配置
+  | { readonly kind: 'GoalRoom' | 'GateStep' | 'GateKind' | 'ElementBehindGate' | 'TownWarp' }
+  // マスを選ぶ
+  | { readonly kind: `${Purpose}${'Room' | 'Cell'}` }
+
+/** ダンジョンのマスに置くもの */
+export type Purpose =
+  | 'Stairs'
+  | 'Elevator'
+  | 'Pitfall'
+  | 'Landing'
+  | 'Goal'
+  | 'KeyItem'
+  | 'OneTimeEvent'
+  | 'WarpPoint'
+  | 'WarpRegistration'
+  | 'TownWarp'
 
 export interface Dice {
   /** probability は 0〜1 */
