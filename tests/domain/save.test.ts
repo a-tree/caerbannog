@@ -4,13 +4,13 @@ import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
 import type { SaveData } from '../../src/generated/save-data.ts'
 import validate from '../../src/generated/validate-save-data.js'
 import { sampleSave } from '../schema/sample.ts'
-import { freeze, gameIn, withPhase } from './games.ts'
+import { freeze, gameIn, tables, withPhase } from './games.ts'
 
 describe('REQ-111, REQ-112, INV-21: 保存して読み込むと同じ状態に戻る', () => {
   test.each([
     ['Town', () => gameIn('Town')],
     ['Camp', () => gameIn('Camp')],
-    ['始めたばかり', () => newGame([1, 2, 3, 4])],
+    ['始めたばかり', () => newGame([1, 2, 3, 4], tables)],
   ])('%s', (_name, create) => {
     const game = create()
     const json = JSON.stringify(toSaveData(freeze(game)))

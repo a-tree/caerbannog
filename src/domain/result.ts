@@ -14,6 +14,8 @@ export type Reason =
   | 'PartyFull'
   | 'AlreadyInParty'
   | 'NotOk'
+  | 'NoGold'
+  | 'NoRoom'
   // ここから下は、モデルが扱わないもの
   | 'NoCharacter'
   | 'NotInParty'
@@ -25,9 +27,24 @@ export type Reason =
   | 'InvalidAllocation'
   | 'ClassUnavailable'
   | 'SameClass'
+  | 'NoItem'
+  | 'NotSold'
+  | 'OutOfStock'
+  | 'InvalidQuantity'
+  | 'Stuck'
+  | 'CurseNotKnown'
+  | 'AlreadyEquipped'
+  | 'NotEquipped'
+  | 'NotEquippable'
+  | 'WrongClass'
+  | 'Equipped'
+  | 'SameCharacter'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
-export type GameEvent = { readonly type: 'WokeUp'; readonly character: number }
+export type GameEvent =
+  | { readonly type: 'WokeUp'; readonly character: number }
+  /** 呪われて外せなくなった（REQ-119） */
+  | { readonly type: 'CursedItemEquipped'; readonly character: number; readonly item: number }
 
 export interface Accepted {
   readonly type: 'Accepted'

@@ -1,4 +1,6 @@
 import type { Alignment, MonsterGroup, Race, SavedGame } from '../generated/save-data.ts'
+import { initialStock } from './shop.ts'
+import type { Tables } from './tables.ts'
 
 export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T
 
@@ -43,7 +45,7 @@ export type Game = DeepReadonly<Omit<SavedGame, 'mode'>> & {
 }
 
 /** 新しいゲーム（REQ-165） */
-export function newGame(rngState: readonly number[]): Game {
+export function newGame(rngState: readonly number[], tables: Tables): Game {
   return {
     mode: 'Town',
     phase: { kind: 'Input' },
@@ -54,8 +56,7 @@ export function newGame(rngState: readonly number[]): Game {
     nextId: 1,
     roster: [],
     party: { members: [], position: null, activeEffects: [] },
-    // 最初の在庫は、T-05 を作るとき（Issue #6）に入れる
-    shopStock: [],
+    shopStock: initialStock(tables),
     scenario: null,
     dungeon: null,
   }

@@ -1,6 +1,7 @@
 import { createDice } from '../domain/dice.ts'
 import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
 import { findViolations, type Violation } from '../domain/invariants.ts'
+import { restock } from '../domain/shop.ts'
 import { fromSaveData, toSaveData } from '../domain/save.ts'
 import { advance, canAdvance, execute } from '../domain/turn.ts'
 import type { Accepted, Command, Context, GameEvent, Reason, Rejected } from '../domain/turn.ts'
@@ -60,7 +61,6 @@ export type GameData = Pick<Context, 'rules' | 'tables'>
 
 /** game を渡すと、その状態から始める（テスト用） */
 export function createSession(ports: Ports, data: GameData, game: Game | null = null): Session {
-  const { rules } = data
   let state: SessionState = { game, events: [] }
   /** ファイルを読んでいる間は、ほかの操作を受け付けない（REQ-07） */
   let loading = false
@@ -101,7 +101,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       return result.type === 'Rejected' ? result.reason : null
     },
     newGame: ({ confirmed }) =>
-      refusal(confirmed) ?? update({ game: newGame(ports.newRngState()), events: [] }),
+      refusal(confirmed) ?? update({ game: newGame(ports.newRngState(), data.tables), events: [] }),
     save: () => {
       if (loading) return reject('Busy')
       if (!state.game) return reject('WrongMode')
@@ -113,7 +113,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
         return reject('DownloadFailed')
       }
       // プログラムの誤りで不変条件が破れていても、進行を失わせないようにファイルは渡す
-      const violations = findViolations(state.game, rules)
+      const violations = findViolations(state.game, data)
       return violations.length > 0 ? { type: 'Accepted', violations } : { type: 'Accepted' }
     },
     load: async (source, { confirmed }) => {
@@ -130,11 +130,11 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       }
       if (parsed.type === 'Broken') return { ...reject('BrokenFile'), problem: parsed.problem }
       const loaded = fromSaveData(parsed.save)
-      const violations = findViolations(loaded, rules)
+      const violations = findViolations(loaded, data)
       if (violations.length > 0) {
         return { ...reject('BrokenFile'), problem: 'RuleViolation', violations }
       }
-      return update({ game: loaded, events: [] })
+      return update({ game: restock(loaded, data.tables), events: [] })
     },
   }
 }
