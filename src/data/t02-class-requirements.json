@@ -1,0 +1,213 @@
+{
+  "classes": [
+    {
+      "id": "Fighter",
+      "name": "戦士",
+      "minimum": {
+        "strength": 11,
+        "iq": 0,
+        "piety": 0,
+        "vitality": 0,
+        "agility": 0,
+        "luck": 0
+      },
+      "alignments": ["Good", "Neutral", "Evil"],
+      "sources": [
+        {
+          "fields": ["minimum", "alignments"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Mage",
+      "name": "魔法使い",
+      "minimum": {
+        "strength": 0,
+        "iq": 11,
+        "piety": 0,
+        "vitality": 0,
+        "agility": 0,
+        "luck": 0
+      },
+      "alignments": ["Good", "Neutral", "Evil"],
+      "sources": [
+        {
+          "fields": ["minimum", "alignments"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Priest",
+      "name": "僧侶",
+      "minimum": {
+        "strength": 0,
+        "iq": 0,
+        "piety": 11,
+        "vitality": 0,
+        "agility": 0,
+        "luck": 0
+      },
+      "alignments": ["Good", "Evil"],
+      "sources": [
+        {
+          "fields": ["minimum", "alignments"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Thief",
+      "name": "盗賊",
+      "minimum": {
+        "strength": 0,
+        "iq": 0,
+        "piety": 0,
+        "vitality": 0,
+        "agility": 11,
+        "luck": 0
+      },
+      "alignments": ["Neutral", "Evil"],
+      "sources": [
+        {
+          "fields": ["minimum", "alignments"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Bishop",
+      "name": "司教",
+      "minimum": {
+        "strength": 0,
+        "iq": 12,
+        "piety": 12,
+        "vitality": 0,
+        "agility": 0,
+        "luck": 0
+      },
+      "alignments": ["Good", "Evil"],
+      "sources": [
+        {
+          "fields": ["minimum", "alignments"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Samurai",
+      "name": "侍",
+      "minimum": {
+        "strength": 15,
+        "iq": 11,
+        "piety": 10,
+        "vitality": 14,
+        "agility": 10,
+        "luck": 0
+      },
+      "alignments": ["Good", "Neutral"],
+      "sources": [
+        {
+          "fields": ["minimum", "alignments"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Lord",
+      "name": "君主",
+      "minimum": {
+        "strength": 15,
+        "iq": 12,
+        "piety": 12,
+        "vitality": 15,
+        "agility": 14,
+        "luck": 15
+      },
+      "alignments": ["Good"],
+      "sources": [
+        {
+          "fields": ["minimum", "alignments"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Ninja",
+      "name": "忍者",
+      "minimum": {
+        "strength": 17,
+        "iq": 17,
+        "piety": 17,
+        "vitality": 17,
+        "agility": 17,
+        "luck": 17
+      },
+      "alignments": ["Evil"],
+      "sources": [
+        {
+          "fields": ["minimum", "alignments"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "資料のコードは改造で15に下げてある。原典の17は、同じコードの注記と得物屋24時間の表で確かめた"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    }
+  ]
+}

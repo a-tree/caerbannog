@@ -1,0 +1,403 @@
+{
+  "classes": [
+    {
+      "id": "Fighter",
+      "initialHp": 10,
+      "hpDie": 10,
+      "extraHpDice": 0,
+      "hitBase": 2,
+      "hitLevelDivisor": 3,
+      "attacksBase": 1,
+      "attacksLevelDivisor": 5,
+      "acBonus": 0,
+      "sources": [
+        {
+          "fields": ["initialHp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hpDie", "extraHpDice"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hitBase", "hitLevelDivisor", "attacksBase", "attacksLevelDivisor"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["acBonus"],
+          "kind": "new",
+          "note": "LORD 以外は 0（REQ-150）"
+        }
+      ]
+    },
+    {
+      "id": "Mage",
+      "initialHp": 4,
+      "hpDie": 4,
+      "extraHpDice": 0,
+      "hitBase": 0,
+      "hitLevelDivisor": 5,
+      "attacksBase": 1,
+      "attacksLevelDivisor": null,
+      "acBonus": 0,
+      "sources": [
+        {
+          "fields": ["initialHp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hpDie", "extraHpDice"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hitBase", "hitLevelDivisor", "attacksBase", "attacksLevelDivisor"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["acBonus"],
+          "kind": "new",
+          "note": "LORD 以外は 0（REQ-150）"
+        }
+      ]
+    },
+    {
+      "id": "Priest",
+      "initialHp": 8,
+      "hpDie": 8,
+      "extraHpDice": 0,
+      "hitBase": 2,
+      "hitLevelDivisor": 3,
+      "attacksBase": 1,
+      "attacksLevelDivisor": null,
+      "acBonus": 0,
+      "sources": [
+        {
+          "fields": ["initialHp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hpDie", "extraHpDice"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hitBase", "hitLevelDivisor", "attacksBase", "attacksLevelDivisor"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["acBonus"],
+          "kind": "new",
+          "note": "LORD 以外は 0（REQ-150）"
+        }
+      ]
+    },
+    {
+      "id": "Thief",
+      "initialHp": 6,
+      "hpDie": 6,
+      "extraHpDice": 0,
+      "hitBase": 0,
+      "hitLevelDivisor": 5,
+      "attacksBase": 1,
+      "attacksLevelDivisor": null,
+      "acBonus": 0,
+      "sources": [
+        {
+          "fields": ["initialHp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hpDie", "extraHpDice"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hitBase", "hitLevelDivisor", "attacksBase", "attacksLevelDivisor"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["acBonus"],
+          "kind": "new",
+          "note": "LORD 以外は 0（REQ-150）"
+        }
+      ]
+    },
+    {
+      "id": "Bishop",
+      "initialHp": 6,
+      "hpDie": 6,
+      "extraHpDice": 0,
+      "hitBase": 0,
+      "hitLevelDivisor": 5,
+      "attacksBase": 1,
+      "attacksLevelDivisor": null,
+      "acBonus": 0,
+      "sources": [
+        {
+          "fields": ["initialHp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hpDie", "extraHpDice"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hitBase", "hitLevelDivisor", "attacksBase", "attacksLevelDivisor"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["acBonus"],
+          "kind": "new",
+          "note": "LORD 以外は 0（REQ-150）"
+        }
+      ]
+    },
+    {
+      "id": "Samurai",
+      "initialHp": 16,
+      "hpDie": 8,
+      "extraHpDice": 1,
+      "hitBase": 2,
+      "hitLevelDivisor": 3,
+      "attacksBase": 1,
+      "attacksLevelDivisor": 5,
+      "acBonus": 0,
+      "sources": [
+        {
+          "fields": ["initialHp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hpDie", "extraHpDice"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hitBase", "hitLevelDivisor", "attacksBase", "attacksLevelDivisor"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["acBonus"],
+          "kind": "new",
+          "note": "LORD 以外は 0（REQ-150）"
+        }
+      ]
+    },
+    {
+      "id": "Lord",
+      "initialHp": 10,
+      "hpDie": 10,
+      "extraHpDice": 0,
+      "hitBase": 2,
+      "hitLevelDivisor": 3,
+      "attacksBase": 1,
+      "attacksLevelDivisor": 5,
+      "acBonus": 2,
+      "sources": [
+        {
+          "fields": ["initialHp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hpDie", "extraHpDice"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hitBase", "hitLevelDivisor", "attacksBase", "attacksLevelDivisor"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["acBonus"],
+          "kind": "new",
+          "note": "仮の値。装備が同じでも LORD の AC を良くする（REQ-150）。戦闘（Issue #10）で調整する"
+        }
+      ]
+    },
+    {
+      "id": "Ninja",
+      "initialHp": 6,
+      "hpDie": 6,
+      "extraHpDice": 0,
+      "hitBase": 2,
+      "hitLevelDivisor": 3,
+      "attacksBase": 2,
+      "attacksLevelDivisor": 5,
+      "acBonus": 0,
+      "sources": [
+        {
+          "fields": ["initialHp"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hpDie", "extraHpDice"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["hitBase", "hitLevelDivisor", "attacksBase", "attacksLevelDivisor"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["acBonus"],
+          "kind": "new",
+          "note": "LORD 以外は 0（REQ-150）"
+        }
+      ]
+    }
+  ],
+  "initialHp": {
+    "reduceTries": 2,
+    "reduceChance": 50,
+    "reducePercent": 90,
+    "minimum": 2,
+    "sources": [
+      {
+        "fields": ["reduceTries", "reduceChance", "reducePercent", "minimum"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "生命力の修正を足した後、reduceTries 回、reduceChance % で reducePercent % に減らす（端数切り捨て）"
+      }
+    ]
+  },
+  "vitalityHp": {
+    "modifiers": [
+      {
+        "from": 3,
+        "to": 3,
+        "hp": -2
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "hp": -1
+      },
+      {
+        "from": 6,
+        "to": 15,
+        "hp": 0
+      },
+      {
+        "from": 16,
+        "to": 16,
+        "hp": 1
+      },
+      {
+        "from": 17,
+        "to": 17,
+        "hp": 2
+      },
+      {
+        "from": 18,
+        "to": 18,
+        "hp": 3
+      }
+    ],
+    "sources": [
+      {
+        "fields": ["modifiers"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER / CASTLE2）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "作成時とレベル上昇時で同じ"
+      }
+    ]
+  },
+  "unarmoredNinja": {
+    "base": 2,
+    "levelDivisor": 3,
+    "sources": [
+      {
+        "fields": ["base", "levelDivisor"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "何も装備していなければ AC が base + レベル ÷ levelDivisor 良くなる。資料のコードは改造で変えてあり、原典の式は同じコードの注記による"
+      }
+    ]
+  },
+  "limits": {
+    "baseAc": 10,
+    "maxAttacks": 10,
+    "sources": [
+      {
+        "fields": ["baseAc", "maxAttacks"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  },
+  "misaligned": {
+    "hitPenalty": 1,
+    "acPenalty": 1,
+    "sources": [
+      {
+        "fields": ["hitPenalty", "acPenalty"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "属性の合わない品を装備したとき、命中が下がる量と AC が悪くなる量"
+      }
+    ]
+  },
+  "initialGold": {
+    "amount": {
+      "count": 1,
+      "sides": 100,
+      "bonus": 89
+    },
+    "sources": [
+      {
+        "fields": ["amount"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  }
+}

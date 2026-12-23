@@ -1,0 +1,172 @@
+{
+  "races": [
+    {
+      "id": "Human",
+      "name": "人間",
+      "attributes": {
+        "strength": 8,
+        "iq": 8,
+        "piety": 5,
+        "vitality": 8,
+        "agility": 8,
+        "luck": 9
+      },
+      "sources": [
+        {
+          "fields": ["attributes"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Elf",
+      "name": "エルフ",
+      "attributes": {
+        "strength": 7,
+        "iq": 10,
+        "piety": 10,
+        "vitality": 6,
+        "agility": 9,
+        "luck": 6
+      },
+      "sources": [
+        {
+          "fields": ["attributes"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Dwarf",
+      "name": "ドワーフ",
+      "attributes": {
+        "strength": 10,
+        "iq": 7,
+        "piety": 10,
+        "vitality": 10,
+        "agility": 5,
+        "luck": 6
+      },
+      "sources": [
+        {
+          "fields": ["attributes"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Gnome",
+      "name": "ノーム",
+      "attributes": {
+        "strength": 7,
+        "iq": 7,
+        "piety": 10,
+        "vitality": 8,
+        "agility": 10,
+        "luck": 7
+      },
+      "sources": [
+        {
+          "fields": ["attributes"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名"
+        }
+      ]
+    },
+    {
+      "id": "Halfling",
+      "name": "ハーフリング",
+      "attributes": {
+        "strength": 5,
+        "iq": 7,
+        "piety": 7,
+        "vitality": 6,
+        "agility": 10,
+        "luck": 15
+      },
+      "sources": [
+        {
+          "fields": ["attributes"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "表示名。原典の Hobbit は Halfling に変えた（docs/request.md）"
+        }
+      ]
+    }
+  ],
+  "creation": {
+    "attributeMax": 18,
+    "bonus": {
+      "count": 1,
+      "sides": 4,
+      "bonus": 6
+    },
+    "extraBonus": 10,
+    "extraBonusOneIn": 11,
+    "extraBonusBelow": 20,
+    "sources": [
+      {
+        "fields": ["attributeMax", "bonus", "extraBonus", "extraBonusOneIn", "extraBonusBelow"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "ボーナス点が extraBonusBelow 未満の間、extraBonusOneIn 分の1で extraBonus を足すことを繰り返す"
+      }
+    ]
+  },
+  "aging": {
+    "weeksPerYear": 52,
+    "startWeeks": {
+      "count": 1,
+      "sides": 300,
+      "bonus": 935
+    },
+    "classChangeWeeks": 252,
+    "classChangeYears": {
+      "count": 1,
+      "sides": 3,
+      "bonus": -1
+    },
+    "sources": [
+      {
+        "fields": ["weeksPerYear", "startWeeks", "classChangeWeeks", "classChangeYears"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "年齢の単位は週。転職では classChangeWeeks と classChangeYears の両方を足す"
+      }
+    ]
+  }
+}

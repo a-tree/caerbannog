@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Races",
+  "description": "T-01 種族ごとの能力値の初期値、ボーナス点の決め方、年齢（REQ-18, 117）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["races", "creation", "aging"],
+  "properties": {
+    "races": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "種族",
+        "additionalProperties": false,
+        "required": ["id", "name", "attributes", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["Human", "Elf", "Dwarf", "Gnome", "Halfling"]
+          },
+          "name": {
+            "type": "string",
+            "description": "表示名"
+          },
+          "attributes": {
+            "$ref": "#/$defs/Attributes"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "creation": {
+      "type": "object",
+      "description": "能力値とボーナス点",
+      "additionalProperties": false,
+      "required": ["attributeMax", "bonus", "extraBonus", "extraBonusOneIn", "extraBonusBelow", "sources"],
+      "properties": {
+        "attributeMax": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "能力値の上限"
+        },
+        "bonus": {
+          "$ref": "#/$defs/Dice"
+        },
+        "extraBonus": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "追加のボーナス点"
+        },
+        "extraBonusOneIn": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "追加が起きる確率の分母"
+        },
+        "extraBonusBelow": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "ボーナス点がこの値未満の間、追加の抽選を繰り返す"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "aging": {
+      "type": "object",
+      "description": "年齢。単位は週。宿泊と寺院の分は T-11",
+      "additionalProperties": false,
+      "required": ["weeksPerYear", "startWeeks", "classChangeWeeks", "classChangeYears", "sources"],
+      "properties": {
+        "weeksPerYear": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startWeeks": {
+          "$ref": "#/$defs/Dice"
+        },
+        "classChangeWeeks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "転職で必ず進む週"
+        },
+        "classChangeYears": {
+          "$ref": "#/$defs/Dice"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Dice": {
+      "type": "object",
+      "description": "ダイス。2d8+1 なら count 2, sides 8, bonus 1",
+      "additionalProperties": false,
+      "required": ["count", "sides", "bonus"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "個数"
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "面の数"
+        },
+        "bonus": {
+          "type": "integer",
+          "description": "足す数"
+        }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    },
+    "Attributes": {
+      "type": "object",
+      "description": "能力値",
+      "additionalProperties": false,
+      "required": ["strength", "iq", "piety", "vitality", "agility", "luck"],
+      "properties": {
+        "strength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "iq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "piety": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vitality": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agility": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "luck": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ClassRequirements",
+  "description": "T-02 クラスの能力値・属性の条件（REQ-20, 23）。転職しても条件は同じ",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["classes"],
+  "properties": {
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "クラス",
+        "additionalProperties": false,
+        "required": ["id", "name", "minimum", "alignments", "sources"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/CharacterClass"
+          },
+          "name": {
+            "type": "string",
+            "description": "表示名"
+          },
+          "minimum": {
+            "$ref": "#/$defs/Attributes"
+          },
+          "alignments": {
+            "type": "array",
+            "description": "なれる属性",
+            "items": {
+              "type": "string",
+              "enum": ["Good", "Neutral", "Evil"]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    },
+    "CharacterClass": {
+      "type": "string",
+      "enum": ["Fighter", "Mage", "Priest", "Thief", "Bishop", "Samurai", "Lord", "Ninja"],
+      "description": "クラス"
+    },
+    "Attributes": {
+      "type": "object",
+      "description": "能力値",
+      "additionalProperties": false,
+      "required": ["strength", "iq", "piety", "vitality", "agility", "luck"],
+      "properties": {
+        "strength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "iq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "piety": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vitality": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agility": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "luck": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

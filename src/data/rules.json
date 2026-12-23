@@ -2,6 +2,7 @@
   "limits": {
     "roster": 20,
     "party": 6,
+    "inventory": 8,
     "enemyGroups": 4,
     "warpSlots": 8
   },
@@ -46,6 +47,9 @@
   "combat": {
     "poisonDamage": 1,
     "coverDamageMultiplier": 1
+  },
+  "experience": {
+    "multiplier": 1
   },
   "boss": {
     "letter": "R"
