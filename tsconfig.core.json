@@ -1,0 +1,7 @@
+{
+  // ゲームの規則は、ブラウザにも Node にも依存しない（docs/design/architecture.md）。
+  // DOM の型を外して型チェックし、window や document を使うと失敗するようにする
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024"], "types": [] },
+  "include": ["src/domain", "src/application"]
+}

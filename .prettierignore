@@ -1,0 +1,11 @@
+docs/
+template/
+tmp/
+log/
+dist/
+src/generated/
+.claude/
+pnpm-lock.yaml
+CLAUDE.md
+README.md
+Taskfile.yaml

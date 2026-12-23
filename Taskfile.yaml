@@ -22,28 +22,74 @@ tasks:
     cmds:
       - task --list
 
-  # 言語・フレームワークが決まったら中身を定義する。未定義のまま成功扱いにならないよう、今は失敗させる
+  setup:
+    desc: 依存パッケージを入れる（lockfile のとおり）
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  dev:
+    desc: 開発用サーバーを起動する
+    deps: [gen]
+    cmds:
+      - pnpm exec vite {{.CLI_ARGS}}
+
+  build:
+    desc: 静的サイトを dist/ に出力する
+    deps: [gen]
+    cmds:
+      - pnpm exec vite build
+
   test:
-    desc: 全テスト（言語決定後に定義する）
+    desc: 全テスト（test:mbt を除く）
     cmds:
       - task: test:hooks
       - task: test:scripts
-      - 'echo "アプリケーションのテストが未定義です（Taskfile の test を定義する）" >&2; exit 1'
+      - task: test:app
+
+  test:app:
+    desc: アプリケーションのテスト（例 task test:app -- tests/schema）
+    deps: [gen]
+    cmds:
+      - pnpm exec vitest run --project unit {{.CLI_ARGS}}
 
   test:mbt:
-    desc: Quint トレースを使うモデルベーステスト（言語決定後に定義する）
+    desc: Quint トレースを使うモデルベーステスト（tests/mbt/ にテストがないうちは失敗する）
+    deps: [gen]
     cmds:
-      - 'echo "test:mbt が未定義です（docs/process/model-based-testing.md）" >&2; exit 1'
+      - pnpm exec vitest run --project mbt {{.CLI_ARGS}}
+
+  bench:judgement:
+    desc: ダンジョンの合否判定の計算量を測る
+    cmds:
+      - node tests/bench/run.ts
 
   lint:
-    desc: 静的解析（言語決定後に定義する）
+    desc: 型チェックと静的解析、書式の検査
+    deps: [gen]
     cmds:
-      - 'echo "lint が未定義です" >&2; exit 1'
+      - pnpm exec tsc -p tsconfig.json
+      - task: lint:core
+      - pnpm exec eslint .
+      - pnpm exec prettier --check .
+
+  lint:core:
+    desc: ゲームの規則がブラウザに依存していないことを型で確かめる（対象ができるまでは何もしない）
+    status:
+      - test ! -d src/domain && test ! -d src/application
+    cmds:
+      - pnpm exec tsc -p tsconfig.core.json
+
+  fmt:
+    desc: 書式を揃える
+    cmds:
+      - pnpm exec prettier --write .
 
   gen:
-    desc: schema/ からコードを生成する（言語決定後に定義する）
+    desc: schema/ から型と検証関数を src/generated/ に生成する
+    sources: [schema/**/*.json, scripts/gen_schema.ts, pnpm-lock.yaml]
+    generates: [src/generated/*]
     cmds:
-      - 'echo "gen が未定義です" >&2; exit 1'
+      - node scripts/gen_schema.ts
 
   init:
     desc: 雛形を新しいプロジェクト用に初期化する（人間だけが実行する。例 task init GITHUB=no）

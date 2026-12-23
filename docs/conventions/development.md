@@ -5,7 +5,7 @@
 - スキーマ駆動（スキーマを `schema/` に先に置き、コードや型は `task gen` で生成・検証する。API は OpenAPI で書く）
 - 可能な限り TDD
 - クリーンアーキテクチャ
-- 手順は go-task（`Taskfile.yaml`）にまとめ、手順の複雑さをタスクランナーに任せる。`test` / `lint` / `gen` / `test:mbt` は言語が決まったら定義する（それまでは失敗する）
+- 手順は go-task（`Taskfile.yaml`）にまとめ、手順の複雑さをタスクランナーに任せる。使い方は `task --list` で見る
 
 ## 参考にするナレッジ
 
@@ -21,4 +21,5 @@
 | 言語 / FW | ナレッジ |
 | --- | --- |
 | Go | [Effective Go](https://go.dev/doc/effective_go) |
+| TypeScript | [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)、[typescript-eslint の規則](https://typescript-eslint.io/rules/) |
 | React | [React Best Practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) |
