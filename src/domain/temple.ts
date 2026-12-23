@@ -15,10 +15,12 @@ export interface TempleCommand {
 
 type Member = Game['roster'][number]
 
-/** 治療の料金と、失敗することがあるか。治療できない状態なら null */
+/** 治療の料金と、失敗したときの状態（必ず成功するなら null）。治療できない状態なら null */
 export function treatmentOf({ status, level }: Member, { townServices }: Tables) {
   const row = townServices.temple.find(({ id }) => id === status)
-  return row ? { ...row, cost: row.costPerLevel * level } : null
+  if (!row) return null
+  const failure = row.success ? (row.id === 'Dead' ? 'Ashes' : 'Lost') : null
+  return { ...row, cost: row.costPerLevel * level, failure } as const
 }
 
 /** 呼ぶ側が、街の入力待ちであることを確かめておく */
@@ -35,17 +37,17 @@ export function executeTemple(
   if (!donor) return reject('NotInParty')
   if (donor.gold < treatment.cost) return reject('NoGold')
 
-  const { success, hp } = treatment
+  const { success, hp, failure } = treatment
   const probability = success
     ? Math.min(1, (success.base + success.perVitality * patient.attributes.vitality) / 100)
     : 1
-  const healed = !success || dice.chance({ kind: 'TreatmentSucceeds', character: target }, probability)
+  const healed = !failure || dice.chance({ kind: 'TreatmentSucceeds', character: target }, probability)
   const weeks = healed
     ? rollDice(dice, { kind: 'TreatmentWeeks', character: target }, tables.townServices.templeAging.weeks)
     : 0
   const after: Pick<Member, 'status' | 'hp'> = healed
     ? { status: 'Ok', hp: { Unchanged: patient.hp, One: 1, Full: patient.maxHp }[hp] }
-    : { status: patient.status === 'Dead' ? 'Ashes' : 'Lost', hp: 0 }
+    : { status: failure, hp: 0 }
 
   // 患者が自分で払うこともあるので、お金と状態を順に変える
   const roster = game.roster

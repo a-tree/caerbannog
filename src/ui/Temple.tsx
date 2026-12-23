@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { treatmentOf } from '../domain/temple.ts'
 import type { Command } from '../domain/turn.ts'
-import { peopleOf, STATUSES } from './labels.ts'
+import { peopleOf, peopleWithGold, STATUSES } from './labels.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
@@ -52,16 +52,12 @@ export function Temple(props: TownProps & { readonly onClose: () => void }) {
   const patient = game.roster.find((c) => c.id === target)
   const treatment = patient && treatmentOf(patient, tables)
   if (!treatment) throw new Error(`${target} は治療できない`)
-  const { cost, success } = treatment
-  const purse = (id: number) => game.roster.find((c) => c.id === id)
+  const { cost, failure } = treatment
 
   if (place.at === 'Payer') {
     return menu(
       `${patient.name}（${STATUSES[patient.status]}）の治療には ${cost} G 掛かります。誰が払いますか？`,
-      peopleOf(game, tables, members, (id) => disabledBy(session.check(heal(target, id)))).map((item) => ({
-        ...item,
-        label: `${item.label}  ${purse(Number(item.id))?.gold ?? 0} G`,
-      })),
+      peopleWithGold(game, tables, members, (id) => disabledBy(session.check(heal(target, id)))),
       (id) => {
         go({ at: 'Confirm', target, payer: Number(id) })
       },
@@ -75,9 +71,10 @@ export function Temple(props: TownProps & { readonly onClose: () => void }) {
   const back = () => {
     go({ at: 'Payer', target })
   }
-  const risk = patient.status === 'Dead' ? '失敗すると灰になります。' : '失敗すると消失します。'
+  const payerName = game.roster.find((c) => c.id === payer)?.name ?? ''
+  const risk = failure ? `失敗すると${STATUSES[failure]}になります。` : ''
   return menu(
-    `${purse(payer)?.name ?? ''}が ${cost} G を払います。${success ? risk : ''}よろしいですか？`,
+    `${payerName}が ${cost} G を払います。${risk}よろしいですか？`,
     CONFIRM_ITEMS,
     (answer) => {
       if (answer === 'no') {
@@ -91,9 +88,11 @@ export function Temple(props: TownProps & { readonly onClose: () => void }) {
       }
       const after = session.getState().game?.roster.find((c) => c.id === target)?.status
       setPlace({ at: 'Who' })
-      if (after === 'Ok') onMessage(`${patient.name}は元気になりました`)
-      else if (after === 'Ashes') onMessage(`蘇生に失敗し、${patient.name}は灰になりました`)
-      else onMessage(`蘇生に失敗し、${patient.name}は消失しました`)
+      onMessage(
+        after === failure
+          ? `蘇生に失敗し、${patient.name}は${STATUSES[failure]}になりました`
+          : `${patient.name}は元気になりました`,
+      )
     },
     back,
   )

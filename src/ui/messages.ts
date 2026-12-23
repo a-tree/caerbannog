@@ -10,7 +10,7 @@ const REASONS: Record<Reason, string> = {
   DownloadFailed: 'ダウンロードを始められませんでした。もう一度試してください',
   PartyFull: 'パーティは満員です',
   AlreadyInParty: 'すでにパーティにいます',
-  NotOk: '治療が必要な者にはできません',
+  NotOk: '行動できない者にはできません',
   NoCharacter: 'その者は名簿にいません',
   NotInParty: 'その者はパーティにいません',
   InParty: 'パーティにいる者は削除できません。先に酒場で外してください',

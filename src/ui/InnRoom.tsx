@@ -10,6 +10,8 @@ import type { TownProps } from './Town.tsx'
 
 type Place =
   | { readonly at: 'Who' }
+  /** レベルが上がったことなどを、読み終わるまで示す */
+  | { readonly at: 'Result' }
   | { readonly at: 'Room'; readonly guest: number }
   | { readonly at: 'Weeks'; readonly guest: number; readonly room: RoomId; readonly weeks: number }
 
@@ -42,6 +44,13 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
       },
       onClose,
     )
+  }
+
+  if (place.at === 'Result') {
+    const next = () => {
+      go({ at: 'Who' })
+    }
+    return menu('おはようございます', [{ id: 'next', key: 'c', label: '続ける' }], next, next)
   }
 
   const { guest } = place
@@ -80,6 +89,9 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
       `${rowOf(tables.townServices.rooms, room).name}に泊まりますか？${full > 0 ? '（左右キーで増減）' : ''}`,
     ),
     [
+      // 部屋を選ぶ Enter の2度押しで泊まらないように、「泊まる」を先頭に置かない
+      { id: 'less', key: '-', label: '減らす', disabled: fixed },
+      { id: 'more', key: '+', label: '増やす', disabled: fixed },
       {
         id: 'stay',
         key: 's',
@@ -89,18 +101,17 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
         ].join('  '),
         disabled: disabledBy(session.check(command)),
       },
-      { id: 'more', key: '+', label: '増やす', disabled: fixed },
-      { id: 'less', key: '-', label: '減らす', disabled: fixed },
     ],
     (id) => {
       if (id === 'more') adjust(1)
       else if (id === 'less') adjust(-1)
       else {
         const result = session.dispatch(command)
-        if (result.type === 'Accepted') setPlace({ at: 'Who' })
+        const { events } = session.getState()
+        if (result.type === 'Accepted') setPlace({ at: events.length > 0 ? 'Result' : 'Who' })
         onMessage(
           result.type === 'Accepted'
-            ? [`${person.name}は泊まりました`, ...news(session.getState().events, tables)].join('。')
+            ? [`${person.name}は泊まりました`, ...news(events, tables)].join('。')
             : messageOf(result),
         )
       }
