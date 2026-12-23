@@ -2,6 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createSession } from './application/session.ts'
 import rules from './data/rules.json'
+import races from './data/t01-races.json'
+import classRequirements from './data/t02-class-requirements.json'
+import classAbilities from './data/t03-class-abilities.json'
+import spellLearning from './data/t07-spell-learning.json'
+import type { Races } from './generated/t01-races.ts'
+import type { ClassRequirements } from './generated/t02-class-requirements.ts'
+import type { ClassAbilities } from './generated/t03-class-abilities.ts'
+import type { SpellLearning } from './generated/t07-spell-learning.ts'
 import { newRngState } from './infrastructure/rng-seed.ts'
 import { downloadSave, parseSaveFile } from './infrastructure/save-file.ts'
 import { App } from './ui/App.tsx'
@@ -10,11 +18,21 @@ import './ui/style.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root がありません')
-const session = createSession({ newRngState, download: downloadSave, parse: parseSaveFile }, rules)
+// JSON の文字列は string 型になるので、スキーマから作った型に直す。合うことは tests/schema で確かめてある
+const tables = {
+  races: races as Races,
+  classRequirements: classRequirements as ClassRequirements,
+  classAbilities: classAbilities as ClassAbilities,
+  spellLearning: spellLearning as SpellLearning,
+}
+const session = createSession(
+  { newRngState, download: downloadSave, parse: parseSaveFile },
+  { rules, tables },
+)
 createRoot(root).render(
   <StrictMode>
     <ErrorScreen session={session}>
-      <App session={session} />
+      <App session={session} tables={tables} />
     </ErrorScreen>
   </StrictMode>,
 )

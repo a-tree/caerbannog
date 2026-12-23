@@ -1,0 +1,215 @@
+import type { Alignment, Attributes, Character, CharacterClass, Race } from '../generated/save-data.ts'
+import { rollDice, type Dice } from './dice.ts'
+import type { DeepReadonly, Game, Phase } from './game.ts'
+import { maxPoints, noPoints } from './magic.ts'
+import { isValidName, normalizeName } from './name.ts'
+import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
+import { rowOf, type Tables } from './tables.ts'
+
+/** 訓練所と酒場の操作。規則は docs/design/town-rules.md の「作成と転職」 */
+export type RosterCommand =
+  | {
+      readonly type: 'StartCreation'
+      readonly name: string
+      readonly race: Race
+      readonly alignment: Alignment
+    }
+  | { readonly type: 'ChangeClass'; readonly character: number; readonly class: CharacterClass }
+  | { readonly type: 'DeleteCharacter'; readonly character: number; readonly confirmed: boolean }
+  | { readonly type: 'AddToParty'; readonly character: number }
+  | { readonly type: 'RemoveFromParty'; readonly character: number }
+
+/** ボーナス点が決まった後の操作 */
+export type CreationCommand =
+  | {
+      readonly type: 'CreateCharacter'
+      readonly allocation: DeepReadonly<Attributes>
+      readonly class: CharacterClass
+    }
+  | { readonly type: 'CancelCreation' }
+
+type Creation = Extract<Phase, { kind: 'BonusAllocation' }>
+type Result = Accepted | Rejected
+type Member = Game['roster'][number]
+
+export const ATTRIBUTES = ['strength', 'iq', 'piety', 'vitality', 'agility', 'luck'] as const
+
+/** 街での操作。呼ぶ側が、街の入力待ちであることを確かめておく */
+export function executeRoster(game: Game, command: RosterCommand, context: Context): Result {
+  if (command.type === 'StartCreation') return startCreation(game, command, context)
+  const { members } = game.party
+  if (command.type === 'RemoveFromParty') {
+    if (!members.includes(command.character)) return reject('NotInParty')
+    return accept(withMembers(game, (ids) => ids.filter((id) => id !== command.character)))
+  }
+  const target = game.roster.find((c) => c.id === command.character)
+  if (!target) return reject('NoCharacter')
+  switch (command.type) {
+    case 'ChangeClass':
+      return changeClass(game, target, command.class, context)
+    case 'DeleteCharacter':
+      if (members.includes(target.id)) return reject('InParty')
+      if (!command.confirmed) return reject('NeedsConfirmation')
+      return accept({ ...game, roster: game.roster.filter((c) => c !== target) })
+    case 'AddToParty':
+      if (members.includes(target.id)) return reject('AlreadyInParty')
+      if (members.length >= context.rules.limits.party) return reject('PartyFull')
+      if (conflicts(game, target)) return reject('AlignmentConflict')
+      return accept(withMembers(game, (ids) => [...ids, target.id]))
+  }
+}
+
+const withMembers = (game: Game, change: (ids: readonly number[]) => readonly number[]): Game => ({
+  ...game,
+  party: { ...game.party, members: change(game.party.members) },
+})
+
+/** Good と Evil は同じパーティに入れない（REQ-10） */
+function conflicts({ roster, party }: Game, { alignment }: Member): boolean {
+  if (alignment === 'Neutral') return false
+  const opposite = alignment === 'Good' ? 'Evil' : 'Good'
+  return roster.some((c) => party.members.includes(c.id) && c.alignment === opposite)
+}
+
+function startCreation(
+  game: Game,
+  command: Extract<RosterCommand, { type: 'StartCreation' }>,
+  { dice, rules, tables }: Context,
+): Result {
+  if (game.roster.length >= rules.limits.roster) return reject('RosterFull')
+  const name = normalizeName(command.name)
+  if (!isValidName(name)) return reject('InvalidName')
+  if (game.roster.some((c) => c.name === name)) return reject('NameTaken')
+  const { race, alignment } = command
+  const bonus = rollBonus(dice, tables)
+  return accept({ ...game, phase: { kind: 'BonusAllocation', name, race, alignment, bonus } })
+}
+
+function rollBonus(dice: Dice, { races: { creation } }: Tables): number {
+  let bonus = rollDice(dice, { kind: 'BonusPoints' }, creation.bonus)
+  while (
+    bonus < creation.extraBonusBelow &&
+    dice.chance({ kind: 'ExtraBonusPoints' }, 1 / creation.extraBonusOneIn)
+  ) {
+    bonus += creation.extraBonus
+  }
+  return bonus
+}
+
+/** 能力値と属性が、クラスの条件を満たすか（REQ-20） */
+export function meetsRequirements(
+  { attributes, alignment }: DeepReadonly<Pick<Character, 'attributes' | 'alignment'>>,
+  chosen: CharacterClass,
+  { classRequirements }: Tables,
+): boolean {
+  const { minimum, alignments } = rowOf(classRequirements.classes, chosen)
+  return alignments.includes(alignment) && ATTRIBUTES.every((key) => attributes[key] >= minimum[key])
+}
+
+/** ボーナス点を配分した後の能力値。配分がおかしければ null。点が余っていてもよい */
+export function allocate(
+  { race, bonus }: Creation,
+  allocation: DeepReadonly<Attributes>,
+  { races }: Tables,
+): { readonly attributes: Attributes; readonly left: number } | null {
+  const attributes = { ...rowOf(races.races, race).attributes }
+  let left = bonus
+  for (const key of ATTRIBUTES) {
+    const points = allocation[key]
+    attributes[key] += points
+    left -= points
+    if (!Number.isInteger(points) || points < 0 || attributes[key] > races.creation.attributeMax) return null
+  }
+  return left < 0 ? null : { attributes, left }
+}
+
+/** 作成の途中（BonusAllocation）の操作 */
+export function executeCreation(
+  game: Game,
+  creation: Creation,
+  command: CreationCommand,
+  { dice, tables }: Context,
+): Result {
+  const idle: Game = { ...game, phase: { kind: 'Input' } }
+  if (command.type === 'CancelCreation') return accept(idle)
+
+  const allocated = allocate(creation, command.allocation, tables)
+  if (allocated?.left !== 0) return reject('InvalidAllocation')
+  const { name, race, alignment } = creation
+  const { attributes } = allocated
+  if (!meetsRequirements({ attributes, alignment }, command.class, tables)) return reject('ClassUnavailable')
+
+  const learned = {
+    class: command.class,
+    level: 1,
+    knownSpells: [...rowOf(tables.spellLearning.starting, command.class).spells],
+    abrielUnlocked: false,
+  }
+  const hp = rollStartingHp(command.class, attributes.vitality, dice, tables)
+  const points = maxPoints(learned, tables)
+  const made: Character = {
+    id: game.nextId,
+    name,
+    race,
+    alignment,
+    attributes,
+    ...learned,
+    age: rollDice(dice, { kind: 'StartingAge' }, tables.races.aging.startWeeks),
+    xp: 0,
+    hp,
+    maxHp: hp,
+    mp: points,
+    maxMp: points,
+    gold: rollDice(dice, { kind: 'StartingGold' }, tables.classAbilities.initialGold.amount),
+    inventory: [],
+    status: 'Ok',
+    poisoned: false,
+    silenced: false,
+  }
+  return accept({ ...idle, nextId: game.nextId + 1, roster: [...game.roster, made] })
+}
+
+function rollStartingHp(
+  chosen: CharacterClass,
+  vitality: number,
+  dice: Dice,
+  { classAbilities }: Tables,
+): number {
+  const { reduceTries, reduceChance, reducePercent, minimum } = classAbilities.initialHp
+  const modifier = classAbilities.vitalityHp.modifiers.find(
+    ({ from, to }) => from <= vitality && vitality <= to,
+  )
+  let hp = rowOf(classAbilities.classes, chosen).initialHp + (modifier?.hp ?? 0)
+  for (let i = 0; i < reduceTries; i++) {
+    if (dice.chance({ kind: 'StartingHpReduced' }, reduceChance / 100)) {
+      hp = Math.floor((hp * reducePercent) / 100)
+    }
+  }
+  return Math.max(minimum, hp)
+}
+
+function changeClass(game: Game, target: Member, chosen: CharacterClass, { dice, tables }: Context): Result {
+  if (target.status !== 'Ok') return reject('NotOk')
+  if (target.class === chosen) return reject('SameClass')
+  if (!meetsRequirements(target, chosen, tables)) return reject('ClassUnavailable')
+
+  const { aging, races } = tables.races
+  const years = rollDice(dice, { kind: 'ClassChangeYears', character: target.id }, aging.classChangeYears)
+  const { classChangeSpells } = rowOf(tables.spellLearning.starting, chosen)
+  const changed = {
+    ...target,
+    class: chosen,
+    level: 1,
+    xp: 0,
+    attributes: rowOf(races, target.race).attributes,
+    age: target.age + aging.classChangeWeeks + years * aging.weeksPerYear,
+    knownSpells: [...new Set([...target.knownSpells, ...classChangeSpells])],
+    // 装備中に呪いが判明している品は、外せない（REQ-119）
+    inventory: target.inventory.map((entry) => ({
+      ...entry,
+      equipped: entry.equipped && entry.item.curseKnown,
+    })),
+  }
+  const next: Member = { ...changed, mp: noPoints(), maxMp: maxPoints(changed, tables) }
+  return accept({ ...game, roster: game.roster.map((c) => (c === target ? next : c)) })
+}

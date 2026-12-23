@@ -30,3 +30,13 @@ test('REQ-116: 押し続けた Enter や Esc では決定しない。上下キ�
   expect(menuAction(items, 0, 'Escape', true)).toEqual({ type: 'None' })
   expect(menuAction(items, 0, 'ArrowDown', true)).toEqual({ type: 'Move', cursor: 1 })
 })
+
+test('左右キーは、今の項目の増減になる。押し続けても効く', () => {
+  const items = [
+    { id: 'a', key: 'a', label: 'A' },
+    { id: 'b', key: 'b', label: 'B' },
+  ]
+  expect(menuAction(items, 1, 'ArrowRight')).toEqual({ type: 'Adjust', item: items[1], delta: 1 })
+  expect(menuAction(items, 1, 'ArrowLeft', true)).toEqual({ type: 'Adjust', item: items[1], delta: -1 })
+  expect(menuAction([], 0, 'ArrowLeft')).toEqual({ type: 'None' })
+})

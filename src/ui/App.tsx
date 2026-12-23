@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
+import type { Tables } from '../domain/tables.ts'
 import { fieldAction, type Pending } from './keys.ts'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf, saveMessageOf } from './messages.ts'
+import { Town } from './Town.tsx'
 import { useKeys } from './useKeys.ts'
 
 /** 上に重ねて開いている画面 */
 type Overlay = 'None' | 'System' | 'ConfirmNew' | 'ConfirmLoad'
 
 /** アプリ全体。どの画面を出すかだけを決め、操作の可否は session に聞く */
-export function App({ session }: { readonly session: Session }) {
+export function App({ session, tables }: { readonly session: Session; readonly tables: Tables }) {
   const { game } = useSyncExternalStore(session.subscribe, session.getState)
   const [overlay, setOverlay] = useState<Overlay>('None')
   const [message, setMessage] = useState('')
+  /** 読み込みの間は、画面を出さない。終わるまでに別の画面へ進ませないため */
+  const [loading, setLoading] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const started = game !== null
 
@@ -44,7 +48,10 @@ export function App({ session }: { readonly session: Session }) {
     const file = input.files?.[0]
     if (!file) return
     setMessage('読み込んでいます')
-    const result = await session.load(file, { confirmed: started })
+    setLoading(true)
+    const result = await session.load(file, { confirmed: started }).finally(() => {
+      setLoading(false)
+    })
     // 同じファイルをもう一度選べるようにする
     input.value = ''
     finish(result)
@@ -113,6 +120,7 @@ export function App({ session }: { readonly session: Session }) {
           <GameScreen
             game={game}
             session={session}
+            tables={tables}
             onMessage={setMessage}
             onSystem={() => {
               open('System')
@@ -125,8 +133,8 @@ export function App({ session }: { readonly session: Session }) {
   return (
     <main>
       <h1>The Cave of Caerbannog</h1>
-      {screen()}
       <p role="status">{message}</p>
+      {loading ? null : screen()}
       <input
         ref={fileInput}
         type="file"
@@ -161,15 +169,16 @@ function systemItems({ mode }: Game): MenuItem[] {
 interface GameScreenProps {
   readonly game: Game
   readonly session: Session
+  readonly tables: Tables
   readonly onSystem: () => void
   readonly onMessage: (text: string) => void
 }
 
-/** 今の GameMode の画面。中身は Issue #6 以降で作る */
-function GameScreen({ game, session, onSystem, onMessage }: GameScreenProps) {
+/** 今の GameMode の画面。街のほかの中身は Issue #8 以降で作る */
+function GameScreen({ game, session, tables, onSystem, onMessage }: GameScreenProps) {
   switch (game.mode) {
     case 'Town':
-      return <Menu key="town" title="街" items={[SYSTEM]} onChoose={onSystem} onMessage={onMessage} />
+      return <Town game={game} session={session} tables={tables} onSystem={onSystem} onMessage={onMessage} />
     case 'Camp': {
       const leave = () => {
         onMessage(messageOf(session.dispatch({ type: 'LeaveCamp' })))
@@ -195,7 +204,7 @@ function GameScreen({ game, session, onSystem, onMessage }: GameScreenProps) {
 }
 const SYSTEM: MenuItem = { id: 'system', key: 's', label: 'システム' }
 
-function Field({ game, session, onSystem, onMessage }: GameScreenProps) {
+function Field({ game, session, onSystem, onMessage }: Omit<GameScreenProps, 'tables'>) {
   const [pending, setPending] = useState<Pending>(null)
   useKeys(
     (key) => {

@@ -1,10 +1,26 @@
 import rulesJson from '../../src/data/rules.json' with { type: 'json' }
+import races from '../../src/data/t01-races.json' with { type: 'json' }
+import classRequirements from '../../src/data/t02-class-requirements.json' with { type: 'json' }
+import classAbilities from '../../src/data/t03-class-abilities.json' with { type: 'json' }
+import spellLearning from '../../src/data/t07-spell-learning.json' with { type: 'json' }
 import type { Dice, Question } from '../../src/domain/dice.ts'
 import type { CombatState, Game, GameMode, Phase } from '../../src/domain/game.ts'
+import type { Tables } from '../../src/domain/tables.ts'
 import type { Character, SaveData } from '../../src/generated/save-data.ts'
+import type { Races } from '../../src/generated/t01-races.ts'
+import type { ClassRequirements } from '../../src/generated/t02-class-requirements.ts'
+import type { ClassAbilities } from '../../src/generated/t03-class-abilities.ts'
+import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
 import { character, sampleSave } from '../schema/sample.ts'
 
-export const rules = rulesJson
+// 全てのテストで共有するので、書き換えたら例外にする
+export const rules = freeze(rulesJson)
+export const tables: Tables = freeze({
+  races: races as Races,
+  classRequirements: classRequirements as ClassRequirements,
+  classAbilities: classAbilities as ClassAbilities,
+  spellLearning: spellLearning as SpellLearning,
+})
 
 const combat: CombatState = {
   round: 1,
@@ -61,4 +77,36 @@ export function freeze<T>(value: T): T {
     Object.values(value).forEach(freeze)
   }
   return value
+}
+
+/** 抽選の種類ごとに、答えを出す順に並べておく Dice。asked に、聞かれた種類と範囲（か確率）が残る */
+export function queuedDice(answers: Partial<Record<Question['kind'], (boolean | number)[]>>) {
+  const queues = new Map(Object.entries(answers).map(([kind, values]) => [kind, [...values]]))
+  const asked: [Question['kind'], ...number[]][] = []
+  const take = (question: Question, ...range: number[]) => {
+    asked.push([question.kind, ...range])
+    const answer = queues.get(question.kind)?.shift()
+    if (answer === undefined) throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
+    return answer
+  }
+  const dice: Dice = {
+    chance: (question, probability) => {
+      const answer = take(question, probability)
+      if (typeof answer !== 'boolean') throw new Error(`${question.kind} の答えが真偽値でない`)
+      return answer
+    },
+    pick: (question) => {
+      throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
+    },
+    roll: (question, min, max) => {
+      const answer = take(question, min, max)
+      if (typeof answer !== 'number' || answer < min || answer > max) {
+        throw new Error(`${question.kind} の答え ${answer} が ${min}〜${max} にない`)
+      }
+      return answer
+    },
+  }
+  /** 使わなかった答えの数 */
+  const unused = () => [...queues.values()].flat().length
+  return { dice, asked, unused }
 }

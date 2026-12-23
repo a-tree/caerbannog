@@ -111,6 +111,16 @@ describe('破られた規則を見つける', () => {
       },
     ],
     ['REQ-21', '空白だけの名前', (g) => (hero(g).name = '　 ')],
+    ['REQ-21', '前後に空白がある名前', (g) => (hero(g).name = 'ティム ')],
+    ['REQ-21', '見えない文字だけの名前', (g) => (hero(g).name = '\u200b')],
+    ['REQ-21', '合成済みでない文字の名前', (g) => (hero(g).name = 'カ\u3099')],
+    [
+      'INV-02',
+      'Good と Evil の混在',
+      (g) => {
+        addMember(g, { alignment: 'Evil' })
+      },
+    ],
     ['INV-02', '名簿にいない者', (g) => g.party.members.push(99)],
     ['INV-03', 'hp が maxHp を超える', (g) => (hero(g).hp = 5)],
     ['INV-03', 'hp 0 で Ok', (g) => (hero(g).hp = 0)],
