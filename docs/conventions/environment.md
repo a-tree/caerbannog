@@ -13,7 +13,7 @@
 | ファイル削除 | `trash` | `/usr/bin/trash`（macOS 標準）。`rm` は使わない |
 | タスクランナー | `task` (go-task) | 手順は `Taskfile.yaml` に集約する |
 | ランタイム管理 | `mise` | `uv` などは `mise` 経由で使う |
-| Node.js / pnpm | `node` / `pnpm` | 版は `package.json` の `engines` と `packageManager` が正。最初に `task setup` を実行する |
+| Node.js / pnpm | `node` / `pnpm` | 版は `.tool-versions` が正（`mise install` で入る）。最初に `task setup` を実行する |
 | コンテナ | `docker` | lima VM `docker` 上で動作 |
 | 形式検証 | Alloy / Quint | Docker イメージ経由。[formal-verification.md](../process/formal-verification.md) |
 | GitHub | `gh` | GitHub を使うプロジェクトのみ |

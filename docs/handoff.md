@@ -4,12 +4,13 @@
 
 ## 今の状態
 
-段階2（形式検証）が終わり、結果を人間に報告し、ADR 0001 と 0002 が「採用」になった（2026-12-23）。
-main に取り込み済み（PR #14）。段階3はまだ始めていない。
+段階3（設計）を、ブランチ `task/0003-design` で進めている（2026-12-23）。設計文書、スキーマ、開発の土台を作り、3つの視点のレビューの指摘に対応した。
+ADR 0003〜0005 は「提案中」で、人間の採用を待っている。まだ push していない。
 
 ## 次にやること
 
-- 人間の確認を得てから、段階3（設計）に進む: [Issue #3](https://github.com/a-tree/caerbannog/issues/3)
+- 段階3を終える（ADR の採用、Pull Request、取り込み）: [Issue #3](https://github.com/a-tree/caerbannog/issues/3)
+- 次は [Issue #4](https://github.com/a-tree/caerbannog/issues/4)（データ表）か [Issue #5](https://github.com/a-tree/caerbannog/issues/5)（ゲームの土台）
 
 ## 注意点
 
@@ -19,3 +20,6 @@ main に取り込み済み（PR #14）。段階3はまだ始めていない。
 - 条件の飛び越し（落とし穴とエレベーターでは防ぎ、呪文では認める）は、遊んでみて見直す可能性がある（ADR 0001）
 - 検証の範囲外は ADR 0001 と 0002 の「検証の限界」にある。実装のテストで補う
 - `task quint:verify` は30〜40分かかる。Docker のメモリーが約4GBなので、同時に1つだけ動かす
+- 遊びながら調整する数値は `src/data/rules.json` にまとめてある（[data-tables.md](design/data-tables.md)）
+- 階は 80×24 から始め、成果物を見て広い階（スクロール表示）に変える可能性がある
+- `task test:mbt` は、Issue #5 で `tests/mbt/` を作るまで失敗する

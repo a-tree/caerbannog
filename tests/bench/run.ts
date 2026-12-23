@@ -12,9 +12,9 @@ function measure(run: (i: number) => void, times = 15): { median: number; max: n
 const f = (x: number): string => x.toFixed(1)
 
 console.log('判定（10階。ms は 中央値 / 最大）')
-console.log('| 1階の区画 | 品とイベント | 条件 | 状態の数 | ms | 結果 |')
+console.log('| 1階の区画 | 要素 | 条件 | 階段に条件 | 扉に条件 | 結果 |')
 console.log('| --- | --- | --- | --- | --- | --- |')
-for (const areas of [20, 80]) {
+for (const areasPerFloor of [20, 80]) {
   for (const [elements, conditions] of [
     [4, 3],
     [8, 4],
@@ -22,11 +22,14 @@ for (const areas of [20, 80]) {
     [12, 6],
   ] as const) {
     const verdicts = new Set<string>()
-    const { median, max } = measure((i) => {
-      verdicts.add(judge(sample(10, areas, elements, conditions, i + 1)))
+    const cells = (['stairs', 'doors'] as const).map((layout) => {
+      const { median, max } = measure((i) => {
+        verdicts.add(judge(sample({ floors: 10, areasPerFloor, elements, conditions, layout, seed: i + 1 })))
+      })
+      return `${f(median)} / ${f(max)}`
     })
     console.log(
-      `| ${areas} | ${elements} | ${conditions} | ${areas * 10 * 2 ** elements} | ${f(median)} / ${f(max)} | ${[...verdicts].join(', ')} |`,
+      `| ${areasPerFloor} | ${elements} | ${conditions} | ${cells.join(' | ')} | ${[...verdicts].join(', ')} |`,
     )
   }
 }

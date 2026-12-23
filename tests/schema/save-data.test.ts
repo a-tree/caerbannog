@@ -55,6 +55,17 @@ describe('セーブデータのスキーマ', () => {
           s.game.dungeon.markers = Array.from({ length: 9 }, (_, x) => ({ depth: 1, x, y: 1 }))
       },
     ],
+    ['桁の大きすぎるお金', (s) => (first(s).gold = 1e300)],
+    ['ID に使えない文字', (s) => first(s).knownSpells.push('__proto__')],
+    [
+      '判定が終わらなくなる数の通行条件',
+      (s) => {
+        const requires = ['k1']
+        s.game.scenario?.conditions.push(
+          ...Array.from({ length: 4 }, (_, i) => ({ id: `x${i}`, requires, achieved: false })),
+        )
+      },
+    ],
   ])('%s を拒否する', (_, edit) => {
     expect(validateWith(edit)).toBe(false)
   })

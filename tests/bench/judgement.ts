@@ -5,70 +5,143 @@
  * 実行: task bench:judgement
  */
 
-/** 区画のグラフ。needs は、通るのに必要な品とイベントのビット集合（0 なら条件なし） */
+/** 区画のグラフの辺。condition は通行条件の番号（なければ null） */
 export interface Edge {
   from: number
   to: number
-  needs: number
+  condition: number | null
   kind: 'door' | 'down' | 'up' | 'pitfall' | 'elevator'
 }
+/**
+ * 「要素」は、キーアイテムかイベントA。イベントと、それが与える品は、同時に手に入るので1つの要素にまとめる。
+ * 要素の集合はビット集合で表す。
+ */
 export interface Shape {
   areas: number
   floors: number
   floorOf: Int32Array
   entrance: number
   edges: Edge[]
-  /** 品とイベント e の置き場所 */
+  /** 通行条件ごとの、必要な要素の集合。同じ要素を必要とする条件が複数あってよい */
+  needs: number[]
+  /** 要素の置き場所 */
   siteOf: number[]
+  /** 街へのワープ地点に入れる区画。ワープ地点のマス自体は通り抜けられない */
   townWarps: number[]
   /** シナリオのワープ先 */
   warps: number[]
   goal: number
+  /** 始まりの集合: 所持、使用済み、発生済み */
+  owned: number
 }
 export type Verdict = 'ok' | 'INV-08' | 'INV-09' | 'INV-10' | 'INV-24' | 'REQ-123' | 'REQ-124' | 'REQ-157'
 
 interface Csr {
   start: Int32Array
   to: Int32Array
-  needs: Int32Array
+  /** 通行条件の番号。なければ -1 */
+  condition: Int32Array
 }
+type Open = (condition: number) => boolean
 
-function csr(n: number, edges: Edge[], reverse: boolean): Csr {
+function csr(n: number, edges: readonly Edge[], reverse: boolean): Csr {
   const start = new Int32Array(n + 1)
   for (const e of edges) start[(reverse ? e.to : e.from) + 1]!++
   for (let i = 0; i < n; i++) start[i + 1]! += start[i]!
   const fill = start.slice()
   const to = new Int32Array(edges.length)
-  const needs = new Int32Array(edges.length)
+  const condition = new Int32Array(edges.length)
   for (const e of edges) {
     const at = fill[reverse ? e.to : e.from]!++
     to[at] = reverse ? e.from : e.to
-    needs[at] = e.needs
+    condition[at] = e.condition ?? -1
   }
-  return { start, to, needs }
+  return { start, to, condition }
 }
 
-/** mark[base + v] が 1 の区画から、open(needs) の辺だけを通って広げる */
-function spread(
-  g: Csr,
-  n: number,
-  mark: Uint8Array,
-  base: number,
-  stack: Int32Array,
-  open: (needs: number) => boolean,
-): void {
+/** mark[base + v] が 1 の区画から、開いている辺だけを通って広げる */
+function spread(g: Csr, n: number, mark: Uint8Array, base: number, stack: Int32Array, open: Open): void {
   let top = 0
   for (let v = 0; v < n; v++) if (mark[base + v]) stack[top++] = v
   while (top > 0) {
     const v = stack[--top]!
     for (let i = g.start[v]!; i < g.start[v + 1]!; i++) {
       const w = g.to[i]!
-      if (!mark[base + w] && open(g.needs[i]!)) {
+      if (!mark[base + w] && open(g.condition[i]!)) {
         mark[base + w] = 1
         stack[top++] = w
       }
     }
   }
+}
+
+/** 条件の集合 banned を達成しないで、入口から「行く → 集める」を繰り返して行ける区画と、集めた要素 */
+function solve(s: Shape, forward: Csr, banned: number): { reached: Uint8Array; own: number } {
+  const stack = new Int32Array(s.areas)
+  let own = s.owned
+  for (;;) {
+    const reached = new Uint8Array(s.areas)
+    reached[s.entrance] = 1
+    const held = own
+    spread(
+      forward,
+      s.areas,
+      reached,
+      0,
+      stack,
+      (c) => c < 0 || (!(banned & (1 << c)) && !(s.needs[c]! & ~held)),
+    )
+    let next = own
+    s.siteOf.forEach((site, e) => {
+      if (reached[site]) next |= 1 << e
+    })
+    if (next === own) return { reached, own }
+    own = next
+  }
+}
+
+/** 必要なものがまだ揃っていない条件の、空でない部分集合 */
+function* pendingSets(s: Shape): Generator<number> {
+  const pending = s.needs.flatMap((need, c) => (need & ~s.owned ? [c] : []))
+  for (let bits = 1; bits < 1 << pending.length; bits++) {
+    yield pending.reduce((set, c, i) => (bits & (1 << i) ? set | (1 << c) : set), 0)
+  }
+}
+
+/** 歩き（扉と階段）だけの辺。上り階段の条件は無視する */
+function walkEdges(s: Shape): Edge[] {
+  return s.edges
+    .filter((e) => e.kind !== 'pitfall' && e.kind !== 'elevator')
+    .map((e) => (e.kind === 'up' ? { ...e, condition: null } : e))
+}
+
+/** REQ-124 に違反するか。行き先の側から逆にたどり、互いに行き来できる区画は1回だけ調べる */
+export function violatesReq124(s: Shape): boolean {
+  const n = s.areas
+  const stack = new Int32Array(n)
+  const forward = csr(n, s.edges, false)
+  const walk = csr(n, walkEdges(s), false)
+  const walkBack = csr(n, walkEdges(s), true)
+  const from = (g: Csr, v: number, open: Open): Uint8Array => {
+    const mark = new Uint8Array(n)
+    mark[v] = 1
+    spread(g, n, mark, 0, stack, open)
+    return mark
+  }
+  for (const banned of pendingSets(s)) {
+    const { reached } = solve(s, forward, banned)
+    const closed: Open = (c) => c < 0 || !(banned & (1 << c))
+    const done = from(walk, s.entrance, closed)
+    for (let x = 0; x < n; x++) {
+      if (!reached[x] || done[x]) continue
+      const free = from(walkBack, x, closed)
+      const full = from(walkBack, x, () => true)
+      for (let v = 0; v < n; v++) if (reached[v] && full[v] && !free[v]) return true
+      const onward = from(walk, x, closed)
+      for (let v = 0; v < n; v++) if (free[v] && onward[v]) done[v] = 1
+    }
+  }
+  return false
 }
 
 export function judge(s: Shape): Verdict {
@@ -78,6 +151,16 @@ export function judge(s: Shape): Verdict {
   const stack = new Int32Array(n)
   const forward = csr(n, s.edges, false)
   const backward = csr(n, s.edges, true)
+  // 落とし穴は解除できるので、街に戻る道には数えない。行けてしまう所には数える
+  const wayBack = csr(
+    n,
+    s.edges.filter((e) => e.kind !== 'pitfall'),
+    true,
+  )
+  const openAt =
+    (own: number): Open =>
+    (c) =>
+      c < 0 || !(s.needs[c]! & ~own)
 
   // INV-08
   const all = new Uint8Array(n)
@@ -85,50 +168,33 @@ export function judge(s: Shape): Verdict {
   spread(forward, n, all, 0, stack, () => true)
   if (all.includes(0)) return 'INV-08'
 
-  /** 条件の集合 banned を達成しないで、入口から解いて行ける区画と、集めた品 */
-  const solve = (banned: ReadonlySet<number>): { reached: Uint8Array; own: number } => {
-    let own = 0
-    for (;;) {
-      const reached = new Uint8Array(n)
-      reached[s.entrance] = 1
-      const held = own
-      spread(forward, n, reached, 0, stack, (c) => (c & ~held) === 0 && !banned.has(c))
-      let next = own
-      s.siteOf.forEach((site, e) => {
-        if (reached[site]) next |= 1 << e
-      })
-      if (next === own) return { reached, own }
-      own = next
-    }
-  }
-
   // INV-09, INV-10
-  const conditions = [...new Set(s.edges.map((e) => e.needs).filter((c) => c !== 0))]
-  const solved = solve(new Set())
-  if (conditions.some((c) => (c & ~solved.own) !== 0)) return 'INV-09'
+  const solved = solve(s, forward, 0)
+  if (s.needs.some((need) => need & ~solved.own)) return 'INV-09'
   if (!solved.reached[s.goal]) return 'INV-10'
 
   // REQ-123
   for (const e of s.edges) {
-    if (e.kind !== 'up') continue
-    for (let x = 0; x < elements; x++) {
-      if (e.needs & (1 << x) && s.floorOf[s.siteOf[x]!] !== s.floorOf[e.from]) return 'REQ-123'
-    }
+    if (e.kind !== 'up' || e.condition === null) continue
+    const missing = s.needs[e.condition]! & ~s.owned
+    if (s.siteOf.some((site, x) => missing & (1 << x) && s.floorOf[site] !== s.floorOf[e.from]))
+      return 'REQ-123'
   }
 
-  // INV-24, REQ-163: 状態 = (集めた品の集合, 区画)。集合は増えるだけなので、大きい方から決まる
+  // INV-24, REQ-163: 状態 = (要素の集合, 区画)。集合は増えるだけなので、大きい方から決まる
   const returnable = new Uint8Array(states * n)
   const unsafe = new Uint8Array(states * n)
-  for (let own = states - 1; own >= 0; own--) {
+  for (let own = states - 1; own >= s.owned; own--) {
+    if (s.owned & ~own) continue
     const base = own * n
-    const open = (c: number): boolean => (c & ~own) === 0
+    const open = openAt(own)
     returnable[base + s.entrance] = 1
     for (const w of s.townWarps) returnable[base + w] = 1
     for (let e = 0; e < elements; e++) {
       const site = s.siteOf[e]!
       if (!(own & (1 << e)) && returnable[(own | (1 << e)) * n + site]) returnable[base + site] = 1
     }
-    spread(backward, n, returnable, base, stack, open)
+    spread(wayBack, n, returnable, base, stack, open)
     for (let v = 0; v < n; v++) unsafe[base + v] = returnable[base + v] ? 0 : 1
     for (let e = 0; e < elements; e++) {
       const site = s.siteOf[e]!
@@ -136,33 +202,34 @@ export function judge(s: Shape): Verdict {
     }
     spread(backward, n, unsafe, base, stack, open)
   }
-  if (unsafe[s.entrance]) return 'INV-24'
+  if (unsafe[s.owned * n + s.entrance]) return 'INV-24'
 
-  // REQ-157: 呪文も使ってあり得る状態を、小さい集合から順に求める
-  const upFrom = s.edges.filter((e) => e.kind === 'up').map((e) => e.from)
-  const returnPoints = [...upFrom, s.entrance]
+  // REQ-157: 呪文と転移の罠も使ってあり得る状態を、小さい集合から順に求める
+  const returnPoints = [...s.edges.filter((e) => e.kind === 'up').map((e) => e.from), s.entrance]
   const townWarpFloors = new Set(s.townWarps.map((w) => s.floorOf[w]!))
   const possible = new Uint8Array(states * n)
-  possible[s.entrance] = 1
-  for (let own = 0; own < states; own++) {
+  /** それまでに着いたことがあり得る区画（目印を置けた所） */
+  const visited = new Uint8Array(states * n)
+  possible[s.owned * n + s.entrance] = 1
+  for (let own = s.owned; own < states; own++) {
+    if (s.owned & ~own) continue
     const base = own * n
-    const open = (c: number): boolean => (c & ~own) === 0
-    let any = false
+    let any = own === s.owned
     for (let e = 0; e < elements; e++) {
-      if (!(own & (1 << e))) continue
+      if (!(own & (1 << e)) || s.owned & (1 << e)) continue
       const before = (own & ~(1 << e)) * n
       if (!possible[before + s.siteOf[e]!]) continue
       any = true
       possible[base + s.siteOf[e]!] = 1
-      // 前に着いた区画には目印を置けた
-      for (let v = 0; v < n; v++) if (possible[before + v] && !unsafe[base + v]) possible[base + v] = 1
+      for (let v = 0; v < n; v++) if (visited[before + v]) visited[base + v] = 1
     }
-    if (own !== 0 && !any) continue
+    if (!any) continue
+    for (let v = 0; v < n; v++) if (visited[base + v] && !unsafe[base + v]) possible[base + v] = 1
     for (const w of s.warps) if (!unsafe[base + w]) possible[base + w] = 1
     const floorSeen = new Uint8Array(s.floors)
     for (let changed = true; changed;) {
       changed = false
-      spread(forward, n, possible, base, stack, open)
+      spread(forward, n, possible, base, stack, openAt(own))
       for (let v = 0; v < n; v++) {
         const f = s.floorOf[v]!
         if (possible[base + v] && !floorSeen[f]) {
@@ -171,53 +238,22 @@ export function judge(s: Shape): Verdict {
         }
       }
       if (changed) {
-        for (let v = 0; v < n; v++) {
-          if (floorSeen[s.floorOf[v]!] && !unsafe[base + v]) possible[base + v] = 1
-        }
+        for (let v = 0; v < n; v++) if (floorSeen[s.floorOf[v]!] && !unsafe[base + v]) possible[base + v] = 1
       }
     }
+    for (let v = 0; v < n; v++) if (possible[base + v]) visited[base + v] = 1
     for (let f = 0; f < s.floors; f++) {
       if (!floorSeen[f] || townWarpFloors.has(f)) continue
       if (!returnPoints.some((r) => s.floorOf[r] === f && !unsafe[base + r])) return 'REQ-157'
     }
   }
 
-  // REQ-124: 条件の集合ごとに、行ける区画の組 (from, to) を調べる
-  const walk = csr(
-    n,
-    s.edges
-      .filter((e) => e.kind !== 'pitfall' && e.kind !== 'elevator')
-      .map((e) => (e.kind === 'up' ? { ...e, needs: 0 } : e)),
-    false,
-  )
-  for (let cs = 1; cs < 1 << conditions.length; cs++) {
-    const banned = new Set(conditions.filter((_, i) => cs & (1 << i)))
-    const { reached } = solve(banned)
-    const closed = (c: number): boolean => !banned.has(c)
-    const fromEntrance = new Uint8Array(n)
-    fromEntrance[s.entrance] = 1
-    spread(walk, n, fromEntrance, 0, stack, closed)
-    // 入口から歩いて行ける区画は対象外。残りが無ければ、組を調べなくてよい
-    const targets: number[] = []
-    for (let v = 0; v < n; v++) if (reached[v] && !fromEntrance[v]) targets.push(v)
-    if (targets.length === 0) continue
-    for (let v = 0; v < n; v++) {
-      if (!reached[v]) continue
-      const free = new Uint8Array(n)
-      free[v] = 1
-      spread(walk, n, free, 0, stack, closed)
-      const full = new Uint8Array(n)
-      full[v] = 1
-      spread(walk, n, full, 0, stack, () => true)
-      if (targets.some((x) => full[x] && !free[x])) return 'REQ-124'
-    }
-  }
-  return 'ok'
+  return violatesReq124(s) ? 'REQ-124' : 'ok'
 }
 
 // --- 測定用の形状 -------------------------------------------------------------
 
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   let a = seed
   return () => {
     a = (a + 0x6d2b79f5) | 0
@@ -227,64 +263,82 @@ function random(seed: number): () => number {
   }
 }
 
-/**
- * 合格する形状を作る（途中で不合格になると計算が早く終わり、最悪の時間を測れないため）。
- * 条件 i は下り階段に付き、必要な品はその階か上の階に置く。落とし穴は、条件の付かない階だけに置く。
- * 落とし穴の先は、上り階段でしか出られない区画にする（REQ-124 の、区画の組を調べる処理を必ず通すため）。
- */
-export function sample(
-  floors: number,
-  areasPerFloor: number,
-  elements: number,
-  conditions: number,
-  seed: number,
-): Shape {
-  const rnd = random(seed)
+export interface SampleOptions {
+  floors: number
+  areasPerFloor: number
+  elements: number
+  conditions: number
+  /** stairs: 途中の階の下り階段に条件を付ける。doors: 最下階の行き止まりの扉に付ける（調べる範囲が広く、重い） */
+  layout: 'stairs' | 'doors'
+  /** 落とし穴とエレベーターを使わない「単純な形状」にする */
+  simple?: boolean
+  owned?: number
+  seed: number
+}
+
+/** 合格する形状を作る。途中で不合格になると計算が早く終わり、重い場合を測れないため */
+export function sample(o: SampleOptions): Shape {
+  const { floors, areasPerFloor, elements, conditions } = o
+  const rnd = random(o.seed)
   const pick = (k: number): number => Math.floor(rnd() * k)
-  const areas = floors * areasPerFloor
   const id = (f: number, a: number): number => f * areasPerFloor + a
-  const floorOf = Int32Array.from({ length: areas }, (_, v) => Math.floor(v / areasPerFloor))
+  const last = floors - 1
   const edges: Edge[] = []
-  const both = (a: number, b: number): void => {
-    edges.push({ from: a, to: b, needs: 0, kind: 'door' }, { from: b, to: a, needs: 0, kind: 'door' })
+  const both = (a: number, b: number, condition: number | null = null): void => {
+    edges.push({ from: a, to: b, condition, kind: 'door' }, { from: b, to: a, condition, kind: 'door' })
   }
-  // 各階の最後の区画（pit）は、落とし穴の先として、ほかの区画とつながない
+  // 各階の区画は、普通の区画 [0, plain)、行き止まり [plain, pit)、落とし穴の先 pit の順に並べる
   const pit = areasPerFloor - 1
+  const plain = pit - conditions
   for (let f = 0; f < floors; f++) {
-    for (let a = 1; a < pit; a++) both(id(f, a), id(f, pick(a)))
-    for (let k = 0; k < areasPerFloor / 2; k++) both(id(f, pick(pit)), id(f, pick(pit)))
+    for (let a = 1; a < plain; a++) both(id(f, a), id(f, pick(a)))
+    for (let k = 0; k < areasPerFloor / 2; k++) both(id(f, pick(plain)), id(f, pick(plain)))
+    for (let c = 0; c < conditions; c++) {
+      both(id(f, pick(plain)), id(f, plain + c), o.layout === 'doors' && f === last ? c : null)
+    }
   }
-  both(id(0, pit), id(0, 0))
+
+  const needs = Array.from({ length: conditions }, () => 0)
   const siteOf: number[] = []
-  const needsOf = new Int32Array(floors)
+  const stairFloor = (c: number): number => Math.floor(((c + 1) * last) / (conditions + 1))
   for (let e = 0; e < elements; e++) {
     const c = e % conditions
-    const f = Math.floor(((c + 1) * (floors - 1)) / (conditions + 1))
-    needsOf[f]! |= 1 << e
-    siteOf.push(id(pick(f + 1), pick(pit)))
+    needs[c]! |= 1 << e
+    siteOf.push(id(pick(o.layout === 'stairs' ? stairFloor(c) + 1 : floors), pick(plain)))
   }
-  for (let f = 0; f + 1 < floors; f++) {
-    const down = id(f, pick(pit))
-    const up = id(f + 1, 0)
-    edges.push({ from: down, to: up, needs: needsOf[f]!, kind: 'down' })
-    edges.push({ from: up, to: down, needs: 0, kind: 'up' })
-    if (needsOf[f] === 0) {
-      edges.push({ from: id(f, pick(pit)), to: id(f + 1, pit), needs: 0, kind: 'pitfall' })
-      edges.push({ from: id(f + 1, pit), to: down, needs: 0, kind: 'up' })
+
+  both(id(0, 0), id(0, pit))
+  for (let f = 0; f < last; f++) {
+    const c = needs.findIndex((_, i) => o.layout === 'stairs' && stairFloor(i) === f)
+    const down = id(f, pick(plain))
+    edges.push({ from: down, to: id(f + 1, 0), condition: c < 0 ? null : c, kind: 'down' })
+    edges.push({ from: id(f + 1, 0), to: down, condition: null, kind: 'up' })
+    if (c < 0 && !o.simple) {
+      // 落とし穴の先は、上り階段でしか出られない区画にする
+      edges.push({ from: id(f, pick(plain)), to: id(f + 1, pit), condition: null, kind: 'pitfall' })
+      edges.push({ from: id(f + 1, pit), to: down, condition: null, kind: 'up' })
     } else {
-      both(id(f + 1, pit), id(f + 1, 0))
+      both(id(f + 1, 0), id(f + 1, pit))
+    }
+  }
+  if (o.layout === 'doors' && !o.simple) {
+    const stops = Array.from({ length: floors }, (_, f) => id(f, pick(plain)))
+    for (const a of stops) {
+      for (const b of stops) if (a !== b) edges.push({ from: a, to: b, condition: null, kind: 'elevator' })
     }
   }
   return {
-    areas,
+    areas: floors * areasPerFloor,
     floors,
-    floorOf,
+    floorOf: Int32Array.from({ length: floors * areasPerFloor }, (_, v) => Math.floor(v / areasPerFloor)),
     entrance: 0,
     edges,
+    needs,
     siteOf,
-    townWarps: [id(floors - 1, 1)],
-    warps: [id(1, 1), id(floors - 2, 1)],
-    goal: id(floors - 1, 2),
+    townWarps: o.simple ? [] : [id(last, 1)],
+    warps: [id(1, 1), id(last - 1, 1)],
+    goal: id(last, plain),
+    owned: o.owned ?? 0,
   }
 }
 

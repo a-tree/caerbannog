@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rules",
+  "description": "遊びながら調整する数値。値の正は src/data/rules.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "limits",
+    "floor",
+    "generation",
+    "duration",
+    "range",
+    "rest",
+    "restAmbush",
+    "wakePercent",
+    "monster",
+    "combat"
+  ],
+  "properties": {
+    "limits": {
+      "type": "object",
+      "description": "人数と個数の上限",
+      "additionalProperties": false,
+      "required": ["roster", "party", "enemyGroups", "warpSlots"],
+      "properties": {
+        "roster": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "名簿の人数（INV-01）"
+        },
+        "party": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "パーティの人数（INV-02）"
+        },
+        "enemyGroups": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "戦闘に参加する敵のグループ（INV-29）"
+        },
+        "warpSlots": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "MALOR の行き先の枠。目印とワープ先の合計（REQ-137, 161）"
+        }
+      }
+    },
+    "floor": {
+      "type": "object",
+      "description": "階の広さ",
+      "additionalProperties": false,
+      "required": ["width", "height", "minCount", "maxCount"],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "マス"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "マス"
+        },
+        "minCount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "シナリオの階数の最少（INV-07）"
+        },
+        "maxCount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "シナリオの階数の最多（INV-07）"
+        }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "description": "ダンジョンの生成",
+      "additionalProperties": false,
+      "required": ["maxAttempts", "maxElements", "maxConditions"],
+      "properties": {
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "合格するまで作り直す回数。超えたら単純な形状を使う"
+        },
+        "maxElements": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "通行条件か目的に必要な、キーアイテムとイベントA の数"
+        },
+        "maxConditions": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "通行条件の数"
+        }
+      }
+    },
+    "duration": {
+      "type": "object",
+      "description": "効果の長さ（ターン）",
+      "additionalProperties": false,
+      "required": ["shortTurns", "longTurns"],
+      "properties": {
+        "shortTurns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "短ターン（REQ-94）"
+        },
+        "longTurns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "長ターン（REQ-94）"
+        }
+      }
+    },
+    "range": {
+      "type": "object",
+      "description": "射程と範囲（マス）",
+      "additionalProperties": false,
+      "required": ["throwing", "shooting", "spellBase", "spellLevelDivisor", "areaRadius"],
+      "properties": {
+        "throwing": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "投擲（REQ-63）"
+        },
+        "shooting": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "射撃（REQ-63）"
+        },
+        "spellBase": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "呪文の射程 = spellBase + レベル ÷ spellLevelDivisor（切り捨て。REQ-71）"
+        },
+        "spellLevelDivisor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "spellBase を参照"
+        },
+        "areaRadius": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "「範囲あり」の、着弾点からの広さ（REQ-67）"
+        }
+      }
+    },
+    "rest": {
+      "type": "object",
+      "description": "休憩（REQ-46）。1ターンごとに、確率「生命力 ÷ vitalityDivisor」で、HP を「amountBase + レベル ÷ levelDivisor（切り捨て）」回復する",
+      "additionalProperties": false,
+      "required": ["vitalityDivisor", "amountBase", "levelDivisor"],
+      "properties": {
+        "vitalityDivisor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "大きいほど回復しにくい"
+        },
+        "amountBase": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1回の回復量の基本"
+        },
+        "levelDivisor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "小さいほど、レベルで回復量が増える"
+        }
+      }
+    },
+    "restAmbush": {
+      "type": "object",
+      "description": "休憩で現れる敵（REQ-47）",
+      "additionalProperties": false,
+      "required": ["minDeeper", "maxDeeper"],
+      "properties": {
+        "minDeeper": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "何階深い編成か（最少）"
+        },
+        "maxDeeper": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "何階深い編成か（最多）"
+        }
+      }
+    },
+    "wakePercent": {
+      "type": "object",
+      "description": "1ターンごとに眠りから覚める確率（%。REQ-172）",
+      "additionalProperties": false,
+      "required": ["individual", "idleParty"],
+      "properties": {
+        "individual": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "キャラクターと、IdleAsleep でないモンスター。1人・1体ごとに判定する"
+        },
+        "idleParty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "IdleAsleep のモンスターパーティ。パーティごとに1回判定し、成功したら全員が目覚める"
+        }
+      }
+    },
+    "monster": {
+      "type": "object",
+      "description": "モンスター",
+      "additionalProperties": false,
+      "required": ["lostSightTurns"],
+      "properties": {
+        "lostSightTurns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "見失ってから追跡をやめるまでのターン数（REQ-78）"
+        }
+      }
+    },
+    "combat": {
+      "type": "object",
+      "description": "戦闘",
+      "additionalProperties": false,
+      "required": ["poisonDamage", "coverDamageMultiplier"],
+      "properties": {
+        "poisonDamage": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "毒が1ターンに減らす HP（REQ-174）"
+        },
+        "coverDamageMultiplier": {
+          "type": "number",
+          "minimum": 0,
+          "description": "かばったときのダメージの倍率（REQ-151）"
+        }
+      }
+    }
+  }
+}

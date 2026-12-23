@@ -29,11 +29,13 @@
         },
         "x": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "y": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         }
       }
     },
@@ -75,27 +77,33 @@
       "properties": {
         "strength": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "iq": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "piety": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "vitality": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "agility": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "luck": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         }
       }
     },
@@ -109,7 +117,8 @@
           "type": "array",
           "items": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000000000
           },
           "minItems": 7,
           "maxItems": 7
@@ -118,7 +127,8 @@
           "type": "array",
           "items": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000000000
           },
           "minItems": 7,
           "maxItems": 7
@@ -134,18 +144,20 @@
         "id": {
           "type": "integer",
           "minimum": 1,
-          "description": "ゲーム内で重複しない番号"
+          "description": "ゲーム内で重複しない番号",
+          "maximum": 1000000000
         },
         "definitionId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "表の ID。呪われた品は通常品と別の ID"
+          "description": "表の ID。呪われた品は通常品と別の ID",
+          "pattern": "^[a-z0-9-]+$"
         },
         "quantity": {
           "type": "integer",
           "minimum": 1,
-          "description": "数。束になる品（弾など）以外は 1"
+          "description": "数。束になる品（弾など）以外は 1",
+          "maximum": 1000000000
         },
         "curseKnown": {
           "type": "boolean",
@@ -196,7 +208,8 @@
       "properties": {
         "id": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 1000000000
         },
         "name": {
           "type": "string",
@@ -219,23 +232,28 @@
         "age": {
           "type": "integer",
           "minimum": 0,
-          "description": "年齢。単位は T-01 に従う"
+          "description": "年齢。単位は T-01 に従う",
+          "maximum": 1000000000
         },
         "level": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 1000000000
         },
         "xp": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "hp": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "maxHp": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 1000000000
         },
         "mp": {
           "$ref": "#/$defs/SpellPoints"
@@ -247,21 +265,24 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 64,
-            "description": "呪文の ID（T-08）"
+            "description": "呪文の ID（T-08）",
+            "pattern": "^[a-z0-9-]+$"
           },
-          "uniqueItems": true
+          "uniqueItems": true,
+          "maxItems": 1000
         },
         "gold": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "inventory": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/InventoryEntry"
-          }
+          },
+          "maxItems": 1000
         },
         "status": {
           "$ref": "#/$defs/LifeStatus"
@@ -285,9 +306,9 @@
       "properties": {
         "spell": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "呪文の ID（T-08）"
+          "description": "呪文の ID（T-08）",
+          "pattern": "^[a-z0-9-]+$"
         },
         "duration": {
           "description": "効果の長さ",
@@ -298,7 +319,8 @@
           "anyOf": [
             {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 1000000000
             },
             {
               "type": "null"
@@ -318,7 +340,8 @@
           "type": "array",
           "items": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 1000000000
           },
           "maxItems": 6,
           "uniqueItems": true,
@@ -339,7 +362,8 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/ActiveEffect"
-          }
+          },
+          "maxItems": 1000
         }
       }
     },
@@ -351,15 +375,16 @@
       "properties": {
         "definitionId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "表の ID"
+          "description": "表の ID",
+          "pattern": "^[a-z0-9-]+$"
         },
         "quantity": {
           "anyOf": [
             {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 1000000000
             },
             {
               "type": "null"
@@ -377,19 +402,21 @@
       "properties": {
         "monsterId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "モンスターの ID（T-09）"
+          "description": "モンスターの ID（T-09）",
+          "pattern": "^[a-z0-9-]+$"
         },
         "min": {
           "type": "integer",
           "minimum": 1,
-          "description": "最少の数"
+          "description": "最少の数",
+          "maximum": 1000000000
         },
         "max": {
           "type": "integer",
           "minimum": 1,
-          "description": "最多の数"
+          "description": "最多の数",
+          "maximum": 1000000000
         }
       }
     },
@@ -431,20 +458,21 @@
       "properties": {
         "definitionId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "目的の ID（T-14）"
+          "description": "目的の ID（T-14）",
+          "pattern": "^[a-z0-9-]+$"
         },
         "requires": {
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 64,
-            "description": "キーアイテムかイベントA の ID"
+            "description": "キーアイテムかイベントA の ID",
+            "pattern": "^[a-z0-9-]+$"
           },
           "uniqueItems": true,
-          "description": "目的を果たすのに必要なもの"
+          "description": "目的を果たすのに必要なもの",
+          "maxItems": 8
         },
         "boss": {
           "anyOf": [
@@ -455,9 +483,9 @@
               "properties": {
                 "monsterId": {
                   "type": "string",
-                  "minLength": 1,
                   "maxLength": 64,
-                  "description": "モンスターの ID（T-09）"
+                  "description": "モンスターの ID（T-09）",
+                  "pattern": "^[a-z0-9-]+$"
                 },
                 "defeated": {
                   "type": "boolean"
@@ -479,9 +507,9 @@
               "properties": {
                 "definitionId": {
                   "type": "string",
-                  "minLength": 1,
                   "maxLength": 64,
-                  "description": "宝の ID（T-14）"
+                  "description": "宝の ID（T-14）",
+                  "pattern": "^[a-z0-9-]+$"
                 },
                 "taken": {
                   "type": "boolean"
@@ -504,15 +532,15 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "シナリオ内の ID"
+          "description": "シナリオ内の ID",
+          "pattern": "^[a-z0-9-]+$"
         },
         "definitionId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "部品の ID（T-14）"
+          "description": "部品の ID（T-14）",
+          "pattern": "^[a-z0-9-]+$"
         },
         "state": {
           "description": "未入手 / 所持 / 使用済み",
@@ -529,26 +557,27 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "シナリオ内の ID"
+          "description": "シナリオ内の ID",
+          "pattern": "^[a-z0-9-]+$"
         },
         "definitionId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "部品の ID（T-14）"
+          "description": "部品の ID（T-14）",
+          "pattern": "^[a-z0-9-]+$"
         },
         "grants": {
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 64,
-            "description": "キーアイテムの ID"
+            "description": "キーアイテムの ID",
+            "pattern": "^[a-z0-9-]+$"
           },
           "uniqueItems": true,
-          "description": "このイベントが与えるキーアイテム"
+          "description": "このイベントが与えるキーアイテム",
+          "maxItems": 8
         },
         "occurred": {
           "type": "boolean"
@@ -563,21 +592,22 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "シナリオ内の ID"
+          "description": "シナリオ内の ID",
+          "pattern": "^[a-z0-9-]+$"
         },
         "requires": {
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 64,
-            "description": "キーアイテムかイベントA の ID"
+            "description": "キーアイテムかイベントA の ID",
+            "pattern": "^[a-z0-9-]+$"
           },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "全て揃うと達成できる"
+          "description": "全て揃うと達成できる",
+          "maxItems": 8
         },
         "achieved": {
           "type": "boolean"
@@ -592,15 +622,15 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "シナリオ内の ID"
+          "description": "シナリオ内の ID",
+          "pattern": "^[a-z0-9-]+$"
         },
         "definitionId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "部品の ID（T-14）"
+          "description": "部品の ID（T-14）",
+          "pattern": "^[a-z0-9-]+$"
         },
         "registered": {
           "type": "boolean"
@@ -637,31 +667,36 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/LetterAssignment"
-          }
+          },
+          "maxItems": 1000
         },
         "keyItems": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/KeyItem"
-          }
+          },
+          "maxItems": 20
         },
         "events": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/OneTimeEvent"
-          }
+          },
+          "maxItems": 20
         },
         "conditions": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/PassageCondition"
-          }
+          },
+          "maxItems": 4
         },
         "warpDestinations": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/WarpDestination"
-          }
+          },
+          "maxItems": 8
         }
       }
     },
@@ -673,11 +708,13 @@
       "properties": {
         "x": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "y": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "hidden": {
           "type": "boolean",
@@ -690,9 +727,9 @@
           "anyOf": [
             {
               "type": "string",
-              "minLength": 1,
               "maxLength": 64,
-              "description": "通行条件の ID"
+              "description": "通行条件の ID",
+              "pattern": "^[a-z0-9-]+$"
             },
             {
               "type": "null"
@@ -709,17 +746,19 @@
       "properties": {
         "x": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "y": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "trapType": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "罠の ID（T-10）"
+          "description": "罠の ID（T-10）",
+          "pattern": "^[a-z0-9-]+$"
         },
         "state": {
           "$ref": "#/$defs/TrapState"
@@ -750,11 +789,13 @@
       "properties": {
         "x": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "y": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "trap": {
           "anyOf": [
@@ -765,9 +806,9 @@
               "properties": {
                 "trapType": {
                   "type": "string",
-                  "minLength": 1,
                   "maxLength": 64,
-                  "description": "罠の ID（T-10）"
+                  "description": "罠の ID（T-10）",
+                  "pattern": "^[a-z0-9-]+$"
                 },
                 "state": {
                   "$ref": "#/$defs/TrapState"
@@ -785,13 +826,15 @@
         },
         "gold": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "items": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Item"
-          }
+          },
+          "maxItems": 1000
         }
       }
     },
@@ -803,11 +846,13 @@
       "properties": {
         "x": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "y": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "direction": {
           "description": "向き",
@@ -829,9 +874,9 @@
           "anyOf": [
             {
               "type": "string",
-              "minLength": 1,
               "maxLength": 64,
-              "description": "通行条件の ID"
+              "description": "通行条件の ID",
+              "pattern": "^[a-z0-9-]+$"
             },
             {
               "type": "null"
@@ -861,9 +906,9 @@
                 "anyOf": [
                   {
                     "type": "string",
-                    "minLength": 1,
                     "maxLength": 64,
-                    "description": "通行条件の ID"
+                    "description": "通行条件の ID",
+                    "pattern": "^[a-z0-9-]+$"
                   },
                   {
                     "type": "null"
@@ -872,7 +917,8 @@
               }
             }
           },
-          "minItems": 2
+          "minItems": 2,
+          "maxItems": 10
         }
       }
     },
@@ -884,7 +930,8 @@
       "properties": {
         "hp": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 1000000000
         },
         "status": {
           "description": "行動の状態",
@@ -904,9 +951,9 @@
       "properties": {
         "monsterId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 64,
-          "description": "モンスターの ID（T-09）"
+          "description": "モンスターの ID（T-09）",
+          "pattern": "^[a-z0-9-]+$"
         },
         "identified": {
           "type": "boolean",
@@ -917,7 +964,8 @@
           "items": {
             "$ref": "#/$defs/Monster"
           },
-          "minItems": 1
+          "minItems": 1,
+          "maxItems": 1000
         }
       }
     },
@@ -929,15 +977,18 @@
       "properties": {
         "id": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 1000000000
         },
         "x": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "y": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "letter": {
           "type": "string",
@@ -955,7 +1006,8 @@
         },
         "lostSightTurns": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "dazed": {
           "type": "boolean",
@@ -1042,25 +1094,29 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Door"
-          }
+          },
+          "maxItems": 1000
         },
         "traps": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Trap"
-          }
+          },
+          "maxItems": 1000
         },
         "chests": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Chest"
-          }
+          },
+          "maxItems": 1000
         },
         "stairs": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Stairs"
-          }
+          },
+          "maxItems": 1000
         },
         "items": {
           "type": "array",
@@ -1072,17 +1128,20 @@
             "properties": {
               "x": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "y": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "item": {
                 "$ref": "#/$defs/Item"
               }
             }
-          }
+          },
+          "maxItems": 1000
         },
         "keyItems": {
           "type": "array",
@@ -1094,20 +1153,23 @@
             "properties": {
               "x": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "y": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "keyItemId": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 64,
-                "description": "キーアイテムの ID"
+                "description": "キーアイテムの ID",
+                "pattern": "^[a-z0-9-]+$"
               }
             }
-          }
+          },
+          "maxItems": 20
         },
         "oneTimeEvents": {
           "type": "array",
@@ -1119,20 +1181,23 @@
             "properties": {
               "x": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "y": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "eventId": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 64,
-                "description": "イベントA の ID"
+                "description": "イベントA の ID",
+                "pattern": "^[a-z0-9-]+$"
               }
             }
-          }
+          },
+          "maxItems": 1000
         },
         "repeatableEvents": {
           "type": "array",
@@ -1144,17 +1209,19 @@
             "properties": {
               "x": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "y": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "definitionId": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 64,
-                "description": "部品の ID（T-14）"
+                "description": "部品の ID（T-14）",
+                "pattern": "^[a-z0-9-]+$"
               },
               "effect": {
                 "description": "構造に関わる種類。TownWarp = 街へのワープ地点、WarpRegistration = ワープ先の登録",
@@ -1165,9 +1232,9 @@
                 "anyOf": [
                   {
                     "type": "string",
-                    "minLength": 1,
                     "maxLength": 64,
-                    "description": "WarpRegistration が登録するワープ先。ほかは null"
+                    "description": "WarpRegistration が登録するワープ先。ほかは null",
+                    "pattern": "^[a-z0-9-]+$"
                   },
                   {
                     "type": "null"
@@ -1175,13 +1242,15 @@
                 ]
               }
             }
-          }
+          },
+          "maxItems": 1000
         },
         "monsters": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/MonsterParty"
-          }
+          },
+          "maxItems": 1000
         }
       }
     },
@@ -1206,7 +1275,8 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Elevator"
-          }
+          },
+          "maxItems": 1000
         },
         "warpPoints": {
           "type": "array",
@@ -1218,15 +1288,16 @@
             "properties": {
               "warpDestinationId": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 64,
-                "description": "ワープ先の ID"
+                "description": "ワープ先の ID",
+                "pattern": "^[a-z0-9-]+$"
               },
               "position": {
                 "$ref": "#/$defs/Position"
               }
             }
-          }
+          },
+          "maxItems": 1000
         },
         "goalAt": {
           "$ref": "#/$defs/Position"
@@ -1266,12 +1337,14 @@
         },
         "turn": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "consecutiveRests": {
           "type": "integer",
           "minimum": 0,
-          "description": "続けて休憩した回数（REQ-47）"
+          "description": "続けて休憩した回数（REQ-47）",
+          "maximum": 1000000000
         },
         "rngState": {
           "type": "array",
@@ -1287,7 +1360,8 @@
         "nextId": {
           "type": "integer",
           "minimum": 1,
-          "description": "次に作るキャラクター・アイテム・モンスターパーティの番号"
+          "description": "次に作るキャラクター・アイテム・モンスターパーティの番号",
+          "maximum": 1000000000
         },
         "roster": {
           "type": "array",
@@ -1303,7 +1377,8 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/ShopStock"
-          }
+          },
+          "maxItems": 1000
         },
         "scenario": {
           "anyOf": [

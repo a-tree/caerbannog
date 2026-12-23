@@ -86,8 +86,7 @@ tasks:
 
   gen:
     desc: schema/ から型と検証関数を src/generated/ に生成する
-    sources: [schema/**/*.json, scripts/gen_schema.ts, pnpm-lock.yaml]
-    generates: [src/generated/*]
+    # 速いので毎回作る。変更の有無で省くと、壊れた生成物を最新とみなすことがある
     cmds:
       - node scripts/gen_schema.ts
 

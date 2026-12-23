@@ -6,10 +6,12 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   test: {
+    // CI がないので、test.only の消し忘れを常に失敗にする
+    allowOnly: false,
     projects: [
       {
         extends: true,
-        test: { name: 'unit', include: ['tests/**/*.test.{ts,tsx}'], exclude: ['tests/mbt/**'] },
+        test: { name: 'unit', include: ['{tests,src}/**/*.test.{ts,tsx}'], exclude: ['tests/mbt/**'] },
       },
       // Quint のトレースとの突き合わせ。task test:mbt で動かす
       { extends: true, test: { name: 'mbt', include: ['tests/mbt/**/*.test.ts'] } },
