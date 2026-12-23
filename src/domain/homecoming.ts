@@ -1,0 +1,44 @@
+import type { Game } from './game.ts'
+import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
+
+// 街への帰還（契約の ReturnToTown）
+
+/** 街に戻り、形状を作り直す（REQ-26, 96, 143）。turn は呼ぶ側が進める */
+export function returnToTown(game: Game, { createDungeon, rules, dice }: Context): Accepted {
+  if (!game.scenario) throw new Error('シナリオがないのに、ダンジョンにいる')
+  const completed = game.scenario.status === 'GoalMet'
+  const scenario = completed ? { ...game.scenario, status: 'Completed' as const } : game.scenario
+  const isMember = (id: number) => game.party.members.includes(id)
+  // 達成したときにパーティにいた MAGE は、生死を問わず ABRIEL を使えるようになる（REQ-141）
+  const unlocked = game.roster
+    .filter((c) => completed && isMember(c.id) && c.class === 'Mage' && !c.abrielUnlocked)
+    .map(({ id }) => id)
+  const events: GameEvent[] = [
+    ...(completed ? [{ type: 'ScenarioCompleted' as const }] : []),
+    ...unlocked.map((character) => ({ type: 'AbrielUnlocked' as const, character })),
+  ]
+  return accept(
+    {
+      ...game,
+      mode: 'Town',
+      phase: { kind: 'Input' },
+      combat: null,
+      consecutiveRests: 0,
+      scenario,
+      party: { ...game.party, position: null, activeEffects: [] },
+      roster: game.roster.map((c) =>
+        isMember(c.id)
+          ? {
+              ...c,
+              status: c.status === 'Asleep' ? 'Ok' : c.status,
+              poisoned: false,
+              silenced: false,
+              abrielUnlocked: c.abrielUnlocked || unlocked.includes(c.id),
+            }
+          : c,
+      ),
+      dungeon: createDungeon(scenario, { rules, dice }),
+    },
+    events,
+  )
+}

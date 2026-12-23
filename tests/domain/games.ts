@@ -33,7 +33,7 @@ export const tables: Tables = freeze({
   townServices: townServices as TownServices,
   exploration: exploration as Exploration,
 })
-export const data = { rules, tables }
+export const data = { rules, tables, createDungeon: noDungeon }
 
 const combat: CombatState = {
   round: 1,
@@ -82,6 +82,11 @@ export function scriptedDice(answer: (question: Question, probability: number) =
 export const noDice = scriptedDice((question) => {
   throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
 })
+
+/** 形状を作り直さないはずの操作に渡す */
+export function noDungeon(): never {
+  throw new Error('想定していない、形状の作り直し')
+}
 
 /** 中まで変更できない値にする。関数が引数を書き換えたら例外になる */
 export function freeze<T>(value: T): T {

@@ -1,5 +1,5 @@
 import type { Position } from '../generated/save-data.ts'
-import { mapAreas } from './areas.ts'
+import { arrive, landingAt, travel, type Arrival } from './arrival.ts'
 import {
   canStep,
   doorAt,
@@ -21,13 +21,16 @@ import { accept, reject, type Accepted, type Context, type GameEvent, type Rejec
 import type { Tables } from './tables.ts'
 import { recordSeen, visibleMonsters } from './vision.ts'
 
-// ダンジョンに入る、歩く。
-// 着いたマスの罠とイベント、階段は Issue #8、モンスターとの接触は Issue #9 と #10 で足す
+// ダンジョンに入る、歩く、階を移る。着いたマスで起きることは arrival.ts。
+// モンスターとの接触は Issue #9 と #10 で足す
 
 export type MovementCommand =
   /** pickUp は、m の移動なら false（REQ-38） */
   | { readonly type: 'Move'; readonly direction: Direction; readonly pickUp: boolean }
   | { readonly type: 'PickUp' }
+  | { readonly type: 'UseStairs'; readonly direction: 'Up' | 'Down' }
+  /** depth は行き先の階 */
+  | { readonly type: 'RideElevator'; readonly depth: number }
 
 // --- 入る ----------------------------------------------------------------------
 
@@ -48,47 +51,29 @@ export function enterDungeon(game: Game, { tables }: Context): Accepted | Reject
   return accept(recordSeen(arrived, tables), events)
 }
 
-/**
- * 着くマス。モンスターパーティがいれば、同じ区画の、歩いて最も近い空きマスにする（REQ-158）。
- * 同じ近さなら左、次に上を選ぶ。target は区画（AreaMap の Area）の中のマスに限る。ドアのマスは1マスだけの区画なので、
- * モンスターがいると着く所がない。ドアに置いた目印へ飛ぶときの着き先は Issue #11 で決める
- */
-export function landingAt(dungeon: DungeonView, target: DeepReadonly<Position>): Position {
-  const { depth } = target
-  const floor = floorAt(dungeon, depth)
-  const areas = mapAreas(dungeon)
-  const area = areas.at(target)
-  let ring: Cell[] = [{ x: target.x, y: target.y }]
-  const visited = new Set<string>()
-  while (ring.length > 0) {
-    const [nearest] = ring.filter((cell) => !monsterAt(floor, cell)).sort((a, b) => a.x - b.x || a.y - b.y)
-    if (nearest) return { depth, ...nearest }
-    ring = ring.flatMap((cell) =>
-      Object.values(STEPS).flatMap(({ dx, dy }) => {
-        const next = { x: cell.x + dx, y: cell.y + dy }
-        const key = `${next.x},${next.y}`
-        if (visited.has(key) || areas.at({ depth, ...next }) !== area || !canStep(floor, cell, next))
-          return []
-        visited.add(key)
-        return [next]
-      }),
-    )
-  }
-  throw new Error('区画に空きマスがない')
-}
-
 // --- 歩く ----------------------------------------------------------------------
 
 /** 呼ぶ側が、Exploration の入力待ちで、行動可能な者がいることを確かめておく。turn は呼ぶ側が進める */
-export function executeMovement(game: Game, command: MovementCommand, context: Context): Accepted | Rejected {
-  return command.type === 'PickUp' ? pickUp(game, context) : move(game, command, context)
+export function executeMovement(game: Game, command: MovementCommand, context: Context): Arrival | Rejected {
+  switch (command.type) {
+    case 'Move':
+      return move(game, command, context)
+    case 'PickUp': {
+      const result = pickUp(game, context)
+      return result.type === 'Rejected' ? result : { ...result, next: 'Stay' }
+    }
+    case 'UseStairs':
+      return takeStairs(game, command.direction)
+    case 'RideElevator':
+      return rideElevator(game, command.depth)
+  }
 }
 
 function move(
   game: Game,
   { direction, pickUp: picksUp }: Extract<MovementCommand, { type: 'Move' }>,
   context: Context,
-): Accepted | Rejected {
+): Arrival | Rejected {
   const { position, floor } = placeOf(game)
   const { dx, dy } = STEPS[direction]
   const to = { depth: position.depth, x: position.x + dx, y: position.y + dy }
@@ -100,10 +85,31 @@ function move(
   const opened = achieve(game, door ? [door.conditionId] : [])
   if (door && !isAchieved(opened.game, door.conditionId)) return reject('ConditionUnmet')
 
-  const arrived = { ...opened.game, party: { ...opened.game.party, position: to } }
-  const taken = picksUp ? takeItems(arrived, context) : accept(arrived)
-  const achieved = achieveHere(taken.game)
-  return accept(achieved.game, [...opened.events, ...taken.events, ...achieved.events])
+  const moved = { ...opened.game, party: { ...opened.game.party, position: to } }
+  const taken = picksUp ? takeItems(moved, context) : accept(moved)
+  const arrived = arrive(taken.game)
+  return { ...arrived, events: [...opened.events, ...taken.events, ...arrived.events] }
+}
+
+// --- 階を移る ------------------------------------------------------------------
+
+/** 条件は、階段のマスに着いたか、そこで品が揃ったときに達成になっている（REQ-167） */
+function takeStairs(game: Game, direction: 'Up' | 'Down'): Arrival | Rejected {
+  const { position, floor } = placeOf(game)
+  const stairs = floor.stairs.find((s) => s.direction === direction && isSameCell(s, position))
+  if (!stairs) return reject('NotOnStairs')
+  if (!isAchieved(game, stairs.conditionId)) return reject('ConditionUnmet')
+  // 地下1階の上り階段は、街へ出る（REQ-44）
+  return stairs.to ? travel(game, stairs.to) : { ...accept(game), next: 'Town' }
+}
+
+function rideElevator(game: Game, depth: number): Arrival | Rejected {
+  const { dungeon, position } = placeOf(game)
+  const elevators = elevatorsAt(dungeon, position)
+  if (elevators.length === 0) return reject('NotOnElevator')
+  const stop = elevators.flatMap(({ stops }) => stops).find((s) => s.position.depth === depth)
+  if (!stop || depth === position.depth) return reject('NoSuchStop')
+  return isAchieved(game, stop.conditionId) ? travel(game, stop.position) : reject('ConditionUnmet')
 }
 
 /** その出来事で、大文字の移動を止めるか。REQ-36 の「罠やイベントが起きたとき」と、拾った物のあるマス */
@@ -113,6 +119,12 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   KeyItemFound: true,
   ConditionAchieved: true,
   CurseDetected: true,
+  TrapSprung: true,
+  OneTimeEventOccurred: true,
+  RepeatableEventOccurred: true,
+  WarpRegistered: true,
+  ScenarioCompleted: true,
+  AbrielUnlocked: true,
   WokeUp: false,
   // 移動中には起きない
   CursedItemEquipped: false,

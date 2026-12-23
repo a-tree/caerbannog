@@ -43,7 +43,7 @@ flowchart LR
 | --- | --- | --- |
 | `Input` | - | 操作を待つ |
 | `MonsterPhase` / `JoinPhase` | - | `MonsterTurn` / `JoinCombat` を待つ |
-| `WarpChoice` | `warp`、`monstersNext`（選んだ後に `MonsterTurn` があるか。キャンプの MALOR で着いたときはない） | 枠が一杯のときの選択を待つ（REQ-161） |
+| `WarpChoice` | `warp`、`monstersNext`（選んだ後に `MonsterTurn` があるか。キャンプの MALOR で着いたときはない） | ワープ先の登録を待つ。枠に空きがあれば `advance` が登録し、一杯なら選択を待つ（REQ-139, 161） |
 | `FriendlyChoice` | `monsterParty`、`pickUp`（`m` で入ったか。入れ替わった後に拾うかを決める） | 「戦う / 見逃す」を待つ（REQ-131） |
 | `BonusAllocation` | `name`、`race`、`alignment`、`bonus`（決まったボーナス点） | 作成の途中で、配分とクラスを待つ（REQ-18） |
 
@@ -77,7 +77,7 @@ sequenceDiagram
   - [操作ごとの契約](../requirements/requirements.md#操作ごとの契約dbc) にある、プレイヤーが始める操作
   - 作成の契約（`CreateCharacter`）は、`StartCreation`（名前・種族・属性）、`CreateCharacter`（配分・クラス）、`CancelCreation`（やめる）の3つに分ける。間にボーナス点の抽選があるため
   - 契約の表にない操作: パーティから外す、削除、並べ替え、アイテムの使用、キャンプの呪文、効果の解除（REQ-09, 24, 49）、戦闘の各行動（REQ-83）、選択待ちへの答え（戦う、見逃す、登録を見送る）
-- `execute` は操作そのもの、`advance` は `MonsterTurn` か `JoinCombat` を1つ進める。順序は [ADR 0002](../adr/0002-game-state-transitions.md) のとおり
+- `execute` は操作そのもの、`advance` は `MonsterTurn`、`JoinCombat`、枠に空きがあるときのワープ先の登録のどれかを1つ進める。順序は [ADR 0002](../adr/0002-game-state-transitions.md) のとおり
 - `context` は、`dice`（乱数）、`tables`（データ表）、`rules`（[rules.json](../../src/data/rules.json)）、`createDungeon`（形状の生成。テストでは決まった形状を返すものに差し替える）
 - 拒否は例外ではなく戻り値で表す。例外は、起きるはずのない状態（プログラムの誤り）だけに使う
 - 「出来事」は、画面の表示に使う記録（命中、罠の作動など）。状態の変化は `game` だけで決まり、出来事を読み飛ばしても困らない
@@ -122,7 +122,7 @@ type Question = { kind: 'Wake'; monsterParty: number } | { kind: 'Hit'; attacker
 | action（`move` など） | `execute` に渡す `Command` |
 | `moveIntoMonster`、`passFriendly` | 友好的な相手なら2つの `Command`: `Move` と、`FriendlyChoice` への答え |
 | action の引数 `layout` | `context.createDungeon` が返す形状 |
-| `monsterTurn`、`joinCombat` | `advance` |
+| `monsterTurn`、`joinCombat`、`registerWarp` | `advance` |
 | `nondetPicks` の `wander1`〜、`sights`、`wakes`、`hit` など | `Question` の種類ごとの `Dice` の答え |
 | `MAX_PARTY` などの縮めた定数 | `context.rules` |
 | 2階・各8マスの配置、3クラス、HP 2 | テスト用の `Dungeon` とデータ表 |

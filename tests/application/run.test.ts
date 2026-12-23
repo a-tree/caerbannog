@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { createSession } from '../../src/application/session.ts'
 import type { Direction } from '../../src/domain/cells.ts'
-import { putKeyItem, scenarioWith } from '../domain/dungeons.ts'
+import { findViolations } from '../../src/domain/invariants.ts'
+import { digPit, putKeyItem, scenarioWith } from '../domain/dungeons.ts'
 import { addMember, rules, tables } from '../domain/games.ts'
 import { monster, scenarioWithMonsters, walkIn, type Parts } from '../domain/walks.ts'
 
@@ -156,4 +157,25 @@ describe('REQ-36: 大文字の移動', () => {
     expect(ran.events).toEqual([{ type: 'WokeUp', character: 2 }])
     expect(xOf(ran)).toBe(58)
   })
+})
+
+describe('REQ-26, 44: 街への帰還', () => {
+  const HOME = ['-------', '|<..W>|', '|@....|', '-------']
+  test('大文字の移動は、街に戻ったところで終わる。形状は、本物の生成で作り直される', () => {
+    const ran = run('Right', ({ save }) => (save.party.position = { depth: 1, x: 2, y: 1 }), HOME)
+    expect(ran.after).toMatchObject({ mode: 'Town', phase: { kind: 'Input' } })
+    expect(ran.after?.turn).toBe(ran.before.turn + 2)
+    expect(ran.after?.dungeon?.floors).toHaveLength(5)
+    expect(ran.after?.dungeon?.floors[0]).toMatchObject({ width: rules.floor.width })
+    expect(ran.after?.rngState).not.toEqual(ran.before.rngState)
+    expect(ran.after && findViolations(ran.after, { rules, tables })).toEqual([])
+  })
+})
+
+test('REQ-36: 落とし穴に落ちたら、そこで止まる', () => {
+  const ran = run('Right', ({ dungeon }) => {
+    digPit(dungeon, { depth: 1, x: 5, y: 1 }, { depth: 5, x: 2, y: 1 })
+  })
+  expect(ran.after?.party.position).toEqual({ depth: 5, x: 2, y: 1 })
+  expect(ran.after?.phase).toEqual({ kind: 'Input' })
 })

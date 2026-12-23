@@ -10,6 +10,7 @@ import {
   gameIn as sampleIn,
   MODES,
   noDice,
+  noDungeon,
   rules,
   scriptedDice,
   tables,
@@ -23,7 +24,7 @@ const gameIn: typeof sampleIn = (mode, edit) =>
     game.party.activeEffects = []
     edit?.(game)
   })
-const context = { dice: noDice, rules, tables }
+const context = { dice: noDice, rules, tables, createDungeon: noDungeon }
 const WAIT: Command = { type: 'Wait' }
 const LEAVE: Command = { type: 'LeaveCamp' }
 
@@ -56,12 +57,12 @@ describe('REQ-05: ターンを使う行動', () => {
 
   test('モンスターの行動が終わると入力待ちに戻る。turn はそれ以上進まない', () => {
     const before = freeze(withPhase(gameIn('Exploration'), { kind: 'MonsterPhase' }))
-    expect(canAdvance(before)).toBe(true)
+    expect(canAdvance(before, rules)).toBe(true)
     const { game } = advance(before, context)
     // 見えている所は、見た所として記録する（REQ-185）
     expect(game).toEqual(recordSeen({ ...before, phase: { kind: 'Input' } }, tables))
     expect(game.dungeon).not.toEqual(before.dungeon)
-    expect(canAdvance(game)).toBe(false)
+    expect(canAdvance(game, rules)).toBe(false)
   })
 
   test('休憩以外の行動で、続けて休憩した回数（REQ-47）が 0 に戻る', () => {
@@ -89,7 +90,7 @@ describe('REQ-05: ターンを使う行動', () => {
         { kind: 'MonsterPhase' },
       ),
     )
-    const { game, events } = advance(before, { dice, rules, tables })
+    const { game, events } = advance(before, { ...context, dice })
     const probability = rules.wakePercent.individual / 100
     expect(asked).toEqual([
       [{ kind: 'Wake', character: 1 }, probability],
@@ -156,7 +157,14 @@ describe('REQ-07: 処理の途中の状態には、次の操作が効かない',
   })
 
   test('選択待ちと入力待ちは、自動では進まない', () => {
-    const waiting = phases.filter((phase) => !canAdvance(withPhase(gameIn('Exploration'), phase)))
+    // ワープ先は、枠に空きがあれば選ばせずに登録する（REQ-139, 161）
+    const full = gameIn('Exploration', ({ dungeon }) => {
+      if (!dungeon) throw new Error('見本に形状がない')
+      dungeon.markers = Array.from({ length: rules.limits.warpSlots }, (_, i) => ({
+        ...{ depth: 1 + Math.floor(i / 6), x: 1 + (i % 6), y: 1 },
+      }))
+    })
+    const waiting = phases.filter((phase) => !canAdvance(withPhase(full, phase), rules))
     expect(waiting.map((phase) => phase.kind)).toEqual(['WarpChoice', 'FriendlyChoice', 'BonusAllocation'])
     // 進めようとするのはプログラムの誤り
     expect(() => advance(gameIn('Exploration'), context)).toThrow()

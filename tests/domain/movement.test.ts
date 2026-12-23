@@ -4,7 +4,7 @@ import type { Game } from '../../src/domain/game.ts'
 import { advance, type Command, type GameEvent } from '../../src/domain/turn.ts'
 import type { Item } from '../../src/generated/save-data.ts'
 import { lock, putKeyItem, scenarioWith } from './dungeons.ts'
-import { addMember, noDice, rules, tables } from './games.ts'
+import { addMember, noDice, noDungeon, rules, tables } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts, type Walk } from './walks.ts'
 
@@ -38,7 +38,10 @@ describe('REQ-35: 8方向の移動', () => {
   test('REQ-185: 次の入力を待つときに、着いたマスから見えた所を記録する', () => {
     const { game } = walkIn(ROOM)
     const settled = (from: Game, direction: Direction) =>
-      floorOf(advance(accepted(from, move(direction)), { dice: noDice, rules, tables }).game).explored
+      floorOf(
+        advance(accepted(from, move(direction)), { dice: noDice, rules, tables, createDungeon: noDungeon })
+          .game,
+      ).explored
     expect(settled(game, 'Left')).toEqual(ROOM.map(() => '1111111'))
 
     const dark = walkIn(ROOM, undefined, { lighting: ROOM.map(() => 'DDDDDDD') }).game

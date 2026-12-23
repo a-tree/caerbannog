@@ -1,5 +1,9 @@
+import type { Arrival } from './arrival.ts'
+import type { Rules } from '../generated/rules.ts'
+import { placeOf } from './cells.ts'
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
-import type { Game } from './game.ts'
+import type { DeepReadonly, Game } from './game.ts'
+import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
 import { enterDungeon, executeMovement, type MovementCommand } from './movement.ts'
 import { hasAbleMember } from './party.ts'
@@ -7,16 +11,19 @@ import { accept, reject, type Accepted, type Context, type Rejected } from './re
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
-import { recordSeen } from './vision.ts'
+import { hasLineOfSight, recordSeen } from './vision.ts'
+import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
 
 /** プレイヤーの操作。Wait は、方向の入力で Enter を押して turn だけ進めること（REQ-38, 65） */
 export type Command =
+  | { readonly type: 'EnterCamp' }
   | { readonly type: 'LeaveCamp' }
   | { readonly type: 'Wait' }
   | { readonly type: 'EnterDungeon' }
   | MovementCommand
+  | WarpCommand
   | RosterCommand
   | CreationCommand
   | ShopCommand
@@ -30,8 +37,16 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     if (game.phase.kind === 'BonusAllocation') return executeCreation(game, game.phase, command, context)
     return reject(game.phase.kind === 'Input' ? 'WrongMode' : 'Busy')
   }
+  if (command.type === 'RegisterWarp' || command.type === 'DeclineWarp') {
+    if (game.phase.kind === 'WarpChoice') return answerWarpChoice(game, game.phase, command)
+    return reject(game.phase.kind === 'Input' ? 'WrongMode' : 'Busy')
+  }
   if (game.phase.kind !== 'Input') return reject('Busy')
   switch (command.type) {
+    case 'EnterCamp':
+      if (game.mode !== 'Exploration') return reject('WrongMode')
+      if (!hasAbleMember(game)) return reject('NoAbleMember')
+      return isWatched(game) ? reject('SeenByHostile') : accept({ ...game, mode: 'Camp' })
     case 'LeaveCamp':
       if (game.mode !== 'Camp') return reject('WrongMode')
       return accept(recordSeen({ ...game, mode: 'Exploration' }, context.tables))
@@ -42,12 +57,14 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'EnterDungeon':
       return game.mode === 'Town' ? enterDungeon(game, context) : reject('WrongMode')
     case 'Move':
-    case 'PickUp': {
+    case 'PickUp':
+    case 'UseStairs':
+    case 'RideElevator': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       const result = executeMovement(game, command, context)
       if (result.type === 'Rejected') return result
-      return accept(endTurn({ ...result.game, consecutiveRests: 0 }), result.events)
+      return settle(result, context)
     }
     case 'StartCreation':
     case 'ChangeClass':
@@ -75,18 +92,48 @@ export function execute(game: Game, command: Command, context: Context): Accepte
   }
 }
 
+/** 着いた後を片付けて、turn を進める。街に戻るなら、ターンの終わりの処理はしない */
+function settle({ game, events, next }: Arrival, context: Context): Accepted {
+  const rested = { ...game, consecutiveRests: 0 }
+  if (next === 'Town') {
+    const home = returnToTown({ ...rested, turn: rested.turn + 1 }, context)
+    return accept(home.game, [...events, ...home.events])
+  }
+  const ended = endTurn(rested)
+  if (next === 'Stay') return accept(ended, events)
+  return accept({ ...ended, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, events)
+}
+
+/** Hostile のモンスターパーティに見られているか（REQ-126）。距離の制限は、T-09 ができてから Issue #9 で合わせる */
+function isWatched(game: Game): boolean {
+  const { position, floor } = placeOf(game)
+  return floor.monsters.some(
+    (party) =>
+      party.mode === 'Hostile' &&
+      party.groups.some(({ members }) => members.some(({ status }) => status !== 'Asleep')) &&
+      hasLineOfSight(floor, party, position),
+  )
+}
+
 /** ターンを使う行動の終わり（REQ-05）。毒（REQ-174）は Issue #8、効果の期限（REQ-94）は Issue #11 で足す */
 function endTurn(game: Game): Game {
   return { ...game, turn: game.turn + 1, phase: { kind: 'MonsterPhase' } }
 }
 
 /** 処理の途中なら true。false なら、プレイヤーの入力か選択を待っている */
-export function canAdvance({ phase }: Game): boolean {
-  return phase.kind === 'MonsterPhase' || phase.kind === 'JoinPhase'
+export function canAdvance(game: Game, rules: DeepReadonly<Rules>): boolean {
+  const { kind } = game.phase
+  // ワープ先は、枠に空きがあれば選ばせずに登録する（REQ-139, 161）
+  return (
+    kind === 'MonsterPhase' || kind === 'JoinPhase' || (kind === 'WarpChoice' && hasFreeSlot(game, rules))
+  )
 }
 
-/** 途中の処理（MonsterTurn か JoinCombat）を1つ進める */
+/** 途中の処理（ワープ先の登録、MonsterTurn、JoinCombat のどれか）を1つ進める */
 export function advance(game: Game, context: Context): Accepted {
+  if (game.phase.kind === 'WarpChoice' && hasFreeSlot(game, context.rules)) {
+    return registerWarp(game, game.phase)
+  }
   if (game.phase.kind !== 'MonsterPhase') throw new Error(`進める処理がない: ${game.phase.kind}`)
   return monsterTurn(game, context)
 }

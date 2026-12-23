@@ -2,6 +2,7 @@ import { createDice } from '../domain/dice.ts'
 import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
 import { findViolations, type Violation } from '../domain/invariants.ts'
 import type { Direction } from '../domain/cells.ts'
+import { createDungeon } from '../domain/generation.ts'
 import { stopsRun } from '../domain/movement.ts'
 import { restock } from '../domain/shop.ts'
 import { fromSaveData, toSaveData } from '../domain/save.ts'
@@ -157,7 +158,7 @@ function perform(game: Game, data: GameData, command: Command): Accepted | Rejec
   let step = withDice(game, data, (current, context) => execute(current, command, context))
   if (step.type === 'Rejected') return step
   const events = [...step.events]
-  while (canAdvance(step.game)) {
+  while (canAdvance(step.game, data.rules)) {
     step = withDice(step.game, data, advance)
     events.push(...step.events)
   }
@@ -171,7 +172,7 @@ function withDice<R extends Accepted | Rejected>(
   step: (game: Game, context: Context) => R,
 ): R {
   const dice = createDice(game.rngState)
-  const result = step(game, { ...data, dice })
+  const result = step(game, { ...data, dice, createDungeon })
   if (result.type === 'Rejected') return result
   return { ...result, game: { ...result.game, rngState: dice.state() } }
 }
