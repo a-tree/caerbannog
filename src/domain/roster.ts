@@ -169,17 +169,13 @@ export function executeCreation(
   return accept({ ...idle, nextId: game.nextId + 1, roster: [...game.roster, made] })
 }
 
-function rollStartingHp(
-  chosen: CharacterClass,
-  vitality: number,
-  dice: Dice,
-  { classAbilities }: Tables,
-): number {
-  const { reduceTries, reduceChance, reducePercent, minimum } = classAbilities.initialHp
-  const modifier = classAbilities.vitalityHp.modifiers.find(
-    ({ from, to }) => from <= vitality && vitality <= to,
-  )
-  let hp = rowOf(classAbilities.classes, chosen).initialHp + (modifier?.hp ?? 0)
+/** 生命力による HP の修正（T-03） */
+export const vitalityHp = (vitality: number, { classAbilities }: Tables): number =>
+  classAbilities.vitalityHp.modifiers.find(({ from, to }) => from <= vitality && vitality <= to)?.hp ?? 0
+
+function rollStartingHp(chosen: CharacterClass, vitality: number, dice: Dice, tables: Tables): number {
+  const { reduceTries, reduceChance, reducePercent, minimum } = tables.classAbilities.initialHp
+  let hp = rowOf(tables.classAbilities.classes, chosen).initialHp + vitalityHp(vitality, tables)
   for (let i = 0; i < reduceTries; i++) {
     if (dice.chance({ kind: 'StartingHpReduced' }, reduceChance / 100)) {
       hp = Math.floor((hp * reducePercent) / 100)

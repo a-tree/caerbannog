@@ -14,7 +14,7 @@ export const ATTRIBUTE_NAMES: Record<keyof Attributes, string> = {
   agility: '素早さ',
   luck: '運',
 }
-const STATUSES: Record<LifeStatus, string> = {
+export const STATUSES: Record<LifeStatus, string> = {
   Ok: 'OK',
   Asleep: '眠り',
   Paralyzed: '麻痺',
@@ -59,6 +59,13 @@ export const peopleOf = (
     const c = roster.find((candidate) => candidate.id === id)
     if (!c) return []
     return [{ id: String(id), key: listKey(index), label: summaryOf(c, tables), disabled: reasonOf?.(id) }]
+  })
+
+/** 所持金を付けた、キャラクターの一覧 */
+export const peopleWithGold = (...args: Parameters<typeof peopleOf>): MenuItem[] =>
+  peopleOf(...args).map((item) => {
+    const gold = args[0].roster.find((c) => String(c.id) === item.id)?.gold ?? 0
+    return { ...item, label: `${item.label}  ${gold} G` }
   })
 
 const LIST_KEYS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'

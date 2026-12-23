@@ -4,12 +4,13 @@
 
 ## 今の状態
 
-段階4（実装）を進めている。ゲームの土台とセーブ（#5）、街とキャラクターのデータ表（T-01〜05, 07, 11）、訓練所と酒場（#18）、商店と装備（#19）、呪いの感知と持ち物を捨てる（#22）が終わった。寺院と宿泊、地図、移動、戦闘はまだない。
+段階4（実装）を進めている。ゲームの土台とセーブ（#5）、街とキャラクターのデータ表（T-01〜05, 07, 11）、訓練所と酒場（#18）、商店と装備（#19）、呪いの感知と持ち物を捨てる（#22）、宿屋と寺院（#20）が終わった。地図、移動、戦闘はまだない。
 
 ## 次にやること
 
 - Rogue の薬・巻物・杖をどこまで入れるか、人間と決める（別チャットで話すことになっている）: [Issue #4](https://github.com/a-tree/caerbannog/issues/4)
-- 宿屋と寺院: [Issue #20](https://github.com/a-tree/caerbannog/issues/20)（規則は [town-rules.md](design/town-rules.md)）
+- ダンジョン生成: [Issue #7](https://github.com/a-tree/caerbannog/issues/7)（設計は [dungeon-generation.md](design/dungeon-generation.md)）
+- クリアしたパーティに付く「>」の称号（人間の要望、2026-12-23）を仕様に加える。付く者と表示する場所を人間に確かめる: [Issue #12](https://github.com/a-tree/caerbannog/issues/12)
 - 魔法への耐性を、原作の表と REQ-146 のどちらに合わせるか、人間と決める: [Issue #4](https://github.com/a-tree/caerbannog/issues/4)
 
 ## 注意点

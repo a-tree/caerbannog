@@ -1,4 +1,5 @@
 import type { Rules } from '../generated/rules.ts'
+import type { Attributes } from '../generated/save-data.ts'
 import type { Dice } from './dice.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import type { Tables } from './tables.ts'
@@ -16,6 +17,7 @@ export type Reason =
   | 'NotOk'
   | 'NoGold'
   | 'NoRoom'
+  | 'NotTreatable'
   // ここから下は、モデルが扱わないもの
   | 'NoCharacter'
   | 'NotInParty'
@@ -39,6 +41,7 @@ export type Reason =
   | 'WrongClass'
   | 'Equipped'
   | 'SameCharacter'
+  | 'InvalidWeeks'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 export type GameEvent =
@@ -47,6 +50,16 @@ export type GameEvent =
   | { readonly type: 'CursedItemEquipped'; readonly character: number; readonly item: number }
   /** BISHOP が、確認した者（character）の品の呪いを見分けた（REQ-118） */
   | { readonly type: 'CurseDetected'; readonly character: number; readonly item: number }
+  // 宿屋で起きた順に並ぶ
+  | { readonly type: 'LeveledUp'; readonly character: number; readonly level: number }
+  | { readonly type: 'SpellLearned'; readonly character: number; readonly spell: string }
+  | {
+      readonly type: 'AttributeChanged'
+      readonly character: number
+      readonly attribute: keyof Attributes
+      readonly change: 1 | -1
+    }
+  | { readonly type: 'DiedOfOldAge'; readonly character: number }
 
 export interface Accepted {
   readonly type: 'Accepted'

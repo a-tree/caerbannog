@@ -10,7 +10,7 @@ const REASONS: Record<Reason, string> = {
   DownloadFailed: 'ダウンロードを始められませんでした。もう一度試してください',
   PartyFull: 'パーティは満員です',
   AlreadyInParty: 'すでにパーティにいます',
-  NotOk: '治療が必要な者にはできません',
+  NotOk: '行動できない者にはできません',
   NoCharacter: 'その者は名簿にいません',
   NotInParty: 'その者はパーティにいません',
   InParty: 'パーティにいる者は削除できません。先に酒場で外してください',
@@ -35,6 +35,8 @@ const REASONS: Record<Reason, string> = {
   WrongClass: 'そのクラスは装備できません',
   Equipped: '装備中です。先に外してください',
   SameCharacter: '本人には渡せません',
+  NotTreatable: '治療できる状態ではありません',
+  InvalidWeeks: 'その週数は泊まれません',
 }
 const PROBLEMS: Record<FileProblem, string> = {
   Unreadable: 'ファイルを開けませんでした',

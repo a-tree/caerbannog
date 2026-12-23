@@ -95,6 +95,13 @@ const ACTIONS: Record<string, Run> = {
     const definitionId = bought.markers === game.roster.get(character)?.markers ? 'ammo' : 'marker'
     return run(toGame(game), { type: 'BuyItem', character, definitionId, quantity: 1 })
   },
+  // トレースには誰を選んだかが残らないので、治療できない者を選ぶ
+  rejectHealAtTemple: ({ game }) => {
+    const [target] = [...game.roster].find(([, c]) => ['Ok', 'Asleep', 'Lost'].includes(c.status.tag)) ?? []
+    const [payer] = game.party
+    if (target === undefined || payer === undefined) throw new Error('治療できない者か、払う者がいない')
+    return run(toGame(game), { type: 'HealAtTemple', target, payer })
+  },
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
   // 処理の途中には、どの操作も効かない（REQ-07）
   rejectBusyInput: ({ game }) => run(toGame(game), { type: 'Wait' }),
@@ -127,7 +134,6 @@ const ACTIONS: Record<string, Run> = {
 
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
-  20: ['rejectHealAtTemple'],
   8: [
     ...['enterCamp', 'enterDungeon', 'move', 'passFriendly', 'registerWarp', 'rejectEnterCamp', 'rejectMove'],
     ...['rest', 'restAndAmbush', 'useStairs'],

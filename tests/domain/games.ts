@@ -2,6 +2,7 @@ import rulesJson from '../../src/data/rules.json' with { type: 'json' }
 import races from '../../src/data/t01-races.json' with { type: 'json' }
 import classRequirements from '../../src/data/t02-class-requirements.json' with { type: 'json' }
 import classAbilities from '../../src/data/t03-class-abilities.json' with { type: 'json' }
+import experience from '../../src/data/t04-experience.json' with { type: 'json' }
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spellLearning from '../../src/data/t07-spell-learning.json' with { type: 'json' }
 import townServices from '../../src/data/t11-town-services.json' with { type: 'json' }
@@ -12,6 +13,7 @@ import type { Character, SaveData } from '../../src/generated/save-data.ts'
 import type { Races } from '../../src/generated/t01-races.ts'
 import type { ClassRequirements } from '../../src/generated/t02-class-requirements.ts'
 import type { ClassAbilities } from '../../src/generated/t03-class-abilities.ts'
+import type { Experience } from '../../src/generated/t04-experience.ts'
 import type { Items } from '../../src/generated/t05-items.ts'
 import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
 import type { TownServices } from '../../src/generated/t11-town-services.ts'
@@ -23,6 +25,7 @@ export const tables: Tables = freeze({
   races: races as Races,
   classRequirements: classRequirements as ClassRequirements,
   classAbilities: classAbilities as ClassAbilities,
+  experience: experience as Experience,
   items: items as Items,
   spellLearning: spellLearning as SpellLearning,
   townServices: townServices as TownServices,

@@ -1,6 +1,7 @@
 import type { Races } from '../generated/t01-races.ts'
 import type { ClassRequirements } from '../generated/t02-class-requirements.ts'
 import type { ClassAbilities } from '../generated/t03-class-abilities.ts'
+import type { Experience } from '../generated/t04-experience.ts'
 import type { Items } from '../generated/t05-items.ts'
 import type { SpellLearning } from '../generated/t07-spell-learning.ts'
 import type { TownServices } from '../generated/t11-town-services.ts'
@@ -11,6 +12,7 @@ export type Tables = DeepReadonly<{
   races: Races
   classRequirements: ClassRequirements
   classAbilities: ClassAbilities
+  experience: Experience
   items: Items
   spellLearning: SpellLearning
   townServices: TownServices
