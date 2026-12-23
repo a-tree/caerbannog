@@ -17,6 +17,21 @@
     "maxElements": 8,
     "maxConditions": 4
   },
+  "layout": {
+    "minColumns": 3,
+    "maxColumns": 5,
+    "minRows": 2,
+    "maxRows": 3,
+    "minRoomWidth": 3,
+    "minRoomHeight": 2,
+    "junctionPercent": 15,
+    "extraPathPercent": 40,
+    "splitPercent": 20,
+    "hiddenDoorPercentPerDepth": 2,
+    "lockedDoorPercentPerDepth": 1,
+    "darkRoomPercentPerDepth": 8,
+    "darkZonePercentPerDepth": 1
+  },
   "duration": {
     "shortTurns": 20,
     "longTurns": 200

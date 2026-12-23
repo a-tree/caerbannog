@@ -17,6 +17,25 @@ export type Question =
   | {
       readonly kind: 'BonusPoints' | 'ExtraBonusPoints' | 'StartingAge' | 'StartingHpReduced' | 'StartingGold'
     }
+  // 階の部屋と道の生成
+  | {
+      readonly kind:
+        | 'GridSize'
+        | 'GridLine'
+        | 'CellOrder'
+        | 'CellIsJunction'
+        | 'RoomSize'
+        | 'RoomPlace'
+        | 'RoomIsDarkZone'
+        | 'RoomIsDark'
+        | 'PathOrder'
+        | 'ExtraPath'
+        | 'FloorSplit'
+        | 'PathExit'
+        | 'PathTurn'
+        | 'DoorHidden'
+        | 'DoorLocked'
+    }
 
 export interface Dice {
   /** probability は 0〜1 */
