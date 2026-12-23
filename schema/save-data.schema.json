@@ -1,0 +1,1408 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SaveData",
+  "description": "セーブデータ（REQ-111〜114）。名前は docs/requirements/glossary.md に合わせる。複数の項目にまたがる規則（不変条件）は、読み込み時に src/domain で調べる",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "game"],
+  "properties": {
+    "formatVersion": {
+      "const": 1,
+      "description": "形式の版。互換性のない変更で増やす"
+    },
+    "game": {
+      "$ref": "#/$defs/SavedGame"
+    }
+  },
+  "$defs": {
+    "Position": {
+      "type": "object",
+      "description": "ダンジョン内のマス",
+      "additionalProperties": false,
+      "required": ["depth", "x", "y"],
+      "properties": {
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "地下何階か"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        }
+      }
+    },
+    "Race": {
+      "description": "種族",
+      "type": "string",
+      "enum": ["Human", "Elf", "Dwarf", "Gnome", "Halfling"]
+    },
+    "CharacterClass": {
+      "description": "クラス",
+      "type": "string",
+      "enum": ["Fighter", "Mage", "Priest", "Thief", "Bishop", "Samurai", "Lord", "Ninja"]
+    },
+    "Alignment": {
+      "description": "属性",
+      "type": "string",
+      "enum": ["Good", "Neutral", "Evil"]
+    },
+    "LifeStatus": {
+      "description": "生死と行動の状態。毒と沈黙は別の属性",
+      "type": "string",
+      "enum": ["Ok", "Asleep", "Paralyzed", "Petrified", "Dead", "Ashes", "Lost"]
+    },
+    "MonsterMode": {
+      "description": "モンスターパーティのモード",
+      "type": "string",
+      "enum": ["IdleAsleep", "IdleWandering", "Hostile"]
+    },
+    "ScenarioStatus": {
+      "description": "シナリオの状態",
+      "type": "string",
+      "enum": ["Active", "GoalMet", "Completed", "Abandoned"]
+    },
+    "Attributes": {
+      "type": "object",
+      "description": "能力値",
+      "additionalProperties": false,
+      "required": ["strength", "iq", "piety", "vitality", "agility", "luck"],
+      "properties": {
+        "strength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "iq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "piety": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "vitality": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "agility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "luck": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        }
+      }
+    },
+    "SpellPoints": {
+      "type": "object",
+      "description": "系統とレベル別の MP。添字 0 がレベル1",
+      "additionalProperties": false,
+      "required": ["Mage", "Priest"],
+      "properties": {
+        "Mage": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "minItems": 7,
+          "maxItems": 7
+        },
+        "Priest": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "minItems": 7,
+          "maxItems": 7
+        }
+      }
+    },
+    "Item": {
+      "type": "object",
+      "description": "アイテム。性能は definitionId で T-05 / T-06 の表を引く",
+      "additionalProperties": false,
+      "required": ["id", "definitionId", "quantity", "curseKnown"],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "ゲーム内で重複しない番号",
+          "maximum": 1000000000
+        },
+        "definitionId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "表の ID。呪われた品は通常品と別の ID",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "数。束になる品（弾など）以外は 1",
+          "maximum": 1000000000
+        },
+        "curseKnown": {
+          "type": "boolean",
+          "description": "呪いが判明しているか"
+        }
+      }
+    },
+    "InventoryEntry": {
+      "type": "object",
+      "description": "所持品",
+      "additionalProperties": false,
+      "required": ["item", "equipped"],
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/Item"
+        },
+        "equipped": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Character": {
+      "type": "object",
+      "description": "キャラクター",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "race",
+        "alignment",
+        "class",
+        "attributes",
+        "age",
+        "level",
+        "xp",
+        "hp",
+        "maxHp",
+        "mp",
+        "maxMp",
+        "knownSpells",
+        "gold",
+        "inventory",
+        "status",
+        "poisoned",
+        "silenced",
+        "abrielUnlocked"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "16文字以下。全角も半角も1文字"
+        },
+        "race": {
+          "$ref": "#/$defs/Race"
+        },
+        "alignment": {
+          "$ref": "#/$defs/Alignment"
+        },
+        "class": {
+          "$ref": "#/$defs/CharacterClass"
+        },
+        "attributes": {
+          "$ref": "#/$defs/Attributes"
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "年齢。単位は T-01 に従う",
+          "maximum": 1000000000
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        },
+        "xp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "hp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "maxHp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        },
+        "mp": {
+          "$ref": "#/$defs/SpellPoints"
+        },
+        "maxMp": {
+          "$ref": "#/$defs/SpellPoints"
+        },
+        "knownSpells": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "呪文の ID（T-08）",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "uniqueItems": true,
+          "maxItems": 1000
+        },
+        "gold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventoryEntry"
+          },
+          "maxItems": 1000
+        },
+        "status": {
+          "$ref": "#/$defs/LifeStatus"
+        },
+        "poisoned": {
+          "type": "boolean"
+        },
+        "silenced": {
+          "type": "boolean"
+        },
+        "abrielUnlocked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ActiveEffect": {
+      "type": "object",
+      "description": "有効な効果。CombatOnly は戦闘の外に存在しないので含まない",
+      "additionalProperties": false,
+      "required": ["spell", "duration", "remainingTurns"],
+      "properties": {
+        "spell": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "呪文の ID（T-08）",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "duration": {
+          "description": "効果の長さ",
+          "type": "string",
+          "enum": ["ShortTurns", "LongTurns", "WholeExpedition"]
+        },
+        "remainingTurns": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "残りのターン数。WholeExpedition は null"
+        }
+      }
+    },
+    "Party": {
+      "type": "object",
+      "description": "パーティ",
+      "additionalProperties": false,
+      "required": ["members", "position", "activeEffects"],
+      "properties": {
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "maxItems": 6,
+          "uniqueItems": true,
+          "description": "キャラクターの ID。並び順に意味がある"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "街にいる間は null"
+        },
+        "activeEffects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ActiveEffect"
+          },
+          "maxItems": 1000
+        }
+      }
+    },
+    "ShopStock": {
+      "type": "object",
+      "description": "商店の在庫",
+      "additionalProperties": false,
+      "required": ["definitionId", "quantity"],
+      "properties": {
+        "definitionId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "表の ID",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null は無限"
+        }
+      }
+    },
+    "FormationGroup": {
+      "type": "object",
+      "description": "編成の1グループ",
+      "additionalProperties": false,
+      "required": ["monsterId", "min", "max"],
+      "properties": {
+        "monsterId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "モンスターの ID（T-09）",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "最少の数",
+          "maximum": 1000000000
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "最多の数",
+          "maximum": 1000000000
+        }
+      }
+    },
+    "LetterAssignment": {
+      "type": "object",
+      "description": "階ごとの、文字から編成への対応",
+      "additionalProperties": false,
+      "required": ["depth", "letter", "formation", "fromRest"],
+      "properties": {
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "letter": {
+          "type": "string",
+          "pattern": "^[A-Za-z]$",
+          "description": "小文字は少数、大文字は多数"
+        },
+        "formation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormationGroup"
+          },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "fromRest": {
+          "type": "boolean",
+          "description": "休憩で現れる深い階の編成か"
+        }
+      }
+    },
+    "ScenarioGoal": {
+      "type": "object",
+      "description": "目的",
+      "additionalProperties": false,
+      "required": ["definitionId", "requires", "boss", "treasure"],
+      "properties": {
+        "definitionId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "目的の ID（T-14）",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "キーアイテムかイベントA の ID",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "uniqueItems": true,
+          "description": "目的を果たすのに必要なもの",
+          "maxItems": 8
+        },
+        "boss": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["monsterId", "defeated"],
+              "properties": {
+                "monsterId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "モンスターの ID（T-09）",
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "defeated": {
+                  "type": "boolean"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "ボスを置かない目的なら null"
+        },
+        "treasure": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["definitionId", "taken"],
+              "properties": {
+                "definitionId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "宝の ID（T-14）",
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "taken": {
+                  "type": "boolean"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "シナリオの宝がない目的なら null"
+        }
+      }
+    },
+    "KeyItem": {
+      "type": "object",
+      "description": "キーアイテム",
+      "additionalProperties": false,
+      "required": ["id", "definitionId", "state"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "シナリオ内の ID",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "definitionId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "部品の ID（T-14）",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "state": {
+          "description": "未入手 / 所持 / 使用済み",
+          "type": "string",
+          "enum": ["NotFound", "Held", "Used"]
+        }
+      }
+    },
+    "OneTimeEvent": {
+      "type": "object",
+      "description": "イベントA",
+      "additionalProperties": false,
+      "required": ["id", "definitionId", "grants", "occurred"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "シナリオ内の ID",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "definitionId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "部品の ID（T-14）",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "キーアイテムの ID",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "uniqueItems": true,
+          "description": "このイベントが与えるキーアイテム",
+          "maxItems": 8
+        },
+        "occurred": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PassageCondition": {
+      "type": "object",
+      "description": "通行条件",
+      "additionalProperties": false,
+      "required": ["id", "requires", "achieved"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "シナリオ内の ID",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "キーアイテムかイベントA の ID",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "全て揃うと達成できる",
+          "maxItems": 8
+        },
+        "achieved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "WarpDestination": {
+      "type": "object",
+      "description": "シナリオのワープ先",
+      "additionalProperties": false,
+      "required": ["id", "definitionId", "registered"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "シナリオ内の ID",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "definitionId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "部品の ID（T-14）",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "registered": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Scenario": {
+      "type": "object",
+      "description": "シナリオの状態。形状を作り直しても変わらない（INV-11）",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "floorCount",
+        "goal",
+        "letterMap",
+        "keyItems",
+        "events",
+        "conditions",
+        "warpDestinations"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/ScenarioStatus"
+        },
+        "floorCount": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 10
+        },
+        "goal": {
+          "$ref": "#/$defs/ScenarioGoal"
+        },
+        "letterMap": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LetterAssignment"
+          },
+          "maxItems": 1000
+        },
+        "keyItems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KeyItem"
+          },
+          "maxItems": 20
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OneTimeEvent"
+          },
+          "maxItems": 20
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PassageCondition"
+          },
+          "maxItems": 4
+        },
+        "warpDestinations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WarpDestination"
+          },
+          "maxItems": 8
+        }
+      }
+    },
+    "Door": {
+      "type": "object",
+      "description": "ドア",
+      "additionalProperties": false,
+      "required": ["x", "y", "hidden", "locked", "conditionId"],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "隠しドアで、まだ見つけていない"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "conditionId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64,
+              "description": "通行条件の ID",
+              "pattern": "^[a-z0-9-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Trap": {
+      "type": "object",
+      "description": "床の罠",
+      "additionalProperties": false,
+      "required": ["x", "y", "trapType", "state", "dropsTo"],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "trapType": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "罠の ID（T-10）",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "state": {
+          "$ref": "#/$defs/TrapState"
+        },
+        "dropsTo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "落とし穴の着く先。ほかの罠は null"
+        }
+      }
+    },
+    "TrapState": {
+      "description": "隠れている / 発見済み / 解除済み",
+      "type": "string",
+      "enum": ["Hidden", "Discovered", "Disarmed"]
+    },
+    "Chest": {
+      "type": "object",
+      "description": "宝箱",
+      "additionalProperties": false,
+      "required": ["x", "y", "trap", "opened", "gold", "items"],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "trap": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["trapType", "state"],
+              "properties": {
+                "trapType": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "罠の ID（T-10）",
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "state": {
+                  "$ref": "#/$defs/TrapState"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "罠なしなら null"
+        },
+        "opened": {
+          "type": "boolean"
+        },
+        "gold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "maxItems": 1000
+        }
+      }
+    },
+    "Stairs": {
+      "type": "object",
+      "description": "階段",
+      "additionalProperties": false,
+      "required": ["x", "y", "direction", "to", "conditionId"],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "direction": {
+          "description": "向き",
+          "type": "string",
+          "enum": ["Up", "Down"]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "着く先。地下1階の上り階段（街へ）は null"
+        },
+        "conditionId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64,
+              "description": "通行条件の ID",
+              "pattern": "^[a-z0-9-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Elevator": {
+      "type": "object",
+      "description": "エレベーター",
+      "additionalProperties": false,
+      "required": ["stops"],
+      "properties": {
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "止まる階",
+            "additionalProperties": false,
+            "required": ["position", "conditionId"],
+            "properties": {
+              "position": {
+                "$ref": "#/$defs/Position"
+              },
+              "conditionId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "通行条件の ID",
+                    "pattern": "^[a-z0-9-]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "minItems": 2,
+          "maxItems": 10
+        }
+      }
+    },
+    "Monster": {
+      "type": "object",
+      "description": "生きているモンスター。能力は T-09 の表を引く",
+      "additionalProperties": false,
+      "required": ["hp", "status", "silenced"],
+      "properties": {
+        "hp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        },
+        "status": {
+          "description": "行動の状態",
+          "type": "string",
+          "enum": ["Ok", "Asleep", "Paralyzed"]
+        },
+        "silenced": {
+          "type": "boolean"
+        }
+      }
+    },
+    "MonsterGroup": {
+      "type": "object",
+      "description": "同種のモンスターの並び",
+      "additionalProperties": false,
+      "required": ["monsterId", "identified", "members"],
+      "properties": {
+        "monsterId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "モンスターの ID（T-09）",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "identified": {
+          "type": "boolean",
+          "description": "正体が分かったか"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Monster"
+          },
+          "minItems": 1,
+          "maxItems": 1000
+        }
+      }
+    },
+    "MonsterParty": {
+      "type": "object",
+      "description": "モンスターパーティ",
+      "additionalProperties": false,
+      "required": ["id", "x", "y", "letter", "mode", "friendly", "boss", "lostSightTurns", "dazed", "groups"],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "letter": {
+          "type": "string",
+          "pattern": "^[A-Za-z]$"
+        },
+        "mode": {
+          "$ref": "#/$defs/MonsterMode"
+        },
+        "friendly": {
+          "type": "boolean"
+        },
+        "boss": {
+          "type": "boolean",
+          "description": "最後のボスか"
+        },
+        "lostSightTurns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "dazed": {
+          "type": "boolean",
+          "description": "逃げられた直後で、1ターン動けない（REQ-87）"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MonsterGroup"
+          },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      }
+    },
+    "Floor": {
+      "type": "object",
+      "description": "階。terrain / lighting / explored は、行ごとの文字列で、1文字が1マス",
+      "additionalProperties": false,
+      "required": [
+        "depth",
+        "width",
+        "height",
+        "terrain",
+        "lighting",
+        "explored",
+        "doors",
+        "traps",
+        "chests",
+        "stairs",
+        "items",
+        "keyItems",
+        "oneTimeEvents",
+        "repeatableEvents",
+        "monsters"
+      ],
+      "properties": {
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "terrain": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[ .#|+-]*$",
+            "maxLength": 200
+          },
+          "maxItems": 200,
+          "description": "空白 = 岩、. = 部屋の床、# = 道、- と | = 壁、+ = ドア"
+        },
+        "lighting": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[LDZ]*$",
+            "maxLength": 200
+          },
+          "maxItems": 200,
+          "description": "L = Lit、D = Dark、Z = DarkZone"
+        },
+        "explored": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[01]*$",
+            "maxLength": 200
+          },
+          "maxItems": 200,
+          "description": "1 = 踏破の記録あり"
+        },
+        "doors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Door"
+          },
+          "maxItems": 1000
+        },
+        "traps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Trap"
+          },
+          "maxItems": 1000
+        },
+        "chests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Chest"
+          },
+          "maxItems": 1000
+        },
+        "stairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Stairs"
+          },
+          "maxItems": 1000
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "床のアイテム",
+            "additionalProperties": false,
+            "required": ["x", "y", "item"],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "item": {
+                "$ref": "#/$defs/Item"
+              }
+            }
+          },
+          "maxItems": 1000
+        },
+        "keyItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "置かれているキーアイテム",
+            "additionalProperties": false,
+            "required": ["x", "y", "keyItemId"],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "keyItemId": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "キーアイテムの ID",
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          },
+          "maxItems": 20
+        },
+        "oneTimeEvents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "イベントA のマス",
+            "additionalProperties": false,
+            "required": ["x", "y", "eventId"],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "eventId": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "イベントA の ID",
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          },
+          "maxItems": 1000
+        },
+        "repeatableEvents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "イベントB のマス",
+            "additionalProperties": false,
+            "required": ["x", "y", "definitionId", "effect", "warpDestinationId"],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "definitionId": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "部品の ID（T-14）",
+                "pattern": "^[a-z0-9-]+$"
+              },
+              "effect": {
+                "description": "構造に関わる種類。TownWarp = 街へのワープ地点、WarpRegistration = ワープ先の登録",
+                "type": "string",
+                "enum": ["TownWarp", "WarpRegistration", "Other"]
+              },
+              "warpDestinationId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "WarpRegistration が登録するワープ先。ほかは null",
+                    "pattern": "^[a-z0-9-]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "maxItems": 1000
+        },
+        "monsters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MonsterParty"
+          },
+          "maxItems": 1000
+        }
+      }
+    },
+    "Dungeon": {
+      "type": "object",
+      "description": "形状。シナリオの状態は持たない",
+      "additionalProperties": false,
+      "required": ["entrance", "floors", "elevators", "warpPoints", "goalAt", "markers"],
+      "properties": {
+        "entrance": {
+          "$ref": "#/$defs/Position"
+        },
+        "floors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Floor"
+          },
+          "minItems": 5,
+          "maxItems": 10
+        },
+        "elevators": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Elevator"
+          },
+          "maxItems": 1000
+        },
+        "warpPoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "シナリオのワープ先が、この形状で指す場所",
+            "additionalProperties": false,
+            "required": ["warpDestinationId", "position"],
+            "properties": {
+              "warpDestinationId": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "ワープ先の ID",
+                "pattern": "^[a-z0-9-]+$"
+              },
+              "position": {
+                "$ref": "#/$defs/Position"
+              }
+            }
+          },
+          "maxItems": 1000
+        },
+        "goalAt": {
+          "$ref": "#/$defs/Position"
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Position"
+          },
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "設置済みの目印"
+        }
+      }
+    },
+    "SavedGame": {
+      "type": "object",
+      "description": "Game のうち、街とキャンプで存在するもの",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "turn",
+        "consecutiveRests",
+        "rngState",
+        "nextId",
+        "roster",
+        "party",
+        "shopStock",
+        "scenario",
+        "dungeon"
+      ],
+      "properties": {
+        "mode": {
+          "description": "セーブできる状態だけ（INV-21）",
+          "type": "string",
+          "enum": ["Town", "Camp"]
+        },
+        "turn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "consecutiveRests": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "続けて休憩した回数（REQ-47）",
+          "maximum": 1000000000
+        },
+        "rngState": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "乱数の内部状態"
+        },
+        "nextId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "次に作るキャラクター・アイテム・モンスターパーティの番号",
+          "maximum": 1000000000
+        },
+        "roster": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Character"
+          },
+          "maxItems": 20
+        },
+        "party": {
+          "$ref": "#/$defs/Party"
+        },
+        "shopStock": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ShopStock"
+          },
+          "maxItems": 1000
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scenario"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "最初のシナリオを始める前は null"
+        },
+        "dungeon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dungeon"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "scenario が null なら null"
+        }
+      }
+    }
+  }
+}

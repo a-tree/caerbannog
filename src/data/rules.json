@@ -1,0 +1,50 @@
+{
+  "limits": {
+    "roster": 20,
+    "party": 6,
+    "enemyGroups": 4,
+    "warpSlots": 8
+  },
+  "floor": {
+    "width": 80,
+    "height": 24,
+    "minCount": 5,
+    "maxCount": 10
+  },
+  "generation": {
+    "maxAttempts": 30,
+    "maxElements": 8,
+    "maxConditions": 4
+  },
+  "duration": {
+    "shortTurns": 20,
+    "longTurns": 200
+  },
+  "range": {
+    "throwing": 5,
+    "shooting": 10,
+    "spellBase": 5,
+    "spellLevelDivisor": 2,
+    "areaRadius": 1
+  },
+  "rest": {
+    "vitalityDivisor": 36,
+    "amountBase": 1,
+    "levelDivisor": 5
+  },
+  "restAmbush": {
+    "minDeeper": 2,
+    "maxDeeper": 3
+  },
+  "wakePercent": {
+    "individual": 20,
+    "idleParty": 0.5
+  },
+  "monster": {
+    "lostSightTurns": 20
+  },
+  "combat": {
+    "poisonDamage": 1,
+    "coverDamageMultiplier": 1
+  }
+}

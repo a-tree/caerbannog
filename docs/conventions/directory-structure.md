@@ -37,10 +37,18 @@ project-root/
 │           ├── types.qnt       # 型
 │           ├── spec.qnt        # state / action / invariant / observation
 │           └── traces/         # task quint:traces が生成する ITF トレース
-├── schema/                     # API・データのスキーマ（OpenAPI など）。task gen の入力
-├── src/                        # 実装（言語により異なる）
+├── schema/                     # データのスキーマ（JSON Schema）。task gen の入力。tables/ はデータ表用
+├── src/                        # 実装。層の分け方は docs/design/architecture.md
+│   ├── domain/                 # ゲームの規則
+│   ├── application/            # 入力とゲームの進行
+│   ├── infrastructure/         # ファイルの読み書きなど
+│   ├── ui/                     # 画面（React）
+│   ├── data/                   # データ表 T-01〜T-16 と、調整する数値（rules.json）
+│   └── generated/              # .gitignore 対象。task gen の出力
 ├── tests/
 │   ├── mbt/                    # Quint トレースを使うモデルベーステスト
+│   ├── bench/                  # 計算量の測定（task bench:*）
+│   ├── schema/                 # スキーマのテスト
 │   ├── hooks/                  # .claude/hooks のテスト
 │   └── scripts/                # scripts/ のテスト
 ├── scripts/                    # 雛形の初期化など、Taskfile から呼ぶスクリプト

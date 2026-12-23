@@ -65,7 +65,7 @@
 | `Dungeon` | ダンジョン | floors。シナリオの状態とは分けた「形状」 | - | `Dungeon`。Quint: `Dungeon`、`Layout`（配置） |
 | `Floor` | 階 | depth, cells, rooms | - | `Floor`、`Depth`（形状をまたいで同じ階を指す） |
 | `Room` / `Corridor` | 部屋 / 道 | マスの集まり | - | `Area` の行を参照。道は `Corridor` |
-| `Area` | 区画 | ドア、階段、エレベーター、落とし穴を通らずに行き来できるマスの集まり | - | `Room`（モデルでは部屋と道を区別せず、区画を `Room` と呼ぶ）。道でつながるものは `areaOf` でまとめる。Quint: `areaOf` |
+| `Area` | 区画 | ドア、階段、エレベーター、落とし穴を通らずに行き来できるマスの集まり。必ずパーティをほかへ移すマス（街へのワープ地点、強制送還など）は通り抜けられないので、壁と同じに扱う | - | `Room`（モデルでは部屋と道を区別せず、区画を `Room` と呼ぶ）。道でつながるものは `areaOf` でまとめる。Quint: `areaOf` |
 | `FreeCell` | 空きマス | モンスターパーティがいない、通行できるマス。パーティがいるマスも含む | - | - |
 | `Cell` | マス | terrain, explored, items（複数可） | `Lighting` = `Lit` / `Dark`（呪文で明るくなる暗闇）/ `DarkZone`（ならない暗闇） | `Cell`（`area` が空なら壁）。Quint: `Cell` |
 | `Door` | ドア | hidden, locked | 隠れている / 発見済み、施錠 / 解錠 | `Door`、`LockedDoor`、`HiddenDoor` |
