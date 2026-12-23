@@ -1,0 +1,65 @@
+import { useState } from 'react'
+import { menuAction, type MenuItem } from './menu.ts'
+import { useKeys } from './useKeys.ts'
+
+interface Props {
+  readonly title: string
+  readonly items: readonly MenuItem[]
+  readonly onChoose: (id: string) => void
+  readonly onBack?: (() => void) | undefined
+  /** 選べない理由などを示す */
+  readonly onMessage: (text: string) => void
+}
+
+/** 縦に並んだメニュー。キー、上下キーと Enter、クリックで選ぶ（docs/design/ui.md） */
+export function Menu({ title, items, onChoose, onBack, onMessage }: Props) {
+  const [selected, setCursor] = useState(0)
+  // 項目が減っても、範囲の外を指さないようにする
+  const cursor = Math.max(0, Math.min(selected, items.length - 1))
+  const choose = (item: MenuItem) => {
+    if (item.disabled === undefined) onChoose(item.id)
+    else onMessage(item.disabled)
+  }
+  useKeys(
+    (key, repeat) => {
+      const action = menuAction(items, cursor, key, repeat)
+      if (action.type === 'Move') setCursor(action.cursor)
+      if (action.type === 'Choose') choose(action.item)
+      if (action.type === 'Back') onBack?.()
+      // 反復の Enter や Space を見逃すと、ブラウザがボタンを押したことにしてしまう
+      return action.type !== 'None' || key === 'Enter' || key === ' '
+    },
+    () => {
+      onMessage(IME_MESSAGE)
+    },
+  )
+  return (
+    <section className="menu">
+      <h2>{title}</h2>
+      <ul>
+        {items.map((item, index) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-disabled={item.disabled !== undefined}
+              aria-current={index === cursor}
+              onMouseDown={(event) => {
+                // クリックでフォーカスを移さない。カーソルと違う項目が選ばれるのを防ぐ
+                event.preventDefault()
+              }}
+              onClick={() => {
+                setCursor(index)
+                choose(item)
+              }}
+            >
+              {index === cursor ? '>' : ' '} {item.key}) {item.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export const IME_MESSAGE = '日本語入力がオンです。オフにしてください'

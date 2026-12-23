@@ -167,10 +167,22 @@ tasks:
         # 失敗しても一時ディレクトリを残さない（成功時は mv 済みなので何もしない）
         trap 'if [ -e "$new" ]; then trash "$new"; fi; if [ -e "$new.tar" ]; then trash "$new.tar"; fi' EXIT
         {{.DOCKER_RUN}} sh -c 'set -e; mkdir -p /tmp/o; quint run --mbt --out-itf=/tmp/o/trace_{seq}.itf.json "$@" >&2; tar -C /tmp/o -cf - .' \
-          sh --max-samples={{.N}} --n-traces={{.N}} --max-steps={{.STEPS}} --seed={{.SEED}} \
+          sh --max-samples={{.N}} --n-traces={{.N}} --max-steps={{.STEPS}} --seed={{.SEED}} {{if .STEP}}{{printf "--step=%s" .STEP | shellQuote}}{{end}} {{if .INIT}}{{printf "--init=%s" .INIT | shellQuote}}{{end}} \
           {{printf "/workspace/%s" .FILE | shellQuote}} {{.CLI_ARGS}} > "$new.tar"
         tar -C "$new" -xf "$new.tar"
         if [ -d {{.TRACES_DIR | shellQuote}} ]; then trash {{.TRACES_DIR | shellQuote}}; fi
         mkdir -p "$(dirname {{.TRACES_DIR | shellQuote}})"
         mv "$new" {{.TRACES_DIR | shellQuote}}
         echo "生成 {{.TRACES_DIR}} (N={{.N}} STEPS={{.STEPS}} SEED={{.SEED}})"
+
+  quint:traces:files:
+    desc: セーブ・読み込みと拒否に絞ったトレースを traces-files/ に生成する
+    cmds:
+      - task: quint:traces
+        vars: { TRACES_DIR: docs/models/quint/traces-files, N: '5', STEPS: '30', STEP: filesStep }
+
+  quint:traces:goal:
+    desc: ボスを倒して目的を果たす場面に絞ったトレースを traces-goal/ に生成する
+    cmds:
+      - task: quint:traces
+        vars: { TRACES_DIR: docs/models/quint/traces-goal, N: '6', STEPS: '30', STEP: goalStep, INIT: initNearBoss }

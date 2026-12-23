@@ -1,0 +1,154 @@
+import { describe, expect, test } from 'vitest'
+import { createSession, type Ports, type SessionResult } from '../../src/application/session.ts'
+import type { Game } from '../../src/domain/game.ts'
+import { findViolations } from '../../src/domain/invariants.ts'
+import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
+import { execute, type Accepted, type Rejected } from '../../src/domain/turn.ts'
+import type { SaveData } from '../../src/generated/save-data.ts'
+import { parseSaveFile } from '../../src/infrastructure/save-file.ts'
+import { noDice, rules } from '../domain/games.ts'
+import { readTraces, toGame, type ModelState } from './model.ts'
+
+// モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
+// ステップごとに移すので、まだ作っていない操作がトレースの途中にあっても、残りを確かめられる
+
+/** 比べる結果。game は、操作の後の状態 */
+interface Step {
+  result: SessionResult | Accepted | Rejected
+  game: Game
+}
+type Run = (before: ModelState, after: ModelState) => Step | Promise<Step>
+
+const context = { dice: noDice, rules }
+
+/** ファイルを1つ持ち、before の状態から始まる Session を使う */
+async function withSession(
+  before: ModelState,
+  act: (
+    session: ReturnType<typeof createSession>,
+    files: { text: string },
+  ) => SessionResult | Promise<SessionResult>,
+  overrides: Partial<Ports> = {},
+): Promise<Step> {
+  const files = { text: '' }
+  const ports: Ports = {
+    newRngState: () => [1, 2, 3, 4],
+    download: (save) => (files.text = JSON.stringify(save)),
+    parse: parseSaveFile,
+    ...overrides,
+  }
+  const session = createSession(ports, rules, toGame(before.game))
+  const result = await act(session, files)
+  const { game } = session.getState()
+  if (!game) throw new Error('ゲームがなくなった')
+  return { result, game }
+}
+const fileOf = (text: string) => new File([text], 'save.json')
+const savedFile = (state: ModelState) => fileOf(JSON.stringify(toSaveData(toGame(state.saved))))
+
+/** action 名と実装の操作の対応。ここにないものは PLANNED に、作る Issue の番号を書く */
+const ACTIONS: Record<string, Run> = {
+  leaveCamp: ({ game }) => run(toGame(game), 'LeaveCamp'),
+  // 処理の途中には、どの操作も効かない（REQ-07）
+  rejectBusyInput: ({ game }) => run(toGame(game), 'Wait'),
+  rejectWrongMode: ({ game }) => run(toGame(game), game.mode.tag === 'Exploration' ? 'LeaveCamp' : 'Wait'),
+  saveGame: (before, after) =>
+    withSession(before, (session, files) => {
+      const result = session.save()
+      expect(fromSaveData(JSON.parse(files.text) as SaveData)).toEqual(toGame(after.saved))
+      return result
+    }),
+  rejectSaveGame: (before) => withSession(before, (session) => session.save()),
+  downloadInterrupted: (before) =>
+    withSession(before, (session) => session.save(), {
+      download: () => {
+        throw new Error('中断')
+      },
+    }),
+  loadGame: (before) =>
+    withSession(before, (session) => session.load(savedFile(before), { confirmed: true })),
+  rejectLoadGame: (before, after) =>
+    withSession(before, (session) =>
+      reasonOf(after) === 'BrokenFile'
+        ? session.load(fileOf('{'), { confirmed: true })
+        : session.load(savedFile(before), { confirmed: false }),
+    ),
+  newGame: (before) => withSession(before, (session) => session.newGame({ confirmed: true })),
+  rejectNewGame: (before) => withSession(before, (session) => session.newGame({ confirmed: false })),
+}
+
+/** まだ実装していない操作と、それを作る Issue */
+const PLANNED: Record<number, string[]> = {
+  6: ['addToParty', 'removeFromParty', 'buyItem', 'changeClass', 'rejectHealAtTemple'],
+  8: [
+    ...['enterCamp', 'enterDungeon', 'move', 'passFriendly', 'registerWarp', 'rejectEnterCamp', 'rejectMove'],
+    ...['rest', 'restAndAmbush', 'useStairs'],
+  ],
+  9: ['castSpellInField', 'monsterTurn', 'rangedAttack'],
+  10: ['joinCombat', 'moveIntoMonster', 'reinforcementWaits', 'resolveRound'],
+  11: [
+    ...['castBuffInCamp', 'castHealInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
+    'rejectCastLoktofeit',
+  ],
+  12: ['abandonScenario', 'rejectAbandonScenario', 'startScenario'],
+}
+
+function run(game: Game, type: 'LeaveCamp' | 'Wait'): Step {
+  const result = execute(game, { type }, context)
+  return { result, game: result.type === 'Accepted' ? result.game : game }
+}
+const reasonOf = ({ result }: ModelState) =>
+  result.tag === 'Rejected' ? (result.value as { tag: string }).tag : undefined
+
+const steps = readTraces().flatMap(({ file, states }) =>
+  states.slice(1).map((after, i) => {
+    const before = states[i]
+    if (!before) throw new Error('直前の状態がない')
+    return { name: `${file} ${i + 1}: ${after.action}`, before, after }
+  }),
+)
+
+test('トレースの全ての操作が、実装済みか、作る Issue が決まっている', () => {
+  const known = new Set(['init', 'initNearBoss', ...Object.keys(ACTIONS), ...Object.values(PLANNED).flat()])
+  expect(steps.map(({ after }) => after.action).filter((action) => !known.has(action))).toEqual([])
+  expect(
+    Object.values(PLANNED)
+      .flat()
+      .filter((action) => action in ACTIONS),
+  ).toEqual([])
+})
+
+test('モデルが通る全ての状態を、不変条件の検査が正しいと認める', () => {
+  const wrong = steps.flatMap(({ name, after }) =>
+    findViolations(toGame(after.game), rules).map((violation) => ({ name, ...violation })),
+  )
+  expect(wrong).toEqual([])
+})
+
+describe('モデルと同じ結果になる', () => {
+  const covered = steps.flatMap((step) => {
+    const act = ACTIONS[step.after.action]
+    return act ? [{ ...step, act }] : []
+  })
+  test('実装済みの操作は、どれもトレースに1回は出てくる', () => {
+    const seen = new Set(covered.map(({ after }) => after.action))
+    expect(Object.keys(ACTIONS).filter((action) => !seen.has(action))).toEqual([])
+  })
+
+  test.each(covered)('$name', async ({ before, after, act }) => {
+    const { result, game } = await act(before, after)
+    const reason = reasonOf(after)
+    expect(result).toMatchObject(reason ? { type: 'Rejected', reason } : { type: 'Accepted' })
+    if (after.action === 'newGame') {
+      // モデルは名簿の人数を変えられないので、作りたての3人がいる。実装の名簿は空（REQ-165）
+      expect(game).toMatchObject({ mode: 'Town', turn: after.game.turn, scenario: null, roster: [] })
+      expect(after.game).toMatchObject({
+        mode: { tag: 'Town' },
+        party: [],
+        scenario: { status: { tag: 'NoScenario' } },
+      })
+    } else {
+      expect(game).toEqual(toGame(after.game))
+    }
+  })
+})

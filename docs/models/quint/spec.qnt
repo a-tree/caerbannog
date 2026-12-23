@@ -1370,6 +1370,38 @@ module spec {
     },
   }
 
+  /** セーブ・読み込みと、どの状態でも起きる拒否に絞る。step だけでは、めったにトレースに現れないため
+   *  （task quint:traces:files）。実装との突き合わせに使う */
+  action filesStep = {
+    nondet flag = Set(true, false).oneOf()
+    nondet op = Set("EnterDungeon", "Move", "PlaceMarker", "ResolveRound").oneOf()
+    nondet layout = LAYOUTS.oneOf()
+    any {
+      any { enterDungeon, enterCamp, leaveCamp, rest(layout), turnStep },
+      any { enterDungeon, enterCamp, leaveCamp, rest(layout), turnStep },
+      any { fileStep, rejectSaveGame, downloadInterrupted, rejectLoadGame(flag), rejectNewGame,
+        rejectBusyInput, rejectWrongMode(op) },
+    }
+  }
+
+  /** ボスを倒して街に戻るまでと、その途中のセーブに絞る。step だけでは、目的を果たす場面がトレースに現れないため
+   *  （task quint:traces:goal。--init=initNearBoss と使う） */
+  action goalStep = {
+    nondet layout = LAYOUTS.oneOf()
+    nondet dir = DIRS.oneOf()
+    any {
+      leaveCamp,
+      move(dir, true, game.party[0], NoHarm, layout),
+      all { game.scenario.status == Active, moveIntoMonster(BOSS) },
+      all { fighting,
+        { nondet target = game.combat.participants.oneOf()
+          resolveRound(game.party[0], Strike, target, true, false, false, game.party[0], NoHarm, layout) } },
+      all { game.scenario.status == GoalMet, any { useStairs(false, layout), enterCamp, saveGame } },
+      all { game.scenario.status == Completed, any { saveGame, loadGame } },
+      turnStep, warpStep,
+    }
+  }
+
   // 正常系を多めに選ばせるため、同じ分岐を2回並べている
   action step = any {
     any { townStep, exploreStep, campStep, combatStep, turnStep, warpStep },

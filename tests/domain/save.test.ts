@@ -1,0 +1,37 @@
+import { describe, expect, test } from 'vitest'
+import { newGame } from '../../src/domain/game.ts'
+import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
+import type { SaveData } from '../../src/generated/save-data.ts'
+import validate from '../../src/generated/validate-save-data.js'
+import { sampleSave } from '../schema/sample.ts'
+import { freeze, gameIn, withPhase } from './games.ts'
+
+describe('REQ-111, REQ-112, INV-21: 保存して読み込むと同じ状態に戻る', () => {
+  test.each([
+    ['Town', () => gameIn('Town')],
+    ['Camp', () => gameIn('Camp')],
+    ['始めたばかり', () => newGame([1, 2, 3, 4])],
+  ])('%s', (_name, create) => {
+    const game = create()
+    const json = JSON.stringify(toSaveData(freeze(game)))
+    const save = JSON.parse(json) as SaveData
+    expect(validate(save), JSON.stringify(validate.errors)).toBe(true)
+    expect(fromSaveData(save)).toEqual(game)
+  })
+
+  test('保存するのは、形式の版とゲームの項目だけ', () => {
+    expect(toSaveData(gameIn('Camp'))).toEqual(sampleSave())
+  })
+})
+
+describe('REQ-113, INV-21: Town と Camp の入力待ちのほかでは保存できない', () => {
+  test.each(['Exploration', 'Combat'] as const)('%s', (mode) => {
+    expect(toSaveData(gameIn(mode))).toEqual({ type: 'Rejected', reason: 'WrongMode' })
+  })
+  test('処理の途中', () => {
+    expect(toSaveData(withPhase(gameIn('Camp'), { kind: 'MonsterPhase' }))).toEqual({
+      type: 'Rejected',
+      reason: 'Busy',
+    })
+  })
+})

@@ -1,0 +1,157 @@
+import { describe, expect, test } from 'vitest'
+import { newGame, type Phase } from '../../src/domain/game.ts'
+import { advance, canAdvance, execute, type Command } from '../../src/domain/turn.ts'
+import { findViolations } from '../../src/domain/invariants.ts'
+import {
+  addMember,
+  freeze,
+  gameIn as sampleIn,
+  MODES,
+  noDice,
+  rules,
+  scriptedDice,
+  withPhase,
+} from './games.ts'
+
+// 効果の期限（REQ-94、Issue #11）と、モンスターの行動（Issue #9）に左右されないよう、どちらもない状態で調べる
+const gameIn: typeof sampleIn = (mode, edit) =>
+  sampleIn(mode, (game) => {
+    if (mode !== 'Combat') game.dungeon?.floors.forEach((floor) => (floor.monsters = []))
+    game.party.activeEffects = []
+    edit?.(game)
+  })
+const context = { dice: noDice, rules }
+const WAIT: Command = { type: 'Wait' }
+const LEAVE: Command = { type: 'LeaveCamp' }
+
+test('REQ-165, REQ-02: 新しいゲームは、名簿が空でシナリオのない Town から、turn 0 で始まる', () => {
+  const game = newGame([1, 2, 3, 4])
+  expect(game).toMatchObject({
+    mode: 'Town',
+    phase: { kind: 'Input' },
+    combat: null,
+    turn: 0,
+    roster: [],
+    party: { members: [], position: null, activeEffects: [] },
+    scenario: null,
+    dungeon: null,
+    rngState: [1, 2, 3, 4],
+  })
+  expect(findViolations(game, rules)).toEqual([])
+})
+
+describe('REQ-05: ターンを使う行動', () => {
+  test('turn が 1 進み、位置は変わらず、モンスターの行動を待つ', () => {
+    const before = freeze(gameIn('Exploration'))
+    const result = execute(before, WAIT, context)
+    expect(result).toEqual({
+      type: 'Accepted',
+      events: [],
+      game: { ...before, turn: before.turn + 1, phase: { kind: 'MonsterPhase' } },
+    })
+  })
+
+  test('モンスターの行動が終わると入力待ちに戻る。turn はそれ以上進まない', () => {
+    const before = freeze(withPhase(gameIn('Exploration'), { kind: 'MonsterPhase' }))
+    expect(canAdvance(before)).toBe(true)
+    const { game } = advance(before, context)
+    expect(game).toEqual({ ...before, phase: { kind: 'Input' } })
+    expect(canAdvance(game)).toBe(false)
+  })
+
+  test('休憩以外の行動で、続けて休憩した回数（REQ-47）が 0 に戻る', () => {
+    const result = execute(
+      gameIn('Exploration', (g) => (g.consecutiveRests = 3)),
+      WAIT,
+      context,
+    )
+    expect(result).toMatchObject({ type: 'Accepted', game: { consecutiveRests: 0 } })
+  })
+
+  test('REQ-172: 眠っているパーティの者を、規則の確率で1人ずつ目覚めさせる', () => {
+    const asked: unknown[] = []
+    const dice = scriptedDice((question, probability) => {
+      asked.push([question, probability])
+      return question.character === 1
+    })
+    const before = freeze(
+      withPhase(
+        gameIn('Exploration', (g) => {
+          addMember(g, { status: 'Asleep' })
+          const first = g.roster[0]
+          if (first) first.status = 'Asleep'
+        }),
+        { kind: 'MonsterPhase' },
+      ),
+    )
+    const { game, events } = advance(before, { dice, rules })
+    const probability = rules.wakePercent.individual / 100
+    expect(asked).toEqual([
+      [{ kind: 'Wake', character: 1 }, probability],
+      [{ kind: 'Wake', character: 2 }, probability],
+    ])
+    expect(game.roster.map((c) => c.status)).toEqual(['Ok', 'Asleep'])
+    expect(events).toEqual([{ type: 'WokeUp', character: 1 }])
+  })
+
+  test('REQ-172: 眠り以外の状態は変わらない', () => {
+    const before = withPhase(
+      gameIn('Exploration', (g) => {
+        addMember(g, { status: 'Paralyzed' })
+      }),
+      { kind: 'MonsterPhase' },
+    )
+    // noDice なので、抽選が起きただけで失敗する
+    expect(advance(before, context).game.roster).toEqual(before.roster)
+  })
+})
+
+test('REQ-169: キャンプを出ると、位置も turn も変えずに Exploration に戻る', () => {
+  const before = freeze(gameIn('Camp'))
+  expect(execute(before, LEAVE, context)).toEqual({
+    type: 'Accepted',
+    events: [],
+    game: { ...before, mode: 'Exploration' },
+  })
+})
+
+describe('REQ-06: 使えない操作は、理由を返すだけ', () => {
+  const allowed: [Command, string][] = [
+    [WAIT, 'Exploration'],
+    [LEAVE, 'Camp'],
+  ]
+  const cases = allowed.flatMap(([command, mode]) =>
+    MODES.filter((m) => m !== mode).map((m) => [command.type, m, command] as const),
+  )
+  test.each(cases)('%s は %s で使えない', (_name, mode, command) => {
+    expect(execute(freeze(gameIn(mode)), command, context)).toEqual({ type: 'Rejected', reason: 'WrongMode' })
+  })
+
+  test('REQ-168: 行動可能な者がいなければ、turn だけ進めることもできない', () => {
+    const game = gameIn('Exploration', (g) => {
+      const first = g.roster[0]
+      if (first) first.status = 'Asleep'
+    })
+    expect(execute(game, WAIT, context)).toEqual({ type: 'Rejected', reason: 'NoAbleMember' })
+  })
+})
+
+describe('REQ-07: 処理の途中の状態には、次の操作が効かない', () => {
+  const phases: Phase[] = [
+    { kind: 'MonsterPhase' },
+    { kind: 'JoinPhase' },
+    { kind: 'WarpChoice', warp: 'w1', monstersNext: true },
+    { kind: 'FriendlyChoice', monsterParty: 101, pickUp: true },
+  ]
+  test.each(phases)('$kind', (phase) => {
+    const game = freeze(withPhase(gameIn('Exploration'), phase))
+    expect(execute(game, WAIT, context)).toEqual({ type: 'Rejected', reason: 'Busy' })
+  })
+
+  test('選択待ちと入力待ちは、自動では進まない', () => {
+    const waiting = phases.filter((phase) => !canAdvance(withPhase(gameIn('Exploration'), phase)))
+    expect(waiting.map((phase) => phase.kind)).toEqual(['WarpChoice', 'FriendlyChoice'])
+    // 進めようとするのはプログラムの誤り
+    expect(() => advance(gameIn('Exploration'), context)).toThrow()
+  })
+})

@@ -1,0 +1,348 @@
+import type { Rules } from '../generated/rules.ts'
+import type { Dungeon, Floor, Item, Position, Scenario } from '../generated/save-data.ts'
+import type { DeepReadonly, Game } from './game.ts'
+
+export interface Violation {
+  /**
+   * INV か REQ の ID。どちらにもないものは次の名前にする
+   * - ID: 番号の重複。REF: 参照先がない。SHAPE: 地図や範囲の形がおかしい。LIMIT: 数が上限を超える
+   */
+  readonly rule: string
+  readonly detail: string
+}
+
+type Report = (rule: string, detail: string) => void
+type Cell = DeepReadonly<{ x: number; y: number }>
+type DungeonView = DeepReadonly<Dungeon>
+type FloorView = DeepReadonly<Floor>
+type ScenarioView = DeepReadonly<Scenario>
+
+const DEAD: ReadonlySet<string> = new Set(['Dead', 'Ashes', 'Lost'])
+
+/**
+ * スキーマで表せない規則を調べ、破られているものを全て返す。
+ * 読み込んだデータと、テストでの全ての操作の後の状態に使う（docs/design/architecture.md）。
+ * まだ調べないもの: 装備の部位 INV-05（Issue #6）、区画の計算が要る INV-08〜10, 15, 24 の残り（Issue #7）、
+ * 戦闘中の INV-16, 29, 30（Issue #10）
+ */
+export function findViolations(game: Game, rules: DeepReadonly<Rules>): Violation[] {
+  const found: Violation[] = []
+  const report: Report = (rule, detail) => found.push({ rule, detail })
+  const { scenario, dungeon } = game
+
+  checkNumbers(game, report)
+  checkCharacters(game, report)
+  checkMode(game, report)
+  if (scenario) checkScenario(scenario, rules, report)
+  if (dungeon && !scenario) report('REF', 'シナリオがないのに形状がある')
+  if (dungeon && scenario) {
+    checkFloors(dungeon, scenario, report)
+    checkPlacement(dungeon, scenario, report)
+    checkMonsters(game, dungeon, scenario, report)
+    const registered = scenario.warpDestinations.filter((warp) => warp.registered).length
+    if (dungeon.markers.length + registered > rules.limits.warpSlots) {
+      report('INV-27', '目印と登録済みのワープ先が多すぎる')
+    }
+  }
+  return found
+}
+
+/** 2回以上出てくる値 */
+function duplicates<T>(values: readonly T[]): T[] {
+  const seen = new Set<T>()
+  return values.filter((value) => seen.size === seen.add(value).size)
+}
+
+/** キャラクター、アイテム、モンスターパーティは、nextId から採った1続きの番号を使う */
+function checkNumbers(game: Game, report: Report): void {
+  const floors = game.dungeon?.floors ?? []
+  const items: DeepReadonly<Item>[] = [
+    ...game.roster.flatMap((c) => c.inventory.map((entry) => entry.item)),
+    ...floors.flatMap((floor) => floor.items.map((placed) => placed.item)),
+    ...floors.flatMap((floor) => floor.chests.flatMap((chest) => chest.items)),
+  ]
+  const itemIds = items.map((item) => item.id)
+  const others = [
+    ...game.roster.map((c) => c.id),
+    ...floors.flatMap((floor) => floor.monsters.map((m) => m.id)),
+  ]
+  for (const id of duplicates(itemIds)) report('INV-04', `アイテム ${id} が2か所にある`)
+  for (const id of duplicates([...new Set(itemIds), ...others])) report('ID', `番号 ${id} が重複している`)
+  for (const id of [...itemIds, ...others]) {
+    if (id >= game.nextId) report('ID', `番号 ${id} が、次に使う番号 ${game.nextId} 以上`)
+  }
+}
+
+function checkCharacters({ roster, party }: Game, report: Report): void {
+  for (const name of duplicates(roster.map((c) => c.name))) report('REQ-21', `名前「${name}」が重複している`)
+  for (const c of roster) {
+    if (c.name.trim() === '') report('REQ-21', `${c.id} の名前が空白だけ`)
+    if (c.hp > c.maxHp) report('INV-03', `${c.id} の hp が上限を超えている`)
+    if ((c.hp === 0) !== DEAD.has(c.status))
+      report('INV-03', `${c.id} の hp ${c.hp} と ${c.status} が合わない`)
+    for (const school of ['Mage', 'Priest'] as const) {
+      if (c.mp[school].some((points, level) => points > (c.maxMp[school][level] ?? 0))) {
+        report('INV-06', `${c.id} の MP が上限を超えている`)
+      }
+    }
+  }
+  const ids = new Set(roster.map((c) => c.id))
+  for (const id of party.members) if (!ids.has(id)) report('INV-02', `パーティの ${id} が名簿にいない`)
+  for (const { spell, duration, remainingTurns } of party.activeEffects) {
+    if ((remainingTurns === null) !== (duration === 'WholeExpedition')) {
+      report('REQ-94', `${spell} の残りターンが、効果の長さと合わない`)
+    }
+  }
+}
+
+function checkMode(game: Game, report: Report): void {
+  const { mode, party, scenario, dungeon, roster } = game
+  if ((game.combat !== null) !== (mode === 'Combat')) report('INV-14', '戦闘の状態が Combat と合わない')
+  // 街に戻ると治り、パーティから外せるのは街だけなので、ダンジョンにいるパーティのほかには残らない
+  const inDungeon = new Set(mode === 'Town' ? [] : party.members)
+  for (const c of roster) {
+    if (!inDungeon.has(c.id) && (c.status === 'Asleep' || c.poisoned || c.silenced)) {
+      report('REQ-96', `街にいる ${c.id} に、眠り・毒・沈黙が残っている`)
+    }
+  }
+  if (mode === 'Town') {
+    if (party.position) report('INV-14', '街にいるのに、ダンジョン内の位置がある')
+    if (party.activeEffects.length > 0) report('INV-22', '街で効果が残っている')
+    if (dungeon && dungeon.markers.length > 0) report('INV-27', '街で目印が残っている')
+    if (scenario?.status === 'GoalMet') report('REQ-143', '街に戻ったのに、シナリオが達成になっていない')
+    if (scenario?.status === 'Active' && !dungeon) report('REF', '進行中のシナリオの形状がない')
+    return
+  }
+  if (!party.position) report('INV-14', 'ダンジョンにいるのに、位置がない')
+  if (!scenario) report('INV-14', 'ダンジョンにいるのに、シナリオがない')
+  else if (!dungeon) report('REF', 'ダンジョンにいるのに、形状がない')
+  if (scenario && scenario.status !== 'Active' && scenario.status !== 'GoalMet') {
+    report('INV-14', `ダンジョンにいるのに、シナリオが ${scenario.status}`)
+  }
+  if (party.members.length === 0) report('INV-14', 'ダンジョンに誰もいない')
+  const members = roster.filter((c) => party.members.includes(c.id))
+  if (members.length > 0 && members.every((c) => c.status !== 'Ok' && c.status !== 'Asleep')) {
+    report('REQ-108', '全滅しているのに、街に戻っていない')
+  }
+}
+
+function checkScenario(scenario: ScenarioView, rules: DeepReadonly<Rules>, report: Report): void {
+  const { goal, keyItems, events, conditions, warpDestinations, letterMap } = scenario
+  const parts = [...keyItems, ...events, ...conditions, ...warpDestinations].map((part) => part.id)
+  for (const id of duplicates(parts)) report('ID', `シナリオ内の ID ${id} が重複している`)
+
+  const keyItemIds = new Set(keyItems.map((item) => item.id))
+  const obtainable = new Set([...keyItemIds, ...events.map((event) => event.id)])
+  const requires = [...goal.requires, ...conditions.flatMap((condition) => condition.requires)]
+  for (const id of requires) if (!obtainable.has(id)) report('REF', `必要なもの ${id} がない`)
+  for (const id of events.flatMap((event) => event.grants)) {
+    if (!keyItemIds.has(id)) report('REF', `イベントが与える ${id} がない`)
+  }
+
+  // 同時に手に入るイベントと品は1つに数える（docs/design/dungeon-generation.md の「要素」）
+  const grantedBy = new Map(events.flatMap((event) => event.grants.map((id) => [id, event.id] as const)))
+  const elements = new Set(requires.map((id) => grantedBy.get(id) ?? id))
+  if (elements.size > rules.generation.maxElements) report('LIMIT', '必要な品とイベントが多すぎる')
+  if (conditions.length > rules.generation.maxConditions) report('LIMIT', '通行条件が多すぎる')
+
+  const obtained = new Set([
+    ...keyItems.filter((item) => item.state === 'Used').map((item) => item.id),
+    ...events.filter((event) => event.occurred).map((event) => event.id),
+  ])
+  for (const condition of conditions) {
+    if (condition.achieved && condition.requires.some((id) => obtainable.has(id) && !obtained.has(id))) {
+      report('REQ-167', `条件 ${condition.id} が、揃わないまま達成されている`)
+    }
+  }
+
+  if (scenario.status === 'GoalMet' || scenario.status === 'Completed') {
+    const owned = new Set([
+      ...obtained,
+      ...keyItems.filter((item) => item.state === 'Held').map((item) => item.id),
+    ])
+    const { boss, treasure } = goal
+    const met = (!boss || boss.defeated) && (!treasure || treasure.taken)
+    if (!met || goal.requires.some((id) => obtainable.has(id) && !owned.has(id))) {
+      report('REQ-143', '目的を果たしていないのに、果たしたことになっている')
+    }
+  }
+
+  for (const key of duplicates(letterMap.map(({ depth, letter }) => letterKey(depth, letter)))) {
+    report('INV-13', `文字 ${key} に2つの編成がある`)
+  }
+  for (const { depth, letter, formation } of letterMap) {
+    if (formation.some(({ min, max }) => min > max)) {
+      report('SHAPE', `文字 ${letterKey(depth, letter)} の編成の数の範囲がおかしい`)
+    }
+  }
+}
+
+const letterKey = (depth: number, letter: string) => `${depth}:${letter}`
+
+/** 通行できる地形か。区画と扉の状態は見ない */
+function isPassable(floor: FloorView | undefined, { x, y }: Cell): boolean {
+  const terrain = floor?.terrain[y]?.[x]
+  return terrain === '.' || terrain === '#' || terrain === '+'
+}
+
+function checkFloors(dungeon: DungeonView, scenario: ScenarioView, report: Report): void {
+  const { floors } = dungeon
+  if (floors.length !== scenario.floorCount) report('INV-07', '階数がシナリオと違う')
+  if (floors.some((floor, i) => floor.depth !== i + 1)) report('INV-07', '階が順番に並んでいない')
+
+  const conditions = new Set(scenario.conditions.map((condition) => condition.id))
+  const checkCondition = (id: string | null, name: string) => {
+    if (id !== null && !conditions.has(id)) report('REF', `${name}の条件 ${id} がない`)
+  }
+  const checkCell = (position: DeepReadonly<Position>, name: string) => {
+    if (!isPassable(floors[position.depth - 1], position)) report('SHAPE', `${name}が、通れるマスにない`)
+  }
+
+  for (const floor of floors) {
+    const { depth, width, height } = floor
+    for (const rows of [floor.terrain, floor.lighting, floor.explored]) {
+      if (rows.length !== height || rows.some((row) => row.length !== width)) {
+        report('SHAPE', `${depth} 階の地図の大きさが違う`)
+      }
+    }
+    const contents = { 罠: floor.traps, 宝箱: floor.chests, 階段: floor.stairs, 床のアイテム: floor.items }
+    const events = {
+      キーアイテム: floor.keyItems,
+      イベントA: floor.oneTimeEvents,
+      イベントB: floor.repeatableEvents,
+    }
+    for (const [name, cells] of Object.entries<readonly Cell[]>({ ...contents, ...events })) {
+      for (const cell of cells) checkCell({ depth, x: cell.x, y: cell.y }, `${depth} 階の${name}`)
+    }
+    const doorCells = floor.terrain.flatMap((row, y) =>
+      Array.from(row).flatMap((cell, x) => (cell === '+' ? [`${x},${y}`] : [])),
+    )
+    const doors = floor.doors.map(({ x, y }) => `${x},${y}`)
+    if (new Set(doors).size !== doors.length || doorCells.some((cell) => !doors.includes(cell))) {
+      report('SHAPE', `${depth} 階のドアのマスと、ドアの情報が1対1でない`)
+    }
+    for (const door of floor.doors) {
+      if (floor.terrain[door.y]?.[door.x] !== '+') report('SHAPE', `${depth} 階のドアが、ドアのマスにない`)
+      checkCondition(door.conditionId, 'ドア')
+    }
+    for (const { dropsTo } of floor.traps) {
+      if (!dropsTo) continue
+      checkCell(dropsTo, '落とし穴の着く先')
+      if (dropsTo.depth <= depth) report('SHAPE', '落とし穴の着く先が下の階でない')
+    }
+    for (const stairs of floor.stairs) {
+      checkCondition(stairs.conditionId, '階段')
+      if (!stairsLeadToStairs(floors, depth, stairs)) report('SHAPE', `${depth} 階の階段の着く先がおかしい`)
+    }
+  }
+  for (const { stops } of dungeon.elevators) {
+    for (const { position, conditionId } of stops) {
+      checkCell(position, 'エレベーター')
+      checkCondition(conditionId, 'エレベーター')
+    }
+  }
+  if (dungeon.entrance.depth !== 1) report('REQ-16', '入口が地下1階にない')
+  checkCell(dungeon.entrance, '入口')
+  checkCell(dungeon.goalAt, '目的の場所')
+  for (const marker of dungeon.markers) checkCell(marker, '目印')
+  for (const { position } of dungeon.warpPoints) checkCell(position, 'ワープ先')
+}
+
+/** 下りは1つ下の上り階段へ、上りは1つ上の下り階段へ着く。地下1階の上りだけは街へ出る */
+function stairsLeadToStairs(
+  floors: readonly FloorView[],
+  depth: number,
+  { direction, to }: FloorView['stairs'][number],
+): boolean {
+  if (direction === 'Up' && depth === 1) return to === null
+  if (to?.depth !== depth + (direction === 'Up' ? -1 : 1)) return false
+  const landing = floors[to.depth - 1]?.stairs ?? []
+  return landing.some((stairs) => stairs.x === to.x && stairs.y === to.y && stairs.direction !== direction)
+}
+
+function checkPlacement(dungeon: DungeonView, scenario: ScenarioView, report: Report): void {
+  const { floors, warpPoints } = dungeon
+  const keyItems = countBy(floors.flatMap((floor) => floor.keyItems.map((placed) => placed.keyItemId)))
+  const events = countBy(floors.flatMap((floor) => floor.oneTimeEvents.map((placed) => placed.eventId)))
+
+  // 未入手の品は、置かれているか、これから起きるイベントが与えるかのどちらか
+  const pending = new Set(scenario.events.filter((event) => !event.occurred).flatMap((event) => event.grants))
+  for (const { id, state } of scenario.keyItems) {
+    const expected = state === 'NotFound' && !pending.has(id) ? 1 : 0
+    if ((keyItems.get(id) ?? 0) !== expected) report('REQ-155', `キーアイテム ${id} の置かれた数がおかしい`)
+    keyItems.delete(id)
+  }
+  for (const { id, occurred } of scenario.events) {
+    if ((events.get(id) ?? 0) !== (occurred ? 0 : 1))
+      report('REQ-155', `イベントA ${id} の置かれた数がおかしい`)
+    events.delete(id)
+  }
+  for (const id of [...keyItems.keys(), ...events.keys()]) report('REF', `置かれた ${id} がシナリオにない`)
+
+  const points = countBy(warpPoints.map((point) => point.warpDestinationId))
+  const registrations = new Set<string>()
+  const warps = new Set(scenario.warpDestinations.map((warp) => warp.id))
+  for (const { effect, warpDestinationId: id } of floors.flatMap((floor) => floor.repeatableEvents)) {
+    const valid = effect === 'WarpRegistration' ? id !== null && warps.has(id) : id === null
+    if (!valid) report('REF', `イベントB のワープ先 ${id ?? 'なし'} がおかしい`)
+    if (id !== null) registrations.add(id)
+  }
+  for (const id of warps) {
+    if (points.get(id) !== 1) report('REQ-156', `ワープ先 ${id} の場所の数がおかしい`)
+    if (!registrations.has(id)) report('REQ-156', `ワープ先 ${id} を登録するイベントB がない`)
+  }
+  for (const id of points.keys()) if (!warps.has(id)) report('REF', `ワープ先 ${id} がシナリオにない`)
+}
+
+function countBy(values: readonly string[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1)
+  return counts
+}
+
+function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView, report: Report): void {
+  const { floors } = dungeon
+  const letters = new Set(scenario.letterMap.map(({ depth, letter }) => letterKey(depth, letter)))
+  for (const floor of floors) {
+    for (const party of floor.monsters) {
+      if (!isPassable(floor, party)) report('INV-15', `モンスターパーティ ${party.id} が通れるマスにいない`)
+      if (party.friendly && party.mode === 'Hostile') report('INV-28', `友好的な ${party.id} が Hostile`)
+      // ボスは編成とは別に置き、編成に使っていない文字で表す
+      if (letters.has(letterKey(floor.depth, party.letter)) === party.boss) {
+        report('INV-13', `${floor.depth} 階の文字 ${party.letter} が、編成の割り当てと合わない`)
+      }
+    }
+    const cells = floor.monsters.map(({ x, y }) => `${x},${y}`)
+    if (duplicates(cells).length > 0)
+      report('INV-15', `${floor.depth} 階で、モンスターパーティが重なっている`)
+  }
+
+  const { position } = game.party
+  if (position) {
+    const floor = floors[position.depth - 1]
+    if (!isPassable(floor, position)) report('INV-15', 'パーティが通れるマスにいない')
+    if (floor?.monsters.some(({ x, y }) => x === position.x && y === position.y)) {
+      report('INV-15', 'パーティとモンスターパーティが重なっている')
+    }
+  }
+
+  const { boss } = scenario.goal
+  // 倒した敵が階から消えるのは、戦闘が終わったとき
+  const fighting = new Set(game.combat?.participants)
+  const bosses = floors.flatMap((floor) => floor.monsters).filter((party) => party.boss)
+  if ((!boss || boss.defeated) && bosses.some((party) => !fighting.has(party.id))) {
+    report('REQ-121', '倒したボスか、いないはずのボスがいる')
+  }
+  if (boss && !boss.defeated && scenario.status === 'Active' && bosses.length !== 1) {
+    report('INV-10', '倒していないボスが、ちょうど1組いない')
+  }
+
+  const hostile = new Set(
+    floors.flatMap((floor) =>
+      floor.monsters.filter((party) => party.mode === 'Hostile').map((party) => party.id),
+    ),
+  )
+  for (const id of game.combat?.participants ?? []) {
+    if (!hostile.has(id)) report('INV-16', `戦闘に参加している ${id} が Hostile でない`)
+  }
+}

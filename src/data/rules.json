@@ -46,5 +46,8 @@
   "combat": {
     "poisonDamage": 1,
     "coverDamageMultiplier": 1
+  },
+  "boss": {
+    "letter": "R"
   }
 }

@@ -1,0 +1,401 @@
+/** Quint のトレース（ITF 形式）を読み、モデルの状態を実装の Game に置き換える */
+import { readdirSync, readFileSync } from 'node:fs'
+import type { Game } from '../../src/domain/game.ts'
+import type { Character, Floor, LifeStatus, MonsterMode, Position } from '../../src/generated/save-data.ts'
+import { character } from '../schema/sample.ts'
+
+// traces-files は、セーブ・読み込み・拒否に絞ったもの（task quint:traces:files）
+const DIRS = ['docs/models/quint/traces', 'docs/models/quint/traces-files', 'docs/models/quint/traces-goal']
+
+// --- モデルの型（docs/models/quint/types.qnt のうち、使うものだけ） ---
+type Tagged<T extends string = string> = { tag: T; value: unknown }
+type Cells = Map<string, number>
+export interface ModelGame {
+  mode: Tagged<Game['mode']>
+  phase: Tagged<'Input' | 'MonsterPhase' | 'JoinPhase' | 'WarpChoice'>
+  turn: number
+  position: Position
+  dungeon: {
+    layout: number
+    hasKeyItem: boolean
+    hasEventA: boolean
+    itemOnFloor: Cells
+    markerPlacedAt: Position[]
+  }
+  scenario: {
+    status: Tagged<'NoScenario' | 'Active' | 'GoalMet' | 'Completed' | 'Abandoned'>
+    heldKeyItems: string[]
+    usedKeyItems: string[]
+    occurredEvents: string[]
+    achieved: string[]
+    registeredWarps: number[]
+  }
+  roster: Map<number, ModelCharacter>
+  party: number[]
+  activeEffects: {
+    spell: Tagged
+    duration: Tagged<'CombatOnly' | 'ShortTurns' | 'WholeExpedition'>
+    remainingTurns: number
+  }[]
+  monsters: Map<number, ModelMonsters>
+  combat: {
+    participants: number[]
+    wasFriendly: number[]
+    hiddenCharacters: number[]
+    round: number
+    deadAtStart: number[]
+  }
+}
+interface ModelCharacter {
+  class: Tagged<'Mage' | 'Priest' | 'Thief'>
+  status: Tagged<LifeStatus>
+  poisoned: boolean
+  hp: number
+  mp: number
+  xp: number
+  gold: number
+  markers: number
+  ammo: number
+  abrielUnlocked: boolean
+}
+interface ModelMonsters {
+  position: Position
+  mode: Tagged<MonsterMode>
+  hp: number
+  asleep: boolean
+  lostSightTurns: number
+  friendly: boolean
+  dazed: boolean
+}
+export interface ModelState {
+  action: string
+  result: Tagged<'Accepted' | 'Rejected'>
+  game: ModelGame
+  /** 手元のセーブファイル。Game と同じ項目のうち、phase と combat がない */
+  saved: Omit<ModelGame, 'phase' | 'combat'>
+}
+
+/** ITF の値を、普通の値に直す。集合は並べ替えた配列、数と文字列のほかを鍵にする Map は JSON を鍵にする */
+function decode(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(decode)
+  if (typeof value !== 'object' || value === null) return value
+  if ('#bigint' in value) return Number(value['#bigint'])
+  if ('#tup' in value) return decode(value['#tup'])
+  if ('#set' in value) {
+    const items = (decode(value['#set']) as unknown[]).map((item) => [JSON.stringify(item), item] as const)
+    return items.sort(([a], [b]) => (a < b ? -1 : 1)).map(([, item]) => item)
+  }
+  if ('#map' in value) {
+    const entries = decode(value['#map']) as [unknown, unknown][]
+    return new Map(entries.map(([k, v]) => [typeof k === 'object' ? JSON.stringify(k) : k, v]))
+  }
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, decode(v)]))
+}
+
+export function readTraces(): { file: string; states: ModelState[] }[] {
+  const files = DIRS.flatMap((dir) =>
+    readdirSync(dir)
+      .filter((name) => name.endsWith('.itf.json'))
+      .sort()
+      .map((name) => `${dir}/${name}`),
+  )
+  return files.map((file) => {
+    const { states } = JSON.parse(readFileSync(file, 'utf8')) as {
+      states: Record<string, unknown>[]
+    }
+    return {
+      file: file.replace('docs/models/quint/', ''),
+      states: states.map((state) => ({
+        action: state['mbt::actionTaken'] as string,
+        result: decode(state.lastResult) as ModelState['result'],
+        game: decode(state.game) as ModelGame,
+        saved: decode(state.saved) as ModelState['saved'],
+      })),
+    }
+  })
+}
+
+// --- 配置（docs/models/quint/spec.qnt の layoutOf）。1マスは [階, x, y] ---
+type Spot = [number, number, number]
+interface Layout {
+  keyItem: Spot
+  event: Spot
+  townWarp: Spot
+  warps: [Spot, Spot]
+  registrations: [Spot, Spot]
+}
+const LAYOUTS: Record<number, Layout> = {
+  1: {
+    keyItem: [1, 2, 1],
+    event: [1, 1, 1],
+    townWarp: [2, 3, 1],
+    warps: [
+      [2, 1, 0],
+      [1, 3, 1],
+    ],
+    registrations: [
+      [1, 0, 1],
+      [2, 1, 1],
+    ],
+  },
+  2: {
+    keyItem: [1, 1, 1],
+    event: [1, 0, 1],
+    townWarp: [2, 0, 1],
+    warps: [
+      [2, 3, 1],
+      [1, 2, 0],
+    ],
+    registrations: [
+      [1, 1, 0],
+      [1, 2, 1],
+    ],
+  },
+  3: {
+    keyItem: [1, 0, 1],
+    event: [1, 2, 0],
+    townWarp: [1, 3, 1],
+    warps: [
+      [2, 2, 0],
+      [2, 0, 1],
+    ],
+    registrations: [
+      [1, 1, 1],
+      [1, 2, 1],
+    ],
+  },
+  4: {
+    keyItem: [1, 3, 0],
+    event: [1, 0, 1],
+    townWarp: [2, 2, 1],
+    warps: [
+      [2, 1, 1],
+      [1, 3, 0],
+    ],
+    registrations: [
+      [1, 2, 1],
+      [2, 1, 0],
+    ],
+  },
+}
+const at = ([depth, x, y]: Spot): Position => ({ depth, x, y })
+
+/** モデルは2階しかないので、規則（INV-07）を満たすように空の階を足して5階にする */
+const DEPTHS = [1, 2, 3, 4, 5]
+const SPELLS: Record<string, string> = { Mogref: 'mogref', Sopic: 'sopic', Masopic: 'masopic' }
+
+function toFloor(model: ModelState['saved'], depth: number): Floor {
+  const layout = LAYOUTS[model.dungeon.layout]
+  if (!layout) throw new Error(`知らない配置: ${model.dungeon.layout}`)
+  const here = (spot: Spot, present: boolean) => (present && spot[0] === depth ? [at(spot)] : [])
+  const row = (text: string) => [text, text]
+  return {
+    depth,
+    width: 4,
+    height: 2,
+    terrain: row('....'),
+    lighting: row('LLLL'),
+    explored: row('0000'),
+    doors: [],
+    traps: [],
+    chests: [],
+    stairs: [],
+    items: [...model.dungeon.itemOnFloor].flatMap(([key, count], index) => {
+      const cell = JSON.parse(key) as Position
+      if (cell.depth !== depth || count === 0) return []
+      return [
+        {
+          x: cell.x,
+          y: cell.y,
+          item: { id: 500 + index, definitionId: 'ammo', quantity: count, curseKnown: false },
+        },
+      ]
+    }),
+    keyItems: here(layout.keyItem, model.dungeon.hasKeyItem).map(({ x, y }) => ({ x, y, keyItemId: 'k1' })),
+    oneTimeEvents: here(layout.event, model.dungeon.hasEventA).map(({ x, y }) => ({ x, y, eventId: 'e1' })),
+    repeatableEvents: [
+      ...here(layout.townWarp, true).map(({ x, y }) => ({
+        ...{ x, y, definitionId: 'town', effect: 'TownWarp' as const, warpDestinationId: null },
+      })),
+      ...layout.registrations.flatMap((spot, i) =>
+        here(spot, true).map(({ x, y }) => ({
+          ...{
+            x,
+            y,
+            definitionId: 'altar',
+            effect: 'WarpRegistration' as const,
+            warpDestinationId: `w${i + 1}`,
+          },
+        })),
+      ),
+    ],
+    monsters: [...model.monsters]
+      .filter(([, m]) => m.position.depth === depth)
+      .map(([id, m]) => ({
+        id: 100 + id,
+        x: m.position.x,
+        y: m.position.y,
+        letter: 'abcde'[id - 1] ?? '?',
+        mode: m.mode.tag,
+        friendly: m.friendly,
+        boss: id === 4,
+        lostSightTurns: m.lostSightTurns,
+        dazed: m.dazed,
+        // モデルは「1グループ = 1体、1体の hp = 1」
+        groups: Array.from({ length: m.hp }, () => ({
+          monsterId: `m${id}`,
+          identified: false,
+          members: [{ hp: 1, status: m.asleep ? ('Asleep' as const) : ('Ok' as const), silenced: false }],
+        })),
+      })),
+  }
+}
+
+function toCharacter(id: number, model: ModelCharacter): Character {
+  const items = [
+    ...Array.from({ length: model.markers }, () => 'marker'),
+    ...Array.from({ length: model.ammo }, () => 'ammo'),
+  ]
+  const points = (mage: number, priest: number) => ({
+    Mage: [mage, 0, 0, 0, 0, 0, 0],
+    Priest: [priest, 0, 0, 0, 0, 0, 0],
+  })
+  const priest = model.class.tag === 'Priest'
+  return {
+    ...character(id, `c${id}`),
+    class: model.class.tag,
+    status: model.status.tag,
+    poisoned: model.poisoned,
+    hp: model.hp,
+    maxHp: 2,
+    mp: priest ? points(0, model.mp) : points(model.mp, 0),
+    maxMp: priest ? points(0, 2) : points(2, 0),
+    xp: model.xp,
+    gold: model.gold,
+    abrielUnlocked: model.abrielUnlocked,
+    inventory: items.map((definitionId, index) => ({
+      item: { id: id * 10 + index, definitionId, quantity: 1, curseKnown: false },
+      equipped: false,
+    })),
+  }
+}
+
+/** モデルの状態を Game にする。同じ状態は、いつも同じ Game になる */
+export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
+  const { scenario, dungeon } = model
+  const status = scenario.status.tag
+  const mode = model.mode.tag
+  const { phase, combat } = model
+  const layout = LAYOUTS[dungeon.layout]
+  const inDungeon = mode !== 'Town'
+  // ボス（d）は編成に使わない（INV-13）。番号との対応を保つため、後で除く
+  const letters = 'abcde'.split('')
+  return {
+    mode,
+    phase:
+      phase?.tag === 'WarpChoice'
+        ? {
+            kind: 'WarpChoice',
+            warp: `w${(phase.value as { warp: number }).warp}`,
+            monstersNext: (phase.value as { monstersNext: boolean }).monstersNext,
+          }
+        : { kind: phase?.tag ?? 'Input' },
+    combat:
+      mode === 'Combat' && combat
+        ? {
+            round: combat.round,
+            participants: combat.participants.map((id) => 100 + id),
+            wasFriendly: combat.wasFriendly.map((id) => 100 + id),
+            summoned: [],
+            hiddenCharacters: combat.hiddenCharacters,
+            deadAtStart: combat.deadAtStart,
+            effects: model.activeEffects
+              .filter((e) => e.duration.tag === 'CombatOnly')
+              .map((e) => SPELLS[e.spell.tag] ?? ''),
+          }
+        : null,
+    turn: model.turn,
+    consecutiveRests: 0,
+    rngState: [1, 2, 3, 4],
+    nextId: 1000,
+    roster: [...model.roster].map(([id, c]) => toCharacter(id, c)),
+    party: {
+      members: model.party,
+      position: inDungeon ? model.position : null,
+      activeEffects: model.activeEffects.flatMap((e) =>
+        e.duration.tag === 'CombatOnly'
+          ? []
+          : [
+              {
+                spell: SPELLS[e.spell.tag] ?? '',
+                duration: e.duration.tag,
+                remainingTurns: e.duration.tag === 'WholeExpedition' ? null : e.remainingTurns,
+              },
+            ],
+      ),
+    },
+    shopStock: [],
+    scenario:
+      status === 'NoScenario'
+        ? null
+        : {
+            status,
+            floorCount: DEPTHS.length,
+            goal: {
+              definitionId: 'boss',
+              requires: [],
+              boss: { monsterId: 'm4', defeated: (model.monsters.get(4)?.hp ?? 0) === 0 },
+              treasure: null,
+            },
+            letterMap: DEPTHS.flatMap((depth) =>
+              letters
+                .map((letter, i) => ({
+                  depth,
+                  letter,
+                  formation: [{ monsterId: `m${i + 1}`, min: 1, max: 2 }],
+                  fromRest: letter === 'e',
+                }))
+                .filter(({ letter }) => letter !== 'd'),
+            ),
+            keyItems: [
+              {
+                id: 'k1',
+                definitionId: 'key',
+                state: scenario.usedKeyItems.includes('K1')
+                  ? 'Used'
+                  : scenario.heldKeyItems.includes('K1')
+                    ? 'Held'
+                    : 'NotFound',
+              },
+            ],
+            events: [
+              {
+                id: 'e1',
+                definitionId: 'gift',
+                grants: [],
+                occurred: scenario.occurredEvents.includes('E1'),
+              },
+            ],
+            conditions: [{ id: 'c1', requires: ['k1'], achieved: scenario.achieved.includes('C1') }],
+            warpDestinations: [1, 2].map((id) => ({
+              id: `w${id}`,
+              definitionId: 'shrine',
+              registered: scenario.registeredWarps.includes(id),
+            })),
+          },
+    dungeon:
+      status === 'NoScenario' || !layout
+        ? null
+        : {
+            entrance: { depth: 1, x: 0, y: 0 },
+            floors: DEPTHS.map((depth) => toFloor(model, depth)),
+            elevators: [],
+            warpPoints: layout.warps.map((spot, i) => ({
+              warpDestinationId: `w${i + 1}`,
+              position: at(spot),
+            })),
+            goalAt: { depth: 2, x: 3, y: 0 },
+            markers: dungeon.markerPlacedAt,
+          },
+  }
+}

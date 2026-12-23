@@ -1,0 +1,54 @@
+import type { MonsterGroup, SavedGame } from '../generated/save-data.ts'
+
+export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T
+
+export type GameMode = 'Town' | 'Exploration' | 'Camp' | 'Combat'
+
+/** 入力待ちか、処理の途中か（docs/design/architecture.md の「状態」） */
+export type Phase =
+  | { readonly kind: 'Input' }
+  | { readonly kind: 'MonsterPhase' }
+  | { readonly kind: 'JoinPhase' }
+  | { readonly kind: 'WarpChoice'; readonly warp: string; readonly monstersNext: boolean }
+  | { readonly kind: 'FriendlyChoice'; readonly monsterParty: number; readonly pickUp: boolean }
+
+/** 戦闘の間だけある状態。ID はキャラクターかモンスターパーティの番号 */
+export interface CombatState {
+  readonly round: number
+  readonly participants: readonly number[]
+  /** 友好的だった参加者。抜けたときに戻す（REQ-159） */
+  readonly wasFriendly: readonly number[]
+  readonly summoned: DeepReadonly<MonsterGroup[]>
+  readonly hiddenCharacters: readonly number[]
+  /** 開始時に死亡していた者（REQ-109） */
+  readonly deadAtStart: readonly number[]
+  /** CombatOnly の呪文の ID */
+  readonly effects: readonly string[]
+}
+
+/** ゲームの状態。操作のたびに新しい値を作る */
+export type Game = DeepReadonly<Omit<SavedGame, 'mode'>> & {
+  readonly mode: GameMode
+  readonly phase: Phase
+  /** Combat でなければ null */
+  readonly combat: CombatState | null
+}
+
+/** 新しいゲーム（REQ-165） */
+export function newGame(rngState: readonly number[]): Game {
+  return {
+    mode: 'Town',
+    phase: { kind: 'Input' },
+    combat: null,
+    turn: 0,
+    consecutiveRests: 0,
+    rngState,
+    nextId: 1,
+    roster: [],
+    party: { members: [], position: null, activeEffects: [] },
+    // 最初の在庫は、T-05 を作るとき（Issue #6）に入れる
+    shopStock: [],
+    scenario: null,
+    dungeon: null,
+  }
+}
