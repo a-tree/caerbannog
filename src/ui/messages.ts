@@ -37,6 +37,11 @@ const REASONS: Record<Reason, string> = {
   SameCharacter: '本人には渡せません',
   NotTreatable: '治療できる状態ではありません',
   InvalidWeeks: 'その週数は泊まれません',
+  Blocked: 'そちらへは進めません',
+  DoorLocked: '鍵がかかっています',
+  ConditionUnmet: '通るための条件が揃っていません',
+  NoActiveScenario: '進行中のシナリオがありません',
+  NothingToPick: '拾える物がありません',
 }
 const PROBLEMS: Record<FileProblem, string> = {
   Unreadable: 'ファイルを開けませんでした',

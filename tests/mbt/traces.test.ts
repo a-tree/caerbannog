@@ -102,6 +102,12 @@ const ACTIONS: Record<string, Run> = {
     if (target === undefined || payer === undefined) throw new Error('治療できない者か、払う者がいない')
     return run(toGame(game), { type: 'HealAtTemple', target, payer })
   },
+  enterDungeon: ({ game }) => run(toGame(game), { type: 'EnterDungeon' }),
+  // モデルのドアは地図にないので、必ず通れない、地図の外へ動く
+  rejectMove: ({ game }) => {
+    const direction = game.position.y === 0 ? 'Up' : 'Down'
+    return run(toGame(game), { type: 'Move', direction, pickUp: true })
+  },
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
   // 処理の途中には、どの操作も効かない（REQ-07）
   rejectBusyInput: ({ game }) => run(toGame(game), { type: 'Wait' }),
@@ -135,7 +141,7 @@ const ACTIONS: Record<string, Run> = {
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
   8: [
-    ...['enterCamp', 'enterDungeon', 'move', 'passFriendly', 'registerWarp', 'rejectEnterCamp', 'rejectMove'],
+    ...['enterCamp', 'move', 'passFriendly', 'registerWarp', 'rejectEnterCamp'],
     ...['rest', 'restAndAmbush', 'useStairs'],
   ],
   9: ['castSpellInField', 'monsterTurn', 'rangedAttack'],
@@ -166,6 +172,15 @@ function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
     return { ...c, level, xp, attributes, age, knownSpells, mp, maxMp }
   }
   return { ...expected, roster: expected.roster.map(keep) }
+}
+
+/** モデルは、見た所の記録を持たない */
+function forgetExplored(game: Game): Game {
+  const floors = game.dungeon?.floors.map((floor) => ({
+    ...floor,
+    explored: floor.explored.map((row) => '0'.repeat(row.length)),
+  }))
+  return { ...game, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
 }
 
 /** モデルは品の番号と枠を持たず、数だけを数える */
@@ -238,7 +253,7 @@ describe('モデルと同じ結果になる', () => {
     } else if (after.action === 'buyItem') {
       expect(countItems(game)).toEqual(countItems(toGame(after.game)))
     } else {
-      expect(game).toEqual(toGame(after.game))
+      expect(forgetExplored(game)).toEqual(toGame(after.game))
     }
   })
 })

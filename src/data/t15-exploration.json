@@ -1,0 +1,92 @@
+{
+  "classes": [
+    {
+      "id": "Fighter",
+      "sight": 1,
+      "sources": [
+        {
+          "fields": ["sight"],
+          "kind": "new",
+          "note": "REQ-52 の、隣のマスまで"
+        }
+      ]
+    },
+    {
+      "id": "Mage",
+      "sight": 1,
+      "sources": [
+        {
+          "fields": ["sight"],
+          "kind": "new",
+          "note": "REQ-52 の、隣のマスまで"
+        }
+      ]
+    },
+    {
+      "id": "Priest",
+      "sight": 1,
+      "sources": [
+        {
+          "fields": ["sight"],
+          "kind": "new",
+          "note": "REQ-52 の、隣のマスまで"
+        }
+      ]
+    },
+    {
+      "id": "Thief",
+      "sight": 3,
+      "sources": [
+        {
+          "fields": ["sight"],
+          "kind": "new",
+          "note": "REQ-127 の THIEF > NINJA > なし を満たす仮の値。遊んで調整する"
+        }
+      ]
+    },
+    {
+      "id": "Bishop",
+      "sight": 1,
+      "sources": [
+        {
+          "fields": ["sight"],
+          "kind": "new",
+          "note": "REQ-52 の、隣のマスまで"
+        }
+      ]
+    },
+    {
+      "id": "Samurai",
+      "sight": 1,
+      "sources": [
+        {
+          "fields": ["sight"],
+          "kind": "new",
+          "note": "REQ-52 の、隣のマスまで"
+        }
+      ]
+    },
+    {
+      "id": "Lord",
+      "sight": 1,
+      "sources": [
+        {
+          "fields": ["sight"],
+          "kind": "new",
+          "note": "REQ-52 の、隣のマスまで"
+        }
+      ]
+    },
+    {
+      "id": "Ninja",
+      "sight": 2,
+      "sources": [
+        {
+          "fields": ["sight"],
+          "kind": "new",
+          "note": "REQ-127 の THIEF > NINJA > なし を満たす仮の値。遊んで調整する"
+        }
+      ]
+    }
+  ]
+}

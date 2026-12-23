@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { newGame, type Phase } from '../../src/domain/game.ts'
 import { advance, canAdvance, execute, type Command } from '../../src/domain/turn.ts'
+import { recordSeen } from '../../src/domain/vision.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import {
   addMember,
@@ -57,7 +58,9 @@ describe('REQ-05: ターンを使う行動', () => {
     const before = freeze(withPhase(gameIn('Exploration'), { kind: 'MonsterPhase' }))
     expect(canAdvance(before)).toBe(true)
     const { game } = advance(before, context)
-    expect(game).toEqual({ ...before, phase: { kind: 'Input' } })
+    // 見えている所は、見た所として記録する（REQ-185）
+    expect(game).toEqual(recordSeen({ ...before, phase: { kind: 'Input' } }, tables))
+    expect(game.dungeon).not.toEqual(before.dungeon)
     expect(canAdvance(game)).toBe(false)
   })
 
@@ -113,7 +116,8 @@ test('REQ-169: キャンプを出ると、位置も turn も変えずに Explora
   expect(execute(before, LEAVE, context)).toEqual({
     type: 'Accepted',
     events: [],
-    game: { ...before, mode: 'Exploration' },
+    // 見えている所は、見た所として記録する（REQ-185）
+    game: recordSeen({ ...before, mode: 'Exploration' }, tables),
   })
 })
 

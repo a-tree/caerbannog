@@ -1,10 +1,13 @@
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import type { Game } from './game.ts'
 import { executeInn, type InnCommand } from './inn.ts'
+import { enterDungeon, executeMovement, type MovementCommand } from './movement.ts'
+import { hasAbleMember } from './party.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
+import { recordSeen } from './vision.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
 
@@ -12,6 +15,8 @@ export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts
 export type Command =
   | { readonly type: 'LeaveCamp' }
   | { readonly type: 'Wait' }
+  | { readonly type: 'EnterDungeon' }
+  | MovementCommand
   | RosterCommand
   | CreationCommand
   | ShopCommand
@@ -28,11 +33,22 @@ export function execute(game: Game, command: Command, context: Context): Accepte
   if (game.phase.kind !== 'Input') return reject('Busy')
   switch (command.type) {
     case 'LeaveCamp':
-      return game.mode === 'Camp' ? accept({ ...game, mode: 'Exploration' }) : reject('WrongMode')
+      if (game.mode !== 'Camp') return reject('WrongMode')
+      return accept(recordSeen({ ...game, mode: 'Exploration' }, context.tables))
     case 'Wait':
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       return accept(endTurn({ ...game, consecutiveRests: 0 }))
+    case 'EnterDungeon':
+      return game.mode === 'Town' ? enterDungeon(game, context) : reject('WrongMode')
+    case 'Move':
+    case 'PickUp': {
+      if (game.mode !== 'Exploration') return reject('WrongMode')
+      if (!hasAbleMember(game)) return reject('NoAbleMember')
+      const result = executeMovement(game, command, context)
+      if (result.type === 'Rejected') return result
+      return accept(endTurn({ ...result.game, consecutiveRests: 0 }), result.events)
+    }
     case 'StartCreation':
     case 'ChangeClass':
     case 'DeleteCharacter':
@@ -59,11 +75,6 @@ export function execute(game: Game, command: Command, context: Context): Accepte
   }
 }
 
-/** 行動可能な者がパーティにいるか */
-function hasAbleMember({ party, roster }: Game): boolean {
-  return roster.some((c) => party.members.includes(c.id) && c.status === 'Ok')
-}
-
 /** ターンを使う行動の終わり（REQ-05）。毒（REQ-174）は Issue #8、効果の期限（REQ-94）は Issue #11 で足す */
 function endTurn(game: Game): Game {
   return { ...game, turn: game.turn + 1, phase: { kind: 'MonsterPhase' } }
@@ -81,18 +92,19 @@ export function advance(game: Game, context: Context): Accepted {
 }
 
 /** 眠っている味方の目覚め → モンスターの行動（REQ-172）。モンスターの分は Issue #9 で足す */
-function monsterTurn(game: Game, { dice, rules }: Context): Accepted {
+function monsterTurn(game: Game, { dice, rules, tables }: Context): Accepted {
   const probability = rules.wakePercent.individual / 100
   const woken = game.party.members.filter((id) => {
     const sleeping = game.roster.some((c) => c.id === id && c.status === 'Asleep')
     return sleeping && dice.chance({ kind: 'Wake', character: id }, probability)
   })
+  const next: Game = {
+    ...game,
+    phase: { kind: 'Input' },
+    roster: game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' } : c)),
+  }
   return accept(
-    {
-      ...game,
-      phase: { kind: 'Input' },
-      roster: game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' } : c)),
-    },
+    next.mode === 'Exploration' ? recordSeen(next, tables) : next,
     woken.map((character) => ({ type: 'WokeUp', character })),
   )
 }
