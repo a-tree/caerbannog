@@ -408,6 +408,50 @@ describe('破られた規則を見つける', () => {
       },
     ],
     ['INV-15', '2組のモンスターパーティが同じマス', (g) => floor(g).monsters.push({ ...foe(g), id: 200 })],
+    // 区画
+    [
+      'INV-08',
+      '入口から行けない部屋',
+      (g) => {
+        // 5階の右の部屋へ落ちる穴をなくす
+        floor(g, 5).terrain[1] = '|. ....|'
+        floor(g, 4).traps = []
+      },
+    ],
+    [
+      'INV-09',
+      '必要な品が、その条件の扉の先にある',
+      (g) => {
+        addDoor(g)
+        must(floor(g).doors[0]).conditionId = 'c1'
+      },
+    ],
+    [
+      'INV-24',
+      'パーティのいる場所から、街に戻れない',
+      (g) => {
+        // 5階の右の部屋へは、4階から落ちて入れるが、出られない
+        floor(g, 5).terrain[1] = '|. ....|'
+      },
+    ],
+    [
+      'INV-15',
+      '空きマスのない区画',
+      (g) => {
+        // 5階の右端の1マスをドアで仕切り、モンスターでふさぐ
+        floor(g, 5).terrain[1] = '|....+.|'
+        floor(g, 5).doors.push({ x: 5, y: 1, hidden: false, locked: false, conditionId: null })
+        must(floor(g, 5).monsters[0]).x = 6
+      },
+    ],
+    [
+      'REQ-155',
+      '2つのイベントが同じ品を与える',
+      (g) => {
+        scenario(g).events.push({ id: 'e2', definitionId: 'gift', grants: ['k1'], occurred: false })
+        floor(g).oneTimeEvents.push({ x: 6, y: 1, eventId: 'e2' })
+      },
+    ],
     ['INV-28', '友好的な Hostile', (g) => Object.assign(foe(g), { friendly: true, mode: 'Hostile' })],
     ['INV-13', 'ほかの階にだけ割り当てのある文字の', (g) => scenario(g).letterMap.shift()],
     ['INV-13', '割り当てのない文字のモンスターパーティ', (g) => (foe(g).letter = 'Z')],
@@ -446,6 +490,32 @@ describe('破られた規則を見つける', () => {
     expect(
       findViolations(
         gameIn('Town', (g) => (g.party.members = [])),
+        data,
+      ),
+    ).toEqual([])
+  })
+
+  test('INV-24: 着いた時点の状態から調べる。品を手に入れた後なら出られる場所を、違反にしない', () => {
+    // 1階の右の部屋は、条件つきの扉の先。ワープ先への MALOR で入ったときの違いを見る
+    const edit = (g: Saved) => {
+      addDoor(g)
+      must(floor(g).doors[0]).conditionId = 'c1'
+      floor(g).oneTimeEvents = [{ x: 2, y: 1, eventId: 'e1' }]
+      g.party.position = { depth: 1, x: 5, y: 1 }
+    }
+    expect(findViolations(gameIn('Camp', edit), data).map((v) => v.rule)).toEqual(['INV-24'])
+    const opened = (g: Saved) => {
+      edit(g)
+      openPassage(g)
+    }
+    expect(findViolations(gameIn('Camp', opened), data)).toEqual([])
+    // 街にいるなら、入口から調べる
+    expect(
+      findViolations(
+        gameIn('Town', (g) => {
+          edit(g)
+          g.party.position = null
+        }),
         data,
       ),
     ).toEqual([])
