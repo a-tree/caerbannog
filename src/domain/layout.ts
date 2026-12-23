@@ -1,6 +1,7 @@
 import type { Rules } from '../generated/rules.ts'
 import type { Floor } from '../generated/save-data.ts'
-import type { Dice, Question } from './dice.ts'
+import { itemAt } from './arrays.ts'
+import { shuffle, type Dice, type Question } from './dice.ts'
 import type { DeepReadonly } from './game.ts'
 
 // 1つの階の部屋と道を作る。方法は docs/design/dungeon-generation.md の「1つの階の部屋と道」
@@ -285,14 +286,4 @@ function gridOf<Mark>({ width, height }: { width: number; height: number }, mark
 }
 function fill<Mark>(grid: Grid<Mark>, across: Span, down: Span, mark: NoInfer<Mark>): void {
   for (const row of grid.slice(down.start, down.end + 1)) row.fill(mark, across.start, across.end + 1)
-}
-
-function itemAt<T>(items: readonly T[], index: number): T {
-  const item = items[index]
-  if (item === undefined) throw new Error(`${index} 番目がない`)
-  return item
-}
-function shuffle<T>(question: Question, items: readonly T[], dice: Dice): T[] {
-  const left = [...items]
-  return items.flatMap(() => left.splice(dice.roll(question, 0, left.length - 1), 1))
 }
