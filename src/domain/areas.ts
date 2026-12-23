@@ -3,7 +3,7 @@ import type { DeepReadonly } from './game.ts'
 
 /**
  * 形状のマスを、歩いて行き来できるまとまりに分けたもの。
- * 用語集の「区画」（Area）のほかに、ドアと街へのワープ地点のマスにも、1マスずつ別の番号を付ける
+ * 用語集の「区画」（Area）のほかに、ドア、街へのワープ地点、落とし穴のマスにも、1マスずつ別の番号を付ける
  */
 export interface AreaMap {
   /** 番号は 0 から count - 1 まで */
@@ -14,7 +14,7 @@ export interface AreaMap {
   /** そのマスの番号。通れないマスは undefined */
   at(position: DeepReadonly<Position>): number | undefined
 }
-export type AreaKind = 'Area' | 'Door' | 'TownWarp'
+export type AreaKind = 'Area' | 'Door' | 'TownWarp' | 'Pit'
 
 const UNKNOWN = -1
 const WALL = -2
@@ -29,7 +29,7 @@ export const SIDES = [
 export function mapAreas(dungeon: DeepReadonly<Dungeon>): AreaMap {
   const kindOf: AreaKind[] = []
   const depthOf: number[] = []
-  const grids = dungeon.floors.map(({ width, height, depth, terrain, repeatableEvents }) => {
+  const grids = dungeon.floors.map(({ width, height, depth, terrain, repeatableEvents, traps }) => {
     const areas = new Int32Array(width * height)
     const add = (kind: AreaKind) => depthOf.push(depth) && kindOf.push(kind) - 1
 
@@ -41,6 +41,10 @@ export function mapAreas(dungeon: DeepReadonly<Dungeon>): AreaMap {
     })
     for (const { x, y, effect } of repeatableEvents) {
       if (effect === 'TownWarp') areas[y * width + x] = add('TownWarp')
+    }
+
+    for (const { x, y, dropsTo } of traps) {
+      if (dropsTo && areas[y * width + x] === UNKNOWN) areas[y * width + x] = add('Pit')
     }
 
     const stack: number[] = []

@@ -9,20 +9,22 @@ export interface Edge {
   readonly from: number
   readonly to: number
   readonly condition: number | null
-  readonly kind: 'Door' | 'Down' | 'Up' | 'Pitfall' | 'Elevator' | 'TownWarp'
+  readonly kind: 'Walk' | 'Down' | 'Up' | 'Pitfall' | 'Elevator' | 'TownWarp'
 }
 /**
  * 「要素」は、通行条件に必要で、まだ手に入れていないキーアイテムかイベントA。
  * イベントと、それが与える品は同時に手に入るので、1つにまとめる。要素の集合はビット集合で表す
  */
 export interface Graph {
-  /** 点の数。区画、ドア、街へのワープ地点と、最後に街 */
+  /** 点の数。区画、ドア、街へのワープ地点、落とし穴と、最後に街 */
   readonly nodes: number
   /** 街は 0 */
   readonly depthOf: readonly number[]
   readonly town: number
   readonly entrance: number
   readonly edges: readonly Edge[]
+  /** 落とし穴のある点。解除しなければ、入ると必ず落ちる */
+  readonly pits: ReadonlySet<number>
   /** 通行条件ごとの、足りない要素の集合。揃っていれば 0 */
   readonly needs: readonly number[]
   /** 要素の置き場所 */
@@ -57,33 +59,35 @@ export function graphOf(
     edges.push({ kind, from, to, condition: conditionOf(conditionId) })
   }
 
+  const pits = new Set<number>()
   for (const { depth, doors, repeatableEvents, stairs, traps } of dungeon.floors) {
-    // 条件はドアのマスに入るときに要る。出るときには要らない
-    for (const { x, y, conditionId } of doors) {
-      const door = nodeAt({ depth, x, y })
+    /** 1マスだけの点と、隣とをつなぐ。条件はそのマスに入るときに要り、出るときには要らない */
+    const connect = (x: number, y: number, conditionId: string | null = null) => {
+      const cell = nodeAt({ depth, x, y })
       for (const { dx, dy } of SIDES) {
         const side = areas.at({ depth, x: x + dx, y: y + dy })
         if (side === undefined) continue
-        link('Door', side, door, conditionId)
-        // 隣もドアなら、向こうのドアの側で足す
-        if (areas.kindOf[side] !== 'Door') link('Door', door, side)
+        if (areas.kindOf[side] !== 'TownWarp') link('Walk', side, cell, conditionId)
+        // 隣も1マスだけの点なら、向こうの側で足す
+        if (areas.kindOf[side] === 'Area' && areas.kindOf[cell] !== 'TownWarp') link('Walk', cell, side)
       }
     }
+    for (const { x, y, conditionId } of doors) connect(x, y, conditionId)
     for (const { x, y, effect } of repeatableEvents) {
       if (effect !== 'TownWarp') continue
-      const warp = nodeAt({ depth, x, y })
-      link('TownWarp', warp, town)
-      for (const { dx, dy } of SIDES) {
-        const side = areas.at({ depth, x: x + dx, y: y + dy })
-        if (side !== undefined && areas.kindOf[side] === 'Area') link('Door', side, warp)
-      }
-    }
-    for (const { x, y, direction, to, conditionId } of stairs) {
-      link(direction, nodeAt({ depth, x, y }), to ? nodeAt(to) : town, conditionId)
+      connect(x, y)
+      link('TownWarp', nodeAt({ depth, x, y }), town)
     }
     // 解除済みでも、あるものとして扱う。形状の合否が、遊んでいる途中で変わらないようにするため
     for (const { x, y, dropsTo } of traps) {
-      if (dropsTo) link('Pitfall', nodeAt({ depth, x, y }), nodeAt(dropsTo))
+      if (!dropsTo) continue
+      const pit = nodeAt({ depth, x, y })
+      if (areas.kindOf[pit] === 'Pit') connect(x, y)
+      pits.add(pit)
+      link('Pitfall', pit, nodeAt(dropsTo))
+    }
+    for (const { x, y, direction, to, conditionId } of stairs) {
+      link(direction, nodeAt({ depth, x, y }), to ? nodeAt(to) : town, conditionId)
     }
   }
   for (const { stops } of dungeon.elevators) {
@@ -99,6 +103,7 @@ export function graphOf(
     town,
     entrance: nodeAt(dungeon.entrance),
     edges,
+    pits,
     needs,
     siteOf,
     warps: dungeon.warpPoints.map(({ position }) => nodeAt(position)),
@@ -234,11 +239,12 @@ function explore(graph: Graph, forward: Links, banned: number): { reached: Uint8
  * 集合は増えるだけなので、大きい集合から順に決まる。
  */
 function safeStates(graph: Graph): readonly Uint8Array[] {
-  const { nodes, town, siteOf, edges } = graph
-  // 落とし穴は解除できるので、街に戻る道には数えない。行けてしまう所には数える
+  const { nodes, town, siteOf, edges, pits } = graph
+  // 落とし穴は、解除できることも、できないこともある。落ちる道も、穴のマスを通る道も、
+  // 街に戻る道には数えず、行けてしまう所には数える
   const wayBack = linksOf(
     graph,
-    edges.filter(({ kind }) => kind !== 'Pitfall'),
+    edges.filter(({ kind, to }) => kind !== 'Pitfall' && !pits.has(to)),
     'backward',
   )
   const backward = linksOf(graph, edges, 'backward')
@@ -273,7 +279,10 @@ export function isSafe(
 ): boolean {
   const areas = mapAreas(dungeon)
   const node = areas.at(position)
-  return node !== undefined && safeStates(graphOf(dungeon, scenario, areas))[0]?.[node] === 1
+  return node !== undefined && isSafeNode(graphOf(dungeon, scenario, areas), node)
+}
+export function isSafeNode(graph: Graph, node: number): boolean {
+  return safeStates(graph)[0]?.[node] === 1
 }
 
 // --- 規則ごとの判定 -----------------------------------------------------------
@@ -296,7 +305,9 @@ export function judge(graph: Graph): BrokenRule | null {
 
 /** 入口から全ての区画に行け（INV-08）、全ての条件を順に達成できるか（INV-09） */
 export function findUnsolvable(graph: Graph): 'INV-08' | 'INV-09' | null {
-  const forward = linksOf(graph, graph.edges, 'forward')
+  // 罠を解除できることは前提にないので、落とし穴のマスに入ったら、必ず落ちるとする
+  const sure = graph.edges.filter(({ kind, from }) => kind === 'Pitfall' || !graph.pits.has(from))
+  const forward = linksOf(graph, sure, 'forward')
   const all = reach(graph, forward, graph.entrance, always)
   if (all.some((mark, node) => !mark && node !== graph.town)) return 'INV-08'
   const { own } = explore(graph, forward, 0)
@@ -313,7 +324,7 @@ function violatesReq123({ edges, needs, siteOf, depthOf }: Graph): boolean {
 }
 
 /**
- * パーティがいられる階に、安全な帰還手段がないことがある。
+ * 帰還手段のない階があるか、パーティがいられる階に、安全な帰還手段がないことがある。
  * 呪文と転移の罠も含めた、あり得る状態を、小さい集合から順に求める
  */
 function violatesReq157(graph: Graph, safe: readonly Uint8Array[]): boolean {
@@ -322,6 +333,13 @@ function violatesReq157(graph: Graph, safe: readonly Uint8Array[]): boolean {
   const returnPoints = edges
     .filter(({ kind }) => kind === 'Up' || kind === 'TownWarp')
     .map(({ from }) => from)
+  if (
+    depthOf.some((depth, node) => node !== town && !returnPoints.some((point) => depthOf[point] === depth))
+  ) {
+    return true
+  }
+  /** 集合ごとの、パーティがいられる点 */
+  const possibleWith: (Uint8Array | undefined)[] = []
   /** 集合ごとの、それまでに着いたことがあり得る点。目印を置けたので、安全なら MALOR で戻れる */
   const visited: (Uint8Array | undefined)[] = []
 
@@ -331,8 +349,9 @@ function violatesReq157(graph: Graph, safe: readonly Uint8Array[]): boolean {
     const seen = new Uint8Array(nodes)
     if (own === 0) possible[entrance] = 1
     siteOf.forEach((site, e) => {
-      const before = own & (1 << e) ? visited[own & ~(1 << e)] : undefined
-      if (!before?.[site]) return
+      const without = own & ~(1 << e)
+      const before = visited[without]
+      if (without === own || !before || !possibleWith[without]?.[site]) return
       possible[site] = 1
       for (let v = 0; v < nodes; v++) if (before[v]) seen[v] = 1
     })
@@ -349,6 +368,7 @@ function violatesReq157(graph: Graph, safe: readonly Uint8Array[]): boolean {
       for (let v = 0; v < nodes; v++) if (safeNow[v] && depths.has(depthOf[v] ?? 0)) possible[v] = 1
     }
     for (let v = 0; v < nodes; v++) if (possible[v]) seen[v] = 1
+    possibleWith[own] = possible
     visited[own] = seen
     for (const depth of depths) {
       if (!returnPoints.some((node) => depthOf[node] === depth && safeNow[node])) return true

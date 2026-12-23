@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { mapAreas } from '../../src/domain/areas.ts'
-import { draw } from './dungeons.ts'
+import { digPit, draw } from './dungeons.ts'
 
 function areasOf(...maps: string[][]) {
   const { dungeon, at } = draw(...maps)
@@ -45,7 +45,15 @@ describe('区画（用語集の Area）', () => {
     expect([node('A'), node('B')].map((n) => areas.depthOf[n ?? -1])).toEqual([1, 2])
   })
 
-  test('階段、罠、キーアイテムのマスは区画を分けない', () => {
+  test('落とし穴のマスは、別の番号になり、道をふさぐ', () => {
+    const { dungeon, at } = draw(['<AP.'], ['<...'])
+    digPit(dungeon, at('P'), { depth: 2, x: 1, y: 0 })
+    const areas = mapAreas(dungeon)
+    expect(areas.kindOf[areas.at(at('P')) ?? -1]).toBe('Pit')
+    expect(areas.at(at('A'))).not.toBe(areas.at({ depth: 1, x: 3, y: 0 }))
+  })
+
+  test('階段、落とし穴でない罠、キーアイテムのマスは区画を分けない', () => {
     const { node } = areasOf(['A<>B'], ['<...'])
     expect(node('A')).toBe(node('B'))
   })

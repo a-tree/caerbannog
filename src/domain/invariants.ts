@@ -2,7 +2,7 @@ import type { Dungeon, Floor, Item, Position, Scenario } from '../generated/save
 import { mapAreas } from './areas.ts'
 import { fitsClass, isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
-import { findUnsolvable, graphOf, isSafe } from './judgement.ts'
+import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
 import { isValidName, normalizeName } from './name.ts'
 import type { Context } from './result.ts'
 
@@ -191,6 +191,13 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
     report('REQ-155', `${id} を得る場所が2か所以上ある`)
   }
 
+  // 見逃すと、下の要素の数が少なく数えられ、判定の計算が終わらなくなる
+  const granted = new Set(events.filter((event) => event.occurred).flatMap((event) => event.grants))
+  for (const { id, state } of keyItems) {
+    if (state === 'NotFound' && granted.has(id))
+      report('INV-26', `起きたイベントが与えた ${id} を持っていない`)
+  }
+
   // 同時に手に入るイベントと品は1つに数える（docs/design/dungeon-generation.md の「要素」）
   const grantedBy = new Map(events.flatMap((event) => event.grants.map((id) => [id, event.id] as const)))
   const elements = new Set(requires.map((id) => grantedBy.get(id) ?? id))
@@ -276,6 +283,12 @@ function checkFloors(dungeon: DungeonView, scenario: ScenarioView, report: Repor
     for (const door of floor.doors) {
       if (floor.terrain[door.y]?.[door.x] !== '+') report('SHAPE', `${depth} 階のドアが、ドアのマスにない`)
       checkCondition(door.conditionId, 'ドア')
+    }
+    const warps = floor.repeatableEvents
+      .filter(({ effect }) => effect === 'TownWarp')
+      .map(({ x, y }) => `${x},${y}`)
+    if (duplicates(warps).length > 0 || warps.some((cell) => doorCells.includes(cell))) {
+      report('SHAPE', `${depth} 階の街へのワープ地点が、ドアかほかのワープ地点と重なっている`)
     }
     for (const { dropsTo } of floor.traps) {
       if (!dropsTo) continue
@@ -364,10 +377,14 @@ function checkAreas(game: Game, dungeon: DungeonView, scenario: ScenarioView, re
   })
 
   // INV-10 は、この2つから必ず成り立つ（ADR 0001 の「根拠」）
-  const unsolvable = findUnsolvable(graphOf(dungeon, scenario, areas))
-  if (unsolvable === 'INV-08') report(unsolvable, '入口から行けない区画がある')
-  if (unsolvable === 'INV-09') report(unsolvable, '達成できない通行条件がある')
-  if (!isSafe(dungeon, scenario, game.party.position ?? dungeon.entrance)) {
+  const graph = graphOf(dungeon, scenario, areas)
+  const unsolvable = findUnsolvable(graph)
+  if (unsolvable) {
+    report(unsolvable, unsolvable === 'INV-08' ? '入口から行けない区画がある' : '達成できない通行条件がある')
+    return
+  }
+  const node = areas.at(game.party.position ?? dungeon.entrance)
+  if (node === undefined || !isSafeNode(graph, node)) {
     report('INV-24', 'パーティのいる場所か、そこから行ける場所から、街に戻れない')
   }
 }

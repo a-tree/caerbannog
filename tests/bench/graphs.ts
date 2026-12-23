@@ -35,7 +35,7 @@ export function sample(o: SampleOptions): Graph {
   const last = floors - 1
   const edges: Edge[] = []
   const both = (a: number, b: number, condition: number | null = null): void => {
-    edges.push({ from: a, to: b, condition, kind: 'Door' }, { from: b, to: a, condition, kind: 'Door' })
+    edges.push({ from: a, to: b, condition, kind: 'Walk' }, { from: b, to: a, condition, kind: 'Walk' })
   }
   // 各階の区画は、普通の区画 [0, plain)、行き止まり [plain, pit)、落とし穴の先 pit の順に並べる
   const pit = areasPerFloor - 1
@@ -88,6 +88,7 @@ export function sample(o: SampleOptions): Graph {
     town,
     entrance: 0,
     edges,
+    pits: new Set(),
     needs: needs.map((need) => left.reduce((set, { e }, i) => (need & (1 << e) ? set | (1 << i) : set), 0)),
     siteOf: left.map(({ site }) => site),
     warps: [id(1, 1), id(last - 1, 1)],

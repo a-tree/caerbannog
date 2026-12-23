@@ -45,6 +45,9 @@ function addDoor(g: Saved): void {
   floor(g).terrain[1] = '|..+...|'
   floor(g).doors.push({ x: 3, y: 1, hidden: false, locked: false, conditionId: null })
 }
+const townWarp = (x: number) => ({
+  ...{ x, y: 1, definitionId: 'town', effect: 'TownWarp' as const, warpDestinationId: null },
+})
 /** ボスを倒して、目的を果たした */
 function achieveGoal(g: Saved): void {
   openPassage(g)
@@ -281,7 +284,14 @@ describe('破られた規則を見つける', () => {
         floor(g).keyItems.push({ x: 3, y: 1, keyItemId: 'k1' })
       },
     ],
-    ['REQ-155', '発生済みのイベントA が置かれている', (g) => (must(scenario(g).events[0]).occurred = true)],
+    [
+      'REQ-155',
+      '発生済みのイベントA が置かれている',
+      (g) => {
+        must(scenario(g).events[0]).occurred = true
+        must(scenario(g).keyItems[0]).state = 'Held'
+      },
+    ],
     ['REQ-155', '未発生のイベントA が置かれていない', (g) => (floor(g).oneTimeEvents = [])],
     [
       'REQ-155',
@@ -408,6 +418,28 @@ describe('破られた規則を見つける', () => {
       },
     ],
     ['INV-15', '2組のモンスターパーティが同じマス', (g) => floor(g).monsters.push({ ...foe(g), id: 200 })],
+    [
+      'INV-26',
+      '起きたイベントが与えた品を、まだ手に入れていない',
+      (g) => {
+        must(scenario(g).events[0]).occurred = true
+        floor(g).oneTimeEvents = []
+        floor(g).keyItems.push({ x: 3, y: 1, keyItemId: 'k1' })
+      },
+    ],
+    [
+      'SHAPE',
+      'ドアのマスにある、街へのワープ地点',
+      (g) => {
+        addDoor(g)
+        floor(g).repeatableEvents.push(townWarp(3))
+      },
+    ],
+    [
+      'SHAPE',
+      '同じマスにある、2つの街へのワープ地点',
+      (g) => floor(g).repeatableEvents.push(townWarp(3), townWarp(3)),
+    ],
     // 区画
     [
       'INV-08',
@@ -449,7 +481,7 @@ describe('破られた規則を見つける', () => {
       '2つのイベントが同じ品を与える',
       (g) => {
         scenario(g).events.push({ id: 'e2', definitionId: 'gift', grants: ['k1'], occurred: false })
-        floor(g).oneTimeEvents.push({ x: 6, y: 1, eventId: 'e2' })
+        floor(g).oneTimeEvents.push({ x: 3, y: 1, eventId: 'e2' })
       },
     ],
     ['INV-28', '友好的な Hostile', (g) => Object.assign(foe(g), { friendly: true, mode: 'Hostile' })],

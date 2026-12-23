@@ -39,6 +39,9 @@ describe('形状とシナリオの判定（REQ-33）', () => {
     test('どこからも行けない部屋がある', () => {
       expect(verdict([['<.. ..']], plain)).toBe('INV-08')
     })
+    test('街へのワープ地点の先のドアへは行けない', () => {
+      expect(verdict([['<.W+B.']], plain)).toBe('INV-08')
+    })
     test('施錠ドアと隠しドアは、開けられるものとして通す', () => {
       expect(
         verdict([['<.+..']], plain, (dungeon) => {
@@ -63,16 +66,41 @@ describe('形状とシナリオの判定（REQ-33）', () => {
       const dig: Edit = (dungeon, at) => {
         digPit(dungeon, at('P'), at('B'))
       }
-      expect(verdict([['<P>'], ['<. BW']], plain, dig)).toBeNull()
-      expect(verdict([['<P>'], ['<. B.']], plain, dig)).toBe('INV-24')
+      expect(
+        verdict(
+          [
+            ['<P>', '...'],
+            ['<. BW', '     '],
+          ],
+          plain,
+          dig,
+        ),
+      ).toBeNull()
+      expect(
+        verdict(
+          [
+            ['<P>', '...'],
+            ['<. B.', '     '],
+          ],
+          plain,
+          dig,
+        ),
+      ).toBe('INV-24')
     })
     test('解除済みの落とし穴も、判定ではあるものとして扱う', () => {
       expect(
-        verdict([['<P>'], ['<. BW']], plain, (dungeon, at) => {
-          digPit(dungeon, at('P'), at('B'))
-          const trap = floorAt(dungeon, at('P')).traps[0]
-          if (trap) trap.state = 'Disarmed'
-        }),
+        verdict(
+          [
+            ['<P>', '...'],
+            ['<. BW', '     '],
+          ],
+          plain,
+          (dungeon, at) => {
+            digPit(dungeon, at('P'), at('B'))
+            const trap = floorAt(dungeon, at('P')).traps[0]
+            if (trap) trap.state = 'Disarmed'
+          },
+        ),
       ).toBeNull()
     })
   })
@@ -160,6 +188,59 @@ describe('形状とシナリオの判定（REQ-33）', () => {
     })
   })
 
+  describe('落とし穴のマスは、解除しないと通り抜けられない', () => {
+    test('INV-08: 穴を通らないと行けない部屋がある', () => {
+      const dig: Edit = (dungeon, at) => {
+        digPit(dungeon, at('P'), { ...at('B'), x: 0 })
+      }
+      // 右の部屋 A へ行くには、穴のマスを通るしかない
+      expect(verdict([['<PA'], ['B.W']], plain, dig)).toBe('INV-08')
+      expect(
+        verdict(
+          [
+            ['<PA', '...'],
+            ['B.W', '   '],
+          ],
+          plain,
+          dig,
+        ),
+      ).toBeNull()
+    })
+    test('INV-24: 穴の先に着けても、穴を通らないと戻れない', () => {
+      const dig: Edit = (dungeon, at) => {
+        digPit(dungeon, at('P'), at('B'))
+      }
+      expect(verdict([['<P>'], ['B.<']], plain, dig)).toBe('INV-24')
+    })
+  })
+
+  test('INV-24: 品を拾った後にだけ行ける所で、閉じ込められる', () => {
+    expect(
+      verdict([['<K+P'], ['B.  ']], oneCondition(), (dungeon, at) => {
+        lock(dungeon, { depth: 1, x: 2, y: 0 }, 'c1')
+        putKeyItem(dungeon, at('K'), 'k1')
+        digPit(dungeon, at('P'), at('B'))
+      }),
+    ).toBe('INV-24')
+  })
+
+  test('INV-09: 発生済みのイベントは、置かれていなくても条件を満たす', () => {
+    const scenario = scenarioWith({ c1: ['e1'] })
+    for (const event of scenario.events) event.occurred = true
+    expect(
+      verdict([GATE, ['<.....']], scenario, (dungeon) => {
+        lock(dungeon, { depth: 1, x: 3, y: 0 }, 'c1')
+      }),
+    ).toBeNull()
+  })
+
+  test('条件は、ドアから出るときには要らない', () => {
+    const { dungeon, at } = draw(['<A+'])
+    lock(dungeon, { depth: 1, x: 2, y: 0 }, 'c1')
+    putKeyItem(dungeon, at('A'), 'k1')
+    expect(isSafe(dungeon, oneCondition(), { depth: 1, x: 2, y: 0 })).toBe(true)
+  })
+
   describe('REQ-123: 上り階段の条件は、その階の中で満たせる', () => {
     const maps = [['<A>'], ['<B.']]
     const put =
@@ -178,7 +259,10 @@ describe('形状とシナリオの判定（REQ-33）', () => {
 
   describe('REQ-124: 条件を、落とし穴やエレベーターで飛び越えられない', () => {
     // 下り階段に条件があり、その手前から2階へ行けてしまう
-    const maps = [['<AP>'], ['<.G.']]
+    const maps = [
+      ['<A.>', '  P '],
+      ['<.G.', '    '],
+    ]
     const locked: Edit = (dungeon, at) => {
       lock(dungeon, { depth: 1, x: 3, y: 0 }, 'c1')
       putKeyItem(dungeon, at('A'), 'k1')
@@ -230,12 +314,12 @@ describe('形状とシナリオの判定（REQ-33）', () => {
 
 describe('REQ-163: 呪文と転移の罠の行き先は、その先でも閉じ込められない場所', () => {
   // 1階の A からはワープ地点 W で戻れるが、穴に落ちた先 B からは、条件つきの扉を通らないと出られない
-  const { dungeon, at } = draw(['<.K+A.>W'], ['<..+B...'])
+  const { dungeon, at } = draw(['<.K+A.>W', '     P  '], ['<..+B...', '        '])
   const scenario = oneCondition()
   lock(dungeon, { depth: 1, x: 3, y: 0 }, 'c1')
   lock(dungeon, { depth: 2, x: 3, y: 0 }, 'c1')
   putKeyItem(dungeon, at('K'), 'k1')
-  digPit(dungeon, { depth: 1, x: 5, y: 0 }, at('B'))
+  digPit(dungeon, at('P'), at('B'))
   const safe = (position: Position, state: 'NotFound' | 'Held' = 'NotFound') =>
     isSafe(
       dungeon,
@@ -267,8 +351,8 @@ describe('REQ-163: 呪文と転移の罠の行き先は、その先でも閉じ�
 
 const TOWN = 4
 const door = (a: number, b: number, condition: number | null = null): Edge[] => [
-  { from: a, to: b, condition, kind: 'Door' },
-  { from: b, to: a, condition, kind: 'Door' },
+  { from: a, to: b, condition, kind: 'Walk' },
+  { from: b, to: a, condition, kind: 'Walk' },
 ]
 const link = (kind: Edge['kind'], from: number, to: number, condition: number | null = null): Edge => ({
   ...{ from, to, condition, kind },
@@ -281,6 +365,7 @@ function graph(change: Partial<Graph> = {}): Graph {
     town: TOWN,
     entrance: 0,
     edges: [...door(0, 1), ...door(2, 3), link('Down', 1, 2, 0), link('Up', 2, 1), link('Up', 0, TOWN)],
+    pits: new Set(),
     needs: [1],
     siteOf: [1],
     warps: [],
@@ -340,7 +425,7 @@ describe('グラフの判定', () => {
       link('Up', a, town),
     ]
     const shape = { nodes: 6, depthOf: [1, 1, 1, 2, 2, 0], town, entrance: a, edges, needs: [1], siteOf: [a] }
-    expect(judge({ ...shape, warps: [] })).toBe('REQ-157')
+    expect(judge({ ...shape, pits: new Set(), warps: [] })).toBe('REQ-157')
   })
 
   test('INV-24: 唯一の出口が落とし穴なら、解除すると戻れないので不合格', () => {
@@ -374,6 +459,71 @@ describe('グラフの判定', () => {
     expect(violations).toBeLessThan(19000)
   })
 
+  test('REQ-157: シナリオのワープ先へ飛んだときも、その階に安全な帰還手段が要る', () => {
+    // 1階 0（品）と 3、2階 1 と 2。2階の上り階段 2 → 3 からは、品がないと入口に戻れない
+    const change = {
+      depthOf: [1, 2, 2, 1, 0],
+      siteOf: [0],
+      edges: [
+        link('Elevator', 0, 1, 0),
+        link('Elevator', 1, 0),
+        ...door(0, 3, 0),
+        link('Down', 3, 2),
+        link('Up', 2, 3),
+        link('Up', 0, TOWN),
+      ],
+    }
+    expect(judge(graph(change))).toBeNull()
+    expect(judge(graph({ ...change, warps: [1] }))).toBe('REQ-157')
+  })
+
+  test('REQ-157: 前に置いた目印へ飛んだときも、その階に安全な帰還手段が要る', () => {
+    // 1階 a, y、2階 v, r、3階 k（品）, t。品を取ると、r からは出口のない t に行けてしまう
+    const [a, v, y, k, r, t, town] = [0, 1, 2, 3, 4, 5, 6]
+    const edges = [
+      link('Up', a, town),
+      link('Pitfall', a, v),
+      link('Elevator', v, y),
+      link('Up', y, town),
+      link('Pitfall', v, k),
+      link('TownWarp', k, town),
+      link('Down', a, r),
+      link('Up', r, a),
+      link('Elevator', r, t, 0),
+    ]
+    const shape = graph({ nodes: 7, depthOf: [1, 2, 1, 3, 2, 3, 0], town, entrance: a, siteOf: [k], edges })
+    // 品を取った後に、v に置いた目印へ飛ぶと、2階の帰還手段は r だけになる
+    expect(judge(shape)).toBe('REQ-157')
+  })
+
+  test('REQ-157: 着けないと計算された階にも、帰還手段が要る', () => {
+    // 1階 0、2階 1（品とワープ地点）と 2、3階 3。品を取ると街に戻るしかなく、3階へは行かない
+    const edges = [
+      link('Up', 0, TOWN),
+      link('Pitfall', 0, 1),
+      link('TownWarp', 1, TOWN),
+      link('Down', 0, 2, 0),
+      link('Up', 2, 0),
+      link('Pitfall', 2, 3),
+    ]
+    const change = { depthOf: [1, 2, 2, 3, 0], siteOf: [1] }
+    expect(judge(graph({ ...change, edges }))).toBe('REQ-157')
+    expect(judge(graph({ ...change, edges: [...edges, link('TownWarp', 3, TOWN)] }))).toBeNull()
+  })
+
+  test('INV-24, REQ-157: 定義どおりに状態を数え上げた計算と、乱数で作った形状で一致する', () => {
+    const counts = new Map<string | null, number>()
+    for (let seed = 1; seed <= 40000; seed++) {
+      const g = { ...randomGraph(seed, 2 + (seed % 2)), warps: [seed % 4] }
+      const actual = judge(g)
+      if (actual === 'INV-08' || actual === 'INV-09' || actual === 'REQ-123') continue
+      const expected = naiveSafety(g)
+      expect(actual === 'REQ-124' ? null : actual, `seed ${seed}`).toBe(expected)
+      counts.set(expected, (counts.get(expected) ?? 0) + 1)
+    }
+    for (const rule of ['INV-24', 'REQ-157', null]) expect(counts.get(rule), String(rule)).toBeGreaterThan(50)
+  })
+
   test('単純な形状は、シナリオの途中の状態からでも必ず合格する', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const options = {
@@ -390,22 +540,22 @@ describe('グラフの判定', () => {
   })
 })
 
-function randomGraph(seed: number): Graph {
+function randomGraph(seed: number, floors = 1): Graph {
   const rnd = random(seed)
   const pick = (k: number): number => Math.floor(rnd() * k)
   const areas = 4 + pick(5)
   const conditions = 1 + pick(3)
   const elements = 1 + pick(3)
-  const kinds = ['Door', 'Door', 'Down', 'Up', 'Pitfall', 'Elevator'] as const
+  const kinds = ['Walk', 'Walk', 'Down', 'Up', 'Pitfall', 'Elevator'] as const
   const edges = Array.from({ length: areas + pick(areas) }, () => {
-    const kind = kinds[pick(kinds.length)] ?? 'Door'
+    const kind = kinds[pick(kinds.length)] ?? 'Walk'
     const condition = kind !== 'Pitfall' && rnd() < 0.4 ? pick(conditions) : null
     const [a, b] = [pick(areas), pick(areas)]
-    return kind === 'Door' ? door(a, b, condition) : [link(kind, a, b, condition)]
+    return kind === 'Walk' ? door(a, b, condition) : [link(kind, a, b, condition)]
   }).flat()
   return graph({
     nodes: areas + 1,
-    depthOf: [...Array.from({ length: areas }, () => 1), 0],
+    depthOf: [...Array.from({ length: areas }, (_, v) => (v % floors) + 1), 0],
     town: areas,
     edges: [...edges, link('Up', 0, areas)],
     // 0 は、もう揃っている条件
@@ -426,7 +576,7 @@ function naiveReq124(g: Graph): boolean {
   const walk = (banned: number[]): Edge[] =>
     inside.filter(
       (e) =>
-        ['Door', 'Down', 'Up'].includes(e.kind) &&
+        ['Walk', 'Down', 'Up'].includes(e.kind) &&
         (e.kind === 'Up' || e.condition === null || !banned.includes(e.condition)),
     )
   for (let bits = 1; bits < 1 << pending.length; bits++) {
@@ -455,4 +605,68 @@ function naiveReq124(g: Graph): boolean {
     }
   }
   return false
+}
+
+/** INV-24 と REQ-157 を、速さを考えずに定義どおり調べる。状態は「集めた要素、いる点」 */
+function naiveSafety(g: Graph): 'INV-24' | 'REQ-157' | null {
+  type State = readonly [own: number, node: number]
+  const key = ([own, node]: State) => own * 100 + node
+  const open = (e: Edge, own: number) => e.condition === null || ((g.needs[e.condition] ?? 0) & ~own) === 0
+  const picks = ([own, node]: State): State[] =>
+    g.siteOf.flatMap((site, e) =>
+      site === node && !(own & (1 << e)) ? [[own | (1 << e), node] as const] : [],
+    )
+  const steps = ([own, node]: State, edges: readonly Edge[]): State[] => [
+    ...edges.filter((e) => e.from === node && open(e, own)).map((e) => [own, e.to] as const),
+    ...picks([own, node]),
+  ]
+  const reachable = (from: State, edges: readonly Edge[]): State[] => {
+    const seen = new Map([[key(from), from]])
+    for (const state of seen.values()) for (const next of steps(state, edges)) seen.set(key(next), next)
+    return [...seen.values()]
+  }
+  const home = g.edges.filter((e) => e.kind !== 'Pitfall')
+  const memo = new Map<number, boolean>()
+  const remember = (state: State, compute: () => boolean) => {
+    const known = memo.get(key(state)) ?? compute()
+    memo.set(key(state), known)
+    return known
+  }
+  const isSafeState = (state: State) =>
+    remember(state, () =>
+      reachable(state, g.edges).every((s) => reachable(s, home).some(([, node]) => node === g.town)),
+    )
+  if (!isSafeState([0, g.entrance])) return 'INV-24'
+
+  const points = g.edges.filter((e) => e.kind === 'Up' || e.kind === 'TownWarp').map((e) => e.from)
+  const nodes = g.depthOf.map((_, node) => node)
+  const sameFloor = (a: number, b: number) => g.depthOf[a] === g.depthOf[b]
+  if (nodes.some((node) => node !== g.town && !points.some((p) => sameFloor(p, node)))) return 'REQ-157'
+
+  const possible = new Map<number, State>([[key([0, g.entrance]), [0, g.entrance]]])
+  const marked = new Map<number, State>()
+  for (let size = -1; size < possible.size + marked.size;) {
+    size = possible.size + marked.size
+    for (const state of [...possible.values()]) {
+      const [own, node] = state
+      marked.set(key(state), state)
+      const spells = nodes
+        .filter(
+          (to) =>
+            (node !== g.town && sameFloor(to, node)) || g.warps.includes(to) || marked.has(key([own, to])),
+        )
+        .map((to) => [own, to] as const)
+        .filter(isSafeState)
+      for (const next of [...steps(state, g.edges), ...spells]) possible.set(key(next), next)
+      // 品を拾っても、前に置いた目印は残る
+      for (const [after] of picks(state)) {
+        for (const [before, at] of [...marked.values()])
+          if (before === own) marked.set(key([after, at]), [after, at])
+      }
+    }
+  }
+  const stuck = [...possible.values()].some(
+    ([own, node]) => node !== g.town && !points.some((p) => sameFloor(p, node) && isSafeState([own, p])),
+  )
+  return stuck ? 'REQ-157' : null
 }
