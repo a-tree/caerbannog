@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
+import type { Tables } from '../domain/tables.ts'
 import { fieldAction, type Pending } from './keys.ts'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf, saveMessageOf } from './messages.ts'
+import { Town } from './Town.tsx'
 import { useKeys } from './useKeys.ts'
 
 /** 上に重ねて開いている画面 */
 type Overlay = 'None' | 'System' | 'ConfirmNew' | 'ConfirmLoad'
 
 /** アプリ全体。どの画面を出すかだけを決め、操作の可否は session に聞く */
-export function App({ session }: { readonly session: Session }) {
+export function App({ session, tables }: { readonly session: Session; readonly tables: Tables }) {
   const { game } = useSyncExternalStore(session.subscribe, session.getState)
   const [overlay, setOverlay] = useState<Overlay>('None')
   const [message, setMessage] = useState('')
@@ -113,6 +115,7 @@ export function App({ session }: { readonly session: Session }) {
           <GameScreen
             game={game}
             session={session}
+            tables={tables}
             onMessage={setMessage}
             onSystem={() => {
               open('System')
@@ -161,15 +164,16 @@ function systemItems({ mode }: Game): MenuItem[] {
 interface GameScreenProps {
   readonly game: Game
   readonly session: Session
+  readonly tables: Tables
   readonly onSystem: () => void
   readonly onMessage: (text: string) => void
 }
 
-/** 今の GameMode の画面。中身は Issue #6 以降で作る */
-function GameScreen({ game, session, onSystem, onMessage }: GameScreenProps) {
+/** 今の GameMode の画面。街のほかの中身は Issue #8 以降で作る */
+function GameScreen({ game, session, tables, onSystem, onMessage }: GameScreenProps) {
   switch (game.mode) {
     case 'Town':
-      return <Menu key="town" title="街" items={[SYSTEM]} onChoose={onSystem} onMessage={onMessage} />
+      return <Town game={game} session={session} tables={tables} onSystem={onSystem} onMessage={onMessage} />
     case 'Camp': {
       const leave = () => {
         onMessage(messageOf(session.dispatch({ type: 'LeaveCamp' })))
@@ -195,7 +199,7 @@ function GameScreen({ game, session, onSystem, onMessage }: GameScreenProps) {
 }
 const SYSTEM: MenuItem = { id: 'system', key: 's', label: 'システム' }
 
-function Field({ game, session, onSystem, onMessage }: GameScreenProps) {
+function Field({ game, session, onSystem, onMessage }: Omit<GameScreenProps, 'tables'>) {
   const [pending, setPending] = useState<Pending>(null)
   useKeys(
     (key) => {

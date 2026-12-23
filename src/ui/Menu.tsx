@@ -6,13 +6,15 @@ interface Props {
   readonly title: string
   readonly items: readonly MenuItem[]
   readonly onChoose: (id: string) => void
+  /** 左右キーで増減したとき。使わないメニューでは省く */
+  readonly onAdjust?: ((id: string, delta: 1 | -1) => void) | undefined
   readonly onBack?: (() => void) | undefined
   /** 選べない理由などを示す */
   readonly onMessage: (text: string) => void
 }
 
 /** 縦に並んだメニュー。キー、上下キーと Enter、クリックで選ぶ（docs/design/ui.md） */
-export function Menu({ title, items, onChoose, onBack, onMessage }: Props) {
+export function Menu({ title, items, onChoose, onAdjust, onBack, onMessage }: Props) {
   const [selected, setCursor] = useState(0)
   // 項目が減っても、範囲の外を指さないようにする
   const cursor = Math.max(0, Math.min(selected, items.length - 1))
@@ -26,6 +28,7 @@ export function Menu({ title, items, onChoose, onBack, onMessage }: Props) {
       if (action.type === 'Move') setCursor(action.cursor)
       if (action.type === 'Choose') choose(action.item)
       if (action.type === 'Back') onBack?.()
+      if (action.type === 'Adjust') onAdjust?.(action.item.id, action.delta)
       // 反復の Enter や Space を見逃すと、ブラウザがボタンを押したことにしてしまう
       return action.type !== 'None' || key === 'Enter' || key === ' '
     },

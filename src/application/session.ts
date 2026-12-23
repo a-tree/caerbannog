@@ -4,7 +4,6 @@ import { findViolations, type Violation } from '../domain/invariants.ts'
 import { fromSaveData, toSaveData } from '../domain/save.ts'
 import { advance, canAdvance, execute } from '../domain/turn.ts'
 import type { Accepted, Command, Context, GameEvent, Reason, Rejected } from '../domain/turn.ts'
-import type { Rules } from '../generated/rules.ts'
 import type { SaveData } from '../generated/save-data.ts'
 
 /** 読み込むファイル。ブラウザの File がそのまま合う */
@@ -48,14 +47,20 @@ export interface Session {
   /** 変化を購読する。戻り値を呼ぶとやめる */
   readonly subscribe: (listener: () => void) => () => void
   readonly dispatch: (command: Command) => SessionResult
+  /** 操作を試し、拒否される理由を返す。できるなら null。状態も乱数も変えない（選べない項目の表示に使う） */
+  readonly check: (command: Command) => Reason | null
   readonly newGame: (options: { readonly confirmed: boolean }) => SessionResult
   /** 受理は「ダウンロードを始めた」の意味。その後の取り消しは、ブラウザから分からない（REQ-115） */
   readonly save: () => SessionResult
   readonly load: (source: SaveSource, options: { readonly confirmed: boolean }) => Promise<SessionResult>
 }
 
+/** 規則が使う値。main.tsx が src/data/ から読む */
+export type GameData = Pick<Context, 'rules' | 'tables'>
+
 /** game を渡すと、その状態から始める（テスト用） */
-export function createSession(ports: Ports, rules: DeepReadonly<Rules>, game: Game | null = null): Session {
+export function createSession(ports: Ports, data: GameData, game: Game | null = null): Session {
+  const { rules } = data
   let state: SessionState = { game, events: [] }
   /** ファイルを読んでいる間は、ほかの操作を受け付けない（REQ-07） */
   let loading = false
@@ -80,14 +85,20 @@ export function createSession(ports: Ports, rules: DeepReadonly<Rules>, game: Ga
     dispatch: (command) => {
       if (loading) return reject('Busy')
       if (!state.game) return reject('WrongMode')
-      let step = withDice(state.game, rules, (current, context) => execute(current, command, context))
+      let step = withDice(state.game, data, (current, context) => execute(current, command, context))
       if (step.type === 'Rejected') return step
       const events = [...step.events]
       while (canAdvance(step.game)) {
-        step = withDice(step.game, rules, advance)
+        step = withDice(step.game, data, advance)
         events.push(...step.events)
       }
       return update({ game: step.game, events })
+    },
+    check: (command) => {
+      if (loading) return 'Busy'
+      if (!state.game) return 'WrongMode'
+      const result = withDice(state.game, data, (current, context) => execute(current, command, context))
+      return result.type === 'Rejected' ? result.reason : null
     },
     newGame: ({ confirmed }) =>
       refusal(confirmed) ?? update({ game: newGame(ports.newRngState()), events: [] }),
@@ -133,11 +144,11 @@ const reject = (reason: Reason): Rejected => ({ type: 'Rejected', reason })
 /** Game の乱数の状態から Dice を作り、使った後の状態を書き戻す。Dice は次の呼び出しに使い回さない */
 function withDice<R extends Accepted | Rejected>(
   game: Game,
-  rules: DeepReadonly<Rules>,
+  data: GameData,
   step: (game: Game, context: Context) => R,
 ): R {
   const dice = createDice(game.rngState)
-  const result = step(game, { dice, rules })
+  const result = step(game, { ...data, dice })
   if (result.type === 'Rejected') return result
   return { ...result, game: { ...result.game, rngState: dice.state() } }
 }

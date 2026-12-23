@@ -1,41 +1,19 @@
-import type { Rules } from '../generated/rules.ts'
-import type { Dice } from './dice.ts'
-import type { DeepReadonly, Game } from './game.ts'
+import type { Game } from './game.ts'
+import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
+import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
+
+export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
 
 /** プレイヤーの操作。Wait は、方向の入力で Enter を押して turn だけ進めること（REQ-38, 65） */
-export type Command = { readonly type: 'LeaveCamp' } | { readonly type: 'Wait' }
-
-/** 拒否の理由。名前は docs/models/quint/types.qnt の Reason に揃える */
-export type Reason =
-  'WrongMode' | 'Busy' | 'NoAbleMember' | 'NeedsConfirmation' | 'BrokenFile' | 'DownloadFailed'
-
-/** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
-export type GameEvent = { readonly type: 'WokeUp'; readonly character: number }
-
-export interface Accepted {
-  readonly type: 'Accepted'
-  readonly game: Game
-  readonly events: readonly GameEvent[]
-}
-export interface Rejected {
-  readonly type: 'Rejected'
-  readonly reason: Reason
-}
-
-export interface Context {
-  readonly dice: Dice
-  readonly rules: DeepReadonly<Rules>
-}
-
-const reject = (reason: Reason): Rejected => ({ type: 'Rejected', reason })
-const accept = (game: Game, events: readonly GameEvent[] = []): Accepted => ({
-  type: 'Accepted',
-  game,
-  events,
-})
+export type Command =
+  { readonly type: 'LeaveCamp' } | { readonly type: 'Wait' } | RosterCommand | CreationCommand
 
 /** 操作を1つ行う。拒否なら状態も turn も変えない（REQ-06） */
-export function execute(game: Game, command: Command, _context: Context): Accepted | Rejected {
+export function execute(game: Game, command: Command, context: Context): Accepted | Rejected {
+  if (command.type === 'CreateCharacter' || command.type === 'CancelCreation') {
+    if (game.phase.kind === 'BonusAllocation') return executeCreation(game, game.phase, command, context)
+    return reject(game.phase.kind === 'Input' ? 'WrongMode' : 'Busy')
+  }
   if (game.phase.kind !== 'Input') return reject('Busy')
   switch (command.type) {
     case 'LeaveCamp':
@@ -44,6 +22,12 @@ export function execute(game: Game, command: Command, _context: Context): Accept
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       return accept(endTurn({ ...game, consecutiveRests: 0 }))
+    case 'StartCreation':
+    case 'ChangeClass':
+    case 'DeleteCharacter':
+    case 'AddToParty':
+    case 'RemoveFromParty':
+      return game.mode === 'Town' ? executeRoster(game, command, context) : reject('WrongMode')
   }
 }
 

@@ -7,10 +7,20 @@ import type { Dice, Question } from '../../src/domain/dice.ts'
 import type { CombatState, Game, GameMode, Phase } from '../../src/domain/game.ts'
 import type { Tables } from '../../src/domain/tables.ts'
 import type { Character, SaveData } from '../../src/generated/save-data.ts'
+import type { Races } from '../../src/generated/t01-races.ts'
+import type { ClassRequirements } from '../../src/generated/t02-class-requirements.ts'
+import type { ClassAbilities } from '../../src/generated/t03-class-abilities.ts'
+import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
 import { character, sampleSave } from '../schema/sample.ts'
 
-export const rules = rulesJson
-export const tables = { races, classRequirements, classAbilities, spellLearning } as Tables
+// 全てのテストで共有するので、書き換えたら例外にする
+export const rules = freeze(rulesJson)
+export const tables: Tables = freeze({
+  races: races as Races,
+  classRequirements: classRequirements as ClassRequirements,
+  classAbilities: classAbilities as ClassAbilities,
+  spellLearning: spellLearning as SpellLearning,
+})
 
 const combat: CombatState = {
   round: 1,
@@ -80,11 +90,21 @@ export function queuedDice(answers: Partial<Record<Question['kind'], (boolean | 
     return answer
   }
   const dice: Dice = {
-    chance: (question, probability) => take(question, probability) as boolean,
+    chance: (question, probability) => {
+      const answer = take(question, probability)
+      if (typeof answer !== 'boolean') throw new Error(`${question.kind} の答えが真偽値でない`)
+      return answer
+    },
     pick: (question) => {
       throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
     },
-    roll: (question, min, max) => take(question, min, max) as number,
+    roll: (question, min, max) => {
+      const answer = take(question, min, max)
+      if (typeof answer !== 'number' || answer < min || answer > max) {
+        throw new Error(`${question.kind} の答え ${answer} が ${min}〜${max} にない`)
+      }
+      return answer
+    },
   }
   /** 使わなかった答えの数 */
   const unused = () => [...queues.values()].flat().length

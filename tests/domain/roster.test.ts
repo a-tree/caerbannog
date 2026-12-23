@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import type { Dice } from '../../src/domain/dice.ts'
-import type { Game } from '../../src/domain/game.ts'
+import type { Game, Phase } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { toSaveData } from '../../src/domain/save.ts'
 import type { Tables } from '../../src/domain/tables.ts'
-import { execute, type Command, type Reason } from '../../src/domain/turn.ts'
-import type { Attributes, Character, SaveData } from '../../src/generated/save-data.ts'
+import { execute, type Command, type Context, type Reason } from '../../src/domain/turn.ts'
+import type { Attributes, Character } from '../../src/generated/save-data.ts'
 import validate from '../../src/generated/validate-save-data.js'
 import { character } from '../schema/sample.ts'
 import { addMember, freeze, gameIn, MODES, noDice, queuedDice, rules, tables, withPhase } from './games.ts'
@@ -13,9 +13,10 @@ import { addMember, freeze, gameIn, MODES, noDice, queuedDice, rules, tables, wi
 // 訓練所と酒場（Issue #18）。期待する値は、T-01〜03, 07 から手で計算したもの
 
 /** 操作が受理され、結果が保存できる正しい状態であることも確かめる */
-function accepted(game: Game, command: Command, dice: Dice = noDice, using: Tables = tables): Game {
-  const result = execute(freeze(game), command, { dice, rules, tables: using })
+function accepted(game: Game, command: Command, dice: Dice = noDice, using: Partial<Context> = {}): Game {
+  const result = execute(freeze(game), command, { dice, rules, tables, ...using })
   if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
+  expect(result.events).toEqual([])
   expect(findViolations(result.game, rules)).toEqual([])
   if (result.game.phase.kind === 'Input') {
     expect(validate(toSaveData(result.game)), JSON.stringify(validate.errors)).toBe(true)
@@ -23,8 +24,9 @@ function accepted(game: Game, command: Command, dice: Dice = noDice, using: Tabl
   return result.game
 }
 /** 理由を返すだけで、抽選もしない（REQ-06） */
-function expectRejected(game: Game, command: Command, reason: Reason): void {
-  expect(execute(freeze(game), command, { dice: noDice, rules, tables })).toEqual({
+function expectRejected(game: Game, command: Command, reason: Reason, limits = rules.limits): void {
+  const context = { dice: noDice, rules: { ...rules, limits }, tables }
+  expect(execute(freeze(game), command, context)).toEqual({
     type: 'Rejected',
     reason,
   })
@@ -81,8 +83,7 @@ describe('REQ-18: 作成の始まり。名前・種族・属性を決めると�
 
   test('REQ-07: 配分を決めるまで、ほかの操作とセーブはできない', () => {
     const game = allocating('Human', 'Good', 9)
-    expectRejected(game, start(), 'Busy')
-    expectRejected(game, { type: 'RemoveFromParty', character: 1 }, 'Busy')
+    for (const command of COMMANDS) expectRejected(game, command, 'Busy')
     expect(toSaveData(game)).toEqual({ type: 'Rejected', reason: 'Busy' })
   })
 
@@ -90,15 +91,27 @@ describe('REQ-18: 作成の始まり。名前・種族・属性を決めると�
     expectRejected(gameIn('Town'), create('Fighter', { strength: 9 }), 'WrongMode')
     expectRejected(gameIn('Town'), { type: 'CancelCreation' }, 'WrongMode')
   })
+
+  test.each<Phase>([
+    { kind: 'MonsterPhase' },
+    { kind: 'JoinPhase' },
+    { kind: 'WarpChoice', warp: 'w1', monstersNext: true },
+    { kind: 'FriendlyChoice', monsterParty: 101, pickUp: true },
+  ])('REQ-07: ほかの途中の状態（$kind）は、作成の操作で終わらない', (phase) => {
+    const game = withPhase(gameIn('Exploration'), phase)
+    expectRejected(game, create('Fighter', { strength: 9 }), 'Busy')
+    expectRejected(game, { type: 'CancelCreation' }, 'Busy')
+  })
 })
 
 describe('REQ-21: 名前', () => {
   test.each<[string, string, Reason]>([
     ['空', '', 'InvalidName'],
-    ['空白だけ', ' 　\t', 'InvalidName'],
+    ['空白だけ', ' \u3000\t', 'InvalidName'],
     ['17文字', 'あ'.repeat(17), 'InvalidName'],
     ['サロゲートペアの17文字', '𠮷'.repeat(17), 'InvalidName'],
     ['既存の名前', '魔法使いティム', 'NameTaken'],
+    ['前後の空白を除くと既存の名前', '\u3000魔法使いティム ', 'NameTaken'],
   ])('%s は拒否する', (_label, name, reason) => {
     expectRejected(gameIn('Town'), start({ name }), reason)
   })
@@ -112,6 +125,13 @@ describe('REQ-21: 名前', () => {
     const { dice } = queuedDice({ BonusPoints: [1], ExtraBonusPoints: [false] })
     expect(accepted(gameIn('Town'), start({ name }), dice).phase).toMatchObject({ name })
   })
+
+  test('前後の空白を除いてから数え、途中の空白は残す', () => {
+    const { dice } = queuedDice({ BonusPoints: [1], ExtraBonusPoints: [false] })
+    const name = 'あ'.repeat(15)
+    const { phase } = accepted(gameIn('Town'), start({ name: `\u3000あ ${name.slice(1)} ` }), dice)
+    expect(phase).toMatchObject({ name: `あ ${name.slice(1)}` })
+  })
 })
 
 test('REQ-22: 名簿が20人なら作成を始められない。19人なら始められる', () => {
@@ -122,6 +142,8 @@ test('REQ-22: 名簿が20人なら作成を始められない。19人なら始�
   expectRejected(withRoster(20), start(), 'RosterFull')
   const { dice } = queuedDice({ BonusPoints: [1], ExtraBonusPoints: [false] })
   expect(accepted(withRoster(19), start(), dice).phase.kind).toBe('BonusAllocation')
+  // 人数は rules から読む
+  expectRejected(withRoster(3), start(), 'RosterFull', { ...rules.limits, roster: 3 })
 })
 
 describe('REQ-18: 配分とクラスを決めると、名簿に加わる', () => {
@@ -183,6 +205,32 @@ describe('REQ-18: 配分とクラスを決めると、名簿に加わる', () =>
     expect(made.mp).toEqual(made.maxMp)
   })
 
+  test.each<[Character['class'], Character['alignment'], number]>([
+    // T-03 の initialHp。人間の生命力は 8（配分しても 15 まで）なら修正はない
+    ['Fighter', 'Neutral', 10],
+    ['Mage', 'Evil', 4],
+    ['Priest', 'Evil', 8],
+    ['Thief', 'Neutral', 6],
+    ['Bishop', 'Evil', 6],
+    // 生命力 18 の修正 +3
+    ['Samurai', 'Neutral', 19],
+    ['Lord', 'Good', 13],
+    ['Ninja', 'Evil', 9],
+  ])('REQ-19: %s（%s）を作れる。HP は %i', (chosen, alignment, hp) => {
+    const minimum = tables.classRequirements.classes.find(({ id }) => id === chosen)?.minimum ?? NONE
+    const base = { strength: 8, iq: 8, piety: 5, vitality: 8, agility: 8, luck: 9 }
+    const elite = ['Samurai', 'Lord', 'Ninja'].includes(chosen)
+    const allocation = Object.fromEntries(
+      Object.entries(base).map(([key, value]) => {
+        const target = elite ? 18 : minimum[key as keyof Attributes]
+        return [key, Math.max(0, target - value)]
+      }),
+    )
+    const bonus = Object.values(allocation).reduce((sum, points) => sum + points, 0)
+    const made = last(accepted(allocating('Human', alignment, bonus), create(chosen, allocation), fixed()))
+    expect(made).toMatchObject({ class: chosen, alignment, hp, maxHp: hp })
+  })
+
   test.each<{ reduced: [boolean, boolean]; hp: number }>([
     // 10 に、生命力 18 の修正 +3。減らすたびに 90%（端数切り捨て）
     { reduced: [false, false], hp: 13 },
@@ -204,7 +252,9 @@ describe('REQ-18: 配分とクラスを決めると、名簿に加わる', () =>
       },
     }
     const game = allocating('Dwarf', 'Good', 1)
-    const made = last(accepted(game, create('Fighter', { strength: 1 }), fixed([true, true]), weak))
+    const made = last(
+      accepted(game, create('Fighter', { strength: 1 }), fixed([true, true]), { tables: weak }),
+    )
     expect(made).toMatchObject({ hp: 2, maxHp: 2 })
   })
 
@@ -226,6 +276,7 @@ describe('REQ-18: 配分とクラスを決めると、名簿に加わる', () =>
 
   test.each<[string, Character['alignment'], Character['class'], Partial<Attributes>]>([
     ['力が 1 足りない', 'Good', 'Fighter', { strength: 2, iq: 7 }],
+    ['知恵が 1 足りない', 'Good', 'Mage', { iq: 2, luck: 7 }],
     ['Good の盗賊', 'Good', 'Thief', { agility: 9 }],
     ['Neutral の僧侶', 'Neutral', 'Priest', { piety: 9 }],
   ])('REQ-20: 条件を満たさないクラスは選べない: %s', (_label, alignment, chosen, allocation) => {
@@ -285,6 +336,23 @@ describe('REQ-23, REQ-117: 転職', () => {
     expect([...find(after, 2).knownSpells].sort()).toEqual(['dios', 'katino'])
   })
 
+  test('呪文を知らなくても、MP の上限は式の値になる', () => {
+    const fighter = withSecond({ ...veteran, class: 'Fighter', knownSpells: [] })
+    const after = find(accepted(fighter, change('Bishop'), years(1).dice), 2)
+    expect(after).toMatchObject({ knownSpells: [], mp: points([], []), maxMp: points([1], []) })
+  })
+
+  test.each(['strength', 'iq', 'piety', 'vitality', 'agility', 'luck'] as const)(
+    'REQ-20: LORD の条件に、%s が 1 足りなければ拒否する',
+    (key) => {
+      // T-02 の LORD の条件ちょうど
+      const enough: Attributes = { strength: 15, iq: 12, piety: 12, vitality: 15, agility: 14, luck: 15 }
+      const candidate = (own: Attributes) => withSecond({ ...veteran, attributes: own })
+      expect(find(accepted(candidate(enough), change('Lord'), years(1).dice), 2).class).toBe('Lord')
+      expectRejected(candidate({ ...enough, [key]: enough[key] - 1 }), change('Lord'), 'ClassUnavailable')
+    },
+  )
+
   test('REQ-141, INV-25: ABRIEL は使えるままで、MP の上限にも数える', () => {
     const before = withSecond({ ...veteran, abrielUnlocked: true })
     const after = find(accepted(before, change('Fighter'), years(1).dice), 2)
@@ -321,6 +389,9 @@ describe('REQ-23, REQ-117: 転職', () => {
     ['属性が合わない', {}, 'Thief', 'ClassUnavailable'],
     ['死亡している', { status: 'Dead', hp: 0 }, 'Priest', 'NotOk'],
     ['石化している', { status: 'Petrified' }, 'Priest', 'NotOk'],
+    ['麻痺している', { status: 'Paralyzed' }, 'Priest', 'NotOk'],
+    ['灰になっている', { status: 'Ashes', hp: 0 }, 'Priest', 'NotOk'],
+    ['消失している', { status: 'Lost', hp: 0 }, 'Priest', 'NotOk'],
   ])('拒否する: %s', (_label, extra, to, reason) => {
     expectRejected(withSecond({ ...veteran, ...extra }), change(to), reason)
   })
@@ -337,8 +408,12 @@ describe('REQ-24, REQ-154: 削除', () => {
   test('確認していなければ拒否する', () => {
     expectRejected(withSecond(), remove(2, false), 'NeedsConfirmation')
   })
-  test('REQ-154: パーティにいれば、確認していても拒否する', () => {
+  test('消失した者も除ける', () => {
+    expect(accepted(withSecond({ status: 'Lost', hp: 0 }), remove(2))).toEqual(gameIn('Town'))
+  })
+  test('REQ-154: パーティにいれば、確認する前に拒否する', () => {
     expectRejected(withSecond(), remove(1), 'InParty')
+    expectRejected(withSecond(), remove(1, false), 'InParty')
   })
 })
 
@@ -357,6 +432,9 @@ describe('REQ-09, REQ-10: 編成', () => {
     })
     expect(accepted(before, remove(1))).toEqual({ ...before, party: { ...before.party, members: [3, 2] } })
   })
+  test('最後の1人も外せる', () => {
+    expect(accepted(withSecond(), remove(1)).party.members).toEqual([])
+  })
   test('死亡している者も加えられる（寺院に運ぶため）', () => {
     expect(accepted(withSecond({ status: 'Dead', hp: 0 }), add(2)).party.members).toEqual([1, 2])
   })
@@ -368,6 +446,10 @@ describe('REQ-09, REQ-10: 編成', () => {
       })
     expectRejected(withParty(6), add(7), 'PartyFull')
     expect(accepted(withParty(5), add(7)).party.members).toEqual([1, 2, 3, 4, 5, 7])
+    // 満員でも、すでにいる者なら重複を理由にする
+    expectRejected(withParty(6), add(1), 'AlreadyInParty')
+    // 人数は rules から読む
+    expectRejected(withParty(2), add(7), 'PartyFull', { ...rules.limits, party: 2 })
   })
   test('REQ-10: 重複は拒否する', () => {
     expectRejected(withSecond(), add(1), 'AlreadyInParty')

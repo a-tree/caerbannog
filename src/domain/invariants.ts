@@ -77,6 +77,7 @@ function checkCharacters({ roster, party }: Game, report: Report): void {
   for (const name of duplicates(roster.map((c) => c.name))) report('REQ-21', `名前「${name}」が重複している`)
   for (const c of roster) {
     if (c.name.trim() === '') report('REQ-21', `${c.id} の名前が空白だけ`)
+    else if (c.name.trim() !== c.name) report('REQ-21', `${c.id} の名前の前後に空白がある`)
     if (c.hp > c.maxHp) report('INV-03', `${c.id} の hp が上限を超えている`)
     if ((c.hp === 0) !== DEAD.has(c.status))
       report('INV-03', `${c.id} の hp ${c.hp} と ${c.status} が合わない`)

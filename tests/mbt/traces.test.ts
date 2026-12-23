@@ -3,10 +3,11 @@ import { createSession, type Ports, type SessionResult } from '../../src/applica
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
-import { execute, type Accepted, type Rejected } from '../../src/domain/turn.ts'
+import { execute, type Accepted, type Command, type Rejected } from '../../src/domain/turn.ts'
+import type { Tables } from '../../src/domain/tables.ts'
 import type { SaveData } from '../../src/generated/save-data.ts'
 import { parseSaveFile } from '../../src/infrastructure/save-file.ts'
-import { noDice, rules } from '../domain/games.ts'
+import { noDice, queuedDice, rules, tables } from '../domain/games.ts'
 import { readTraces, toGame, type ModelState } from './model.ts'
 
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
@@ -19,7 +20,19 @@ interface Step {
 }
 type Run = (before: ModelState, after: ModelState) => Step | Promise<Step>
 
-const context = { dice: noDice, rules }
+const context = { dice: noDice, rules, tables }
+/** モデルは、クラスの条件（能力値と属性）を扱わない。条件は tests/domain で確かめる */
+const anyClass: Tables = {
+  ...tables,
+  classRequirements: {
+    ...tables.classRequirements,
+    classes: tables.classRequirements.classes.map((row) => ({
+      ...row,
+      minimum: { strength: 0, iq: 0, piety: 0, vitality: 0, agility: 0, luck: 0 },
+      alignments: ['Good', 'Neutral', 'Evil'],
+    })),
+  },
+}
 
 /** ファイルを1つ持ち、before の状態から始まる Session を使う */
 async function withSession(
@@ -37,7 +50,7 @@ async function withSession(
     parse: parseSaveFile,
     ...overrides,
   }
-  const session = createSession(ports, rules, toGame(before.game))
+  const session = createSession(ports, { rules, tables }, toGame(before.game))
   const result = await act(session, files)
   const { game } = session.getState()
   if (!game) throw new Error('ゲームがなくなった')
@@ -48,10 +61,23 @@ const savedFile = (state: ModelState) => fileOf(JSON.stringify(toSaveData(toGame
 
 /** action 名と実装の操作の対応。ここにないものは PLANNED に、作る Issue の番号を書く */
 const ACTIONS: Record<string, Run> = {
-  leaveCamp: ({ game }) => run(toGame(game), 'LeaveCamp'),
+  addToParty: ({ game }, after) =>
+    run(toGame(game), { type: 'AddToParty', character: only(without(after.game.party, game.party)) }),
+  removeFromParty: ({ game }, after) =>
+    run(toGame(game), { type: 'RemoveFromParty', character: only(without(game.party, after.game.party)) }),
+  changeClass: ({ game }, after) => {
+    const [character, changed] = only(
+      [...after.game.roster].filter(([id, c]) => c.class.tag !== game.roster.get(id)?.class.tag),
+    )
+    const { dice } = queuedDice({ ClassChangeYears: [1] })
+    const command: Command = { type: 'ChangeClass', character, class: changed.class.tag }
+    return run(toGame(game), command, { ...context, dice, tables: anyClass })
+  },
+  leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
   // 処理の途中には、どの操作も効かない（REQ-07）
-  rejectBusyInput: ({ game }) => run(toGame(game), 'Wait'),
-  rejectWrongMode: ({ game }) => run(toGame(game), game.mode.tag === 'Exploration' ? 'LeaveCamp' : 'Wait'),
+  rejectBusyInput: ({ game }) => run(toGame(game), { type: 'Wait' }),
+  rejectWrongMode: ({ game }) =>
+    run(toGame(game), { type: game.mode.tag === 'Exploration' ? 'LeaveCamp' : 'Wait' }),
   saveGame: (before, after) =>
     withSession(before, (session, files) => {
       const result = session.save()
@@ -79,7 +105,8 @@ const ACTIONS: Record<string, Run> = {
 
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
-  6: ['addToParty', 'removeFromParty', 'buyItem', 'changeClass', 'rejectHealAtTemple'],
+  19: ['buyItem'],
+  20: ['rejectHealAtTemple'],
   8: [
     ...['enterCamp', 'enterDungeon', 'move', 'passFriendly', 'registerWarp', 'rejectEnterCamp', 'rejectMove'],
     ...['rest', 'restAndAmbush', 'useStairs'],
@@ -93,8 +120,29 @@ const PLANNED: Record<number, string[]> = {
   12: ['abandonScenario', 'rejectAbandonScenario', 'startScenario'],
 }
 
-function run(game: Game, type: 'LeaveCamp' | 'Wait'): Step {
-  const result = execute(game, { type }, context)
+const without = (all: readonly number[], removed: readonly number[]) =>
+  all.filter((id) => !removed.includes(id))
+/** ちょうど1つの要素 */
+function only<T>(values: readonly T[]): T {
+  const [value] = values
+  if (value === undefined || values.length !== 1) throw new Error(`1つでない: ${values.length}`)
+  return value
+}
+
+/** モデルの転職は、クラスだけを変える。転職した者の、そのほかに変わる項目は比べない（tests/domain で確かめる） */
+function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
+  const keep = (c: Game['roster'][number]) => {
+    if (before.roster.some((old) => old.id === c.id && old.class === c.class)) return c
+    const { level, xp, attributes, age, knownSpells, mp, maxMp } = only(
+      actual.roster.filter(({ id }) => id === c.id),
+    )
+    return { ...c, level, xp, attributes, age, knownSpells, mp, maxMp }
+  }
+  return { ...expected, roster: expected.roster.map(keep) }
+}
+
+function run(game: Game, command: Command, using = context): Step {
+  const result = execute(game, command, using)
   return { result, game: result.type === 'Accepted' ? result.game : game }
 }
 const reasonOf = ({ result }: ModelState) =>
@@ -147,6 +195,8 @@ describe('モデルと同じ結果になる', () => {
         party: [],
         scenario: { status: { tag: 'NoScenario' } },
       })
+    } else if (after.action === 'changeClass') {
+      expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
     } else {
       expect(game).toEqual(toGame(after.game))
     }

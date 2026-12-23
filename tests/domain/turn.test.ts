@@ -143,6 +143,7 @@ describe('REQ-07: 処理の途中の状態には、次の操作が効かない',
     { kind: 'JoinPhase' },
     { kind: 'WarpChoice', warp: 'w1', monstersNext: true },
     { kind: 'FriendlyChoice', monsterParty: 101, pickUp: true },
+    { kind: 'BonusAllocation', name: '勇者', race: 'Human', alignment: 'Good', bonus: 9 },
   ]
   test.each(phases)('$kind', (phase) => {
     const game = freeze(withPhase(gameIn('Exploration'), phase))
@@ -151,7 +152,7 @@ describe('REQ-07: 処理の途中の状態には、次の操作が効かない',
 
   test('選択待ちと入力待ちは、自動では進まない', () => {
     const waiting = phases.filter((phase) => !canAdvance(withPhase(gameIn('Exploration'), phase)))
-    expect(waiting.map((phase) => phase.kind)).toEqual(['WarpChoice', 'FriendlyChoice'])
+    expect(waiting.map((phase) => phase.kind)).toEqual(['WarpChoice', 'FriendlyChoice', 'BonusAllocation'])
     // 進めようとするのはプログラムの誤り
     expect(() => advance(gameIn('Exploration'), context)).toThrow()
   })

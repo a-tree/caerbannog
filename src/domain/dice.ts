@@ -1,5 +1,10 @@
 /** 何のための抽選か。テストでは、これを見て答えを決める */
-export type Question = { readonly kind: 'Wake'; readonly character: number }
+export type Question =
+  | { readonly kind: 'Wake' | 'ClassChangeYears'; readonly character: number }
+  // キャラクターの作成
+  | {
+      readonly kind: 'BonusPoints' | 'ExtraBonusPoints' | 'StartingAge' | 'StartingHpReduced' | 'StartingGold'
+    }
 
 export interface Dice {
   /** probability は 0〜1 */
@@ -7,6 +12,17 @@ export interface Dice {
   pick<T>(question: Question, candidates: readonly T[]): T
   /** min と max を含む整数 */
   roll(question: Question, min: number, max: number): number
+}
+
+/** データ表のダイスを振って合計する */
+export function rollDice(
+  dice: Dice,
+  question: Question,
+  { count, sides, bonus }: { readonly count: number; readonly sides: number; readonly bonus: number },
+): number {
+  let total = bonus
+  for (let i = 0; i < count; i++) total += dice.roll(question, 1, sides)
+  return total
 }
 
 const RANGE = 2 ** 32

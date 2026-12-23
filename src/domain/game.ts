@@ -1,4 +1,4 @@
-import type { MonsterGroup, SavedGame } from '../generated/save-data.ts'
+import type { Alignment, MonsterGroup, Race, SavedGame } from '../generated/save-data.ts'
 
 export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T
 
@@ -11,6 +11,14 @@ export type Phase =
   | { readonly kind: 'JoinPhase' }
   | { readonly kind: 'WarpChoice'; readonly warp: string; readonly monstersNext: boolean }
   | { readonly kind: 'FriendlyChoice'; readonly monsterParty: number; readonly pickUp: boolean }
+  // キャラクターの作成の途中で、ボーナス点の配分を待つ（REQ-18）
+  | {
+      readonly kind: 'BonusAllocation'
+      readonly name: string
+      readonly race: Race
+      readonly alignment: Alignment
+      readonly bonus: number
+    }
 
 /** 戦闘の間だけある状態。ID はキャラクターかモンスターパーティの番号 */
 export interface CombatState {

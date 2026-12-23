@@ -111,6 +111,7 @@ describe('破られた規則を見つける', () => {
       },
     ],
     ['REQ-21', '空白だけの名前', (g) => (hero(g).name = '　 ')],
+    ['REQ-21', '前後に空白がある名前', (g) => (hero(g).name = 'ティム ')],
     ['INV-02', '名簿にいない者', (g) => g.party.members.push(99)],
     ['INV-03', 'hp が maxHp を超える', (g) => (hero(g).hp = 5)],
     ['INV-03', 'hp 0 で Ok', (g) => (hero(g).hp = 0)],

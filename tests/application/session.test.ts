@@ -1,8 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 import { createSession, type ParsedSave, type Ports, type SaveSource } from '../../src/application/session.ts'
 import type { Game } from '../../src/domain/game.ts'
+import type { Command } from '../../src/domain/turn.ts'
 import type { SaveData } from '../../src/generated/save-data.ts'
-import { gameIn, MODES, rules } from '../domain/games.ts'
+import { gameIn, MODES, rules, tables } from '../domain/games.ts'
 import { sampleSave } from '../schema/sample.ts'
 
 const ACCEPTED = { type: 'Accepted' }
@@ -18,7 +19,7 @@ function start(overrides: Partial<Ports> = {}, game: Game | null = null) {
       parse: () => Promise.resolve(parsed(sampleSave())),
       ...overrides,
     },
-    rules,
+    { rules, tables },
     game,
   )
   return { session, downloaded }
@@ -250,5 +251,29 @@ describe('REQ-112, REQ-114: 読み込み', () => {
     finish(parsed(sampleSave()))
     expect(await loading).toEqual(ACCEPTED)
     expect(session.dispatch({ type: 'LeaveCamp' })).toEqual(ACCEPTED)
+  })
+})
+
+describe('REQ-06: check は、操作を試すだけで何も変えない', () => {
+  const begin = (name: string): Command => ({
+    type: 'StartCreation',
+    name,
+    race: 'Human',
+    alignment: 'Good',
+  })
+
+  test('できるなら null、できなければ拒否の理由を返す', () => {
+    const { session } = start({}, gameIn('Town'))
+    const before = session.getState()
+    const listener = vi.fn()
+    session.subscribe(listener)
+    // 抽選が起きる操作でも、乱数の状態を含めて変わらない
+    expect(session.check(begin('勇者'))).toBeNull()
+    expect(session.check(begin(''))).toBe('InvalidName')
+    expect(session.getState()).toBe(before)
+    expect(listener).not.toHaveBeenCalled()
+  })
+  test('ゲームがなければ WrongMode', () => {
+    expect(start().session.check(begin('勇者'))).toBe('WrongMode')
   })
 })
