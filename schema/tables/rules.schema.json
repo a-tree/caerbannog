@@ -8,6 +8,7 @@
     "limits",
     "floor",
     "generation",
+    "layout",
     "duration",
     "range",
     "rest",
@@ -100,6 +101,100 @@
           "type": "integer",
           "minimum": 1,
           "description": "通行条件の数"
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "description": "1つの階の部屋と道",
+      "additionalProperties": false,
+      "required": [
+        "minColumns",
+        "maxColumns",
+        "minRows",
+        "maxRows",
+        "minRoomWidth",
+        "minRoomHeight",
+        "junctionPercent",
+        "extraPathPercent",
+        "splitPercent",
+        "hiddenDoorPercentPerDepth",
+        "lockedDoorPercentPerDepth",
+        "darkRoomPercentPerDepth",
+        "darkZonePercentPerDepth"
+      ],
+      "properties": {
+        "minColumns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "部屋を並べる升目の、横の数の最少"
+        },
+        "maxColumns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "横の数の最多。階の幅に入りきらない数にはできない"
+        },
+        "minRows": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "縦の数の最少。横の最少と掛けて 2 以上にする"
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "縦の数の最多。階の高さに入りきらない数にはできない"
+        },
+        "minRoomWidth": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "部屋の床の幅の最少（マス）"
+        },
+        "minRoomHeight": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "部屋の床の高さの最少（マス）"
+        },
+        "junctionPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "升目が、部屋ではなく道の曲がり角や行き止まりになる確率。部屋は必ず2つ以上残す"
+        },
+        "extraPathPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "隣り合う升目を、必要な道のほかにもつなぐ確率。大きいほど回り道が増える"
+        },
+        "splitPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "階が、歩いて行き来できない2つに分かれる確率（REQ-28）"
+        },
+        "hiddenDoorPercentPerDepth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "隠しドアになる確率。(階 - 1) を掛ける"
+        },
+        "lockedDoorPercentPerDepth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "施錠ドアになる確率。(階 - 1) を掛ける"
+        },
+        "darkRoomPercentPerDepth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "部屋が、呪文で明るくなる暗闇になる確率。(階 - 1) を掛ける（REQ-32）"
+        },
+        "darkZonePercentPerDepth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "部屋が、ダークゾーンになる確率。(階 - 1) を掛け、暗闇より先に決める（REQ-32）"
         }
       }
     },
