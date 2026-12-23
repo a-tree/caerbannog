@@ -38,6 +38,9 @@
     "minElevatorFloors": 3,
     "pitfallPercent": 50
   },
+  "placement": {
+    "townWarpPercent": 25
+  },
   "duration": {
     "shortTurns": 20,
     "longTurns": 200

@@ -10,6 +10,7 @@
     "generation",
     "layout",
     "connection",
+    "placement",
     "duration",
     "range",
     "rest",
@@ -229,6 +230,20 @@
           "minimum": 0,
           "maximum": 100,
           "description": "最下階を除く各階に、落とし穴を1つ置く確率"
+        }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "description": "シナリオの配置",
+      "additionalProperties": false,
+      "required": ["townWarpPercent"],
+      "properties": {
+        "townWarpPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "下半分の階のそれぞれに、街へのワープ地点を1つ置く確率"
         }
       }
     },
