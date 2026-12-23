@@ -6,12 +6,14 @@ import type { Command } from '../domain/turn.ts'
 import type { CharacterClass } from '../generated/save-data.ts'
 import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
+import { InnRoom } from './InnRoom.tsx'
 import { peopleOf } from './labels.ts'
 import { Members } from './Members.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { Shop } from './Shop.tsx'
+import { Temple } from './Temple.tsx'
 
 export interface TownProps {
   readonly game: Game
@@ -28,7 +30,9 @@ type Place =
         | 'Tavern'
         | 'Members'
         | 'Shop'
+        | 'Temple'
         | 'Inn'
+        | 'Rest'
         | 'Add'
         | 'Remove'
         | 'Outskirts'
@@ -103,7 +107,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
       case 'Town':
         return menu('街', TOWN_ITEMS, (id) => {
           if (id === 'system') onSystem()
-          else if (id !== 'temple') go({ at: PLACES[id] })
+          else go({ at: PLACES[id] })
         })
       case 'Tavern':
         return menu(
@@ -131,9 +135,12 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
       case 'Inn':
         return menu(
           '宿屋',
-          [{ id: 'Rest' as const, key: 'r', label: '泊まる', disabled: NOT_YET }, ...goldItems],
+          [
+            { id: 'Rest' as const, key: 'r', label: '泊まる', disabled: emptyReason(members, 'パーティ') },
+            ...goldItems,
+          ],
           (id) => {
-            if (id !== 'Rest') go({ at: 'Gold', action: id, from: 'Inn' })
+            go(id === 'Rest' ? { at: 'Rest' } : { at: 'Gold', action: id, from: 'Inn' })
           },
           { at: 'Town' },
         )
@@ -148,13 +155,15 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
           />
         )
       case 'Members':
-      case 'Shop': {
-        const Screen = place.at === 'Shop' ? Shop : Members
+      case 'Shop':
+      case 'Temple':
+      case 'Rest': {
+        const [Screen, back] = SCREENS[place.at]
         return (
           <Screen
             {...{ game, session, tables, onMessage }}
             onClose={() => {
-              go({ at: place.at === 'Shop' ? 'Town' : 'Tavern' })
+              go({ at: back })
             }}
           />
         )
@@ -300,10 +309,23 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
 const emptyReason = (ids: readonly number[], where: string) =>
   ids.length === 0 ? `${where}に誰もいません` : undefined
 
-const PLACES = { shop: 'Shop', inn: 'Inn', tavern: 'Tavern', outskirts: 'Outskirts' } as const
+/** 別のファイルの画面と、閉じたときに戻る先 */
+const SCREENS = {
+  Members: [Members, 'Tavern'],
+  Shop: [Shop, 'Town'],
+  Temple: [Temple, 'Town'],
+  Rest: [InnRoom, 'Inn'],
+} as const
+const PLACES = {
+  shop: 'Shop',
+  temple: 'Temple',
+  inn: 'Inn',
+  tavern: 'Tavern',
+  outskirts: 'Outskirts',
+} as const
 const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 'system'>[] = [
   { id: 'shop', key: 'b', label: '商店' },
-  { id: 'temple', key: 'p', label: '寺院', disabled: NOT_YET },
+  { id: 'temple', key: 'p', label: '寺院' },
   { id: 'inn', key: 'i', label: '宿屋' },
   { id: 'tavern', key: 't', label: '酒場' },
   { id: 'outskirts', key: 'e', label: '町外れ' },

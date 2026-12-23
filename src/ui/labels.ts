@@ -14,7 +14,7 @@ export const ATTRIBUTE_NAMES: Record<keyof Attributes, string> = {
   agility: '素早さ',
   luck: '運',
 }
-const STATUSES: Record<LifeStatus, string> = {
+export const STATUSES: Record<LifeStatus, string> = {
   Ok: 'OK',
   Asleep: '眠り',
   Paralyzed: '麻痺',

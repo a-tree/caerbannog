@@ -37,7 +37,10 @@ const stay = (room: Room = 'stables', weeks = 0, id = 1): Command => ({
 })
 const steady = [false, false, false, false, false, false]
 /** 呪文を覚えない FIGHTER。HP が上限なので、どの部屋でも 0 週 */
-const fighter = { class: 'Fighter', knownSpells: [], hp: 20, maxMp: points([]), xp: 1000 } as const
+const fighter = {
+  ...{ class: 'Fighter' as const, knownSpells: [] },
+  ...{ hp: 20, maxMp: points([]), xp: 1000 },
+}
 
 describe('REQ-15, REQ-117: 泊まった週の分だけ、料金を払い、HP を回復し、年を取る', () => {
   test.each<[Room, number, number, number]>([
@@ -59,6 +62,11 @@ describe('REQ-15, REQ-117: 泊まった週の分だけ、料金を払い、HP �
     const before = guest({ gold: 0 })
     const person = find(before, 1)
     expect(accepted(before, stay()).roster).toEqual([{ ...person, mp: person.maxMp }])
+  })
+  test('REQ-141: MP の上限は、レベルが上がらなくても計算し直す', () => {
+    const after = find(accepted(guest({ abrielUnlocked: true }), stay()), 1)
+    expect(after).toMatchObject({ level: 1, mp: points([1, 0, 0, 0, 0, 0, 1]) })
+    expect(after.maxMp).toEqual(after.mp)
   })
   test('HP が上限なら、どの部屋でも 0 週で、料金も年も掛からない', () => {
     const before = guest({ hp: 20, gold: 0 })
@@ -103,7 +111,7 @@ describe('REQ-15: 泊まれる者', () => {
 
 describe('REQ-15: 画面に示す週数', () => {
   test.each<[Room, Partial<Character>, number, number]>([
-    // 部屋、泊まる者、HP が上限になる週数、最初に示す（払える）週数
+    // 部屋、泊まる者、HP が上限になる週数、最初に示す週数（払える分。1週も払えなければ 1）
     ['stables', {}, 0, 0],
     ['cots', {}, 17, 17],
     ['economy', {}, 6, 6],
@@ -143,8 +151,11 @@ describe('REQ-15: 経験値が足りていれば、レベルが1つだけ上が�
     expect(levelAfter({ xp: 999999 })).toBe(2)
   })
   test('必要な経験値に rules の倍率を掛け、端数を切り捨てる', () => {
-    expect(levelAfter({ level: 2, xp: 2584 }, 1.4995)).toBe(2)
-    expect(levelAfter({ level: 2, xp: 2585 }, 1.4995)).toBe(3)
+    // 1724 × 1.4999 = 2585.8…。レベル 14 からの分にも掛ける
+    expect(levelAfter({ level: 2, xp: 2584 }, 1.4999)).toBe(2)
+    expect(levelAfter({ level: 2, xp: 2585 }, 1.4999)).toBe(3)
+    expect(levelAfter({ level: 13, xp: 1379567 }, 2)).toBe(13)
+    expect(levelAfter({ level: 13, xp: 1379568 }, 2)).toBe(14)
   })
 })
 
@@ -267,6 +278,8 @@ describe('REQ-15: レベルが上がるとき', () => {
         { LevelHp: Array.from({ length: 21 }, () => 1) },
       )
       expect(person.knownSpells).toEqual(known)
+      // T-07: MP は 9 まで。僧侶の分は、覚えている呪文の数
+      expect(person.maxMp).toEqual(points([9, 9, 9, 9, 9, 9, 9], [5, 5, 5, 5, 7, 5, 5]))
     })
   })
 
@@ -298,15 +311,24 @@ describe('REQ-15: レベルが上がるとき', () => {
             ? []
             : [
                 {
-                  ...{ type: 'AttributeChanged', character: 1 },
-                  ...{ attribute: 'strength', change: -1 },
-                } as const,
+                  type: 'AttributeChanged' as const,
+                  character: 1,
+                  attribute: 'strength' as const,
+                  change: -1 as const,
+                },
               ]),
         ],
       )
       expect(person.attributes.strength).toBe(to)
       const oneIn6 = asked.filter(([kind]) => kind === 'MaxAttributeLost')
       expect(oneIn6).toEqual('MaxAttributeLost' in answers ? [['MaxAttributeLost', 1 / 6]] : [])
+    })
+    test('年齢は、年の端数を切り捨てる', () => {
+      const { asked } = levelUp(
+        { ...fighter, age: 27 * YEAR - 1 },
+        { AttributeChanged: changed(0), AttributeLost: [true], LevelHp: [1, 1] },
+      )
+      expect(asked[1]).toEqual(['AttributeLost', 26 / 130])
     })
     test('130 歳を超えると、必ず減る側になる', () => {
       const { asked } = levelUp(
@@ -357,11 +379,10 @@ describe('REQ-15: レベルが上がるとき', () => {
     test('変わった後の生命力で計算する', () => {
       const { person } = levelUp(
         { ...fighter, maxHp: 5, hp: 5, ...withAttributes({ vitality: 15 }) },
-        { AttributeChanged: changed3, AttributeLost: [false], LevelHp: [5, 5] },
+        { AttributeChanged: steady.map((_, i) => i === 3), AttributeLost: [false], LevelHp: [5, 5] },
       )
       expect(person.maxHp).toBe(12)
     })
-    const changed3 = steady.map((_, i) => i === 3)
     test.each<[CharacterClass, number, number, number]>([
       ['Samurai', 1250, 3, 8],
       ['Lord', 1300, 2, 10],
@@ -382,7 +403,7 @@ describe('REQ-15: レベルが上がるとき', () => {
 test('どのクラスで何度泊まっても、不変条件を満たし、レベルと上限は下がらない', () => {
   const classes = fc.constantFrom(...tables.classRequirements.classes.map((row) => row.id))
   const word = fc.integer({ min: 0, max: 0xffffffff })
-  fc.assert(
+  void fc.assert(
     fc.property(
       classes,
       fc.tuple(word, word, word, word),

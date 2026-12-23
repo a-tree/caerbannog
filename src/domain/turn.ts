@@ -1,8 +1,10 @@
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import type { Game } from './game.ts'
+import { executeInn, type InnCommand } from './inn.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
+import { executeTemple, type TempleCommand } from './temple.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
 
@@ -14,6 +16,8 @@ export type Command =
   | CreationCommand
   | ShopCommand
   | EquipmentCommand
+  | InnCommand
+  | TempleCommand
 
 /** 操作を1つ行う。拒否なら状態も turn も変えない（REQ-06） */
 export function execute(game: Game, command: Command, context: Context): Accepted | Rejected {
@@ -41,6 +45,10 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'GatherGold':
     case 'ShareGold':
       return game.mode === 'Town' ? executeShop(game, command, context) : reject('WrongMode')
+    case 'RestAtInn':
+      return game.mode === 'Town' ? executeInn(game, command, context) : reject('WrongMode')
+    case 'HealAtTemple':
+      return game.mode === 'Town' ? executeTemple(game, command, context) : reject('WrongMode')
     case 'EquipItem':
     case 'UnequipItem':
     case 'GiveItem':

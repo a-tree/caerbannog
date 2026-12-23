@@ -91,7 +91,12 @@ describe('REQ-13: 患者と払う者', () => {
   })
   test.each<[string, Game, Command, Reason]>([
     ['患者が名簿にいない', temple(dead), heal(99), 'NoCharacter'],
-    ['払う者がパーティにいない', temple({ gold: 5000 }, 5000, false), heal(1, 2), 'NotTreatable'],
+    [
+      '治せない患者で、払う者もパーティにいない（患者の理由が先）',
+      temple({ gold: 5000 }, 5000, false),
+      heal(1, 2),
+      'NotTreatable',
+    ],
     [
       '患者は治せるが、払う者がパーティにいない',
       temple({ ...dead, gold: 5000 }, 0, false),

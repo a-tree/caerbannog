@@ -1,6 +1,18 @@
 /** 何のための抽選か。テストでは、これを見て答えを決める */
 export type Question =
   | { readonly kind: 'Wake' | 'ClassChangeYears'; readonly character: number }
+  // 寺院と、宿屋でのレベルの上昇
+  | {
+      readonly kind:
+        | 'TreatmentSucceeds'
+        | 'TreatmentWeeks'
+        | 'SpellLearned'
+        | 'AttributeChanged'
+        | 'AttributeLost'
+        | 'MaxAttributeLost'
+        | 'LevelHp'
+      readonly character: number
+    }
   // キャラクターの作成
   | {
       readonly kind: 'BonusPoints' | 'ExtraBonusPoints' | 'StartingAge' | 'StartingHpReduced' | 'StartingGold'

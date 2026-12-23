@@ -35,6 +35,8 @@ const REASONS: Record<Reason, string> = {
   WrongClass: 'そのクラスは装備できません',
   Equipped: '装備中です。先に外してください',
   SameCharacter: '本人には渡せません',
+  NotTreatable: '治療できる状態ではありません',
+  InvalidWeeks: 'その週数は泊まれません',
 }
 const PROBLEMS: Record<FileProblem, string> = {
   Unreadable: 'ファイルを開けませんでした',

@@ -5,12 +5,14 @@ import rules from './data/rules.json'
 import races from './data/t01-races.json'
 import classRequirements from './data/t02-class-requirements.json'
 import classAbilities from './data/t03-class-abilities.json'
+import experience from './data/t04-experience.json'
 import items from './data/t05-items.json'
 import spellLearning from './data/t07-spell-learning.json'
 import townServices from './data/t11-town-services.json'
 import type { Races } from './generated/t01-races.ts'
 import type { ClassRequirements } from './generated/t02-class-requirements.ts'
 import type { ClassAbilities } from './generated/t03-class-abilities.ts'
+import type { Experience } from './generated/t04-experience.ts'
 import type { Items } from './generated/t05-items.ts'
 import type { SpellLearning } from './generated/t07-spell-learning.ts'
 import type { TownServices } from './generated/t11-town-services.ts'
@@ -27,6 +29,7 @@ const tables = {
   races: races as Races,
   classRequirements: classRequirements as ClassRequirements,
   classAbilities: classAbilities as ClassAbilities,
+  experience: experience as Experience,
   items: items as Items,
   spellLearning: spellLearning as SpellLearning,
   townServices: townServices as TownServices,
