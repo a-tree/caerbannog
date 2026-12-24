@@ -7,7 +7,7 @@ import type { DeepReadonly, Game } from './game.ts'
 import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
 import { enterDungeon, executeMovement, type MovementCommand } from './movement.ts'
-import { hasAbleMember } from './party.ts'
+import { deadMembers, hasAbleMember } from './party.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
@@ -18,6 +18,7 @@ import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
 import { hasLineOfSight, recordSeen } from './vision.ts'
 import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
+import { sufferPoison, wipeOut } from './wipe.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
 
@@ -63,17 +64,18 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'Wait':
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
-      return accept(endTurn({ ...game, consecutiveRests: 0 }))
+      return settle(game, { ...accept(game), next: 'Stay' }, context)
     case 'Search':
     case 'UnlockDoor': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       const result = command.type === 'Search' ? search(game, context) : unlockDoor(game, command, context)
-      return result.type === 'Rejected' ? result : settle({ ...result, next: 'Stay' }, context)
+      return result.type === 'Rejected' ? result : settle(game, { ...result, next: 'Stay' }, context)
     }
     // 行動可能な者がいなくてもできる（REQ-168）
     case 'Rest':
-      return game.mode === 'Exploration' ? accept(endTurn(rest(game, context))) : reject('WrongMode')
+      if (game.mode !== 'Exploration') return reject('WrongMode')
+      return endTurn(rest(game, context), deadMembers(game), context)
     case 'EnterDungeon':
       return game.mode === 'Town' ? enterDungeon(game, context) : reject('WrongMode')
     case 'StartScenario':
@@ -87,7 +89,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       const result = executeMovement(game, command, context)
       if (result.type === 'Rejected') return result
-      return settle(result, context)
+      return settle(game, result, context)
     }
     case 'StartCreation':
     case 'ChangeClass':
@@ -119,16 +121,22 @@ export function execute(game: Game, command: Command, context: Context): Accepte
   }
 }
 
-/** 着いた後を片付けて、turn を進める。街に戻るなら、ターンの終わりの処理はしない */
-function settle({ game, events, next }: Arrival, context: Context): Accepted {
+/** 着いた後を片付けて、turn を進める。before は操作の前。全滅するか街に戻るなら、ターンの終わりの処理はしない */
+function settle(before: Game, { game, events, next }: Arrival, context: Context): Accepted {
+  const deadBefore = deadMembers(before)
   const rested = { ...game, consecutiveRests: 0 }
+  const advanced = { ...rested, turn: rested.turn + 1 }
+  const home = wipeOut(advanced, deadBefore, context)
+  if (home) return accept(home.game, [...events, ...home.events])
   if (next === 'Town') {
-    const home = returnToTown({ ...rested, turn: rested.turn + 1 }, context)
-    return accept(home.game, [...events, ...home.events])
+    const returned = returnToTown(advanced, context)
+    return accept(returned.game, [...events, ...returned.events])
   }
-  const ended = endTurn(rested)
-  if (next === 'Stay') return accept(ended, events)
-  return accept({ ...ended, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, events)
+  const ended = endTurn(rested, deadBefore, context)
+  const told = [...events, ...ended.events]
+  // 毒で全滅したら、もう登録する場所にいない
+  if (next === 'Stay' || ended.game.mode === 'Town') return accept(ended.game, told)
+  return accept({ ...ended.game, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, told)
 }
 
 /** Hostile のモンスターパーティに見られているか（REQ-126）。距離の制限は、T-09 ができてから Issue #9 で合わせる */
@@ -142,9 +150,12 @@ function isWatched(game: Game): boolean {
   )
 }
 
-/** ターンを使う行動の終わり（REQ-05）。毒（REQ-174）は Issue #8、効果の期限（REQ-94）は Issue #11 で足す */
-function endTurn(game: Game): Game {
-  return { ...game, turn: game.turn + 1, phase: { kind: 'MonsterPhase' } }
+/** ターンを使う行動の終わり（REQ-05, 174）。毒で全滅したら街に戻る。効果の期限（REQ-94）は Issue #11 で足す */
+function endTurn(game: Game, deadBefore: readonly number[], context: Context): Accepted {
+  const { game: hurt, events } = sufferPoison({ ...game, turn: game.turn + 1 }, context)
+  const home = wipeOut(hurt, deadBefore, context)
+  if (home) return accept(home.game, [...events, ...home.events])
+  return accept({ ...hurt, phase: { kind: 'MonsterPhase' } }, events)
 }
 
 /** 処理の途中なら true。false なら、プレイヤーの入力か選択を待っている */

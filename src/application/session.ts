@@ -118,7 +118,11 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
     check: (command) => {
       if (loading) return 'Busy'
       if (!state.game) return 'WrongMode'
-      const result = withDice(state.game, data, (current, context) => execute(current, command, context))
+      const result = withDice(state.game, data, (current, context) => {
+        const { dungeon } = current
+        // 結果は捨てるので、街に戻るときも、時間のかかる形状の生成はしない
+        return execute(current, command, dungeon ? { ...context, createDungeon: () => dungeon } : context)
+      })
       return result.type === 'Rejected' ? result.reason : null
     },
     newGame: ({ confirmed }) =>
