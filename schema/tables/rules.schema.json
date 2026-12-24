@@ -19,7 +19,8 @@
     "monster",
     "combat",
     "experience",
-    "boss"
+    "boss",
+    "scenario"
   ],
   "properties": {
     "limits": {
@@ -413,6 +414,78 @@
           "type": "string",
           "pattern": "^[A-Za-z]$",
           "description": "移動画面でボスを表す文字。シナリオを作るとき、ボスのいる階の編成には割り当てない（INV-13）。変えても、作成済みのシナリオの文字は変わらない"
+        }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "description": "シナリオの生成（REQ-103）。部品は T-14 から選ぶ",
+      "additionalProperties": false,
+      "required": [
+        "minConditions",
+        "maxConditions",
+        "extraPartPercent",
+        "reusePercent",
+        "eventPercent",
+        "giftPercent",
+        "goalPartPercent",
+        "minWarps",
+        "maxWarps"
+      ],
+      "properties": {
+        "minConditions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "通行条件の最少の数"
+        },
+        "maxConditions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "通行条件の最多の数。generation.maxConditions を超えない"
+        },
+        "extraPartPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "1つの条件に、必要なものを2つにする確率（%）"
+        },
+        "reusePercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "2つ目に、前の条件で使ったものをもう一度使う確率（%）。使わなければ新しいものにする"
+        },
+        "eventPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "必要なものを、キーアイテムでなくイベントA にする確率（%）"
+        },
+        "giftPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "キーアイテムを、床に置かずにイベントA が渡す確率（%）"
+        },
+        "goalPartPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "目的を果たすのに、目的の場所に着くほかに、もう1つ必要にする確率（%）"
+        },
+        "minWarps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "ワープ先の最少の数"
+        },
+        "maxWarps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "ワープ先の最多の数"
         }
       }
     }

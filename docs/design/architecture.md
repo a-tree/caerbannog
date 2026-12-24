@@ -134,7 +134,7 @@ type Question = { kind: 'Wake'; monsterParty: number } | { kind: 'Hit'; attacker
 
 `Scenario`（状態）と `Dungeon`（形状）は別の値で、互いを ID で参照する。生成の関数も分ける。
 
-- `createScenario(context)`: 目的、キーアイテム、条件、階数、文字の割り当て
+- `createScenario(context)`: 目的、キーアイテム、条件、階数、文字の割り当て（[scenario.ts](../../src/domain/scenario.ts)。文字の割り当ては T-09 ができてから）
 - `createDungeon(scenario, context)`: 形状と配置。`scenario` は読むだけで変えない（INV-11）
 
 詳細は [dungeon-generation.md](dungeon-generation.md)。

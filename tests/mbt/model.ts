@@ -229,14 +229,14 @@ function toFloor(model: ModelState['saved'], depth: number): Floor {
     oneTimeEvents: here(layout.event, model.dungeon.hasEventA).map(({ x, y }) => ({ x, y, eventId: 'e1' })),
     repeatableEvents: [
       ...here(layout.townWarp, true).map(({ x, y }) => ({
-        ...{ x, y, definitionId: 'town', effect: 'TownWarp' as const, warpDestinationId: null },
+        ...{ x, y, definitionId: 'town-warp', effect: 'TownWarp' as const, warpDestinationId: null },
       })),
       ...layout.registrations.flatMap((spot, i) =>
         here(spot, true).map(({ x, y }) => ({
           ...{
             x,
             y,
-            definitionId: 'altar',
+            definitionId: 'warp-registration',
             effect: 'WarpRegistration' as const,
             warpDestinationId: `w${i + 1}`,
           },
@@ -356,7 +356,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             status,
             floorCount: DEPTHS.length,
             goal: {
-              definitionId: 'boss',
+              definitionId: 'captive-princess',
               requires: [],
               boss: { monsterId: 'm4', defeated: (model.monsters.get(4)?.hp ?? 0) === 0 },
               treasure: null,
@@ -374,7 +374,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             keyItems: [
               {
                 id: 'k1',
-                definitionId: 'key',
+                definitionId: 'bronze-key',
                 state: scenario.usedKeyItems.includes('K1')
                   ? 'Used'
                   : scenario.heldKeyItems.includes('K1')
@@ -385,7 +385,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             events: [
               {
                 id: 'e1',
-                definitionId: 'gift',
+                definitionId: 'old-hermit',
                 grants: [],
                 occurred: scenario.occurredEvents.includes('E1'),
               },
@@ -393,7 +393,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             conditions: [{ id: 'c1', requires: ['k1'], achieved: scenario.achieved.includes('C1') }],
             warpDestinations: [1, 2].map((id) => ({
               id: `w${id}`,
-              definitionId: 'shrine',
+              definitionId: 'moon-altar',
               registered: scenario.registeredWarps.includes(id),
             })),
           },

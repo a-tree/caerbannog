@@ -84,7 +84,7 @@ export const scenarios = fc
       conditions: scenario.conditions.map((c) => ({ ...c, achieved: done.has(c.id) })),
       warpDestinations: Array.from({ length: warps }, (_, i) => ({
         id: `w${i + 1}`,
-        definitionId: 'warp',
+        definitionId: 'moon-altar',
         registered: i % 2 === 0,
       })),
     } satisfies Scenario)
@@ -94,7 +94,7 @@ export const scenarios = fc
 export const chain: Scenario = freeze({
   ...scenarioWith({ c1: ['k1'], c2: ['k2', 'e1'], c3: ['k1', 'k3'], c4: ['e2', 'k4'] }, { goal: ['k5'] }),
   floorCount: 7,
-  warpDestinations: [{ id: 'w1', definitionId: 'warp', registered: false }],
+  warpDestinations: [{ id: 'w1', definitionId: 'moon-altar', registered: false }],
 })
 export const CONDITIONS = chain.conditions.map(({ id }) => id)
 

@@ -12,7 +12,7 @@ import { drawMap, thingsAt } from './map.ts'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
-import { addLines, newsOf } from './news.ts'
+import { addLines, homecomingNews, newsOf } from './news.ts'
 import { DECLINE_WARP, hasArrived, warpItems } from './onSpot.ts'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
@@ -67,7 +67,7 @@ export function Exploration(props: Props) {
     if (hasArrived(game, after)) setArrived(true)
     if (after.mode === 'Town') {
       onLog([])
-      onMessage(['街に戻りました', ...lines].join('。'))
+      onMessage(homecomingNews(events, after, tables).join('。'))
     } else if (lines.length > 0) say(...lines)
   }
   const perform = (command: Command) => {
@@ -136,7 +136,7 @@ export function Exploration(props: Props) {
         {isMenuOpen && (
           <div className="dialog">
             {isChoosingWarp ? (
-              <WarpMenu {...{ game, say }} onCommand={perform} />
+              <WarpMenu {...{ game, say, tables }} onCommand={perform} />
             ) : (
               <ElevatorMenu
                 key={`${position.depth}:${position.x},${position.y}`}
@@ -244,8 +244,8 @@ function ElevatorMenu({
 }
 
 /** ワープ先の枠が一杯のとき、代わりに消すものを選ぶ（REQ-161） */
-function WarpMenu({ game, say, onCommand }: Omit<MenuProps, 'session'>) {
-  const items = warpItems(game)
+function WarpMenu({ game, tables, say, onCommand }: Omit<MenuProps, 'session'> & Pick<Props, 'tables'>) {
+  const items = warpItems(game, tables)
   return (
     <Menu
       title="MALOR の行き先が一杯です。何を消して登録しますか？"

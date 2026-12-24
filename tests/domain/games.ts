@@ -19,6 +19,7 @@ import type { Items } from '../../src/generated/t05-items.ts'
 import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
 import type { TownServices } from '../../src/generated/t11-town-services.ts'
 import type { Exploration } from '../../src/generated/t15-exploration.ts'
+import { testParts } from './parts.ts'
 import { character, sampleSave } from '../schema/sample.ts'
 
 // 全てのテストで共有するので、書き換えたら例外にする
@@ -31,6 +32,7 @@ export const tables: Tables = freeze({
   items: items as Items,
   spellLearning: spellLearning as SpellLearning,
   townServices: townServices as TownServices,
+  scenarioParts: testParts,
   exploration: exploration as Exploration,
 })
 export const data = { rules, tables, createDungeon: noDungeon }

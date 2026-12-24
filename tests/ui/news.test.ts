@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { GameEvent } from '../../src/domain/turn.ts'
-import { addLines, LOG_LINES, newsOf } from '../../src/ui/news.ts'
+import { addLines, homecomingNews, LOG_LINES, newsOf } from '../../src/ui/news.ts'
 import { gameIn, tables } from '../domain/games.ts'
 
 const game = gameIn('Exploration')
@@ -28,14 +28,60 @@ test('REQ-118: 呪いを見分けたら、その品の名前を知らせる', ()
 test('起きた順に、1つずつ知らせる。登録したワープ先と、目覚めた者も分かる', () => {
   const lines = news(
     { type: 'TrapSprung', trapType: 'pit' },
-    { type: 'RepeatableEventOccurred', definitionId: 'altar' },
+    { type: 'RepeatableEventOccurred', definitionId: 'warp-registration' },
     { type: 'WarpRegistered', warp: 'w1' },
     { type: 'WokeUp', character: 1 },
   )
   expect(lines).toHaveLength(4)
   expect(lines[0]).toContain('罠')
-  expect(lines[2]).toContain('地下2階')
+  expect(lines[2]).toContain('月の祭壇（地下2階）')
   expect(lines[3]).toContain(NAME)
+})
+test('REQ-104, 187: 品、イベント、目的を、T-14 の文で知らせる', () => {
+  const row = tables.scenarioParts.events.find(({ id }) => id === 'old-hermit')
+  const goal = tables.scenarioParts.goals.find(({ id }) => id === game.scenario?.goal.definitionId)
+  expect(
+    news(
+      { type: 'OneTimeEventOccurred', event: 'e1' },
+      { type: 'KeyItemFound', keyItem: 'k1' },
+      { type: 'GoalFulfilled' },
+    ),
+  ).toEqual([row?.text, '青銅の鍵を手に入れた', goal?.fulfilled])
+})
+test('REQ-187: 目的の場所で足りないものの名前を知らせる', () => {
+  const lacking = gameIn('Exploration', ({ scenario }) => {
+    if (scenario) scenario.goal.requires = ['k1']
+  })
+  expect(newsOf([{ type: 'GoalIncomplete' }], lacking, tables)[0]).toContain('青銅の鍵')
+})
+test('REQ-187: 宝のある目的では、宝の名前も知らせる', () => {
+  const treasured = gameIn('Exploration', ({ scenario }) => {
+    if (scenario) {
+      scenario.goal.definitionId = 'stolen-relic'
+      scenario.goal.treasure = { definitionId: 'temple-relic', taken: true }
+    }
+  })
+  expect(newsOf([{ type: 'GoalFulfilled' }], treasured, tables)).toEqual([
+    '秘宝を見つけた',
+    '寺院の秘宝を手に入れた',
+  ])
+})
+test('街に戻ったときは、きっかけ、帰還、達成の順に知らせる', () => {
+  const lines = homecomingNews(
+    [
+      { type: 'RepeatableEventOccurred', definitionId: 'town-warp' },
+      { type: 'ScenarioCompleted' },
+      { type: 'AbrielUnlocked', character: 1 },
+    ],
+    game,
+    tables,
+  )
+  expect(lines).toEqual([
+    'town-warpの文',
+    '街に戻りました',
+    'シナリオを達成した！',
+    expect.stringContaining('ABRIEL'),
+  ])
 })
 
 test('直近の数行だけを残す', () => {

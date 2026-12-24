@@ -8,6 +8,8 @@ import experience from '../../src/data/t04-experience.json' with { type: 'json' 
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spells from '../../src/data/t07-spell-learning.json' with { type: 'json' }
 import town from '../../src/data/t11-town-services.json' with { type: 'json' }
+import rules from '../../src/data/rules.json' with { type: 'json' }
+import parts from '../../src/data/t14-scenario-parts.json' with { type: 'json' }
 import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
 
 // 全てのデータ表が、同じ名前のスキーマに合うことを確かめる（docs/design/data-tables.md）
@@ -263,4 +265,26 @@ test('REQ-52, 127: 暗い所で見える距離は THIEF > NINJA > ほかのク�
   expect(thief).toBeGreaterThan(ninja)
   expect(ninja).toBeGreaterThan(1)
   expect(new Set(Object.values(others))).toEqual(new Set([1]))
+})
+
+test('T-14: ID が重複せず、参照先があり、形状の生成が使うイベントB がある', () => {
+  for (const [name, rows] of Object.entries(parts)) {
+    const ids = rows.map(({ id }) => id)
+    expect(new Set(ids).size, name).toBe(ids.length)
+  }
+  const treasures = parts.treasures.map(({ id }) => id)
+  for (const { id, treasure } of parts.goals) if (treasure !== null) expect(treasures, id).toContain(treasure)
+  expect(parts.repeatableEvents.map(({ id }) => id)).toEqual(
+    expect.arrayContaining(['town-warp', 'warp-registration']),
+  )
+})
+
+test('T-14: どの抽選になっても、部品が足りる', () => {
+  const { scenario, generation, limits } = rules
+  expect(scenario.minConditions).toBeLessThanOrEqual(scenario.maxConditions)
+  expect(scenario.maxConditions).toBeLessThanOrEqual(generation.maxConditions)
+  expect(scenario.minWarps).toBeLessThanOrEqual(scenario.maxWarps)
+  expect(scenario.maxWarps).toBeLessThanOrEqual(Math.min(limits.warpSlots, parts.warpDestinations.length))
+  const plain = parts.events.filter(({ givesKeyItem }) => !givesKeyItem).length
+  expect(parts.keyItems.length + plain).toBeGreaterThanOrEqual(generation.maxElements)
 })

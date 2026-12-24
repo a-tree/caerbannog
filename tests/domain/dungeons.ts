@@ -72,7 +72,7 @@ export function draw(...maps: readonly (readonly string[])[]): {
       ],
       repeatableEvents: marked('W').map((cell) => ({
         ...cell,
-        definitionId: 'town',
+        definitionId: 'town-warp',
         effect: 'TownWarp' as const,
         warpDestinationId: null,
       })),
@@ -123,14 +123,14 @@ export function scenarioWith(
   return {
     status: 'Active',
     floorCount: 5,
-    goal: { definitionId: 'g1', requires: goal, boss: null, treasure: null },
+    goal: { definitionId: 'captive-princess', requires: goal, boss: null, treasure: null },
     letterMap: [],
     keyItems: [...ids]
       .filter((id) => id.startsWith('k'))
-      .map((id) => ({ id, definitionId: 'key', state: 'NotFound' })),
+      .map((id) => ({ id, definitionId: 'bronze-key', state: 'NotFound' })),
     events: [...ids]
       .filter((id) => id.startsWith('e'))
-      .map((id) => ({ id, definitionId: 'gift', grants: grants[id] ?? [], occurred: false })),
+      .map((id) => ({ id, definitionId: 'old-hermit', grants: grants[id] ?? [], occurred: false })),
     conditions: Object.entries(conditions).map(([id, requires]) => ({ id, requires, achieved: false })),
     warpDestinations: [],
   }

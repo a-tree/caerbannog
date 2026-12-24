@@ -22,6 +22,11 @@ export interface TownProps {
   readonly onMessage: (text: string) => void
 }
 
+interface Props extends TownProps {
+  readonly onScenario: () => void
+  readonly onSystem: () => void
+}
+
 /** 街の中で開いている画面。target は、選んだキャラクター */
 type Place =
   | {
@@ -44,7 +49,7 @@ type Place =
   | { readonly at: 'Gold'; readonly action: 'GatherGold' | 'ShareGold'; readonly from: 'Tavern' | 'Inn' }
   | { readonly at: 'ChangeClass' | 'ConfirmDelete'; readonly target: number }
 
-export function Town({ game, session, tables, onMessage, onSystem }: TownProps & { onSystem: () => void }) {
+export function Town({ game, session, tables, onMessage, onScenario, onSystem }: Props) {
   const [place, setPlace] = useState<Place>({ at: 'Town' })
   const go = (next: Place) => {
     onMessage('')
@@ -106,6 +111,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
       case 'Town':
         return menu('街', TOWN_ITEMS, (id) => {
           if (id === 'system') onSystem()
+          else if (id === 'scenario') onScenario()
           else go({ at: PLACES[id] })
         })
       case 'Tavern':
@@ -329,11 +335,12 @@ const PLACES = {
   tavern: 'Tavern',
   outskirts: 'Outskirts',
 } as const
-const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 'system'>[] = [
+const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 'scenario' | 'system'>[] = [
   { id: 'shop', key: 'b', label: '商店' },
   { id: 'temple', key: 'p', label: '寺院' },
   { id: 'inn', key: 'i', label: '宿屋' },
   { id: 'tavern', key: 't', label: '酒場' },
   { id: 'outskirts', key: 'e', label: '町外れ' },
+  { id: 'scenario', key: 'n', label: 'シナリオ' },
   { id: 'system', key: 's', label: 'システム' },
 ]

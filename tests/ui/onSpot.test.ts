@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { hasArrived, warpItems } from '../../src/ui/onSpot.ts'
-import { gameIn } from '../domain/games.ts'
+import { gameIn, tables } from '../domain/games.ts'
 
 const standing = (depth: number, x: number, y: number) =>
   gameIn('Exploration', ({ party }) => (party.position = { depth, x, y }))
@@ -22,11 +22,11 @@ test('REQ-161: 見送るを先頭に、目印と登録済みのワープ先を�
       { depth: 3, x: 2, y: 1 },
     ]
     scenario.warpDestinations = [
-      { id: 'w1', definitionId: 'shrine', registered: true },
-      { id: 'w2', definitionId: 'shrine', registered: false },
+      { id: 'w1', definitionId: 'moon-altar', registered: true },
+      { id: 'w2', definitionId: 'moon-altar', registered: false },
     ]
   })
-  const items = warpItems(game)
+  const items = warpItems(game, tables)
   expect(items.map(({ key }) => key)).toEqual(['q', '1', '2', '3'])
   expect(items.map(({ command }) => command)).toEqual([
     { type: 'DeclineWarp' },

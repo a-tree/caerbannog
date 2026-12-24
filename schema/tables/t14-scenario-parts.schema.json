@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScenarioParts",
+  "description": "T-14 シナリオの部品（REQ-103, 139）。シナリオを作るたびに、ここから選ぶ。行を足す・変えるだけで題材を替えられる",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["goals", "treasures", "keyItems", "events", "repeatableEvents", "warpDestinations"],
+  "properties": {
+    "goals": {
+      "type": "array",
+      "description": "目的。今はボスのいないものだけ。ボスのいる目的は、T-09 と戦闘ができてから足す",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "request", "fulfilled", "treasure", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "セーブデータに入るので、公開した後は変えない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "目的の名前"
+          },
+          "request": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "始めるときに示す依頼の文"
+          },
+          "fulfilled": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "果たしたときの文"
+          },
+          "treasure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "手に入れる宝（treasures の ID）。なければ null"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "treasures": {
+      "type": "array",
+      "description": "シナリオの宝",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "セーブデータに入るので、公開した後は変えない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "名前"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "keyItems": {
+      "type": "array",
+      "description": "キーアイテム",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "セーブデータに入るので、公開した後は変えない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "名前"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "イベントA",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "text", "givesKeyItem", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "セーブデータに入るので、公開した後は変えない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "通るのに必要なものとして示すときの名前"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "起きたときの文"
+          },
+          "givesKeyItem": {
+            "type": "boolean",
+            "description": "true なら、起きたときにキーアイテムを1つ渡す。どれを渡すかはシナリオごとに決まる"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "repeatableEvents": {
+      "type": "array",
+      "description": "イベントB。town-warp と warp-registration は、形状の生成が使うので消さない",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "セーブデータに入るので、公開した後は変えない"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "起きたときの文"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "warpDestinations": {
+      "type": "array",
+      "description": "シナリオのワープ先",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "セーブデータに入るので、公開した後は変えない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "名前"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    }
+  }
+}

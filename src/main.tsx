@@ -9,6 +9,7 @@ import experience from './data/t04-experience.json'
 import items from './data/t05-items.json'
 import spellLearning from './data/t07-spell-learning.json'
 import townServices from './data/t11-town-services.json'
+import scenarioParts from './data/t14-scenario-parts.json'
 import exploration from './data/t15-exploration.json'
 import type { Races } from './generated/t01-races.ts'
 import type { ClassRequirements } from './generated/t02-class-requirements.ts'
@@ -17,6 +18,7 @@ import type { Experience } from './generated/t04-experience.ts'
 import type { Items } from './generated/t05-items.ts'
 import type { SpellLearning } from './generated/t07-spell-learning.ts'
 import type { TownServices } from './generated/t11-town-services.ts'
+import type { ScenarioParts } from './generated/t14-scenario-parts.ts'
 import type { Exploration } from './generated/t15-exploration.ts'
 import { newRngState } from './infrastructure/rng-seed.ts'
 import { downloadSave, parseSaveFile } from './infrastructure/save-file.ts'
@@ -35,6 +37,7 @@ const tables = {
   items: items as Items,
   spellLearning: spellLearning as SpellLearning,
   townServices: townServices as TownServices,
+  scenarioParts: scenarioParts as ScenarioParts,
   exploration: exploration as Exploration,
 }
 const session = createSession(

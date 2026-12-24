@@ -123,6 +123,8 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   OneTimeEventOccurred: true,
   RepeatableEventOccurred: true,
   WarpRegistered: true,
+  GoalFulfilled: true,
+  GoalIncomplete: true,
   ScenarioCompleted: true,
   AbrielUnlocked: true,
   WokeUp: false,

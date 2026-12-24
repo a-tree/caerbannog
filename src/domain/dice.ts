@@ -17,6 +17,21 @@ export type Question =
   | {
       readonly kind: 'BonusPoints' | 'ExtraBonusPoints' | 'StartingAge' | 'StartingHpReduced' | 'StartingGold'
     }
+  // シナリオの生成
+  | {
+      readonly kind:
+        | 'ScenarioGoal'
+        | 'FloorCount'
+        | 'ConditionCount'
+        | 'WarpCount'
+        | 'PartOrder'
+        | 'ExtraPart'
+        | 'PartReused'
+        | 'ReusedPart'
+        | 'PartIsEvent'
+        | 'PartIsGift'
+        | 'GoalPart'
+    }
   // 階の部屋と道の生成
   | {
       readonly kind:

@@ -4,6 +4,7 @@ import {
   canStep,
   floorAt,
   isSameCell,
+  isSamePlace,
   monsterAt,
   placeOf,
   STEPS,
@@ -13,7 +14,8 @@ import {
 } from './cells.ts'
 import { achieveHere } from './conditions.ts'
 import type { DeepReadonly, Game } from './game.ts'
-import type { Accepted, GameEvent } from './result.ts'
+import { accept, type Accepted, type GameEvent } from './result.ts'
+import { reachGoal } from './scenario.ts'
 
 // 着くマスを決め、着いたマスの罠とイベントを起こす。落とし穴以外の罠は、T-10 ができてから Issue #8 で足す
 
@@ -77,7 +79,7 @@ export function travel(game: Game, target: DeepReadonly<Position>): Arrival {
   })
 }
 
-/** 今いるマスに着いたものとして、罠、イベント、通行条件の順に処理する（REQ-166, 167）。拾うのは、その前に済ませておく */
+/** 今いるマスに着いたものとして、罠、イベント、通行条件、目的の順に処理する（REQ-166, 167, 187）。拾うのは、その前に済ませておく */
 export function arrive(game: Game): Arrival {
   const { dungeon, position, floor } = placeOf(game)
   const pit = game.party.activeEffects.some(({ spell }) => spell === FLOATS)
@@ -99,14 +101,17 @@ export function arrive(game: Game): Arrival {
   const occurred = triggerOneTimeEvents(game)
   const repeatable = floor.repeatableEvents.filter((event) => isSameCell(event, position))
   const achieved = achieveHere(occurred.game)
+  // イベントで揃うこともあるので、最後に調べる
+  const reached = isSamePlace(dungeon.goalAt, position) ? reachGoal(achieved.game) : accept(achieved.game)
   return {
-    ...achieved,
+    ...reached,
     events: [
       ...occurred.events,
       ...repeatable.map(({ definitionId }) => ({ type: 'RepeatableEventOccurred' as const, definitionId })),
       ...achieved.events,
+      ...reached.events,
     ],
-    next: nextOf(achieved.game, repeatable),
+    next: nextOf(reached.game, repeatable),
   }
 }
 

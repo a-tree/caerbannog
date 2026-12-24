@@ -7,11 +7,12 @@ import { Help } from './Help.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf, saveMessageOf } from './messages.ts'
+import { Scenario } from './Scenario.tsx'
 import { Town } from './Town.tsx'
 import { createTrail, TrailContext } from './trail.ts'
 
 /** 上に重ねて開いている画面 */
-type Overlay = 'None' | 'System' | 'ConfirmNew' | 'ConfirmLoad' | 'SystemHelp' | 'FieldHelp'
+type Overlay = 'None' | 'Scenario' | 'System' | 'ConfirmNew' | 'ConfirmLoad' | 'SystemHelp' | 'FieldHelp'
 
 /** アプリ全体。どの画面を出すかだけを決め、操作の可否は session に聞く */
 export function App({ session, tables }: { readonly session: Session; readonly tables: Tables }) {
@@ -126,6 +127,16 @@ export function App({ session, tables }: { readonly session: Session; readonly t
             onMessage={setMessage}
           />
         )
+      case 'Scenario':
+        return (
+          <Scenario
+            {...{ game, session, tables }}
+            onMessage={setMessage}
+            onClose={() => {
+              open('None')
+            }}
+          />
+        )
       case 'SystemHelp':
         return <Help onClose={onBack} />
       case 'FieldHelp':
@@ -145,6 +156,9 @@ export function App({ session, tables }: { readonly session: Session; readonly t
             log={log}
             onLog={setLog}
             onMessage={setMessage}
+            onScenario={() => {
+              open('Scenario')
+            }}
             onSystem={() => {
               open('System')
             }}
@@ -194,6 +208,7 @@ interface GameScreenProps {
   readonly tables: Tables
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
+  readonly onScenario: () => void
   readonly onSystem: () => void
   readonly onHelp: () => void
   readonly onMessage: (text: string) => void
@@ -201,10 +216,10 @@ interface GameScreenProps {
 
 /** 今の GameMode の画面。キャンプの残りは Issue #8、戦闘は Issue #10 で作る */
 function GameScreen(props: GameScreenProps) {
-  const { game, session, tables, onSystem, onMessage } = props
+  const { game, session, tables, onScenario, onSystem, onMessage } = props
   switch (game.mode) {
     case 'Town':
-      return <Town game={game} session={session} tables={tables} onSystem={onSystem} onMessage={onMessage} />
+      return <Town {...{ game, session, tables, onScenario, onSystem, onMessage }} />
     case 'Camp': {
       const leave = () => {
         onMessage(messageOf(session.dispatch({ type: 'LeaveCamp' })))
@@ -214,10 +229,11 @@ function GameScreen(props: GameScreenProps) {
           key="camp"
           name="camp"
           title="キャンプ"
-          items={[{ id: 'leave', key: 'c', label: 'キャンプを出る' }, SYSTEM]}
+          items={[{ id: 'leave', key: 'c', label: 'キャンプを出る' }, SCENARIO, SYSTEM]}
           onBack={leave}
           onChoose={(id) => {
             if (id === 'leave') leave()
+            else if (id === 'scenario') onScenario()
             else onSystem()
           }}
           onMessage={onMessage}
@@ -229,4 +245,5 @@ function GameScreen(props: GameScreenProps) {
       return <Exploration {...props} />
   }
 }
+const SCENARIO: MenuItem = { id: 'scenario', key: 'n', label: 'シナリオ' }
 const SYSTEM: MenuItem = { id: 'system', key: 's', label: 'システム' }

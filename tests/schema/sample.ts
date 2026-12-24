@@ -29,7 +29,15 @@ function floor(depth: number): Floor {
     oneTimeEvents: depth === 1 ? [{ x: 5, y: 1, eventId: 'e1' }] : [],
     repeatableEvents:
       depth === 2
-        ? [{ x: 3, y: 1, definitionId: 'altar', effect: 'WarpRegistration', warpDestinationId: 'w1' }]
+        ? [
+            {
+              x: 3,
+              y: 1,
+              definitionId: 'warp-registration',
+              effect: 'WarpRegistration',
+              warpDestinationId: 'w1',
+            },
+          ]
         : [],
     monsters: [
       {
@@ -117,7 +125,7 @@ export function sampleSave(): SaveData {
         status: 'Active',
         floorCount: 5,
         goal: {
-          definitionId: 'g1',
+          definitionId: 'captive-princess',
           requires: ['k1'],
           boss: { monsterId: 'rabbit', defeated: false },
           treasure: null,
@@ -128,10 +136,10 @@ export function sampleSave(): SaveData {
           formation: [{ monsterId: 'm1', min: 1, max: 3 }],
           fromRest: false,
         })),
-        keyItems: [{ id: 'k1', definitionId: 'key', state: 'NotFound' }],
-        events: [{ id: 'e1', definitionId: 'gift', grants: ['k1'], occurred: false }],
+        keyItems: [{ id: 'k1', definitionId: 'bronze-key', state: 'NotFound' }],
+        events: [{ id: 'e1', definitionId: 'old-hermit', grants: ['k1'], occurred: false }],
         conditions: [{ id: 'c1', requires: ['k1'], achieved: false }],
-        warpDestinations: [{ id: 'w1', definitionId: 'shrine', registered: false }],
+        warpDestinations: [{ id: 'w1', definitionId: 'moon-altar', registered: false }],
       },
       dungeon: {
         entrance: position(),

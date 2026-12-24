@@ -41,6 +41,7 @@ const REASONS: Record<Reason, string> = {
   DoorLocked: '鍵がかかっています',
   ConditionUnmet: '通るための条件が揃っていません',
   NoActiveScenario: '進行中のシナリオがありません',
+  ScenarioActive: 'シナリオの途中です',
   NothingToPick: '拾える物がありません',
   NotOnStairs: 'ここに、その向きの階段はありません',
   NotOnElevator: 'ここにエレベーターはありません',

@@ -1,5 +1,7 @@
+import type { Position } from '../generated/save-data.ts'
 import { elevatorsAt, isSameCell, placeOf } from './cells.ts'
-import type { Game } from './game.ts'
+import { ownedParts } from './elements.ts'
+import type { DeepReadonly, Game } from './game.ts'
 import { accept, type Accepted } from './result.ts'
 
 // 通行条件（REQ-167）
@@ -12,10 +14,7 @@ export function isAchieved({ scenario }: Game, conditionId: string | null): bool
 export function achieve(game: Game, conditionIds: readonly (string | null)[]): Accepted {
   const { scenario } = game
   if (!scenario) return accept(game)
-  const owned = new Set([
-    ...scenario.keyItems.filter(({ state }) => state !== 'NotFound').map(({ id }) => id),
-    ...scenario.events.filter(({ occurred }) => occurred).map(({ id }) => id),
-  ])
+  const owned = ownedParts(scenario)
   const met = scenario.conditions.filter(
     ({ id, achieved, requires }) =>
       !achieved && conditionIds.includes(id) && requires.every((required) => owned.has(required)),
@@ -44,4 +43,21 @@ export function achieveHere(game: Game): Accepted {
     game,
     [...stairs, ...stops].map(({ conditionId }) => conditionId),
   )
+}
+
+/** パーティが見つけた条件の ID。達成したものと、今の形状で見たことのあるドア・階段・エレベーターに付いているもの */
+export function knownConditions({ scenario, dungeon }: Game): ReadonlySet<string> {
+  const achieved = scenario?.conditions.filter((condition) => condition.achieved).map(({ id }) => id) ?? []
+  const floors = dungeon?.floors ?? []
+  const isExplored = ({ depth, x, y }: DeepReadonly<Position>) => floors[depth - 1]?.explored[y]?.[x] === '1'
+  const seen = [
+    ...floors.flatMap(({ depth, doors, stairs }) =>
+      [...doors.filter(({ hidden }) => !hidden), ...stairs].filter(({ x, y }) => isExplored({ depth, x, y })),
+    ),
+    // どの階のマスでも、止まる全ての階の条件が分かる
+    ...(dungeon?.elevators ?? []).flatMap(({ stops }) =>
+      stops.some(({ position }) => isExplored(position)) ? stops : [],
+    ),
+  ]
+  return new Set([...achieved, ...seen.flatMap(({ conditionId }) => conditionId ?? [])])
 }

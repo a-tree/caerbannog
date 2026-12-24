@@ -7,6 +7,7 @@ import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
 import { isValidName, normalizeName } from './name.ts'
 import { isDead } from './party.ts'
 import type { Context } from './result.ts'
+import { missingForGoal } from './scenario.ts'
 import { usedSlots } from './warp.ts'
 
 export interface Violation {
@@ -37,7 +38,10 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
   checkCharacters(game, report)
   checkItems(game, { rules, tables }, report)
   checkMode(game, report)
-  if (scenario) checkScenario(scenario, rules, report)
+  if (scenario) {
+    checkScenario(scenario, rules, report)
+    checkParts(scenario, dungeon, tables, report)
+  }
   if (dungeon && !scenario) report('REF', 'シナリオがないのに形状がある')
   if (dungeon && scenario) {
     checkFloors(dungeon, scenario, report)
@@ -212,13 +216,9 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
   }
 
   if (scenario.status === 'GoalMet' || scenario.status === 'Completed') {
-    const owned = new Set([
-      ...obtained,
-      ...keyItems.filter((item) => item.state === 'Held').map((item) => item.id),
-    ])
     const { boss, treasure } = goal
     const met = (!boss || boss.defeated) && (!treasure || treasure.taken)
-    if (!met || goal.requires.some((id) => obtainable.has(id) && !owned.has(id))) {
+    if (!met || missingForGoal(scenario).some((id) => obtainable.has(id))) {
       report('REQ-143', '目的を果たしていないのに、果たしたことになっている')
     }
   }
@@ -231,6 +231,29 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
       report('SHAPE', `文字 ${letterKey(depth, letter)} の編成の数の範囲がおかしい`)
     }
   }
+}
+
+/** 部品の ID が T-14 にあるか */
+function checkParts(
+  { goal, keyItems, events, warpDestinations }: ScenarioView,
+  dungeon: Game['dungeon'],
+  { scenarioParts }: Data['tables'],
+  report: Report,
+): void {
+  type Row = { readonly id: string }
+  const check = (name: string, rows: readonly Row[], used: readonly { readonly definitionId: string }[]) => {
+    const known = new Set(rows.map(({ id }) => id))
+    for (const { definitionId } of used) {
+      if (!known.has(definitionId)) report('REF', `${name}の部品 ${definitionId} が表にない`)
+    }
+  }
+  check('目的', scenarioParts.goals, [goal])
+  check('宝', scenarioParts.treasures, goal.treasure ? [goal.treasure] : [])
+  check('キーアイテム', scenarioParts.keyItems, keyItems)
+  check('イベントA', scenarioParts.events, events)
+  check('ワープ先', scenarioParts.warpDestinations, warpDestinations)
+  const repeatable = dungeon?.floors.flatMap((floor) => floor.repeatableEvents) ?? []
+  check('イベントB', scenarioParts.repeatableEvents, repeatable)
 }
 
 const letterKey = (depth: number, letter: string) => `${depth}:${letter}`
