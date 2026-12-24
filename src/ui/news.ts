@@ -80,6 +80,10 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}は鍵を開けた`
     case 'UnlockFailed':
       return `${nameOf(event.character)}は鍵を開けられなかった`
+    case 'Died':
+      return `${nameOf(event.character)}は死亡した`
+    case 'PartyWiped':
+      return '全滅した……お金の半分を失った'
     case 'ScenarioCompleted':
       return 'シナリオを達成した！'
     case 'AbrielUnlocked':

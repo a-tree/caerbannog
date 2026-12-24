@@ -5,7 +5,7 @@ import { fitsClass, isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
 import { isValidName, normalizeName } from './name.ts'
-import { isDead } from './party.ts'
+import { isDead, isWiped } from './party.ts'
 import type { Context } from './result.ts'
 import { missingForGoal } from './scenario.ts'
 import { usedSlots } from './warp.ts'
@@ -170,10 +170,7 @@ function checkMode(game: Game, report: Report): void {
     report('INV-14', `ダンジョンにいるのに、シナリオが ${scenario.status}`)
   }
   if (party.members.length === 0) report('INV-14', 'ダンジョンに誰もいない')
-  const members = roster.filter((c) => party.members.includes(c.id))
-  if (members.length > 0 && members.every((c) => c.status !== 'Ok' && c.status !== 'Asleep')) {
-    report('REQ-108', '全滅しているのに、街に戻っていない')
-  }
+  if (isWiped(game)) report('REQ-108', '全滅しているのに、街に戻っていない')
 }
 
 function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Report): void {

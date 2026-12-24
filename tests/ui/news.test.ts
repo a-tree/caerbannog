@@ -99,3 +99,10 @@ test('REQ-53, 59, 60: 探した結果と、解錠した者を知らせる', () =
   expect(news({ type: 'DoorUnlocked', character: 1 })).toEqual([`${NAME}は鍵を開けた`])
   expect(news({ type: 'UnlockFailed', character: 1 })).toEqual([`${NAME}は鍵を開けられなかった`])
 })
+test('REQ-108, 174: 死亡した者と全滅を、街に戻った知らせの前に出す', () => {
+  expect(homecomingNews([{ type: 'Died', character: 1 }, { type: 'PartyWiped' }], game, tables)).toEqual([
+    `${NAME}は死亡した`,
+    expect.stringContaining('全滅'),
+    '街に戻りました',
+  ])
+})

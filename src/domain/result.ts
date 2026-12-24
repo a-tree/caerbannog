@@ -102,7 +102,9 @@ export type GameEvent =
   | { readonly type: 'NothingFound' }
   | { readonly type: 'DoorUnlocked'; readonly character: number }
   | { readonly type: 'UnlockFailed'; readonly character: number }
-  // 街に戻ったとき
+  // ターンの終わりと、街に戻ったとき
+  | { readonly type: 'Died'; readonly character: number }
+  | { readonly type: 'PartyWiped' }
   | { readonly type: 'ScenarioCompleted' }
   | { readonly type: 'AbrielUnlocked'; readonly character: number }
 
@@ -124,7 +126,7 @@ export interface Context {
   readonly createDungeon: (
     scenario: DeepReadonly<Scenario>,
     context: { readonly rules: DeepReadonly<Rules>; readonly dice: Dice },
-  ) => Dungeon
+  ) => DeepReadonly<Dungeon>
 }
 
 export const reject = (reason: Reason): Rejected => ({ type: 'Rejected', reason })

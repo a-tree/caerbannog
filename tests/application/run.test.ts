@@ -196,6 +196,15 @@ describe('REQ-36: 罠やイベントが起きたら、先に進めても止ま�
     expect(ran.after?.party.position).toEqual({ depth: 2, x: 3, y: 1 })
     expect(ran.after?.phase).toEqual({ kind: 'Input' })
   })
+  test('仲間の死亡。毒で HP が減るだけでは止まらない', () => {
+    const steps = 3
+    const ran = run('Right', ({ save, first }) => {
+      Object.assign(first, { hp: steps * rules.combat.poisonDamage, maxHp: 99, poisoned: true })
+      addMember(save, {})
+    })
+    expect(xOf(ran)).toBe(2 + steps)
+    expect(ran.events).toEqual([{ type: 'Died', character: 1 }])
+  })
   test('イベントA', () => {
     const scenario = scenarioWith({}, { goal: ['e1'] })
     const place = ({ dungeon }: Parts) => {

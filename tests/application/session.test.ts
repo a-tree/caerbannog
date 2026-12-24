@@ -5,6 +5,7 @@ import { initialStock } from '../../src/domain/shop.ts'
 import type { Command } from '../../src/domain/turn.ts'
 import type { SaveData } from '../../src/generated/save-data.ts'
 import { gameIn, MODES, rules, tables } from '../domain/games.ts'
+import { walkIn } from '../domain/walks.ts'
 import { sampleSave as savedGame } from '../schema/sample.ts'
 
 /** 見本に、今の版の在庫を全て入れたもの */
@@ -293,4 +294,23 @@ describe('REQ-06: check は、操作を試すだけで何も変えない', () =>
   test('ゲームがなければ WrongMode', () => {
     expect(start().session.check(begin('勇者'))).toBe('WrongMode')
   })
+})
+
+test('できるかを調べるだけなら、街に戻る操作でも、形状を作り直さない', () => {
+  // 作り直そうとすると例外になる規則
+  const impossible = { ...rules, generation: { ...rules.generation, maxConditions: rules.floor.minCount } }
+  const { game } = walkIn(['------', '|<@.>|', '------'], ({ save, at }) => (save.party.position = at('<')))
+  const session = createSession(
+    {
+      newRngState: () => [1, 2, 3, 4],
+      download: () => undefined,
+      parse: () => Promise.reject(new Error('使わない')),
+    },
+    { rules: impossible, tables },
+    game,
+  )
+  const goHome: Command = { type: 'UseStairs', direction: 'Up' }
+  expect(session.check(goHome)).toBeNull()
+  expect(session.getState().game).toBe(game)
+  expect(() => session.dispatch(goHome)).toThrow('maxConditions')
 })

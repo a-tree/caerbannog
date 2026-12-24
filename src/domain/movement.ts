@@ -112,7 +112,7 @@ function rideElevator(game: Game, depth: number): Arrival | Rejected {
   return isAchieved(game, stop.conditionId) ? travel(game, stop.position) : reject('ConditionUnmet')
 }
 
-/** その出来事で、大文字の移動を止めるか。REQ-36 の「罠やイベントが起きたとき」と、拾った物のあるマス */
+/** その出来事で、大文字の移動を止めるか。REQ-36 の「罠やイベントが起きたとき」と「仲間が死亡したとき」、拾った物のあるマス */
 const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   ItemPickedUp: true,
   ItemLeft: true,
@@ -127,6 +127,8 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   GoalIncomplete: true,
   ScenarioCompleted: true,
   AbrielUnlocked: true,
+  Died: true,
+  PartyWiped: true,
   WokeUp: false,
   // 移動中には起きない
   HiddenDoorFound: false,
