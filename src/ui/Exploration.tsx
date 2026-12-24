@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import { elevatorsAt, placeOf } from '../domain/cells.ts'
 import { armorClass } from '../domain/equipment.ts'
@@ -14,6 +14,7 @@ import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { addLines, newsOf } from './news.ts'
 import { DECLINE_WARP, hasArrived, warpItems } from './onSpot.ts'
+import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
 
 interface Props {
@@ -44,6 +45,11 @@ export function Exploration(props: Props) {
   /** m の移動に使ったキー。押し続けたまま、拾う移動になるのを防ぐ（REQ-38） */
   const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
+  const trail = useContext(TrailContext)
+  // 街やキャンプを出たら、メニューで合わせていた位置を忘れる
+  useEffect(() => {
+    trail.clear()
+  }, [trail])
 
   const say = (...lines: readonly string[]) => {
     onLog(addLines(log, lines))

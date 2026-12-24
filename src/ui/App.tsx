@@ -8,6 +8,7 @@ import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf, saveMessageOf } from './messages.ts'
 import { Town } from './Town.tsx'
+import { createTrail, TrailContext } from './trail.ts'
 
 /** 上に重ねて開いている画面 */
 type Overlay = 'None' | 'System' | 'ConfirmNew' | 'ConfirmLoad' | 'SystemHelp' | 'FieldHelp'
@@ -21,6 +22,7 @@ export function App({ session, tables }: { readonly session: Session; readonly t
   const [log, setLog] = useState<readonly string[]>([])
   /** 読み込みの間は、画面を出さない。終わるまでに別の画面へ進ませないため */
   const [loading, setLoading] = useState(false)
+  const [trail] = useState(createTrail)
   const fileInput = useRef<HTMLInputElement>(null)
   const started = game !== null
 
@@ -39,7 +41,10 @@ export function App({ session, tables }: { readonly session: Session; readonly t
   /** 新しいゲームか読み込みの結果を示す。拒否なら、開いていた画面に留まる */
   const finish = (result: SessionResult) => {
     setMessage(messageOf(result))
-    if (result.type === 'Accepted') setLog([])
+    if (result.type === 'Accepted') {
+      setLog([])
+      trail.clear()
+    }
     setOverlay((current) => (result.type === 'Accepted' ? 'None' : current === 'None' ? 'None' : 'System'))
   }
   // ゲームがあるときは、必ず確認の画面で「はい」を選んだ後に来る
@@ -77,6 +82,7 @@ export function App({ session, tables }: { readonly session: Session; readonly t
       return (
         <Menu
           key="title"
+          name="title"
           title="始め方を選んでください"
           items={START_ITEMS}
           onChoose={(id) => {
@@ -92,6 +98,7 @@ export function App({ session, tables }: { readonly session: Session; readonly t
         return (
           <Menu
             key="system"
+            name="system"
             title="システム"
             items={systemItems(game)}
             onBack={onBack}
@@ -153,7 +160,7 @@ export function App({ session, tables }: { readonly session: Session; readonly t
     <main>
       <h1>The Cave of Caerbannog</h1>
       <p role="status">{message}</p>
-      {loading ? null : screen()}
+      <TrailContext value={trail}>{loading ? null : screen()}</TrailContext>
       <input
         ref={fileInput}
         type="file"
@@ -205,6 +212,7 @@ function GameScreen(props: GameScreenProps) {
       return (
         <Menu
           key="camp"
+          name="camp"
           title="キャンプ"
           items={[{ id: 'leave', key: 'c', label: 'キャンプを出る' }, SYSTEM]}
           onBack={leave}

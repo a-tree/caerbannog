@@ -25,7 +25,14 @@ export function Temple(props: TownProps & { readonly onClose: () => void }) {
     items: readonly MenuItem<Id>[],
     onChoose: (id: Id) => void,
     back: () => void,
-  ) => <Menu key={place.at} {...{ title, items, onChoose, onMessage }} onBack={back} />
+  ) => (
+    <Menu
+      key={place.at}
+      name={`temple/${place.at}`}
+      {...{ title, items, onChoose, onMessage }}
+      onBack={back}
+    />
+  )
   const heal = (target: number, payer: number): Command => ({ type: 'HealAtTemple', target, payer })
   const { members } = game.party
 

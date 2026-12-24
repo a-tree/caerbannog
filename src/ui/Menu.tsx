@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { menuAction, type MenuItem } from './menu.ts'
+import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
 
 interface Props<Id extends string> {
+  /** 戻ったときに前の位置から始めるための、画面ごとに違う名前。省くと、いつも先頭から始める */
+  readonly name?: string
   readonly title: string
   readonly items: readonly MenuItem<Id>[]
   readonly onChoose: (id: Id) => void
@@ -15,8 +18,15 @@ interface Props<Id extends string> {
 
 /** 縦に並んだメニュー。キー、上下キーと Enter、クリックで選ぶ（docs/design/ui.md） */
 export function Menu<Id extends string>(props: Props<Id>) {
-  const { title, items, onChoose, onAdjust, onBack, onMessage } = props
-  const [selected, setCursor] = useState(0)
+  const { name, title, items, onChoose, onAdjust, onBack, onMessage } = props
+  const trail = useContext(TrailContext)
+  const [selected, setCursor] = useState(() => (name === undefined ? 0 : trail.cursorOf(name)))
+  useEffect(() => {
+    if (name !== undefined) trail.enter(name)
+  }, [trail, name])
+  const remember = (index: number) => {
+    if (name !== undefined) trail.point(name, index)
+  }
   // 項目が減っても、範囲の外を指さないようにする
   const cursor = Math.max(0, Math.min(selected, items.length - 1))
   const list = useRef<HTMLUListElement>(null)
@@ -28,6 +38,8 @@ export function Menu<Id extends string>(props: Props<Id>) {
     list.current?.children[cursor]?.scrollIntoView({ block: 'nearest' })
   }, [cursor])
   const choose = (item: MenuItem<Id>) => {
+    // 項目のキーで選んでも、今のカーソルは動かさない。+ で増やした後の Enter が「増やす」になるのを防ぐ
+    remember(items.indexOf(item))
     if (item.disabled === undefined) onChoose(item.id)
     else onMessage(item.disabled)
   }
@@ -36,10 +48,16 @@ export function Menu<Id extends string>(props: Props<Id>) {
       if (!repeat) pressed.current = true
       if (!pressed.current) return true
       const action = menuAction(items, cursor, key, repeat)
-      if (action.type === 'Move') setCursor(action.cursor)
+      if (action.type === 'Move') {
+        setCursor(action.cursor)
+        remember(action.cursor)
+      }
       if (action.type === 'Choose') choose(action.item)
       if (action.type === 'Back') onBack?.()
-      if (action.type === 'Adjust') onAdjust?.(action.item.id, action.delta)
+      if (action.type === 'Adjust') {
+        remember(cursor)
+        onAdjust?.(action.item.id, action.delta)
+      }
       // 反復の Enter や Space を見逃すと、ブラウザがボタンを押したことにしてしまう
       return action.type !== 'None' || key === 'Enter' || key === ' '
     },

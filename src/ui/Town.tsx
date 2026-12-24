@@ -87,6 +87,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
   ) => (
     <Menu
       key={place.at}
+      name={`town/${place.at}`}
       title={title}
       items={items}
       onChoose={onChoose}

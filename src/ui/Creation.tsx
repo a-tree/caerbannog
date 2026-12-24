@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { Phase } from '../domain/game.ts'
 import { normalizeName } from '../domain/name.ts'
 import { allocate, ATTRIBUTES } from '../domain/roster.ts'
@@ -10,6 +10,7 @@ import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import type { TownProps } from './Town.tsx'
+import { TrailContext } from './trail.ts'
 import { toKeyInput, useKeys } from './useKeys.ts'
 
 type Props = Omit<TownProps, 'game'>
@@ -47,6 +48,7 @@ export function StartCreation({ session, tables, onMessage, onClose }: Props & {
     return (
       <Menu
         key="race"
+        name="creation/race"
         title={`${name}: 種族を選んでください`}
         items={tables.races.races.map(({ id, name: label }, i) => ({ id, key: String(i + 1), label }))}
         onChoose={(id) => {
@@ -96,6 +98,11 @@ interface NameFormProps {
 function NameForm({ initial, onSubmit, onClose, onMessage }: NameFormProps) {
   const [name, setName] = useState(initial)
   const input = useRef<HTMLInputElement>(null)
+  const trail = useContext(TrailContext)
+  // 種族から名前に戻ったら、種族の位置を忘れる
+  useEffect(() => {
+    trail.enter('creation/name')
+  }, [trail])
   /** この画面でキーが押し直されたか。前の画面から押し続けたキーを、文字や決定にしない */
   const pressed = useRef(false)
   const close = () => {
@@ -236,6 +243,7 @@ export function AllocateBonus({ creation, session, tables, onMessage }: Allocate
     <>
       <Menu
         key="allocate"
+        name="creation/allocate"
         title={`${creation.name}: ボーナス点 残り ${left}`}
         items={items}
         onChoose={(id) => {
