@@ -74,6 +74,14 @@ describe('REQ-34: 今いる階を、用語集の記号で表示する', () => {
         scenario.status = 'GoalMet'
       },
     ],
+    [
+      'ボスのいる目的の場所は床と同じ',
+      '.',
+      ({ dungeon, scenario }) => {
+        dungeon.goalAt = { depth: 1, ...here }
+        scenario.goal.boss = { monsterId: 'rabbit', defeated: false }
+      },
+    ],
     ['見つけていない罠は床と同じ', '.', ({ floor }) => floor.traps.push(trap('Hidden'))],
     ['解除した罠は床と同じ', '.', ({ floor }) => floor.traps.push(trap('Disarmed'))],
     ['開けた宝箱は床と同じ', '.', ({ floor }) => floor.chests.push(chest(true))],

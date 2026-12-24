@@ -13,12 +13,12 @@ const STATUS: Record<ScenarioStatus, string> = {
   Abandoned: '中断',
 }
 
-/** シナリオ内の ID から、キーアイテムかイベントA の名前を引く */
+/** シナリオ内の ID から、キーアイテムかイベントA の名前を引く。イベントは、持ってくる品と間違えないように添え書きする */
 export function partName(id: string, { scenario }: Game, { scenarioParts }: Tables): string {
   const item = scenario?.keyItems.find((candidate) => candidate.id === id)
   if (item) return rowOf(scenarioParts.keyItems, item.definitionId).name
   const event = scenario?.events.find((candidate) => candidate.id === id)
-  if (event) return rowOf(scenarioParts.events, event.definitionId).name
+  if (event) return `${rowOf(scenarioParts.events, event.definitionId).name}（イベント）`
   throw new Error(`シナリオに ${id} がない`)
 }
 /** ワープ先の名前。どの階にあるかも示す */
@@ -39,6 +39,12 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
   const needs = (ids: readonly string[]) =>
     ids.map((id) => `${partName(id, game, tables)}${owned.has(id) ? '（済み）' : ''}`).join('、')
   const known = knownConditions(game)
+  /** 揃っていても、その場所に着くまでは達成にならない（REQ-167） */
+  const progress = (achieved: boolean, requires: readonly string[]) => {
+    if (achieved) return ' → 通れる'
+    return requires.every((id) => owned.has(id)) ? ' → 揃った。その場所へ行けば通れる' : ''
+  }
+  const { treasure } = scenario.goal
   const items = scenario.keyItems.filter(({ state }) => state !== 'NotFound')
   const warps = [
     ...scenario.warpDestinations
@@ -48,13 +54,17 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
   ]
   return [
     `目的: ${goal.name}（${STATUS[scenario.status]}）`,
-    `${goal.request}。洞窟は地下${scenario.floorCount}階まである`,
+    goal.request,
+    `階数: 地下${scenario.floorCount}階まで`,
     ...(scenario.goal.requires.length > 0
       ? [`目的を果たすのに必要なもの: ${needs(scenario.goal.requires)}`]
       : []),
+    ...(treasure?.taken
+      ? [`手に入れた宝: ${rowOf(tables.scenarioParts.treasures, treasure.definitionId).name}`]
+      : []),
     `キーアイテム: ${items.map(({ id }) => partName(id, game, tables)).join('、') || 'なし'}`,
     ...scenario.conditions.flatMap(({ id, achieved, requires }, i) =>
-      known.has(id) ? [`通行条件${i + 1}: ${needs(requires)}${achieved ? ' → 通れる' : ''}`] : [],
+      known.has(id) ? [`通行条件${i + 1}: ${needs(requires)}${progress(achieved, requires)}`] : [],
     ),
     `MALOR の行き先: ${warps.join('、') || 'なし'}`,
   ]

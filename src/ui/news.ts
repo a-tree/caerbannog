@@ -12,7 +12,21 @@ export function newsOf(events: readonly GameEvent[], game: Game, tables: Tables)
   return events.flatMap((event) => textOf(event, game, tables) ?? [])
 }
 
-function textOf(event: GameEvent, game: Game, tables: Tables): string | undefined {
+/** 街に戻ったときの知らせ。戻るきっかけになったことを先に、達成を後に並べる */
+export function homecomingNews(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
+  const isResult = ({ type }: GameEvent) => type === 'ScenarioCompleted' || type === 'AbrielUnlocked'
+  return [
+    ...newsOf(
+      events.filter((event) => !isResult(event)),
+      game,
+      tables,
+    ),
+    '街に戻りました',
+    ...newsOf(events.filter(isResult), game, tables),
+  ]
+}
+
+function textOf(event: GameEvent, game: Game, tables: Tables): string | string[] | undefined {
   const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
   const itemOf = (definitionId: string) => definitionOf(definitionId, tables).name
   switch (event.type) {
@@ -39,10 +53,15 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | undefine
     }
     case 'RepeatableEventOccurred':
       return rowOf(tables.scenarioParts.repeatableEvents, event.definitionId).text
-    case 'GoalFulfilled':
-      return game.scenario
-        ? rowOf(tables.scenarioParts.goals, game.scenario.goal.definitionId).fulfilled
-        : undefined
+    case 'GoalFulfilled': {
+      if (!game.scenario) return undefined
+      const { definitionId, treasure } = game.scenario.goal
+      const { goals, treasures } = tables.scenarioParts
+      return [
+        rowOf(goals, definitionId).fulfilled,
+        ...(treasure ? [`${rowOf(treasures, treasure.definitionId).name}を手に入れた`] : []),
+      ]
+    }
     case 'GoalIncomplete': {
       const missing = game.scenario ? missingForGoal(game.scenario) : []
       return `ここが目的の場所だが、まだ足りないものがある: ${missing.map((id) => partName(id, game, tables)).join('、')}`

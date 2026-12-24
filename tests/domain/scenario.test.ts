@@ -7,12 +7,15 @@ import { createDungeon } from '../../src/domain/generation.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { createScenario } from '../../src/domain/scenario.ts'
 import { execute, type Command, type Context, type GameEvent } from '../../src/domain/turn.ts'
+import realParts from '../../src/data/t14-scenario-parts.json' with { type: 'json' }
+import { rowOf } from '../../src/domain/tables.ts'
+import type { ScenarioParts } from '../../src/generated/t14-scenario-parts.ts'
 import type { Dungeon, Scenario } from '../../src/generated/save-data.ts'
 import { lock, putEvent, putKeyItem, scenarioWith } from './dungeons.ts'
 import { gameIn, MODES, noDice, rules, tables } from './games.ts'
 import { accepted, expectRejected } from './operate.ts'
 import { seeds, spread } from './seeds.ts'
-import { walkIn, type Parts } from './walks.ts'
+import { monster, walkIn, type Parts } from './walks.ts'
 
 const START: Command = { type: 'StartScenario' }
 const abandon = (confirmed: boolean): Command => ({ type: 'AbandonScenario', confirmed })
@@ -37,7 +40,8 @@ describe('REQ-103: シナリオの生成', () => {
         between(conditions.length, minConditions, maxConditions)
         between(warpDestinations.length, minWarps, maxWarps)
         expect(scenario).toMatchObject({ status: 'Active', goal: { boss: null } })
-        expect(goal.treasure?.taken ?? false).toBe(false)
+        const { treasure } = rowOf(tables.scenarioParts.goals, goal.definitionId)
+        expect(goal.treasure).toEqual(treasure === null ? null : { definitionId: treasure, taken: false })
         expect(keyItems.every(({ state }) => state === 'NotFound')).toBe(true)
         expect(events.some(({ occurred }) => occurred)).toBe(false)
         expect(conditions.some(({ achieved }) => achieved)).toBe(false)
@@ -63,13 +67,13 @@ describe('REQ-103: シナリオの生成', () => {
       }),
     )
   })
-  test('INV-08〜10, 24: 作ったシナリオで、不変条件を満たす形状ができる', async () => {
+  test('INV-08〜10, 24: 本物の T-14 から作ったシナリオで、不変条件を満たす形状ができる', async () => {
     await fc.assert(
       fc.property(seeds, (seed) => {
         const before = { ...gameIn('Town'), scenario: null, dungeon: null }
-        const context = { rules, tables, dice: createDice(seed), createDungeon }
-        const { game } = accept(execute(before, START, context))
-        expect(findViolations(game, { rules, tables })).toEqual([])
+        const using = { rules, tables: { ...tables, scenarioParts: realParts as ScenarioParts } }
+        const { game } = accept(execute(before, START, { ...using, dice: createDice(seed), createDungeon }))
+        expect(findViolations(game, using)).toEqual([])
       }),
       { numRuns: 30 },
     )
@@ -86,6 +90,24 @@ describe('REQ-103: シナリオの生成', () => {
     ).toBe(true)
     expect(new Set(all.map(({ goal }) => goal.requires.length))).toEqual(new Set([0, 1]))
     expect(new Set(all.map(({ goal }) => goal.definitionId)).size).toBe(tables.scenarioParts.goals.length)
+  })
+  test('数は範囲の全ての値になり、T-14 のどの行も選ばれる。最初に要るものは、品のこともイベントのこともある', () => {
+    const all = spread.map((seed) => make(seed))
+    const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i)
+    const values = (of: (scenario: Scenario) => number) => [...new Set(all.map(of))].sort((a, b) => a - b)
+    const { minConditions, maxConditions, minWarps, maxWarps } = rules.scenario
+    expect(values((s) => s.floorCount)).toEqual(range(rules.floor.minCount, rules.floor.maxCount))
+    expect(values((s) => s.conditions.length)).toEqual(range(minConditions, maxConditions))
+    expect(values((s) => s.warpDestinations.length)).toEqual(range(minWarps, maxWarps))
+    /** 初めに選ばれた行 */
+    const firsts = (rows: (scenario: Scenario) => readonly { definitionId: string }[]) =>
+      new Set(all.flatMap((s) => rows(s)[0]?.definitionId ?? []))
+    const { keyItems, events, warpDestinations } = tables.scenarioParts
+    expect(firsts((s) => s.keyItems).size).toBe(keyItems.length)
+    expect(firsts((s) => s.events).size).toBe(events.length)
+    expect(firsts((s) => s.warpDestinations).size).toBe(warpDestinations.length)
+    const kinds = all.map((s) => s.conditions[0]?.requires[0]?.charAt(0))
+    expect(new Set(kinds)).toEqual(new Set(['k', 'e']))
   })
   test('要るものの数は、上限を超えない', () => {
     const most = odds({ minConditions: 4, extraPartPercent: 100, reusePercent: 0, goalPartPercent: 100 })
@@ -208,6 +230,14 @@ describe('REQ-187: 目的の場所に着く', () => {
     })
     const events: GameEvent[] = [{ type: 'OneTimeEventOccurred', event: 'e1' }, { type: 'GoalFulfilled' }]
     expect(accepted(game, STEP, noDice, {}, events).scenario?.status).toBe('GoalMet')
+  })
+  test('ボスのいる目的は、着いただけでは果たしたことにならない', () => {
+    const scenario = scenarioWith({})
+    scenario.goal.boss = { monsterId: 'rabbit', defeated: false }
+    const game = arrive(scenario, ({ floor }) => {
+      floor.monsters = [{ ...monster(1600, 5, 1), letter: 'R', boss: true }]
+    })
+    expect(accepted(game, STEP).scenario).toEqual(scenario)
   })
   test('果たした後は、もう起きない', () => {
     const scenario = { ...scenarioWith({}), status: 'GoalMet' as const }

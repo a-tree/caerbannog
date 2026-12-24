@@ -47,7 +47,7 @@ export function Scenario({ game, session, tables, onMessage, onClose }: Props) {
     return (
       <Menu
         key="confirm"
-        title="今のシナリオを中断します。キーアイテムとワープ先は、次のシナリオを始めると失われます。よろしいですか？"
+        title="今のシナリオを中断します。このシナリオには戻れません。よろしいですか？"
         items={CONFIRM_ITEMS}
         onChoose={(id) => {
           if (id === 'yes') perform(abandon(true), 'シナリオを中断しました')

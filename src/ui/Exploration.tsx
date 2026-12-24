@@ -12,7 +12,7 @@ import { drawMap, thingsAt } from './map.ts'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
-import { addLines, newsOf } from './news.ts'
+import { addLines, homecomingNews, newsOf } from './news.ts'
 import { DECLINE_WARP, hasArrived, warpItems } from './onSpot.ts'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
@@ -67,7 +67,7 @@ export function Exploration(props: Props) {
     if (hasArrived(game, after)) setArrived(true)
     if (after.mode === 'Town') {
       onLog([])
-      onMessage(['街に戻りました', ...lines].join('。'))
+      onMessage(homecomingNews(events, after, tables).join('。'))
     } else if (lines.length > 0) say(...lines)
   }
   const perform = (command: Command) => {

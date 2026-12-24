@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { GameEvent } from '../../src/domain/turn.ts'
-import { addLines, LOG_LINES, newsOf } from '../../src/ui/news.ts'
+import { addLines, homecomingNews, LOG_LINES, newsOf } from '../../src/ui/news.ts'
 import { gameIn, tables } from '../domain/games.ts'
 
 const game = gameIn('Exploration')
@@ -53,6 +53,35 @@ test('REQ-187: 目的の場所で足りないものの名前を知らせる', ()
     if (scenario) scenario.goal.requires = ['k1']
   })
   expect(newsOf([{ type: 'GoalIncomplete' }], lacking, tables)[0]).toContain('青銅の鍵')
+})
+test('REQ-187: 宝のある目的では、宝の名前も知らせる', () => {
+  const treasured = gameIn('Exploration', ({ scenario }) => {
+    if (scenario) {
+      scenario.goal.definitionId = 'stolen-relic'
+      scenario.goal.treasure = { definitionId: 'temple-relic', taken: true }
+    }
+  })
+  expect(newsOf([{ type: 'GoalFulfilled' }], treasured, tables)).toEqual([
+    '秘宝を見つけた',
+    '寺院の秘宝を手に入れた',
+  ])
+})
+test('街に戻ったときは、きっかけ、帰還、達成の順に知らせる', () => {
+  const lines = homecomingNews(
+    [
+      { type: 'RepeatableEventOccurred', definitionId: 'town-warp' },
+      { type: 'ScenarioCompleted' },
+      { type: 'AbrielUnlocked', character: 1 },
+    ],
+    game,
+    tables,
+  )
+  expect(lines).toEqual([
+    'town-warpの文',
+    '街に戻りました',
+    'シナリオを達成した！',
+    expect.stringContaining('ABRIEL'),
+  ])
 })
 
 test('直近の数行だけを残す', () => {
