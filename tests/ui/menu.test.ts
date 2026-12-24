@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { listKey } from '../../src/ui/labels.ts'
-import { menuAction, type MenuItem } from '../../src/ui/menu.ts'
+import { CONFIRM_ITEMS } from '../../src/ui/Menu.tsx'
+import { BACK, menuAction, withBack, type MenuItem } from '../../src/ui/menu.ts'
 
 const save: MenuItem = { id: 'save', key: 's', label: 'セーブ', disabled: '街かキャンプでだけ使えます' }
 const load: MenuItem = { id: 'load', key: 'o', label: '読み込み' }
@@ -54,6 +55,22 @@ test.each([
     expect(action).toEqual(menuAction(items, 1, arrow, repeat))
     expect(action.type).not.toBe('None')
   }
+})
+test('Esc で戻れるメニューには、最後に「戻る」を置く。戻る先がなければ置かない', () => {
+  const [first, second, last, ...rest] = withBack(items, true)
+  expect([first, second]).toEqual(items)
+  expect(last).toEqual({ id: BACK, key: 'q', label: '戻る' })
+  expect(rest).toEqual([])
+  expect(withBack([], true).map(({ id }) => id)).toEqual([BACK])
+  expect(withBack(items, false)).toEqual(items)
+})
+test('「いいえ」「立ち去る」など、戻る項目がすでにあれば足さない', () => {
+  const leaving = [load, { id: 'leave', key: 'c', label: '出る', goesBack: true }]
+  expect(withBack(leaving, true)).toEqual(leaving)
+  expect(withBack(CONFIRM_ITEMS, true)).toEqual(CONFIRM_ITEMS)
+})
+test('一覧のキーは「戻る」の q と重ならない', () => {
+  expect(Array.from({ length: 44 }, (_, i) => listKey(i))).not.toContain('q')
 })
 test('項目を選ぶキーに、カーソルの h j k l を使わない', () => {
   const keys = Array.from({ length: 44 }, (_, i) => listKey(i))

@@ -90,6 +90,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'StartCreation':
     case 'ChangeClass':
     case 'DeleteCharacter':
+    case 'RenameCharacter':
     case 'AddToParty':
     case 'RemoveFromParty':
       return game.mode === 'Town' ? executeRoster(game, command, context) : reject('WrongMode')

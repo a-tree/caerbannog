@@ -265,7 +265,7 @@ function ElevatorMenu({
   return (
     <Menu
       title="エレベーター: どの階へ行きますか？"
-      items={[...items, { id: 'leave', key: 'q', label: '立ち去る' }]}
+      items={[...items, { id: 'leave', key: 'q', label: '立ち去る', goesBack: true }]}
       onChoose={(id) => {
         if (id === 'leave') onLeave()
         else onCommand(ride(Number(id)))
@@ -313,7 +313,7 @@ function LockedDoorMenu({
         { id: 'skill', key: 't', label: '技能で開ける', disabled: canUnlock ? undefined : NO_UNLOCKER },
         // Issue #11 で作る
         { id: 'desto', key: 'd', label: 'DESTO を唱える', disabled: NOT_YET },
-        { id: 'leave', key: 'q', label: '立ち去る' },
+        { id: 'leave', key: 'q', label: '立ち去る', goesBack: true },
       ]}
       onChoose={(id) => {
         if (id === 'skill') setChoosingMember(true)
