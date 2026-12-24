@@ -267,7 +267,7 @@ test('REQ-52, 127: 暗い所で見える距離は THIEF > NINJA > ほかのク�
   expect(new Set(Object.values(others))).toEqual(new Set([1]))
 })
 
-test('REQ-53, 54, 59: 探すのも鍵を開けるのも THIEF > NINJA > ほかのクラス。どのレベルでも変わらない', () => {
+test('REQ-53, 54, 59: 探すのも鍵を開けるのも THIEF > NINJA > ほかのクラス。上限に達するまで、どのレベルでも変わらない', () => {
   const rowOf = (id: string) => {
     const row = exploration.classes.find((c) => c.id === id)
     if (!row) throw new Error(id)

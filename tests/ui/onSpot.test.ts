@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
-import { hasArrived, unlockerItems, warpItems } from '../../src/ui/onSpot.ts'
+import { hasArrived, isAtLockedDoor, unlockerItems, warpItems } from '../../src/ui/onSpot.ts'
 import { addMember, gameIn, tables } from '../domain/games.ts'
+import { walkIn } from '../domain/walks.ts'
 
 const standing = (depth: number, x: number, y: number) =>
   gameIn('Exploration', ({ party }) => (party.position = { depth, x, y }))
@@ -50,4 +51,19 @@ test('REQ-177: 開ける者を並び順に並べ、開けられない者には�
     { key: '2', label: '2人目', command: { type: 'UnlockDoor', character: 2, direction: 'Left' } },
   ])
   expect(items[1]?.disabled).toBeUndefined()
+})
+
+test('REQ-177: 通ろうとした施錠ドアの前にいる間だけ、メニューを出す', () => {
+  /** x が 4 と 7 に、右へ続くドアがある */
+  const at = (x: number, locked: readonly number[]) =>
+    walkIn(['-----------', '|<>.+..+..|', '|@..|..|..|', '-----------'], ({ save, floor }) => {
+      save.party.position = { depth: 1, x, y: 1 }
+      floor.doors.forEach((door) => (door.locked = locked.includes(door.x)))
+    }).game
+  const attempt = { position: { depth: 1, x: 3, y: 1 }, direction: 'Right' } as const
+  expect(isAtLockedDoor(at(3, [4, 7]), attempt)).toBe(true)
+  expect(isAtLockedDoor(at(3, [7]), attempt)).toBe(false)
+  // 開けて進んだ先で、同じ向きに別の施錠ドアがあっても、通ろうとするまで出さない
+  expect(isAtLockedDoor(at(6, [7]), attempt)).toBe(false)
+  expect(isAtLockedDoor(at(3, [4, 7]), null)).toBe(false)
 })

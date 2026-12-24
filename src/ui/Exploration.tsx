@@ -5,7 +5,6 @@ import { armorClass } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { lockedDoorToward } from '../domain/unlock.ts'
 import { describeCommand, describeSymbol, NOT_YET, symbolText } from './help.ts'
 import { fieldAction, type Pending } from './keys.ts'
 import { STATUSES } from './labels.ts'
@@ -14,7 +13,15 @@ import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { addLines, homecomingNews, newsOf } from './news.ts'
-import { DECLINE_WARP, NO_UNLOCKER, hasArrived, unlockerItems, warpItems } from './onSpot.ts'
+import {
+  DECLINE_WARP,
+  NO_UNLOCKER,
+  hasArrived,
+  isAtLockedDoor,
+  type DoorAttempt,
+  unlockerItems,
+  warpItems,
+} from './onSpot.ts'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
 
@@ -43,8 +50,8 @@ export function Exploration(props: Props) {
   const [pending, setPending] = useState<Pending>(null)
   /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで */
   const [arrived, setArrived] = useState(false)
-  /** 通ろうとした施錠ドアの方向。その場のメニュー（REQ-177）を閉じるまで */
-  const [lockedToward, setLockedToward] = useState<Direction | null>(null)
+  /** 施錠ドアを通ろうとした場所と方向。その場のメニュー（REQ-177）を閉じるまで */
+  const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)
   /** m の移動に使ったキー。押し続けたまま、拾う移動になるのを防ぐ（REQ-38） */
   const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
@@ -67,6 +74,8 @@ export function Exploration(props: Props) {
     const { game: after, events } = session.getState()
     if (!after) return
     const lines = newsOf(events, after, tables)
+    // 大文字の移動が、条件の揃わない扉などで止まった
+    if (result.stoppedBy) lines.push(disabledBy(result.stoppedBy) ?? '')
     if (hasArrived(game, after)) setArrived(true)
     if (after.mode === 'Town') {
       onLog([])
@@ -79,13 +88,14 @@ export function Exploration(props: Props) {
     if (command.type === 'Move') openIfLocked(result, command.direction)
   }
   const openIfLocked = (result: SessionResult, direction: Direction) => {
-    if (result.type === 'Rejected' && result.reason === 'DoorLocked') setLockedToward(direction)
+    const reason = result.type === 'Rejected' ? result.reason : result.stoppedBy
+    const at = session.getState().game?.party.position
+    if (reason === 'DoorLocked' && at) setDoorAttempt({ position: at, direction })
   }
 
   const isChoosingWarp = game.phase.kind === 'WarpChoice'
   const elevators = arrived ? elevatorsAt(dungeon, position) : []
-  // 開いたら閉じる
-  const lockedDoor = lockedToward && lockedDoorToward(game, lockedToward) ? lockedToward : null
+  const lockedDoor = isAtLockedDoor(game, doorAttempt) ? doorAttempt : null
   const isMenuOpen = isChoosingWarp || elevators.length > 0 || lockedDoor !== null
   useKeys(
     (key, held) => {
@@ -154,10 +164,10 @@ export function Exploration(props: Props) {
             ) : lockedDoor !== null ? (
               <LockedDoorMenu
                 {...{ game, session, say }}
-                direction={lockedDoor}
+                direction={lockedDoor.direction}
                 onCommand={perform}
                 onLeave={() => {
-                  setLockedToward(null)
+                  setDoorAttempt(null)
                 }}
               />
             ) : (

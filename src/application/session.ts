@@ -32,7 +32,12 @@ export interface Ports {
 }
 
 export type SessionResult = (
-  { readonly type: 'Accepted' } | (Rejected & { readonly problem?: FileProblem | undefined })
+  | {
+      readonly type: 'Accepted'
+      /** 大文字の移動が、進んだ先で通れずに止まった理由。壁などにぶつかっただけなら付けない */
+      readonly stoppedBy?: Reason
+    }
+  | (Rejected & { readonly problem?: FileProblem | undefined })
 ) & {
   /** 破られている不変条件。読み込みでは拒否した原因、セーブでは「このファイルは読み込めない」の警告 */
   readonly violations?: readonly Violation[] | undefined
@@ -100,7 +105,11 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       for (let game = state.game; ;) {
         const step = perform(game, data, { type: 'Move', direction, pickUp: true })
         // ぶつかった。1歩も動いていなければ、拒否として理由を示す
-        if (step.type === 'Rejected') return game === state.game ? step : update({ game, events })
+        if (step.type === 'Rejected') {
+          if (game === state.game) return step
+          const result = update({ game, events })
+          return step.reason === 'Blocked' ? result : { ...result, stoppedBy: step.reason }
+        }
         events.push(...step.events)
         if (stopsRun(game, step, data.tables)) return update({ game: step.game, events })
         game = step.game

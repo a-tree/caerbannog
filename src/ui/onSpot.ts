@@ -1,5 +1,7 @@
-import { isSameCell, placeOf, type Direction } from '../domain/cells.ts'
-import type { Game } from '../domain/game.ts'
+import { isSameCell, isSamePlace, placeOf, type Direction } from '../domain/cells.ts'
+import type { DeepReadonly, Game } from '../domain/game.ts'
+import { lockedDoorToward } from '../domain/unlock.ts'
+import type { Position } from '../generated/save-data.ts'
 import type { Command, Reason } from '../domain/turn.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
@@ -37,6 +39,18 @@ export function warpItems(game: Game, tables: Tables): CommandItem[] {
     { id: 'decline', key: 'q', label: '登録を見送る', command: DECLINE_WARP },
     ...removals.map((item, i) => ({ id: String(i), key: String(i + 1), ...item })),
   ]
+}
+
+/** 施錠ドアを通ろうとした場所と方向 */
+export interface DoorAttempt {
+  readonly position: DeepReadonly<Position>
+  readonly direction: Direction
+}
+/** 通ろうとした施錠ドアの前に、まだいるか（REQ-177）。開けるか、離れれば false */
+export function isAtLockedDoor(game: Game, attempt: DoorAttempt | null): attempt is DoorAttempt {
+  const { position } = game.party
+  if (!attempt || !position || !isSamePlace(position, attempt.position)) return false
+  return lockedDoorToward(game, attempt.direction) !== undefined
 }
 
 export const NO_UNLOCKER = '鍵を開けられる THIEF か NINJA がいません'
