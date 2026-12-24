@@ -111,9 +111,37 @@ main:has(.exploration) > [role='status']:empty {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 直近の5行と、入力を促す1行 */
+/* 5行を表示し、残りは遡って読む */
 .log {
-  height: 9em;
+  display: flex;
+  gap: 0.5rem;
+  line-height: 1.5;
+}
+.log .lines {
+  flex: 1;
+  height: 7.5em;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.log .arrows {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.log button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.log button[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: default;
+}
+.exploration > .prompt {
+  height: 1.5em;
   line-height: 1.5;
 }
 .hint {
