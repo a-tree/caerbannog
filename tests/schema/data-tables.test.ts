@@ -7,6 +7,7 @@ import abilities from '../../src/data/t03-class-abilities.json' with { type: 'js
 import experience from '../../src/data/t04-experience.json' with { type: 'json' }
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spells from '../../src/data/t07-spell-learning.json' with { type: 'json' }
+import traps from '../../src/data/t10-traps.json' with { type: 'json' }
 import town from '../../src/data/t11-town-services.json' with { type: 'json' }
 import rules from '../../src/data/rules.json' with { type: 'json' }
 import parts from '../../src/data/t14-scenario-parts.json' with { type: 'json' }
@@ -310,4 +311,25 @@ test('T-14: どの抽選になっても、部品が足りる', () => {
   expect(scenario.maxWarps).toBeLessThanOrEqual(Math.min(limits.warpSlots, parts.warpDestinations.length))
   const plain = parts.events.filter(({ givesKeyItem }) => !givesKeyItem).length
   expect(parts.keyItems.length + plain).toBeGreaterThanOrEqual(generation.maxElements)
+})
+
+test('T-10: 床の罠が7種あり、形状の生成が使う落とし穴は1つだけ', () => {
+  const { floorTraps } = traps
+  const ids = floorTraps.map(({ id }) => id)
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(floorTraps.filter(({ effect }) => effect === 'Fall').map(({ id }) => id)).toEqual(['pit'])
+  expect(floorTraps.map(({ name }) => name)).toEqual([
+    '落とし穴',
+    'ピット',
+    '矢の罠',
+    '毒矢の罠',
+    '眠りガスの罠',
+    'トラバサミ',
+    'テレポーター',
+  ])
+})
+
+test('T-03: 耐性は、原作の5種類が番号の順に並ぶ', () => {
+  const { categories } = abilities.resistance
+  expect(categories.map(({ id }) => id)).toEqual(['Poison', 'Petrify', 'Wand', 'Breath', 'Silence'])
 })

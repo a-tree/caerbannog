@@ -1,10 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ClassAbilities",
-  "description": "T-03 クラスごとの HP、命中、攻撃回数、初期のお金など（REQ-18, 83, 150）。弓の命中率（REQ-128）と魔法への耐性（REQ-146）は Issue #9 と #10 で足す",
+  "description": "T-03 クラスごとの HP、命中、攻撃回数、初期のお金など（REQ-18, 83, 150）。弓の命中率（REQ-128）と呪文への耐性（REQ-146）は Issue #9 と #10 で足す",
   "type": "object",
   "additionalProperties": false,
-  "required": ["classes", "initialHp", "vitalityHp", "unarmoredNinja", "limits", "misaligned", "initialGold"],
+  "required": [
+    "classes",
+    "initialHp",
+    "vitalityHp",
+    "unarmoredNinja",
+    "limits",
+    "misaligned",
+    "initialGold",
+    "resistance"
+  ],
   "properties": {
     "classes": {
       "type": "array",
@@ -219,6 +228,86 @@
           "$ref": "#/$defs/Sources"
         }
       }
+    },
+    "resistance": {
+      "type": "object",
+      "description": "罠・毒・石化・ブレスなどへの耐性（原作のセーヴィングスロー）。値は base − レベル ÷ levelDivisor − 運 ÷ luckDivisor − クラスと種族の bonus（割り算は切り捨て、下限は minimum）。0〜die−1 の乱数が、値以上なら防ぐ。呪文への耐性（REQ-146）とは別",
+      "additionalProperties": false,
+      "required": ["die", "base", "levelDivisor", "luckDivisor", "minimum", "categories", "sources"],
+      "properties": {
+        "die": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "base": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "levelDivisor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "luckDivisor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minimum": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "classes", "races"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/ResistanceCategory"
+              },
+              "classes": {
+                "type": "array",
+                "description": "防ぎやすいクラス",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "bonus"],
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/CharacterClass"
+                    },
+                    "bonus": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              },
+              "races": {
+                "type": "array",
+                "description": "防ぎやすい種族",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "bonus"],
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/Race"
+                    },
+                    "bonus": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
     }
   },
   "$defs": {
@@ -327,6 +416,16 @@
       "type": "string",
       "enum": ["Fighter", "Mage", "Priest", "Thief", "Bishop", "Samurai", "Lord", "Ninja"],
       "description": "クラス"
+    },
+    "ResistanceCategory": {
+      "type": "string",
+      "enum": ["Poison", "Petrify", "Wand", "Breath", "Silence"],
+      "description": "耐性の種類。毒・麻痺・首切り / 石化 / 未使用 / ブレスとガス / 沈黙と、ANTI-MAGE・ANTI-PRIEST の罠"
+    },
+    "Race": {
+      "type": "string",
+      "enum": ["Human", "Elf", "Dwarf", "Gnome", "Halfling"],
+      "description": "種族"
     }
   }
 }

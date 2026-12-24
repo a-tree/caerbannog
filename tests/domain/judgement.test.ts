@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  isSafe,
+  safePlaces,
   judge,
   judgeDungeon,
   violatesReq124,
@@ -238,7 +238,7 @@ describe('形状とシナリオの判定（REQ-33）', () => {
     const { dungeon, at } = draw(['<A+'])
     lock(dungeon, { depth: 1, x: 2, y: 0 }, 'c1')
     putKeyItem(dungeon, at('A'), 'k1')
-    expect(isSafe(dungeon, oneCondition(), { depth: 1, x: 2, y: 0 })).toBe(true)
+    expect(safePlaces(dungeon, oneCondition())({ depth: 1, x: 2, y: 0 })).toBe(true)
   })
 
   describe('REQ-123: 上り階段の条件は、その階の中で満たせる', () => {
@@ -321,11 +321,10 @@ describe('REQ-163: 呪文と転移の罠の行き先は、その先でも閉じ�
   putKeyItem(dungeon, at('K'), 'k1')
   digPit(dungeon, at('P'), at('B'))
   const safe = (position: Position, state: 'NotFound' | 'Held' = 'NotFound') =>
-    isSafe(
-      dungeon,
-      { ...scenario, keyItems: scenario.keyItems.map((item) => ({ ...item, state })) },
-      position,
-    )
+    safePlaces(dungeon, {
+      ...scenario,
+      keyItems: scenario.keyItems.map((item) => ({ ...item, state })),
+    })(position)
 
   test('形状そのものは規則を満たす', () => {
     expect(judgeDungeon(dungeon, scenario)).toBeNull()
@@ -343,7 +342,7 @@ describe('REQ-163: 呪文と転移の罠の行き先は、その先でも閉じ�
   })
   test('街へのワープ地点は常に安全', () => {
     const closed = draw(['<. .W.'])
-    expect(isSafe(closed.dungeon, plain, closed.at('W'))).toBe(true)
+    expect(safePlaces(closed.dungeon, plain)(closed.at('W'))).toBe(true)
   })
 })
 

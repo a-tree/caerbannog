@@ -45,6 +45,7 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
   if (dungeon && !scenario) report('REF', 'シナリオがないのに形状がある')
   if (dungeon && scenario) {
     checkFloors(dungeon, scenario, report)
+    checkTraps(dungeon, tables, report)
     checkPlacement(dungeon, scenario, report)
     checkMonsters(game, dungeon, scenario, report)
     if (usedSlots(dungeon, scenario) > rules.limits.warpSlots) {
@@ -157,6 +158,7 @@ function checkMode(game: Game, report: Report): void {
   }
   if (mode === 'Town') {
     if (party.position) report('INV-14', '街にいるのに、ダンジョン内の位置がある')
+    if (party.heldTurns !== undefined) report('REQ-191', '街にいるのに、トラバサミで動けない')
     if (party.activeEffects.length > 0) report('INV-22', '街で効果が残っている')
     if (dungeon && dungeon.markers.length > 0) report('INV-27', '街で目印が残っている')
     if (scenario?.status === 'GoalMet') report('REQ-143', '街に戻ったのに、シナリオが達成になっていない')
@@ -340,6 +342,16 @@ function stairsLeadToStairs(
   if (to?.depth !== depth + (direction === 'Up' ? -1 : 1)) return false
   const landing = floors[to.depth - 1]?.stairs ?? []
   return landing.some((stairs) => stairs.x === to.x && stairs.y === to.y && stairs.direction !== direction)
+}
+
+function checkTraps({ floors }: DungeonView, { traps }: Data['tables'], report: Report): void {
+  for (const { trapType, dropsTo } of floors.flatMap((floor) => floor.traps)) {
+    const row = traps.floorTraps.find(({ id }) => id === trapType)
+    if (!row) report('REF', `罠の ${trapType} が表にない`)
+    else if ((row.effect === 'Fall') !== (dropsTo !== null)) {
+      report('SHAPE', `罠の ${trapType} の、落ちる先の有無がおかしい`)
+    }
+  }
 }
 
 function checkPlacement(dungeon: DungeonView, scenario: ScenarioView, report: Report): void {

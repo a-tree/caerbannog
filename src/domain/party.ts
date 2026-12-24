@@ -28,3 +28,9 @@ export const deadMembers = (game: Game): readonly number[] =>
   membersOf(game)
     .filter(isDead)
     .map(({ id }) => id)
+
+/** トラバサミから外す（REQ-191） */
+export function release(game: Game): Game {
+  const { heldTurns, ...party } = game.party
+  return heldTurns === undefined ? game : { ...game, party }
+}

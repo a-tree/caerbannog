@@ -96,7 +96,7 @@ describe('作り直し（REQ-33）', () => {
   test('単純な形状は、落とし穴・エレベーター・街へのワープ地点がなく、階段は1組ずつ', async () => {
     await always((dungeon, { floorCount }) => {
       expect(dungeon.elevators).toEqual([])
-      expect(dungeon.floors.flatMap(({ traps }) => traps)).toEqual([])
+      expect(dungeon.floors.flatMap(({ traps }) => traps.flatMap(({ dropsTo }) => dropsTo ?? []))).toEqual([])
       expect(townWarpsOf(dungeon)).toEqual([])
       const downs = dungeon.floors.map(({ stairs }) => stairs.filter((s) => s.direction === 'Down').length)
       expect(downs).toEqual([...Array<number>(floorCount - 1).fill(1), 0])

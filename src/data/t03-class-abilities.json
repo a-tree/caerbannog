@@ -399,5 +399,142 @@
         "url": "https://github.com/snafaru/Wizardry.Code"
       }
     ]
+  },
+  "resistance": {
+    "die": 20,
+    "base": 20,
+    "levelDivisor": 5,
+    "luckDivisor": 6,
+    "minimum": 1,
+    "categories": [
+      {
+        "id": "Poison",
+        "classes": [
+          {
+            "id": "Fighter",
+            "bonus": 3
+          },
+          {
+            "id": "Samurai",
+            "bonus": 2
+          },
+          {
+            "id": "Lord",
+            "bonus": 2
+          },
+          {
+            "id": "Ninja",
+            "bonus": 3
+          }
+        ],
+        "races": [
+          {
+            "id": "Human",
+            "bonus": 1
+          }
+        ]
+      },
+      {
+        "id": "Petrify",
+        "classes": [
+          {
+            "id": "Priest",
+            "bonus": 3
+          },
+          {
+            "id": "Bishop",
+            "bonus": 2
+          },
+          {
+            "id": "Lord",
+            "bonus": 2
+          },
+          {
+            "id": "Ninja",
+            "bonus": 2
+          }
+        ],
+        "races": [
+          {
+            "id": "Gnome",
+            "bonus": 2
+          }
+        ]
+      },
+      {
+        "id": "Wand",
+        "classes": [
+          {
+            "id": "Bishop",
+            "bonus": 2
+          },
+          {
+            "id": "Ninja",
+            "bonus": 4
+          }
+        ],
+        "races": [
+          {
+            "id": "Elf",
+            "bonus": 2
+          }
+        ]
+      },
+      {
+        "id": "Breath",
+        "classes": [
+          {
+            "id": "Thief",
+            "bonus": 3
+          },
+          {
+            "id": "Ninja",
+            "bonus": 3
+          }
+        ],
+        "races": [
+          {
+            "id": "Dwarf",
+            "bonus": 4
+          }
+        ]
+      },
+      {
+        "id": "Silence",
+        "classes": [
+          {
+            "id": "Mage",
+            "bonus": 3
+          },
+          {
+            "id": "Bishop",
+            "bonus": 2
+          },
+          {
+            "id": "Samurai",
+            "bonus": 2
+          },
+          {
+            "id": "Ninja",
+            "bonus": 2
+          }
+        ],
+        "races": [
+          {
+            "id": "Halfling",
+            "bonus": 3
+          }
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "fields": ["die", "base", "levelDivisor", "luckDivisor", "minimum", "categories"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2 / COMBAT5）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "原典の LUCKSKIL。categories の並びは原典の番号 0〜4 の順で、2 番は使われていない（宝箱のガスが 2 番なのは、資料の改造 WC016 による。原典は 3 番）。防ぐ条件は「乱数が値以上」に統一する。原典では、モンスターの攻撃の毒・麻痺・石化・首切りだけ「値より大きい」"
+      }
+    ]
   }
 }

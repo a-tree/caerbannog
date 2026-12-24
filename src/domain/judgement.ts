@@ -263,14 +263,16 @@ function safeStates(graph: Graph): readonly Uint8Array[] {
 }
 
 /** 今のシナリオの状態で、その場所からも、その先のどこからも、生きて街に戻れるか（REQ-163） */
-export function isSafe(
+export function safePlaces(
   dungeon: DungeonView,
   scenario: ScenarioView,
-  position: DeepReadonly<Position>,
-): boolean {
+): (position: DeepReadonly<Position>) => boolean {
   const areas = mapAreas(dungeon)
-  const node = areas.at(position)
-  return node !== undefined && isSafeNode(graphOf(dungeon, scenario, areas), node)
+  const [safe] = safeStates(graphOf(dungeon, scenario, areas))
+  return (position) => {
+    const node = areas.at(position)
+    return node !== undefined && safe?.[node] === 1
+  }
 }
 export function isSafeNode(graph: Graph, node: number): boolean {
   return safeStates(graph)[0]?.[node] === 1

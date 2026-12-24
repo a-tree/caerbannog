@@ -36,7 +36,7 @@ export function search(game: Game, context: Context): Accepted {
 
   const events: GameEvent[] = [
     ...doors.map(() => ({ type: 'HiddenDoorFound' as const })),
-    ...traps.map(() => ({ type: 'TrapFound' as const })),
+    ...traps.map(({ trapType }) => ({ type: 'TrapFound' as const, trapType })),
   ]
   const changed = {
     ...floor,

@@ -5,6 +5,7 @@ import classAbilities from '../../src/data/t03-class-abilities.json' with { type
 import experience from '../../src/data/t04-experience.json' with { type: 'json' }
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spellLearning from '../../src/data/t07-spell-learning.json' with { type: 'json' }
+import traps from '../../src/data/t10-traps.json' with { type: 'json' }
 import townServices from '../../src/data/t11-town-services.json' with { type: 'json' }
 import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
 import type { Dice, Question } from '../../src/domain/dice.ts'
@@ -17,6 +18,7 @@ import type { ClassAbilities } from '../../src/generated/t03-class-abilities.ts'
 import type { Experience } from '../../src/generated/t04-experience.ts'
 import type { Items } from '../../src/generated/t05-items.ts'
 import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
+import type { Traps } from '../../src/generated/t10-traps.ts'
 import type { TownServices } from '../../src/generated/t11-town-services.ts'
 import type { Exploration } from '../../src/generated/t15-exploration.ts'
 import { testParts } from './parts.ts'
@@ -31,6 +33,7 @@ export const tables: Tables = freeze({
   experience: experience as Experience,
   items: items as Items,
   spellLearning: spellLearning as SpellLearning,
+  traps: traps as Traps,
   townServices: townServices as TownServices,
   scenarioParts: testParts,
   exploration: exploration as Exploration,
@@ -99,7 +102,7 @@ export function freeze<T>(value: T): T {
   return value
 }
 
-/** 抽選の種類ごとに、答えを出す順に並べておく Dice。asked に、聞かれた種類と範囲（か確率）が残る */
+/** 抽選の種類ごとに、答えを出す順に並べておく Dice。asked に、聞かれた種類と範囲（か確率、候補の数）が残る */
 export function queuedDice(answers: Partial<Record<Question['kind'], (boolean | number)[]>>) {
   const queues = new Map(Object.entries(answers).map(([kind, values]) => [kind, [...values]]))
   const asked: [Question['kind'], ...number[]][] = []
@@ -115,8 +118,12 @@ export function queuedDice(answers: Partial<Record<Question['kind'], (boolean | 
       if (typeof answer !== 'boolean') throw new Error(`${question.kind} の答えが真偽値でない`)
       return answer
     },
-    pick: (question) => {
-      throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
+    // 答えは、候補の何番目か（0 から）
+    pick: (question, candidates) => {
+      const answer = take(question, candidates.length)
+      const index = typeof answer === 'number' ? answer : -1
+      if (!(index in candidates)) throw new Error(`${question.kind} の答え ${answer} が候補にない`)
+      return candidates[index] as (typeof candidates)[number]
     },
     roll: (question, min, max) => {
       const answer = take(question, min, max)

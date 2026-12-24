@@ -87,6 +87,17 @@ export type GameEvent =
   /** 通行条件が達成になった（REQ-167） */
   | { readonly type: 'ConditionAchieved'; readonly condition: string }
   | { readonly type: 'TrapSprung'; readonly trapType: string }
+  // 床の罠の結果
+  | {
+      readonly type: 'Hurt'
+      readonly damages: readonly { readonly character: number; readonly amount: number }[]
+    }
+  | { readonly type: 'ArrowMissed'; readonly character: number }
+  | { readonly type: 'Poisoned'; readonly character: number }
+  | { readonly type: 'FellAsleep'; readonly characters: readonly number[] }
+  /** トラバサミで動けなかった（REQ-191） */
+  | { readonly type: 'StillHeld' }
+  | { readonly type: 'HoldEnded' }
   /** イベントA（REQ-104） */
   | { readonly type: 'OneTimeEventOccurred'; readonly event: string }
   /** イベントB（REQ-105） */
@@ -98,7 +109,7 @@ export type GameEvent =
   | { readonly type: 'GoalIncomplete' }
   // 探索（REQ-53, 59, 60）
   | { readonly type: 'HiddenDoorFound' }
-  | { readonly type: 'TrapFound' }
+  | { readonly type: 'TrapFound'; readonly trapType: string }
   | { readonly type: 'NothingFound' }
   | { readonly type: 'DoorUnlocked'; readonly character: number }
   | { readonly type: 'UnlockFailed'; readonly character: number }
@@ -125,7 +136,7 @@ export interface Context {
   /** 形状の生成（generation.ts）。テストでは、決まった形状を返すものに差し替える */
   readonly createDungeon: (
     scenario: DeepReadonly<Scenario>,
-    context: { readonly rules: DeepReadonly<Rules>; readonly dice: Dice },
+    context: { readonly rules: DeepReadonly<Rules>; readonly tables: Tables; readonly dice: Dice },
   ) => DeepReadonly<Dungeon>
 }
 

@@ -15,7 +15,7 @@ import {
 } from './cells.ts'
 import { achieve, achieveHere, isAchieved } from './conditions.ts'
 import type { DeepReadonly, Game } from './game.ts'
-import { hasAbleMember } from './party.ts'
+import { hasAbleMember, release } from './party.ts'
 import { pickUp, takeItems } from './pickup.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import type { Tables } from './tables.ts'
@@ -63,9 +63,9 @@ export function executeMovement(game: Game, command: MovementCommand, context: C
       return result.type === 'Rejected' ? result : { ...result, next: 'Stay' }
     }
     case 'UseStairs':
-      return takeStairs(game, command.direction)
+      return takeStairs(game, command.direction, context)
     case 'RideElevator':
-      return rideElevator(game, command.depth)
+      return rideElevator(game, command.depth, context)
   }
 }
 
@@ -84,32 +84,44 @@ function move(
   if (door?.locked) return reject('DoorLocked')
   const opened = achieve(game, door ? [door.conditionId] : [])
   if (door && !isAchieved(opened.game, door.conditionId)) return reject('ConditionUnmet')
+  // 通れる方向のときだけ、turn を使う（REQ-40）。扉の条件は、入れないので達成しない
+  if (game.party.heldTurns !== undefined) return struggle(game, game.party.heldTurns)
 
   const moved = { ...opened.game, party: { ...opened.game.party, position: to } }
   const taken = picksUp ? takeItems(moved, context) : accept(moved)
-  const arrived = arrive(taken.game)
+  const arrived = arrive(taken.game, context)
   return { ...arrived, events: [...opened.events, ...taken.events, ...arrived.events] }
+}
+
+/** トラバサミから抜け出そうとする（REQ-191） */
+function struggle(game: Game, heldTurns: number): Arrival {
+  const left = heldTurns - 1
+  const result =
+    left > 0
+      ? accept({ ...game, party: { ...game.party, heldTurns: left } }, [{ type: 'StillHeld' }])
+      : accept(release(game), [{ type: 'HoldEnded' }])
+  return { ...result, next: 'Stay' }
 }
 
 // --- 階を移る ------------------------------------------------------------------
 
 /** 条件は、階段のマスに着いたか、そこで品が揃ったときに達成になっている（REQ-167） */
-function takeStairs(game: Game, direction: 'Up' | 'Down'): Arrival | Rejected {
+function takeStairs(game: Game, direction: 'Up' | 'Down', context: Context): Arrival | Rejected {
   const { position, floor } = placeOf(game)
   const stairs = floor.stairs.find((s) => s.direction === direction && isSameCell(s, position))
   if (!stairs) return reject('NotOnStairs')
   if (!isAchieved(game, stairs.conditionId)) return reject('ConditionUnmet')
   // 地下1階の上り階段は、街へ出る（REQ-44）
-  return stairs.to ? travel(game, stairs.to) : { ...accept(game), next: 'Town' }
+  return stairs.to ? travel(game, stairs.to, context) : { ...accept(game), next: 'Town' }
 }
 
-function rideElevator(game: Game, depth: number): Arrival | Rejected {
+function rideElevator(game: Game, depth: number, context: Context): Arrival | Rejected {
   const { dungeon, position } = placeOf(game)
   const elevators = elevatorsAt(dungeon, position)
   if (elevators.length === 0) return reject('NotOnElevator')
   const stop = elevators.flatMap(({ stops }) => stops).find((s) => s.position.depth === depth)
   if (!stop || depth === position.depth) return reject('NoSuchStop')
-  return isAchieved(game, stop.conditionId) ? travel(game, stop.position) : reject('ConditionUnmet')
+  return isAchieved(game, stop.conditionId) ? travel(game, stop.position, context) : reject('ConditionUnmet')
 }
 
 /** その出来事で、大文字の移動を止めるか。REQ-36 の「罠やイベントが起きたとき」と「仲間が死亡したとき」、拾った物のあるマス */
@@ -120,6 +132,12 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   ConditionAchieved: true,
   CurseDetected: true,
   TrapSprung: true,
+  Hurt: true,
+  ArrowMissed: true,
+  Poisoned: true,
+  FellAsleep: true,
+  StillHeld: true,
+  HoldEnded: true,
   OneTimeEventOccurred: true,
   RepeatableEventOccurred: true,
   WarpRegistered: true,

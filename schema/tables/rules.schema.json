@@ -16,6 +16,7 @@
     "rest",
     "restAmbush",
     "exploration",
+    "trap",
     "wakePercent",
     "monster",
     "combat",
@@ -239,13 +240,24 @@
       "type": "object",
       "description": "シナリオの配置",
       "additionalProperties": false,
-      "required": ["townWarpPercent"],
+      "required": ["townWarpPercent", "maxTraps", "depthPerTrap"],
       "properties": {
         "townWarpPercent": {
           "type": "number",
           "minimum": 0,
           "maximum": 100,
           "description": "下半分の階のそれぞれに、街へのワープ地点を1つ置く確率"
+        },
+        "maxTraps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "地下1階の、落とし穴のほかの床の罠の最多。0 からこの数までのどれかになる"
+        },
+        "depthPerTrap": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "この階数だけ深くなるごとに、床の罠の最多を1つ増やす"
         }
       }
     },
@@ -358,6 +370,19 @@
           "minimum": 0,
           "maximum": 100,
           "description": "見つける確率と解錠の確率の上限（%）"
+        }
+      }
+    },
+    "trap": {
+      "type": "object",
+      "description": "罠（T-10）",
+      "additionalProperties": false,
+      "required": ["depthPerDie"],
+      "properties": {
+        "depthPerDie": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "この階数だけ深くなるごとに、ダメージのダイスを1個増やす"
         }
       }
     },

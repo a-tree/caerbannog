@@ -4,6 +4,9 @@ export type Question =
   // 探索。隠しドアや罠1つごとに SearchFinds を1回
   | { readonly kind: 'SearchFinds' }
   | { readonly kind: 'UnlockSucceeds'; readonly character: number }
+  // 床の罠。TrapDamage はダイス1個ごと
+  | { readonly kind: 'TrapHits' | 'TrapDamage' | 'Resist'; readonly character: number }
+  | { readonly kind: 'TrapTarget' | 'TeleportCell' | 'TrapCount' | 'TrapType' }
   // 寺院と、宿屋でのレベルの上昇
   | {
       readonly kind:
@@ -75,6 +78,7 @@ export type Purpose =
   | 'WarpPoint'
   | 'WarpRegistration'
   | 'TownWarp'
+  | 'Trap'
 
 export interface Dice {
   /** probability は 0〜1 */

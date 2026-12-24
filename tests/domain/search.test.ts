@@ -20,8 +20,8 @@ const percentOf = (id: CharacterClass, level: number) => skillOf(id).percent + s
 const levelFor = (id: CharacterClass, range: number) => (range - 1) * (skillOf(id).levelsPerRange ?? NaN)
 
 const hiddenTrap = (x: number, y: number): Floor['traps'][number] => ({
-  ...{ x, y, trapType: 'pitfall', state: 'Hidden' },
-  dropsTo: { depth: 2, x: 1, y: 1 },
+  ...{ x, y, trapType: 'arrow', state: 'Hidden' },
+  dropsTo: null,
 })
 const hideDoors = ({ floor }: Parts) => {
   floor.doors.forEach((door) => (door.hidden = true))
@@ -54,7 +54,10 @@ describe('REQ-53: 探す', () => {
       parts.floor.traps = [hiddenTrap(3, 2), hiddenTrap(1, 2)]
     })
     const { dice, asked, unused } = queuedDice({ SearchFinds: [true, false, true] })
-    const after = accepted(game, SEARCH, dice, {}, [{ type: 'HiddenDoorFound' }, { type: 'TrapFound' }])
+    const after = accepted(game, SEARCH, dice, {}, [
+      { type: 'HiddenDoorFound' },
+      { type: 'TrapFound', trapType: 'arrow' },
+    ])
     expect(asked).toHaveLength(3)
     expect(unused()).toBe(0)
     expect(floorOf(after).doors).toMatchObject([{ hidden: false }])
@@ -65,7 +68,10 @@ describe('REQ-53: 探す', () => {
   test('足元と斜めの隣も探す', () => {
     const { game } = walkIn(ROOM, ({ floor }) => (floor.traps = [hiddenTrap(2, 2), hiddenTrap(3, 3)]))
     const { dice } = queuedDice({ SearchFinds: [true, true] })
-    accepted(game, SEARCH, dice, {}, [{ type: 'TrapFound' }, { type: 'TrapFound' }])
+    accepted(game, SEARCH, dice, {}, [
+      { type: 'TrapFound', trapType: 'arrow' },
+      { type: 'TrapFound', trapType: 'arrow' },
+    ])
   })
   test('何もなくても turn は進み、見つからなかったことだけを知らせる', () => {
     const { game } = walkIn(ROOM)
@@ -87,7 +93,7 @@ describe('REQ-53: 探す', () => {
       lighting: ROOM.map((row) => 'Z'.repeat(row.length)),
     })
     const { dice } = queuedDice({ SearchFinds: [true] })
-    const after = accepted(game, SEARCH, dice, {}, [{ type: 'TrapFound' }])
+    const after = accepted(game, SEARCH, dice, {}, [{ type: 'TrapFound', trapType: 'arrow' }])
     expect(floorOf(after).explored[3]).toBe('0001000')
   })
 })

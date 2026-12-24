@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { GameEvent } from '../../src/domain/turn.ts'
 import { addLines, homecomingNews, LOG_LINES, newsOf } from '../../src/ui/news.ts'
-import { gameIn, tables } from '../domain/games.ts'
+import { addMember, gameIn, tables } from '../domain/games.ts'
 
 const game = gameIn('Exploration')
 const news = (...events: GameEvent[]) => newsOf(events, game, tables)
@@ -33,7 +33,7 @@ test('起きた順に、1つずつ知らせる。登録したワープ先と、�
     { type: 'WokeUp', character: 1 },
   )
   expect(lines).toHaveLength(4)
-  expect(lines[0]).toContain('罠')
+  expect(lines[0]).toBe('落とし穴に落ちた！')
   expect(lines[2]).toContain('月の祭壇（地下2階）')
   expect(lines[3]).toContain(NAME)
 })
@@ -91,9 +91,9 @@ test('直近の数行だけを残す', () => {
   expect(addLines(['a'], ['a'])).toEqual(['a', 'a'])
 })
 test('REQ-53, 59, 60: 探した結果と、解錠した者を知らせる', () => {
-  expect(news({ type: 'HiddenDoorFound' }, { type: 'TrapFound' })).toEqual([
+  expect(news({ type: 'HiddenDoorFound' }, { type: 'TrapFound', trapType: 'bear-trap' })).toEqual([
     '隠しドアを見つけた',
-    '罠を見つけた',
+    'トラバサミを見つけた',
   ])
   expect(news({ type: 'NothingFound' })).toEqual(['何も見つからなかった'])
   expect(news({ type: 'DoorUnlocked', character: 1 })).toEqual([`${NAME}は鍵を開けた`])
@@ -105,4 +105,20 @@ test('REQ-108, 174: 死亡した者と全滅を、街に戻った知らせの前
     expect.stringContaining('全滅'),
     '街に戻りました',
   ])
+})
+test('REQ-55, 191: 罠の結果を、起きたことごとに1行で知らせる', () => {
+  const two = gameIn('Exploration', (save) => {
+    addMember(save, {})
+  })
+  const lines = (...events: GameEvent[]) => newsOf(events, two, tables)
+  const damages = [
+    { character: 1, amount: 3 },
+    { character: 2, amount: 2 },
+  ]
+  expect(lines({ type: 'Hurt', damages })).toEqual([`${NAME}は3、2人目は2のダメージを受けた`])
+  expect(lines({ type: 'ArrowMissed', character: 2 })).toEqual(['2人目には当たらなかった'])
+  expect(lines({ type: 'Poisoned', character: 1 })).toEqual([`${NAME}は毒を受けた`])
+  expect(lines({ type: 'FellAsleep', characters: [1, 2] })).toEqual([`${NAME}、2人目は眠ってしまった`])
+  expect(lines({ type: 'StillHeld' })).toEqual(['トラバサミに挟まれていて動けない'])
+  expect(lines({ type: 'HoldEnded' })).toEqual(['トラバサミから抜け出した'])
 })
