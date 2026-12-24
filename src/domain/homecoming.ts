@@ -1,4 +1,5 @@
 import type { Game } from './game.ts'
+import { release } from './party.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 
 // 街への帰還（契約の ReturnToTown）
@@ -25,7 +26,7 @@ export function returnToTown(game: Game, { createDungeon, rules, tables, dice }:
       combat: null,
       consecutiveRests: 0,
       scenario,
-      party: { members: game.party.members, position: null, activeEffects: [] },
+      party: { ...release(game).party, position: null, activeEffects: [] },
       roster: game.roster.map((c) =>
         isMember(c.id)
           ? {

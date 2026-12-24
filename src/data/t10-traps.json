@@ -69,7 +69,7 @@
           "kind": "adjusted",
           "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
           "url": "https://github.com/Davidslv/rogue",
-          "note": "原典は本人のレベルと鎧で決まる。レベルの代わりに階を使う"
+          "note": "原典は本人のレベルと鎧で決まる。レベルの代わりに階を使う。外れた矢は、原典と違って床に落とさない"
         }
       ]
     },
@@ -152,7 +152,7 @@
     {
       "id": "teleporter",
       "name": "テレポーター",
-      "text": "景色が歪み、別の場所に飛ばされた！",
+      "text": "景色が歪んだ！",
       "effect": "Teleport",
       "sources": [
         {

@@ -31,7 +31,6 @@ export const deadMembers = (game: Game): readonly number[] =>
 
 /** トラバサミから外す（REQ-191） */
 export function release(game: Game): Game {
-  if (game.party.heldTurns === undefined) return game
-  const { members, position, activeEffects } = game.party
-  return { ...game, party: { members, position, activeEffects } }
+  const { heldTurns, ...party } = game.party
+  return heldTurns === undefined ? game : { ...game, party }
 }

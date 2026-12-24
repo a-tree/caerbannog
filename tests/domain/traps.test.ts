@@ -404,6 +404,53 @@ describe('REQ-175: テレポーター', () => {
     const after = accepted(game, RIGHT, dice, {}, [sprung('teleporter'), sprung('pit')])
     expect(after.party.position).toEqual({ depth: 2, x: 2, y: 1 })
   })
+  test('行き先がなければ移らず、同じマスのイベントが起きる', () => {
+    const { game, at } = walkIn(
+      ['------', '|<@.>|', '------'],
+      ({ floor, dungeon, at: spotOf }) => {
+        const trap = { trapType: 'teleporter', state: 'Hidden' as const, dropsTo: null }
+        floor.traps = [
+          { ...trap, x: spotOf('@').x, y: 1 },
+          { ...trap, ...SPOT },
+        ]
+        floor.monsters = [monster(1600, 1, 1), monster(1601, 4, 1)]
+        putEvent(dungeon, { depth: 1, ...SPOT }, 'e1')
+      },
+      { scenario: { ...scenarioWith({}, { goal: ['e1'] }), letterMap: scenarioWithMonsters().letterMap } },
+    )
+    const after = accepted(game, RIGHT, noDice, {}, [
+      sprung('teleporter'),
+      { type: 'OneTimeEventOccurred', event: 'e1' },
+    ])
+    expect(after.party.position).toEqual({ ...at('@'), ...SPOT })
+  })
+  test('REQ-110, 166: 着いたマスの罠で全滅すれば、街に戻る', () => {
+    const game = beside('teleporter', { hp: 1 }, undefined, ({ floor }) =>
+      floor.traps.push({ x: 1, y: 2, trapType: 'arrow', state: 'Hidden', dropsTo: null }),
+    )
+    const remade = structuredClone(game.dungeon) as Dungeon
+    const { dice } = queuedDice({ TeleportCell: [4], TrapTarget: [0], TrapHits: [true], TrapDamage: [1] })
+    const after = accepted(game, RIGHT, dice, { createDungeon: () => remade }, [
+      ...[sprung('teleporter'), sprung('arrow')],
+      ...[hurt({ character: 1, amount: 1 }), died(1), { type: 'PartyWiped' } as const],
+    ])
+    expect(after.mode).toBe('Town')
+  })
+  test('REQ-166: 街へのワープ地点に着けば、街に戻る', () => {
+    const game = beside('teleporter', {}, undefined, ({ floor }) =>
+      floor.repeatableEvents.push({
+        ...{ x: 1, y: 2, definitionId: 'town-warp' },
+        ...{ effect: 'TownWarp', warpDestinationId: null },
+      }),
+    )
+    const remade = structuredClone(game.dungeon) as Dungeon
+    const { dice } = queuedDice({ TeleportCell: [4] })
+    const after = accepted(game, RIGHT, dice, { createDungeon: () => remade }, [
+      sprung('teleporter'),
+      { type: 'RepeatableEventOccurred', definitionId: 'town-warp' },
+    ])
+    expect(after.mode).toBe('Town')
+  })
   test('REQ-185: DarkZone でも、罠のマスは見たマスとして残る', () => {
     const { game } = walkIn(
       MAP,

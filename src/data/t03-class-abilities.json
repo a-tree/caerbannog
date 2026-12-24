@@ -533,7 +533,7 @@
         "kind": "original",
         "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2 / COMBAT5）",
         "url": "https://github.com/snafaru/Wizardry.Code",
-        "note": "原典の LUCKSKIL。categories の並びは原典の番号 0〜4 の順で、2 番は使われていない"
+        "note": "原典の LUCKSKIL。categories の並びは原典の番号 0〜4 の順で、2 番は使われていない（宝箱のガスが 2 番なのは、資料の改造 WC016 による。原典は 3 番）。防ぐ条件は「乱数が値以上」に統一する。原典では、モンスターの攻撃の毒・麻痺・石化・首切りだけ「値より大きい」"
       }
     ]
   }

@@ -180,7 +180,10 @@ function digPits(
   }
 }
 
-/** 落とし穴のほかの床の罠。合否に影響しないので、最後に、残った部屋のマスに置く */
+/**
+ * 落とし穴のほかの床の罠。合否に影響しないので、最後に、残った部屋のマスに置く。
+ * テレポーターは通り抜けられないので、落とし穴と同じく通り道をふさがない所に置き、なければ置かない
+ */
 function setTraps(floors: readonly Floor[], { layouts, board, rules, tables, dice }: PlacementContext): void {
   const { maxTraps, depthPerTrap } = rules.placement
   const kinds = tables.traps.floorTraps.filter(({ effect }) => effect !== 'Fall')
@@ -188,9 +191,9 @@ function setTraps(floors: readonly Floor[], { layouts, board, rules, tables, dic
     const places = placesOf(layouts).filter((place) => place.depth === depth)
     const count = dice.roll({ kind: 'TrapCount' }, 0, maxTraps + Math.floor(depth / depthPerTrap))
     for (let i = 0; i < count; i++) {
-      const position = board.tryPut('Trap', places)
-      if (!position) break
-      const { id } = dice.pick({ kind: 'TrapType' }, kinds)
+      const { id, effect } = dice.pick({ kind: 'TrapType' }, kinds)
+      const position = effect === 'Teleport' ? board.tryBlock('Trap', depth) : board.tryPut('Trap', places)
+      if (!position) continue
       traps.push({ x: position.x, y: position.y, trapType: id, state: 'Hidden', dropsTo: null })
     }
   }

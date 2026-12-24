@@ -15,6 +15,7 @@ import {
   walkable,
   type Changes,
 } from './generated.ts'
+import { mapAreas } from '../../src/domain/areas.ts'
 import { scenarioWith } from './dungeons.ts'
 import { rules, tables } from './games.ts'
 import { spread } from './seeds.ts'
@@ -215,6 +216,23 @@ describe('落とし穴のほかの床の罠', () => {
     const placed = new Set(trapsOf(samples).flatMap(({ traps }) => traps.map(({ trapType }) => trapType)))
     const listed = tables.traps.floorTraps.filter(({ effect }) => effect !== 'Fall').map(({ id }) => id)
     expect([...placed].sort()).toEqual([...listed].sort())
+  })
+  test('INV-08, 24: テレポーターは、ドアの前になく、通れないとみなしても階が分かれない', () => {
+    let count = 0
+    for (const dungeon of samples) {
+      const walled = structuredClone(dungeon)
+      for (const { terrain, traps, doors } of walled.floors) {
+        for (const { x, y } of traps.filter(({ trapType }) => trapType === 'teleporter')) {
+          count++
+          expect(doors.some((door) => Math.abs(door.x - x) + Math.abs(door.y - y) === 1)).toBe(false)
+          const row = terrain[y] ?? ''
+          terrain[y] = `${row.slice(0, x)}-${row.slice(x + 1)}`
+        }
+      }
+      const areas = (shape: Dungeon) => mapAreas(shape).kindOf.filter((kind) => kind === 'Area').length
+      expect(areas(walled)).toBe(areas(dungeon))
+    }
+    expect(count).toBeGreaterThan(50)
   })
   test('最多を 0 にすれば、置かない', () => {
     const none = passed(chain, { placement: { maxTraps: 0, depthPerTrap: 100 } }, 20)

@@ -263,14 +263,6 @@ function safeStates(graph: Graph): readonly Uint8Array[] {
 }
 
 /** 今のシナリオの状態で、その場所からも、その先のどこからも、生きて街に戻れるか（REQ-163） */
-export function isSafe(
-  dungeon: DungeonView,
-  scenario: ScenarioView,
-  position: DeepReadonly<Position>,
-): boolean {
-  return safePlaces(dungeon, scenario)(position)
-}
-/** 多くの場所を調べるときの isSafe。計算は1回だけで済む */
 export function safePlaces(
   dungeon: DungeonView,
   scenario: ScenarioView,

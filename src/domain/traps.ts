@@ -1,5 +1,5 @@
 import type { Position } from '../generated/save-data.ts'
-import type { ArrowTrap, FloorTrap, GasTrap, PitTrap } from '../generated/t10-traps.ts'
+import type { ArrowTrap, FloorTrap, PitTrap } from '../generated/t10-traps.ts'
 import { floorAt, isGround, isSameCell, monsterAt, placeOf } from './cells.ts'
 import { rollDice } from './dice.ts'
 import { armorClass } from './equipment.ts'
@@ -30,7 +30,7 @@ export function harm(
     case 'Arrow':
       return shoot(game, trap, context)
     case 'SleepGas':
-      return spreadGas(game, trap, context)
+      return spreadGas(game, context)
     case 'Hold':
       return accept({ ...game, party: { ...game.party, heldTurns: trap.turns } })
   }
@@ -78,7 +78,7 @@ function shoot(
 }
 
 /** 行動可能な全員が、それぞれ耐性で防ぐ */
-function spreadGas(game: Game, _trap: DeepReadonly<GasTrap>, { dice, tables }: Context): Accepted {
+function spreadGas(game: Game, { dice, tables }: Context): Accepted {
   const able = new Set(ableMembers(game).map(({ id }) => id))
   const asleep = inOrder(game)
     .filter((c) => able.has(c.id))
