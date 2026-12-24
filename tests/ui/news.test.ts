@@ -28,14 +28,31 @@ test('REQ-118: 呪いを見分けたら、その品の名前を知らせる', ()
 test('起きた順に、1つずつ知らせる。登録したワープ先と、目覚めた者も分かる', () => {
   const lines = news(
     { type: 'TrapSprung', trapType: 'pit' },
-    { type: 'RepeatableEventOccurred', definitionId: 'altar' },
+    { type: 'RepeatableEventOccurred', definitionId: 'warp-registration' },
     { type: 'WarpRegistered', warp: 'w1' },
     { type: 'WokeUp', character: 1 },
   )
   expect(lines).toHaveLength(4)
   expect(lines[0]).toContain('罠')
-  expect(lines[2]).toContain('地下2階')
+  expect(lines[2]).toContain('月の祭壇（地下2階）')
   expect(lines[3]).toContain(NAME)
+})
+test('REQ-104, 187: 品、イベント、目的を、T-14 の文で知らせる', () => {
+  const row = tables.scenarioParts.events.find(({ id }) => id === 'old-hermit')
+  const goal = tables.scenarioParts.goals.find(({ id }) => id === game.scenario?.goal.definitionId)
+  expect(
+    news(
+      { type: 'OneTimeEventOccurred', event: 'e1' },
+      { type: 'KeyItemFound', keyItem: 'k1' },
+      { type: 'GoalFulfilled' },
+    ),
+  ).toEqual([row?.text, '青銅の鍵を手に入れた', goal?.fulfilled])
+})
+test('REQ-187: 目的の場所で足りないものの名前を知らせる', () => {
+  const lacking = gameIn('Exploration', ({ scenario }) => {
+    if (scenario) scenario.goal.requires = ['k1']
+  })
+  expect(newsOf([{ type: 'GoalIncomplete' }], lacking, tables)[0]).toContain('青銅の鍵')
 })
 
 test('直近の数行だけを残す', () => {

@@ -1,6 +1,7 @@
 import { isGround, isSameCell, placeOf, type Cell, type FloorView } from '../domain/cells.ts'
 import { definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
+import { isGoalOpen } from '../domain/scenario.ts'
 import type { Tables } from '../domain/tables.ts'
 import { visibleCells, visibleMonsters } from '../domain/vision.ts'
 
@@ -54,7 +55,7 @@ const keyOf = ({ x, y }: Cell): string => `${x},${y}`
 
 /** 階にある物の記号を、マスごとに、優先して表示する順に並べたもの */
 function placedThings(game: Game, tables: Tables): Map<string, string[]> {
-  const { dungeon, position, floor } = placeOf(game)
+  const { dungeon, scenario, position, floor } = placeOf(game)
   const { depth } = position
   const placed = new Map<string, string[]>()
   const put = (symbol: string, cells: readonly Cell[]) => {
@@ -80,6 +81,7 @@ function placedThings(game: Game, tables: Tables): Map<string, string[]> {
     floor.chests.filter(({ opened }) => !opened),
   )
   put('?', floor.oneTimeEvents)
+  if (isGoalOpen(scenario) && dungeon.goalAt.depth === depth) put('?', [dungeon.goalAt])
   put('!', floor.repeatableEvents)
   for (const { x, y, item } of floor.items) put(itemSymbol(item.definitionId, tables), [{ x, y }])
   put(

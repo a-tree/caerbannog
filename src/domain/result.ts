@@ -21,6 +21,7 @@ export type Reason =
   | 'Blocked'
   | 'ConditionUnmet'
   | 'NoActiveScenario'
+  | 'ScenarioActive'
   | 'NothingToPick'
   | 'NotOnStairs'
   | 'SeenByHostile'
@@ -88,6 +89,10 @@ export type GameEvent =
   /** イベントB（REQ-105） */
   | { readonly type: 'RepeatableEventOccurred'; readonly definitionId: string }
   | { readonly type: 'WarpRegistered'; readonly warp: string }
+  /** 目的の場所で、目的を果たした（REQ-187） */
+  | { readonly type: 'GoalFulfilled' }
+  /** 目的の場所に着いたが、必要なものが揃っていない */
+  | { readonly type: 'GoalIncomplete' }
   // 街に戻ったとき
   | { readonly type: 'ScenarioCompleted' }
   | { readonly type: 'AbrielUnlocked'; readonly character: number }

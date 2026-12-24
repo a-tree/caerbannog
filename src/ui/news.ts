@@ -1,10 +1,12 @@
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import type { Tables } from '../domain/tables.ts'
+import { missingForGoal } from '../domain/scenario.ts'
+import { rowOf, type Tables } from '../domain/tables.ts'
 import type { GameEvent } from '../domain/turn.ts'
+import { partName, warpName } from './scenarioText.ts'
 
 // ダンジョンで起きたことの知らせ。game は起きた後の状態。
-// 罠、イベント、キーアイテムの名前は、T-10 と T-14 ができてから加える
+// 罠の名前は、T-10 ができてから加える
 
 export function newsOf(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
   return events.flatMap((event) => textOf(event, game, tables) ?? [])
@@ -21,7 +23,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | undefine
     case 'ItemLeft':
       return `${itemOf(event.definitionId)}がある。持ち物が一杯で拾えない`
     case 'KeyItemFound':
-      return 'キーアイテムを手に入れた'
+      return `${partName(event.keyItem, game, tables)}を手に入れた`
     case 'CurseDetected': {
       const owner = game.roster.find((c) => c.id === event.character)
       const entry = owner?.inventory.find(({ item }) => item.id === event.item)
@@ -31,11 +33,22 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | undefine
       return '必要なものが揃い、通れるようになった'
     case 'TrapSprung':
       return '罠が作動した！'
-    case 'OneTimeEventOccurred':
+    case 'OneTimeEventOccurred': {
+      const occurred = game.scenario?.events.find(({ id }) => id === event.event)
+      return occurred && rowOf(tables.scenarioParts.events, occurred.definitionId).text
+    }
     case 'RepeatableEventOccurred':
-      return '何かが起きた'
+      return rowOf(tables.scenarioParts.repeatableEvents, event.definitionId).text
+    case 'GoalFulfilled':
+      return game.scenario
+        ? rowOf(tables.scenarioParts.goals, game.scenario.goal.definitionId).fulfilled
+        : undefined
+    case 'GoalIncomplete': {
+      const missing = game.scenario ? missingForGoal(game.scenario) : []
+      return `ここが目的の場所だが、まだ足りないものがある: ${missing.map((id) => partName(id, game, tables)).join('、')}`
+    }
     case 'WarpRegistered':
-      return `${warpName(event.warp, game)}を登録した`
+      return `${warpName(event.warp, game, tables)}を登録した`
     case 'WokeUp':
       return `${nameOf(event.character)}は目を覚ました`
     case 'ScenarioCompleted':
@@ -50,12 +63,6 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | undefine
     case 'DiedOfOldAge':
       return undefined
   }
-}
-
-/** ワープ先の名前（T-14）ができるまでは、階で表す */
-export function warpName(id: string, { dungeon }: Game): string {
-  const point = dungeon?.warpPoints.find(({ warpDestinationId }) => warpDestinationId === id)
-  return point ? `地下${point.position.depth}階のワープ先` : 'ワープ先'
 }
 
 /** 画面に残すメッセージの行数 */

@@ -64,6 +64,16 @@ describe('REQ-34: 今いる階を、用語集の記号で表示する', () => {
           ],
         }),
     ],
+    ['目的の場所', '?', ({ dungeon }) => (dungeon.goalAt = { depth: 1, ...here })],
+    ['ほかの階の目的の場所は出さない', '.', ({ dungeon }) => (dungeon.goalAt = { depth: 2, ...here })],
+    [
+      '果たした後の目的の場所は床と同じ',
+      '.',
+      ({ dungeon, scenario }) => {
+        dungeon.goalAt = { depth: 1, ...here }
+        scenario.status = 'GoalMet'
+      },
+    ],
     ['見つけていない罠は床と同じ', '.', ({ floor }) => floor.traps.push(trap('Hidden'))],
     ['解除した罠は床と同じ', '.', ({ floor }) => floor.traps.push(trap('Disarmed'))],
     ['開けた宝箱は床と同じ', '.', ({ floor }) => floor.chests.push(chest(true))],

@@ -136,7 +136,7 @@ export function Exploration(props: Props) {
         {isMenuOpen && (
           <div className="dialog">
             {isChoosingWarp ? (
-              <WarpMenu {...{ game, say }} onCommand={perform} />
+              <WarpMenu {...{ game, say, tables }} onCommand={perform} />
             ) : (
               <ElevatorMenu
                 key={`${position.depth}:${position.x},${position.y}`}
@@ -244,8 +244,8 @@ function ElevatorMenu({
 }
 
 /** ワープ先の枠が一杯のとき、代わりに消すものを選ぶ（REQ-161） */
-function WarpMenu({ game, say, onCommand }: Omit<MenuProps, 'session'>) {
-  const items = warpItems(game)
+function WarpMenu({ game, tables, say, onCommand }: Omit<MenuProps, 'session'> & Pick<Props, 'tables'>) {
+  const items = warpItems(game, tables)
   return (
     <Menu
       title="MALOR の行き先が一杯です。何を消して登録しますか？"

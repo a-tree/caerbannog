@@ -6,6 +6,7 @@ import experience from '../../src/data/t04-experience.json' with { type: 'json' 
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spellLearning from '../../src/data/t07-spell-learning.json' with { type: 'json' }
 import townServices from '../../src/data/t11-town-services.json' with { type: 'json' }
+import scenarioParts from '../../src/data/t14-scenario-parts.json' with { type: 'json' }
 import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
 import type { Dice, Question } from '../../src/domain/dice.ts'
 import type { CombatState, Game, GameMode, Phase } from '../../src/domain/game.ts'
@@ -18,6 +19,7 @@ import type { Experience } from '../../src/generated/t04-experience.ts'
 import type { Items } from '../../src/generated/t05-items.ts'
 import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
 import type { TownServices } from '../../src/generated/t11-town-services.ts'
+import type { ScenarioParts } from '../../src/generated/t14-scenario-parts.ts'
 import type { Exploration } from '../../src/generated/t15-exploration.ts'
 import { character, sampleSave } from '../schema/sample.ts'
 
@@ -31,6 +33,14 @@ export const tables: Tables = freeze({
   items: items as Items,
   spellLearning: spellLearning as SpellLearning,
   townServices: townServices as TownServices,
+  scenarioParts: {
+    ...(scenarioParts as ScenarioParts),
+    // 今の形状にはない、ただのイベントB
+    repeatableEvents: [
+      ...(scenarioParts as ScenarioParts).repeatableEvents,
+      { id: 'spring', text: '泉がある', sources: [] },
+    ],
+  },
   exploration: exploration as Exploration,
 })
 export const data = { rules, tables, createDungeon: noDungeon }

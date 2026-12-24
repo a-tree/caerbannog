@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createSession, type Ports, type SessionResult } from '../../src/application/session.ts'
+import { createDice } from '../../src/domain/dice.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
@@ -117,6 +118,22 @@ const ACTIONS: Record<string, Run> = {
     if (target === undefined || payer === undefined) throw new Error('治療できない者か、払う者がいない')
     return run(toGame(game), { type: 'HealAtTemple', target, payer })
   },
+  // 生成の中身は tests/domain/scenario.test.ts で確かめる。形状はモデルのものを使う
+  startScenario: ({ game }, after) => {
+    const { dungeon } = toGame(after.game)
+    const using = { ...context, tables: realTables, dice: createDice([1, 2, 3, 4]) }
+    return run(
+      toGame(game),
+      { type: 'StartScenario' },
+      { ...using, createDungeon: () => structuredClone(dungeon) as Dungeon },
+    )
+  },
+  abandonScenario: ({ game }) => run(toGame(game), { type: 'AbandonScenario', confirmed: true }),
+  rejectAbandonScenario: (before, after) =>
+    run(toGame(before.game), {
+      type: 'AbandonScenario',
+      confirmed: reasonOf(after) !== 'NeedsConfirmation',
+    }),
   enterDungeon: ({ game }) => run(toGame(game), { type: 'EnterDungeon' }),
   // モデルのドアは地図にないので、必ず通れない、地図の外へ動く
   rejectMove: ({ game }) => {
@@ -184,7 +201,6 @@ const PLANNED: Record<number, string[]> = {
     ...['castBuffInCamp', 'castHealInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
     'rejectCastLoktofeit',
   ],
-  12: ['abandonScenario', 'rejectAbandonScenario', 'startScenario'],
 }
 
 const without = (all: readonly number[], removed: readonly number[]) =>
@@ -282,6 +298,11 @@ describe('モデルと同じ結果になる', () => {
         party: [],
         scenario: { status: { tag: 'NoScenario' } },
       })
+    } else if (after.action === 'startScenario') {
+      // モデルのシナリオは、決まった品とイベントだけを持つ
+      const expected = toGame(after.game)
+      expect(game.scenario?.status).toBe(expected.scenario?.status)
+      expect({ ...forgetUnmodeled(game), scenario: null }).toEqual({ ...expected, scenario: null })
     } else if (after.action === 'changeClass') {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
     } else if (after.action === 'buyItem') {

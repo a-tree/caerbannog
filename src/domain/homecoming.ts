@@ -3,7 +3,7 @@ import { accept, type Accepted, type Context, type GameEvent } from './result.ts
 
 // 街への帰還（契約の ReturnToTown）
 
-/** 街に戻り、形状を作り直す（REQ-26, 96, 143）。turn は呼ぶ側が進める。目的を果たして GoalMet にする処理は Issue #12 で作る */
+/** 街に戻り、形状を作り直す（REQ-26, 96, 143）。turn は呼ぶ側が進める。目的を果たして GoalMet にするのは scenario.ts の reachGoal */
 export function returnToTown(game: Game, { createDungeon, rules, dice }: Context): Accepted {
   if (!game.scenario) throw new Error('シナリオがないのに、ダンジョンにいる')
   const completed = game.scenario.status === 'GoalMet'

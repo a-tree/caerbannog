@@ -248,16 +248,22 @@ describe('REQ-158, 166: モンスターを避けて着いたマスのイベン�
         const { dungeon, scenario } = parts
         const landing = floorAt(dungeon, at2(1))
         landing.repeatableEvents = [
-          { x: 2, y: 1, definitionId: 'altar', effect: 'WarpRegistration', warpDestinationId: 'w1' },
+          {
+            x: 2,
+            y: 1,
+            definitionId: 'warp-registration',
+            effect: 'WarpRegistration',
+            warpDestinationId: 'w1',
+          },
         ]
         landing.monsters = [monster(1600, 1, 1)]
-        scenario.warpDestinations = [{ id: 'w1', definitionId: 'shrine', registered: false }]
+        scenario.warpDestinations = [{ id: 'w1', definitionId: 'moon-altar', registered: false }]
         dungeon.warpPoints = [{ warpDestinationId: 'w1', position: { depth: 5, x: 2, y: 1 } }]
         edit?.(parts)
       }),
       { scenario: scenarioBelow() },
     ).game
-  const event: GameEvent = { type: 'RepeatableEventOccurred', definitionId: 'altar' }
+  const event: GameEvent = { type: 'RepeatableEventOccurred', definitionId: 'warp-registration' }
   const waiting = {
     phase: { kind: 'WarpChoice', warp: 'w1', monstersNext: true },
     party: { position: at2(2) },
@@ -369,21 +375,21 @@ describe('REQ-139, 161: ワープ先の登録', () => {
   /** 登録するイベントのマスに入る手前。w1 が登録するもので、w2 は登録済み。目印を markers 個置いてある */
   const before = (markers: number, w1Registered = false) =>
     walkIn(MAP, ({ dungeon, floor, scenario }) => {
-      const altar = { definitionId: 'altar', effect: 'WarpRegistration' as const }
+      const altar = { definitionId: 'warp-registration', effect: 'WarpRegistration' as const }
       floor.repeatableEvents = [
         { x: 3, y: 1, ...altar, warpDestinationId: 'w1' },
         { x: 5, y: 2, ...altar, warpDestinationId: 'w2' },
       ]
       scenario.warpDestinations = [
-        { id: 'w1', definitionId: 'shrine', registered: w1Registered },
-        { id: 'w2', definitionId: 'shrine', registered: true },
+        { id: 'w1', definitionId: 'moon-altar', registered: w1Registered },
+        { id: 'w2', definitionId: 'moon-altar', registered: true },
       ]
       dungeon.warpPoints = ['w1', 'w2'].map((warpDestinationId) => ({ warpDestinationId, position: at2(1) }))
       dungeon.markers = Array.from({ length: markers }, (_, i) => ({
         ...{ depth: 1 + (i % 5), x: i < 5 ? 1 : 2, y: 1 },
       }))
     }).game
-  const event: GameEvent = { type: 'RepeatableEventOccurred', definitionId: 'altar' }
+  const event: GameEvent = { type: 'RepeatableEventOccurred', definitionId: 'warp-registration' }
   const registeredOf = (game: Game) =>
     game.scenario?.warpDestinations.filter((warp) => warp.registered).map(({ id }) => id)
   const enter = (game: Game) => accepted(game, RIGHT, noDice, {}, [event])
@@ -524,8 +530,8 @@ describe('街への帰還', () => {
     scenario.events.forEach((e) => (e.occurred = e.id === 'e1'))
     scenario.conditions.forEach((c) => (c.achieved = true))
     scenario.warpDestinations = [
-      { id: 'w1', definitionId: 'shrine', registered: true },
-      { id: 'w2', definitionId: 'shrine', registered: false },
+      { id: 'w1', definitionId: 'moon-altar', registered: true },
+      { id: 'w2', definitionId: 'moon-altar', registered: false },
     ]
     /** まだ起きていないイベントと、ワープ先を置く */
     const furnish = (dungeon: Dungeon): Dungeon => {
@@ -534,7 +540,7 @@ describe('街への帰還', () => {
       putEvent(dungeon, spot, 'e2')
       dungeon.warpPoints = warps.map((warpDestinationId) => ({ warpDestinationId, position: spot }))
       floorAt(dungeon, spot).repeatableEvents = warps.map((warpDestinationId) => ({
-        ...{ x: 3, y: 1, definitionId: 'altar', effect: 'WarpRegistration', warpDestinationId },
+        ...{ x: 3, y: 1, definitionId: 'warp-registration', effect: 'WarpRegistration', warpDestinationId },
       }))
       return dungeon
     }
@@ -582,7 +588,7 @@ describe('街への帰還', () => {
     const rows = ['-------', '|<@W>.|', '|.....|', '-------']
     const { game } = walkIn(rows)
     const after = accepted(game, RIGHT, noDice, rebuilding(), [
-      { type: 'RepeatableEventOccurred', definitionId: 'town' },
+      { type: 'RepeatableEventOccurred', definitionId: 'town-warp' },
     ])
     expect(after).toMatchObject({
       mode: 'Town',

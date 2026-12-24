@@ -5,6 +5,7 @@ import type { Experience } from '../generated/t04-experience.ts'
 import type { Items } from '../generated/t05-items.ts'
 import type { SpellLearning } from '../generated/t07-spell-learning.ts'
 import type { TownServices } from '../generated/t11-town-services.ts'
+import type { ScenarioParts } from '../generated/t14-scenario-parts.ts'
 import type { Exploration } from '../generated/t15-exploration.ts'
 import type { DeepReadonly } from './game.ts'
 
@@ -17,6 +18,7 @@ export type Tables = DeepReadonly<{
   items: Items
   spellLearning: SpellLearning
   townServices: TownServices
+  scenarioParts: ScenarioParts
   exploration: Exploration
 }>
 

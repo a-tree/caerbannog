@@ -11,6 +11,8 @@ export interface Cell {
 }
 
 export const isSameCell = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y
+export const isSamePlace = (a: DeepReadonly<Position>, b: DeepReadonly<Position>): boolean =>
+  a.depth === b.depth && isSameCell(a, b)
 
 export function floorAt({ floors }: DungeonView, depth: number): FloorView {
   const floor = floors[depth - 1]

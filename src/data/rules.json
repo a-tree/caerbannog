@@ -77,5 +77,16 @@
   },
   "boss": {
     "letter": "R"
+  },
+  "scenario": {
+    "minConditions": 2,
+    "maxConditions": 4,
+    "extraPartPercent": 40,
+    "reusePercent": 40,
+    "eventPercent": 35,
+    "giftPercent": 35,
+    "goalPartPercent": 50,
+    "minWarps": 1,
+    "maxWarps": 2
   }
 }

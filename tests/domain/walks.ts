@@ -11,7 +11,7 @@ import { draw, scenarioWith } from './dungeons.ts'
 import { gameIn } from './games.ts'
 
 /** 地下1階の地図の下に、条件のない階を足して5階にする */
-const BELOW = [...Array.from({ length: 3 }, () => ['----', '|<>|', '----']), ['----', '|<.|', '----']]
+const BELOW = [...Array.from({ length: 3 }, () => ['----', '|<>|', '----']), ['-----', '|<.G|', '-----']]
 
 export interface Walk {
   readonly game: Game

@@ -46,7 +46,7 @@ function addDoor(g: Saved): void {
   floor(g).doors.push({ x: 3, y: 1, hidden: false, locked: false, conditionId: null })
 }
 const townWarp = (x: number) => ({
-  ...{ x, y: 1, definitionId: 'town', effect: 'TownWarp' as const, warpDestinationId: null },
+  ...{ x, y: 1, definitionId: 'town-warp', effect: 'TownWarp' as const, warpDestinationId: null },
 })
 /** ボスを倒して、目的を果たした */
 function achieveGoal(g: Saved): void {
@@ -260,6 +260,12 @@ describe('破られた規則を見つける', () => {
       '置かれたキーアイテムがシナリオにない',
       (g) => floor(g).keyItems.push({ x: 3, y: 1, keyItemId: 'none' }),
     ],
+    ['REF', '目的が T-14 にない', (g) => (scenario(g).goal.definitionId = 'none')],
+    ['REF', 'キーアイテムが T-14 にない', (g) => (must(scenario(g).keyItems[0]).definitionId = 'none')],
+    ['REF', 'イベントA が T-14 にない', (g) => (must(scenario(g).events[0]).definitionId = 'none')],
+    ['REF', 'ワープ先が T-14 にない', (g) => (must(scenario(g).warpDestinations[0]).definitionId = 'none')],
+    ['REF', 'イベントB が T-14 にない', (g) => (must(floor(g, 2).repeatableEvents[0]).definitionId = 'none')],
+    ['REF', '宝が T-14 にない', (g) => (scenario(g).goal.treasure = { definitionId: 'none', taken: false })],
     [
       'REF',
       '置かれたイベントがシナリオにない',
@@ -325,7 +331,7 @@ describe('破られた規則を見つける', () => {
       '条件と目的に必要な品が 9 個',
       (g) => {
         for (let i = 0; i < 8; i++) {
-          scenario(g).keyItems.push({ id: `x${i}`, definitionId: 'key', state: 'NotFound' })
+          scenario(g).keyItems.push({ id: `x${i}`, definitionId: 'bronze-key', state: 'NotFound' })
           floor(g).keyItems.push({ x: 3, y: 1, keyItemId: `x${i}` })
           const user = i < 4 ? must(scenario(g).conditions[0]) : scenario(g).goal
           user.requires.push(`x${i}`)
@@ -348,7 +354,7 @@ describe('破られた規則を見つける', () => {
       '宝を手に入れていないのに GoalMet',
       (g) => {
         achieveGoal(g)
-        scenario(g).goal.treasure = { definitionId: 't1', taken: false }
+        scenario(g).goal.treasure = { definitionId: 'temple-relic', taken: false }
       },
     ],
     [
@@ -356,7 +362,7 @@ describe('破られた規則を見つける', () => {
       '必要な品が揃わないのに GoalMet',
       (g) => {
         achieveGoal(g)
-        scenario(g).keyItems.push({ id: 'k2', definitionId: 'key', state: 'NotFound' })
+        scenario(g).keyItems.push({ id: 'k2', definitionId: 'bronze-key', state: 'NotFound' })
         scenario(g).goal.requires.push('k2')
         floor(g).keyItems.push({ x: 3, y: 1, keyItemId: 'k2' })
       },
@@ -481,7 +487,7 @@ describe('破られた規則を見つける', () => {
       'REQ-155',
       '2つのイベントが同じ品を与える',
       (g) => {
-        scenario(g).events.push({ id: 'e2', definitionId: 'gift', grants: ['k1'], occurred: false })
+        scenario(g).events.push({ id: 'e2', definitionId: 'old-hermit', grants: ['k1'], occurred: false })
         floor(g).oneTimeEvents.push({ x: 3, y: 1, eventId: 'e2' })
       },
     ],

@@ -2,7 +2,8 @@ import { isSameCell, placeOf } from '../domain/cells.ts'
 import type { Game } from '../domain/game.ts'
 import type { Command } from '../domain/turn.ts'
 import type { MenuItem } from './menu.ts'
-import { warpName } from './news.ts'
+import type { Tables } from '../domain/tables.ts'
+import { warpName } from './scenarioText.ts'
 
 // マスに着いて、その場で開くメニュー（docs/design/ui.md の「開く画面と選ぶ順」）
 
@@ -17,7 +18,7 @@ interface WarpItem extends MenuItem {
   readonly command: Command
 }
 /** ワープ先の枠が一杯のときの選択肢（REQ-161）。押し間違いで失わないように、「見送る」を先頭に置く */
-export function warpItems(game: Game): WarpItem[] {
+export function warpItems(game: Game, tables: Tables): WarpItem[] {
   const { dungeon, scenario } = placeOf(game)
   const removals: { label: string; command: Command }[] = [
     ...dungeon.markers.map((position) => ({
@@ -27,7 +28,7 @@ export function warpItems(game: Game): WarpItem[] {
     ...scenario.warpDestinations
       .filter(({ registered }) => registered)
       .map(({ id }) => ({
-        label: `${warpName(id, game)}を消す`,
+        label: `${warpName(id, game, tables)}を消す`,
         command: { type: 'RegisterWarp' as const, replace: { kind: 'Warp' as const, id } },
       })),
   ]

@@ -1,0 +1,326 @@
+{
+  "goals": [
+    {
+      "id": "hidden-treasure",
+      "name": "隠された財宝を手に入れる",
+      "request": "洞窟の最も深い所に、古い王の財宝が眠っているという。見つけ出して持ち帰れ",
+      "fulfilled": "ついに財宝を見つけた！ 街へ持ち帰ろう",
+      "treasure": "old-kings-treasure",
+      "sources": [
+        {
+          "fields": ["name", "request", "fulfilled", "treasure"],
+          "kind": "new",
+          "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
+        }
+      ]
+    },
+    {
+      "id": "captive-princess",
+      "name": "囚われた姫を助ける",
+      "request": "姫がさらわれ、洞窟の最も深い所に囚われている。助け出して連れ帰れ",
+      "fulfilled": "囚われていた姫を助け出した！ 街へ連れ帰ろう",
+      "treasure": null,
+      "sources": [
+        {
+          "fields": ["name", "request", "fulfilled", "treasure"],
+          "kind": "new",
+          "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
+        }
+      ]
+    },
+    {
+      "id": "stolen-relic",
+      "name": "盗まれた秘宝を取り戻す",
+      "request": "寺院の秘宝が盗まれ、洞窟の最も深い所に隠された。取り戻して持ち帰れ",
+      "fulfilled": "盗まれた秘宝を取り戻した！ 街へ持ち帰ろう",
+      "treasure": "temple-relic",
+      "sources": [
+        {
+          "fields": ["name", "request", "fulfilled", "treasure"],
+          "kind": "new",
+          "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
+        }
+      ]
+    }
+  ],
+  "treasures": [
+    {
+      "id": "old-kings-treasure",
+      "name": "古い王の財宝",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "temple-relic",
+      "name": "寺院の秘宝",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    }
+  ],
+  "keyItems": [
+    {
+      "id": "statue-of-bear",
+      "name": "クマの置物",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "adjusted",
+          "work": "Wizardry I（ファミコン版、得物屋24時間の表）",
+          "url": "https://emonoya.net/item/1/fc1i_6.html",
+          "note": "元の名前は「クマのおきもの」。漢字を交えた"
+        }
+      ]
+    },
+    {
+      "id": "statue-of-frog",
+      "name": "カエルの置物",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "adjusted",
+          "work": "Wizardry I（ファミコン版、得物屋24時間の表）",
+          "url": "https://emonoya.net/item/1/fc1i_6.html",
+          "note": "元の名前は「カエルのおきもの」。漢字を交えた"
+        }
+      ]
+    },
+    {
+      "id": "bronze-key",
+      "name": "青銅の鍵",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "adjusted",
+          "work": "Wizardry I（ファミコン版、得物屋24時間の表）",
+          "url": "https://emonoya.net/item/1/fc1i_6.html",
+          "note": "元の名前は「せいどうのかぎ」。漢字を交えた"
+        }
+      ]
+    },
+    {
+      "id": "silver-key",
+      "name": "銀の鍵",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "adjusted",
+          "work": "Wizardry I（ファミコン版、得物屋24時間の表）",
+          "url": "https://emonoya.net/item/1/fc1i_6.html",
+          "note": "元の名前は「ぎんのかぎ」。漢字を交えた"
+        }
+      ]
+    },
+    {
+      "id": "gold-key",
+      "name": "金の鍵",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "adjusted",
+          "work": "Wizardry I（ファミコン版、得物屋24時間の表）",
+          "url": "https://emonoya.net/item/1/fc1i_6.html",
+          "note": "元の名前は「きんのかぎ」。漢字を交えた"
+        }
+      ]
+    },
+    {
+      "id": "blue-ribbon",
+      "name": "ブルーリボン",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "adjusted",
+          "work": "Wizardry I（ファミコン版、得物屋24時間の表）",
+          "url": "https://emonoya.net/item/1/fc1i_6.html",
+          "note": "元の表記は「ブル-リボン」。長音を直した"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "lever",
+      "name": "大きなレバー",
+      "text": "壁の大きなレバーを引いた。遠くで重い物の動く音がした",
+      "givesKeyItem": false,
+      "sources": [
+        {
+          "fields": ["name", "text", "givesKeyItem"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "stone-tablet",
+      "name": "石碑の言葉",
+      "text": "古い石碑に、合言葉が刻まれている。しっかりと覚えた",
+      "givesKeyItem": false,
+      "sources": [
+        {
+          "fields": ["name", "text", "givesKeyItem"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "sealed-candle",
+      "name": "封印のろうそく",
+      "text": "青く燃えるろうそくを吹き消した。何かの封印が解けた",
+      "givesKeyItem": false,
+      "sources": [
+        {
+          "fields": ["name", "text", "givesKeyItem"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "rabbit-shrine",
+      "name": "ウサギのほこら",
+      "text": "白いウサギを祭ったほこらに祈った。体が淡い光に包まれた",
+      "givesKeyItem": false,
+      "sources": [
+        {
+          "fields": ["name", "text", "givesKeyItem"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "lost-explorer",
+      "name": "迷った冒険者",
+      "text": "道に迷った冒険者に帰り道を教えると、お礼に品をくれた",
+      "givesKeyItem": true,
+      "sources": [
+        {
+          "fields": ["name", "text", "givesKeyItem"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "old-hermit",
+      "name": "洞窟の隠者",
+      "text": "隠者が「先へ行くなら、これが要る」と、品を差し出した",
+      "givesKeyItem": true,
+      "sources": [
+        {
+          "fields": ["name", "text", "givesKeyItem"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "skeleton",
+      "name": "旅人の骸骨",
+      "text": "壁にもたれた骸骨が、品を握りしめている。そっと受け取った",
+      "givesKeyItem": true,
+      "sources": [
+        {
+          "fields": ["name", "text", "givesKeyItem"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "loose-stone",
+      "name": "ゆるんだ石",
+      "text": "壁の石が1つゆるんでいる。外すと、奥に品が隠してあった",
+      "givesKeyItem": true,
+      "sources": [
+        {
+          "fields": ["name", "text", "givesKeyItem"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    }
+  ],
+  "repeatableEvents": [
+    {
+      "id": "town-warp",
+      "text": "床の魔法陣が輝き、体が宙に浮いた",
+      "sources": [
+        {
+          "fields": ["text"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "warp-registration",
+      "text": "台座の水晶に、遠くの景色が映っている",
+      "sources": [
+        {
+          "fields": ["text"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    }
+  ],
+  "warpDestinations": [
+    {
+      "id": "moon-altar",
+      "name": "月の祭壇",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "silent-spring",
+      "name": "静かな泉",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "broken-gate",
+      "name": "崩れた門",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "star-hall",
+      "name": "星の広間",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    }
+  ]
+}

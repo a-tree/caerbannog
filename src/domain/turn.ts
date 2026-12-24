@@ -10,6 +10,7 @@ import { hasAbleMember } from './party.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
+import { executeScenario, type ScenarioCommand } from './scenario.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
 import { hasLineOfSight, recordSeen } from './vision.ts'
@@ -25,6 +26,7 @@ export type Command =
   | { readonly type: 'Rest' }
   | { readonly type: 'EnterDungeon' }
   | MovementCommand
+  | ScenarioCommand
   | WarpCommand
   | RosterCommand
   | CreationCommand
@@ -61,6 +63,9 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       return game.mode === 'Exploration' ? accept(endTurn(rest(game, context))) : reject('WrongMode')
     case 'EnterDungeon':
       return game.mode === 'Town' ? enterDungeon(game, context) : reject('WrongMode')
+    case 'StartScenario':
+    case 'AbandonScenario':
+      return game.mode === 'Town' ? executeScenario(game, command, context) : reject('WrongMode')
     case 'Move':
     case 'PickUp':
     case 'UseStairs':
