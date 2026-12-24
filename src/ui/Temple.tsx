@@ -46,7 +46,7 @@ export function Temple(props: TownProps & { readonly onClose: () => void }) {
           ? 'パーティに、料金を払う者がいません'
           : undefined
     return menu(
-      everyone.length === 0 ? '名簿に誰もいません（Esc で戻る）' : '誰を治しますか？',
+      everyone.length === 0 ? '名簿に誰もいません' : '誰を治しますか？',
       peopleOf(game, tables, everyone, cannotHeal),
       (id) => {
         go({ at: 'Payer', target: Number(id) })
