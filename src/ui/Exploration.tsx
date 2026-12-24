@@ -1,13 +1,11 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
-import { armorClass } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import { rowOf, type Tables } from '../domain/tables.ts'
+import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import { describeCommand, describeSymbol, NOT_YET, symbolText } from './help.ts'
 import { fieldAction, type Pending } from './keys.ts'
-import { STATUSES } from './labels.ts'
 import { drawMap, thingsAt } from './map.ts'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
@@ -22,6 +20,7 @@ import {
   unlockerItems,
   warpItems,
 } from './onSpot.ts'
+import { PartyStatus } from './PartyStatus.tsx'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
 
@@ -184,7 +183,7 @@ export function Exploration(props: Props) {
           </div>
         )}
       </div>
-      <Status game={game} tables={tables} />
+      <PartyStatus game={game} tables={tables} />
       <div className="log" role="log">
         {log.map((line, i) => (
           <p key={i}>{line}</p>
@@ -193,47 +192,6 @@ export function Exploration(props: Props) {
       </div>
       <p className="hint">?: コマンドの説明、/: 記号の説明、?*: 全てのヘルプ、Esc: システムメニュー</p>
     </section>
-  )
-}
-
-/** パーティと、有効な効果 */
-function Status({ game: { party, roster }, tables }: Pick<Props, 'game' | 'tables'>) {
-  const members = party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
-  return (
-    <div className="party">
-      <table>
-        <thead>
-          <tr>
-            <th>名前</th>
-            <th>AC</th>
-            <th>HP</th>
-            <th>状態</th>
-          </tr>
-        </thead>
-        <tbody>
-          {members.map((c) => (
-            <tr key={c.id}>
-              <td className="name">{c.name}</td>
-              <td>{armorClass(c, tables)}</td>
-              <td>
-                {c.hp}/{c.maxHp}
-              </td>
-              <td>
-                {[STATUSES[c.status], ...(c.poisoned ? ['毒'] : []), ...(c.silenced ? ['沈黙'] : [])].join(
-                  ' ',
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {party.activeEffects.map(({ spell, remainingTurns }) => (
-        <p key={spell}>
-          効果: {rowOf(tables.spellLearning.spells, spell).name}
-          {remainingTurns !== null && ` 残り ${remainingTurns}`}
-        </p>
-      ))}
-    </div>
   )
 }
 

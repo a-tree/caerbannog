@@ -59,7 +59,7 @@ main:has(.exploration) > [role='status']:empty {
 .map {
   margin: 0;
   /* 幅は 1文字 0.6em × 80 列、高さは 1.2em × 24 行 */
-  font-size: clamp(12px, min((100vw - 17rem) / 49, (100vh - 16rem) / 29), 32px);
+  font-size: clamp(12px, min((100vw - 20rem) / 49, (100vh - 16rem) / 29), 32px);
   line-height: 1.2;
 }
 .map div {
@@ -90,13 +90,21 @@ main:has(.exploration) > [role='status']:empty {
   text-align: left;
 }
 .party th:nth-child(2) {
-  width: 3ch;
+  width: 6ch;
 }
 .party th:nth-child(3) {
-  width: 8ch;
+  width: 4ch;
 }
 .party th:nth-child(4) {
+  width: 8ch;
+}
+.party th:nth-child(5) {
   width: 9ch;
+}
+/* キャンプでは、長い名前も省略しない */
+.camp .party {
+  max-width: 40rem;
+  font-size: 1rem;
 }
 .party .name {
   overflow: hidden;

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { armorClass, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
@@ -10,6 +10,7 @@ import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { Rename } from './Name.tsx'
 import type { TownProps } from './Town.tsx'
+import { TrailContext } from './trail.ts'
 
 type Place =
   | { readonly at: 'Who' }
@@ -17,10 +18,12 @@ type Place =
   | { readonly at: 'Rename'; readonly target: number }
   | { readonly at: 'Item' | 'GiveTo' | 'ConfirmDiscard'; readonly target: number; readonly item: number }
 
-/** 酒場の「仲間を見る」。パーティの者の確認、装備の付け外し、受け渡し、捨てること、名前の変更（REQ-181, 184, 188） */
+/** 酒場とキャンプの「仲間を見る」。確認、装備の付け外し、受け渡し、捨てること（REQ-49, 181, 184）。名前の変更は酒場だけ（REQ-188） */
 export function Members(props: TownProps & { readonly onClose: () => void }) {
   const { game, session, tables, onMessage, onClose } = props
   const [place, setPlace] = useState<Place>({ at: 'Who' })
+  const inCamp = game.mode === 'Camp'
+  const trail = useContext(TrailContext)
   const go = (next: Place) => {
     onMessage('')
     setPlace(next)
@@ -96,7 +99,7 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
               key: listKey(index),
               label: itemLabel(entry, tables),
             })),
-            { id: RENAME, key: 'n', label: '名前を変える' },
+            ...(inCamp ? [] : VIEWER_ITEMS),
           ],
           (id) => {
             go(id === RENAME ? { at: 'Rename', target } : { at: 'Item', target, item: Number(id) })
@@ -116,7 +119,11 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
   /** 操作して、できたら持ち物の一覧に戻る */
   const perform = (command: Command, done: string) => {
     const result = session.dispatch(command)
-    if (result.type === 'Accepted') setPlace(sheet)
+    if (result.type === 'Accepted') {
+      // 捨てた後は、最後の「戻る」に置く。Enter の連打で、次の品を装備したり捨てたりするのを防ぐ
+      if (command.type === 'DiscardItem') trail.point('members/Sheet', person.inventory.length)
+      setPlace(sheet)
+    }
     const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
     if (result.type === 'Rejected') onMessage(messageOf(result))
     else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
@@ -160,7 +167,10 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       (id) => {
         if (id === 'equip') perform(equip, `${name}を装備しました`)
         else if (id === 'unequip') perform(unequip, `${name}を外しました`)
-        else go({ at: id === 'give' ? 'GiveTo' : 'ConfirmDiscard', target, item })
+        else if (id === 'give') go({ at: 'GiveTo', target, item })
+        // 足元に落ちるだけで拾い直せるので、確かめない（REQ-184）
+        else if (inCamp) perform(discard(true), `${name}を足元に捨てました`)
+        else go({ at: 'ConfirmDiscard', target, item })
       },
       () => {
         go(sheet)

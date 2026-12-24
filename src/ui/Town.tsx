@@ -12,6 +12,7 @@ import { Members, RosterViewer } from './Members.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
+import { Reorder, reorderItem } from './Reorder.tsx'
 import { Shop } from './Shop.tsx'
 import { Temple } from './Temple.tsx'
 
@@ -34,6 +35,7 @@ type Place =
         | 'Town'
         | 'Tavern'
         | 'Members'
+        | 'Reorder'
         | 'View'
         | 'Shop'
         | 'Temple'
@@ -130,6 +132,7 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
               ...{ id: 'Members' as const, key: 'm', label: '仲間を見る（装備・受け渡し・捨てる・名前）' },
               disabled: emptyReason(members, 'パーティ'),
             },
+            reorderItem(members),
             ...goldItems,
           ],
           (id) => {
@@ -161,6 +164,7 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
           />
         )
       case 'Members':
+      case 'Reorder':
       case 'View':
       case 'Shop':
       case 'Temple':
@@ -327,6 +331,7 @@ const emptyReason = (ids: readonly number[], where: string) =>
 /** 別のファイルの画面と、閉じたときに戻る先 */
 const SCREENS = {
   Members: [Members, 'Tavern'],
+  Reorder: [Reorder, 'Tavern'],
   View: [RosterViewer, 'Training'],
   Shop: [Shop, 'Town'],
   Temple: [Temple, 'Town'],

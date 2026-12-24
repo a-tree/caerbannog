@@ -55,6 +55,7 @@ export type Reason =
   | 'NoSuchStop'
   | 'CannotUnlock'
   | 'NotLocked'
+  | 'InvalidOrder'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 export type GameEvent =

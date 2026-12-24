@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
+import { Camp } from './Camp.tsx'
 import { Exploration } from './Exploration.tsx'
 import { Help } from './Help.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
@@ -214,36 +215,16 @@ interface GameScreenProps {
   readonly onMessage: (text: string) => void
 }
 
-/** 今の GameMode の画面。キャンプの残りは Issue #8、戦闘は Issue #10 で作る */
+/** 今の GameMode の画面。戦闘は Issue #10 で作る */
 function GameScreen(props: GameScreenProps) {
   const { game, session, tables, onScenario, onSystem, onMessage } = props
   switch (game.mode) {
     case 'Town':
       return <Town {...{ game, session, tables, onScenario, onSystem, onMessage }} />
-    case 'Camp': {
-      const leave = () => {
-        onMessage(messageOf(session.dispatch({ type: 'LeaveCamp' })))
-      }
-      return (
-        <Menu
-          key="camp"
-          name="camp"
-          title="キャンプ"
-          items={[{ id: 'leave', key: 'c', label: 'キャンプを出る', goesBack: true }, SCENARIO, SYSTEM]}
-          onBack={leave}
-          onChoose={(id) => {
-            if (id === 'leave') leave()
-            else if (id === 'scenario') onScenario()
-            else onSystem()
-          }}
-          onMessage={onMessage}
-        />
-      )
-    }
+    case 'Camp':
+      return <Camp {...{ game, session, tables, onScenario, onSystem, onMessage }} />
     case 'Exploration':
     case 'Combat':
       return <Exploration {...props} />
   }
 }
-const SCENARIO: MenuItem = { id: 'scenario', key: 'n', label: 'シナリオ' }
-const SYSTEM: MenuItem = { id: 'system', key: 's', label: 'システム' }

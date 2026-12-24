@@ -1,0 +1,49 @@
+import { armorClass } from '../domain/equipment.ts'
+import type { Game } from '../domain/game.ts'
+import { rowOf, type Tables } from '../domain/tables.ts'
+import { conditionOf, shortClass } from './labels.ts'
+
+/** パーティの状態と、有効な効果。移動画面とキャンプに出す（docs/design/ui.md） */
+export function PartyStatus({
+  game: { party, roster },
+  tables,
+}: {
+  readonly game: Game
+  readonly tables: Tables
+}) {
+  const members = party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
+  return (
+    <div className="party">
+      <table>
+        <thead>
+          <tr>
+            <th>名前</th>
+            <th>クラス</th>
+            <th>AC</th>
+            <th>HP</th>
+            <th>状態</th>
+          </tr>
+        </thead>
+        <tbody>
+          {members.map((c) => (
+            <tr key={c.id}>
+              <td className="name">{c.name}</td>
+              <td>{shortClass(c)}</td>
+              <td>{armorClass(c, tables)}</td>
+              <td>
+                {c.hp}/{c.maxHp}
+              </td>
+              <td>{conditionOf(c)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {party.activeEffects.map(({ spell, remainingTurns }) => (
+        <p key={spell}>
+          効果: {rowOf(tables.spellLearning.spells, spell).name}
+          {remainingTurns !== null && ` 残り ${remainingTurns}`}
+        </p>
+      ))}
+    </div>
+  )
+}
