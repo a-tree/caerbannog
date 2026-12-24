@@ -4,6 +4,18 @@ export interface MenuItem<Id extends string = string> {
   readonly label: string
   /** 今は選べない理由。選べるなら undefined */
   readonly disabled?: string | undefined
+  /** Esc と同じように、前に戻る項目か。あれば「戻る」を足さない */
+  readonly goesBack?: boolean
+}
+
+export const BACK = 'menu/back'
+/** Esc で戻れるメニューの最後に「戻る」を足す */
+export function withBack<Id extends string>(
+  items: readonly MenuItem<Id>[],
+  canGoBack: boolean,
+): readonly MenuItem<Id | typeof BACK>[] {
+  if (!canGoBack || items.some(({ goesBack }) => goesBack)) return items
+  return [...items, { id: BACK, key: 'q', label: '戻る' }]
 }
 
 export type MenuAction<Id extends string = string> =

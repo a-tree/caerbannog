@@ -68,6 +68,6 @@ export const peopleWithGold = (...args: Parameters<typeof peopleOf>): MenuItem[]
     return { ...item, label: `${item.label}  ${gold} G` }
   })
 
-const LIST_KEYS = 'abcdefgimnopqrstuvwxyzABCDEFGIMNOPQRSTUVWXYZ'
-/** 一覧の n 番目の項目のキー。商店の武器の一覧（在庫が増えても 44 種類以下）まで足りる。カーソルの h j k l は、大文字も飛ばす */
+const LIST_KEYS = 'abcdefgimnoprstuvwxyzABCDEFGIMNOPQRSTUVWXYZ1'
+/** 一覧の n 番目の項目のキー。商店の武器の一覧（在庫が増えても 44 種類以下）まで足りる。カーソルの h j k l は大文字も、「戻る」の q は小文字だけ飛ばす */
 export const listKey = (index: number): string => LIST_KEYS[index] ?? ''

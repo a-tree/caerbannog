@@ -245,8 +245,8 @@ export function RosterViewer(props: TownProps & { readonly onClose: () => void }
         name="viewer/Sheet"
         title="どうしますか？"
         items={VIEWER_ITEMS}
-        onChoose={(id) => {
-          go(id === RENAME ? { at: 'Rename', target } : { at: 'Who' })
+        onChoose={() => {
+          go({ at: 'Rename', target })
         }}
         onBack={() => {
           go({ at: 'Who' })
@@ -256,10 +256,7 @@ export function RosterViewer(props: TownProps & { readonly onClose: () => void }
     </>
   )
 }
-const VIEWER_ITEMS = [
-  { id: RENAME, key: 'n', label: '名前を変える' },
-  { id: 'back', key: 'q', label: '戻る' },
-]
+const VIEWER_ITEMS = [{ id: RENAME, key: 'n', label: '名前を変える' }]
 
 /** キャラクターの詳しい情報 */
 function Sheet({ person, tables }: { readonly person: Game['roster'][number]; readonly tables: Tables }) {

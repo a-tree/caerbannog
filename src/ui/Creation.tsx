@@ -172,7 +172,7 @@ export function AllocateBonus({ creation, session, tables, onMessage }: Allocate
       label: 'クラスを選ぶ',
       disabled: incomplete ? `ボーナス点が ${left} 残っています` : undefined,
     },
-    { id: 'cancel', key: 'q', label: '作成をやめる' },
+    { id: 'cancel', key: 'q', label: '作成をやめる', goesBack: true },
   ]
   return (
     <>
@@ -203,6 +203,6 @@ export function AllocateBonus({ creation, session, tables, onMessage }: Allocate
 }
 // 押し間違いで失わないように、「いいえ」を最初に選んでおく
 const CANCEL_ITEMS = [
-  { id: 'no', key: 'n', label: 'いいえ' },
+  { id: 'no', key: 'n', label: 'いいえ', goesBack: true },
   { id: 'yes', key: 'y', label: 'はい' },
 ] as const

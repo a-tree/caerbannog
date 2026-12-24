@@ -229,7 +229,7 @@ function GameScreen(props: GameScreenProps) {
           key="camp"
           name="camp"
           title="キャンプ"
-          items={[{ id: 'leave', key: 'c', label: 'キャンプを出る' }, SCENARIO, SYSTEM]}
+          items={[{ id: 'leave', key: 'c', label: 'キャンプを出る', goesBack: true }, SCENARIO, SYSTEM]}
           onBack={leave}
           onChoose={(id) => {
             if (id === 'leave') leave()

@@ -27,7 +27,6 @@ export function Scenario({ game, session, tables, onMessage, onClose }: Props) {
     setConfirming(false)
     onMessage(result.type === 'Accepted' ? done : messageOf(result))
   }
-  const back: MenuItem = { id: 'back', key: 'q', label: '戻る' }
   const items: MenuItem[] =
     game.mode === 'Town'
       ? [
@@ -39,9 +38,8 @@ export function Scenario({ game, session, tables, onMessage, onClose }: Props) {
             ...{ id: 'abandon', key: 'a', label: '中断する' },
             disabled: disabledBy(session.check(abandon(true))),
           },
-          back,
         ]
-      : [back]
+      : []
 
   if (isConfirming) {
     return (
@@ -69,10 +67,10 @@ export function Scenario({ game, session, tables, onMessage, onClose }: Props) {
         items={items}
         onChoose={(id) => {
           if (id === 'start') perform(START, '新しいシナリオが始まりました')
-          else if (id === 'abandon') {
+          else {
             onMessage('')
             setConfirming(true)
-          } else onClose()
+          }
         }}
         onBack={onClose}
         onMessage={onMessage}

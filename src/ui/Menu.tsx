@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { menuAction, type MenuItem } from './menu.ts'
+import { BACK, menuAction, withBack, type MenuItem } from './menu.ts'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
 
@@ -11,6 +11,7 @@ interface Props<Id extends string> {
   readonly onChoose: (id: Id) => void
   /** 左右キーで増減したとき。使わないメニューでは省く */
   readonly onAdjust?: ((id: Id, delta: 1 | -1) => void) | undefined
+  /** Esc と「戻る」で呼ぶ。省くと、戻れないメニューになる */
   readonly onBack?: (() => void) | undefined
   /** 選べない理由などを示す */
   readonly onMessage: (text: string) => void
@@ -18,7 +19,8 @@ interface Props<Id extends string> {
 
 /** 縦に並んだメニュー。キー、上下キーと Enter、クリックで選ぶ（docs/design/ui.md） */
 export function Menu<Id extends string>(props: Props<Id>) {
-  const { name, title, items, onChoose, onAdjust, onBack, onMessage } = props
+  const { name, title, onChoose, onAdjust, onBack, onMessage } = props
+  const items = withBack(props.items, onBack !== undefined)
   const trail = useContext(TrailContext)
   const [selected, setCursor] = useState(() => (name === undefined ? 0 : trail.cursorOf(name)))
   useEffect(() => {
@@ -37,11 +39,13 @@ export function Menu<Id extends string>(props: Props<Id>) {
   useEffect(() => {
     list.current?.children[cursor]?.scrollIntoView({ block: 'nearest' })
   }, [cursor])
-  const choose = (item: MenuItem<Id>) => {
+  const choose = (item: (typeof items)[number]) => {
     // 項目のキーで選んでも、今のカーソルは動かさない。+ で増やした後の Enter が「増やす」になるのを防ぐ
     remember(items.indexOf(item))
-    if (item.disabled === undefined) onChoose(item.id)
-    else onMessage(item.disabled)
+    if (item.disabled !== undefined) onMessage(item.disabled)
+    else if (item.id === BACK) onBack?.()
+    // BACK のほかは、渡された項目の ID
+    else onChoose(item.id)
   }
   useKeys(
     (key, { repeat }) => {
@@ -56,7 +60,7 @@ export function Menu<Id extends string>(props: Props<Id>) {
       if (action.type === 'Back') onBack?.()
       if (action.type === 'Adjust') {
         remember(cursor)
-        onAdjust?.(action.item.id, action.delta)
+        if (action.item.id !== BACK) onAdjust?.(action.item.id, action.delta)
       }
       // 反復の Enter や Space を見逃すと、ブラウザがボタンを押したことにしてしまう
       return action.type !== 'None' || key === 'Enter' || key === ' '
@@ -100,6 +104,6 @@ export const IME_MESSAGE = '日本語入力がオンです。オフにしてく�
 
 /** 確認の答え。押し間違いで失わないように、「いいえ」を最初に選んでおく */
 export const CONFIRM_ITEMS: readonly MenuItem<'no' | 'yes'>[] = [
-  { id: 'no', key: 'n', label: 'いいえ' },
+  { id: 'no', key: 'n', label: 'いいえ', goesBack: true },
   { id: 'yes', key: 'y', label: 'はい' },
 ]

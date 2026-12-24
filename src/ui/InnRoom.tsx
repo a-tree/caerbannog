@@ -57,7 +57,7 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
     const next = () => {
       go({ at: 'Who' })
     }
-    return menu('おはようございます', [{ id: 'next', key: 'c', label: '続ける' }], next, next)
+    return menu('おはようございます', [{ id: 'next', key: 'c', label: '続ける', goesBack: true }], next, next)
   }
 
   const { guest } = place

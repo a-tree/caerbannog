@@ -36,7 +36,7 @@ export function warpItems(game: Game, tables: Tables): CommandItem[] {
       })),
   ]
   return [
-    { id: 'decline', key: 'q', label: '登録を見送る', command: DECLINE_WARP },
+    { id: 'decline', key: 'q', label: '登録を見送る', command: DECLINE_WARP, goesBack: true },
     ...removals.map((item, i) => ({ id: String(i), key: String(i + 1), ...item })),
   ]
 }
