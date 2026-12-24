@@ -8,14 +8,16 @@ import { ATTRIBUTE_NAMES, itemLabel, listKey, peopleOf, summaryOf } from './labe
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
+import { Rename } from './Name.tsx'
 import type { TownProps } from './Town.tsx'
 
 type Place =
   | { readonly at: 'Who' }
   | { readonly at: 'Sheet'; readonly target: number }
+  | { readonly at: 'Rename'; readonly target: number }
   | { readonly at: 'Item' | 'GiveTo' | 'ConfirmDiscard'; readonly target: number; readonly item: number }
 
-/** パーティの者の確認、装備の付け外し、受け渡し、捨てること（REQ-181, 184） */
+/** 酒場の「仲間を見る」。パーティの者の確認、装備の付け外し、受け渡し、捨てること、名前の変更（REQ-181, 184, 188） */
 export function Members(props: TownProps & { readonly onClose: () => void }) {
   const { game, session, tables, onMessage, onClose } = props
   const [place, setPlace] = useState<Place>({ at: 'Who' })
@@ -71,19 +73,33 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
   const person = game.roster.find((c) => c.id === target)
   if (!person) throw new Error(`${target} が名簿にいない`)
   const sheet = { at: 'Sheet', target } as const
+  if (place.at === 'Rename') {
+    return (
+      <Rename
+        name="members/Rename"
+        {...{ target, game, session, onMessage }}
+        onClose={() => {
+          setPlace(sheet)
+        }}
+      />
+    )
+  }
   if (place.at === 'Sheet') {
     return (
       <>
         <Sheet person={person} tables={tables} />
         {menu(
-          person.inventory.length === 0 ? '持ち物はありません（Esc で戻る）' : '持ち物（E は装備中）',
-          person.inventory.map((entry, index) => ({
-            id: String(entry.item.id),
-            key: listKey(index),
-            label: itemLabel(entry, tables),
-          })),
+          person.inventory.length === 0 ? '持ち物はありません' : '持ち物（E は装備中）',
+          [
+            ...person.inventory.map((entry, index) => ({
+              id: String(entry.item.id),
+              key: listKey(index),
+              label: itemLabel(entry, tables),
+            })),
+            { id: RENAME, key: 'n', label: '名前を変える' },
+          ],
           (id) => {
-            go({ at: 'Item', target, item: Number(id) })
+            go(id === RENAME ? { at: 'Rename', target } : { at: 'Item', target, item: Number(id) })
           },
           () => {
             go({ at: 'Who' })
@@ -169,6 +185,81 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     },
   )
 }
+
+const RENAME = 'rename'
+
+/** 訓練所の「キャラクターを見る」。名簿の誰でも選べる。持ち物は見るだけで、呪いも見分けない（REQ-188） */
+export function RosterViewer(props: TownProps & { readonly onClose: () => void }) {
+  const { game, session, tables, onMessage, onClose } = props
+  const [place, setPlace] = useState<
+    { readonly at: 'Who' } | { readonly at: 'Sheet' | 'Rename'; readonly target: number }
+  >({ at: 'Who' })
+  const go = (next: typeof place) => {
+    onMessage('')
+    setPlace(next)
+  }
+  if (place.at === 'Who') {
+    return (
+      <Menu
+        key="Who"
+        name="viewer/Who"
+        title="誰を見ますか？"
+        items={peopleOf(
+          game,
+          tables,
+          game.roster.map(({ id }) => id),
+        )}
+        onChoose={(id) => {
+          go({ at: 'Sheet', target: Number(id) })
+        }}
+        onBack={onClose}
+        onMessage={onMessage}
+      />
+    )
+  }
+  const { target } = place
+  if (place.at === 'Rename') {
+    return (
+      <Rename
+        name="viewer/Rename"
+        {...{ target, game, session, onMessage }}
+        onClose={() => {
+          setPlace({ at: 'Sheet', target })
+        }}
+      />
+    )
+  }
+  const person = game.roster.find((c) => c.id === target)
+  if (!person) throw new Error(`${target} が名簿にいない`)
+  return (
+    <>
+      <Sheet person={person} tables={tables} />
+      <p>
+        持ち物:{' '}
+        {person.inventory.length === 0
+          ? 'なし'
+          : person.inventory.map((entry) => itemLabel(entry, tables).trim()).join('、')}
+      </p>
+      <Menu
+        key="Sheet"
+        name="viewer/Sheet"
+        title="どうしますか？"
+        items={VIEWER_ITEMS}
+        onChoose={(id) => {
+          go(id === RENAME ? { at: 'Rename', target } : { at: 'Who' })
+        }}
+        onBack={() => {
+          go({ at: 'Who' })
+        }}
+        onMessage={onMessage}
+      />
+    </>
+  )
+}
+const VIEWER_ITEMS = [
+  { id: RENAME, key: 'n', label: '名前を変える' },
+  { id: 'back', key: 'q', label: '戻る' },
+]
 
 /** キャラクターの詳しい情報 */
 function Sheet({ person, tables }: { readonly person: Game['roster'][number]; readonly tables: Tables }) {

@@ -8,7 +8,7 @@ import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
 import { InnRoom } from './InnRoom.tsx'
 import { peopleOf } from './labels.ts'
-import { Members } from './Members.tsx'
+import { Members, RosterViewer } from './Members.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
@@ -34,6 +34,7 @@ type Place =
         | 'Town'
         | 'Tavern'
         | 'Members'
+        | 'View'
         | 'Shop'
         | 'Temple'
         | 'Inn'
@@ -126,7 +127,7 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
               disabled: emptyReason(members, 'パーティ'),
             },
             {
-              ...{ id: 'Members' as const, key: 'm', label: '仲間を見る（装備・受け渡し・捨てる）' },
+              ...{ id: 'Members' as const, key: 'm', label: '仲間を見る（装備・受け渡し・捨てる・名前）' },
               disabled: emptyReason(members, 'パーティ'),
             },
             ...goldItems,
@@ -160,6 +161,7 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
           />
         )
       case 'Members':
+      case 'View':
       case 'Shop':
       case 'Temple':
       case 'Rest': {
@@ -226,6 +228,7 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
               label: 'キャラクターを作る',
               disabled: full ? disabledBy('RosterFull') : undefined,
             },
+            { id: 'View', key: 'v', label: 'キャラクターを見る（名前の変更）', disabled },
             { id: 'PickForChange', key: 'r', label: '転職する', disabled },
             { id: 'PickForDelete', key: 'd', label: '削除する', disabled },
           ],
@@ -324,6 +327,7 @@ const emptyReason = (ids: readonly number[], where: string) =>
 /** 別のファイルの画面と、閉じたときに戻る先 */
 const SCREENS = {
   Members: [Members, 'Tavern'],
+  View: [RosterViewer, 'Training'],
   Shop: [Shop, 'Town'],
   Temple: [Temple, 'Town'],
   Rest: [InnRoom, 'Inn'],

@@ -16,6 +16,7 @@ export type RosterCommand =
     }
   | { readonly type: 'ChangeClass'; readonly character: number; readonly class: CharacterClass }
   | { readonly type: 'DeleteCharacter'; readonly character: number; readonly confirmed: boolean }
+  | { readonly type: 'RenameCharacter'; readonly character: number; readonly name: string }
   | { readonly type: 'AddToParty'; readonly character: number }
   | { readonly type: 'RemoveFromParty'; readonly character: number }
 
@@ -51,12 +52,31 @@ export function executeRoster(game: Game, command: RosterCommand, context: Conte
       if (members.includes(target.id)) return reject('InParty')
       if (!command.confirmed) return reject('NeedsConfirmation')
       return accept({ ...game, roster: game.roster.filter((c) => c !== target) })
+    case 'RenameCharacter':
+      return rename(game, target, command.name)
     case 'AddToParty':
       if (members.includes(target.id)) return reject('AlreadyInParty')
       if (members.length >= context.rules.limits.party) return reject('PartyFull')
       if (conflicts(game, target)) return reject('AlignmentConflict')
       return accept(withMembers(game, (ids) => [...ids, target.id]))
   }
+}
+
+/** 名前だけを変える（REQ-188）。規則は作成と同じ */
+function rename(game: Game, target: Member, input: string): Result {
+  const name = normalizeName(input)
+  const problem = nameProblem(
+    name,
+    game.roster.filter((c) => c !== target),
+  )
+  if (problem) return reject(problem)
+  return accept({ ...game, roster: game.roster.map((c) => (c === target ? { ...c, name } : c)) })
+}
+
+/** 揃えた名前を使えない理由（REQ-21）。others は、同じ名前にできない者 */
+function nameProblem(name: string, others: readonly Member[]): 'InvalidName' | 'NameTaken' | null {
+  if (!isValidName(name)) return 'InvalidName'
+  return others.some((c) => c.name === name) ? 'NameTaken' : null
 }
 
 const withMembers = (game: Game, change: (ids: readonly number[]) => readonly number[]): Game => ({
@@ -78,8 +98,8 @@ function startCreation(
 ): Result {
   if (game.roster.length >= rules.limits.roster) return reject('RosterFull')
   const name = normalizeName(command.name)
-  if (!isValidName(name)) return reject('InvalidName')
-  if (game.roster.some((c) => c.name === name)) return reject('NameTaken')
+  const problem = nameProblem(name, game.roster)
+  if (problem) return reject(problem)
   const { race, alignment } = command
   const bonus = rollBonus(dice, tables)
   return accept({ ...game, phase: { kind: 'BonusAllocation', name, race, alignment, bonus } })

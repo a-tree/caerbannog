@@ -380,6 +380,44 @@ describe('REQ-23, REQ-117: 転職', () => {
   })
 })
 
+describe('REQ-188: 名前の変更', () => {
+  const rename = (character: number, name: string): Command => ({ type: 'RenameCharacter', character, name })
+
+  test('パーティにいてもいなくても変えられ、名前のほかは何も変わらない', () => {
+    const before = withSecond()
+    for (const id of [1, 2]) {
+      const roster = before.roster.map((c) => (c.id === id ? { ...c, name: '黒騎士' } : c))
+      expect(accepted(before, rename(id, '黒騎士'))).toEqual({ ...before, roster })
+    }
+  })
+  test.each<Partial<Character>>([
+    { status: 'Dead', hp: 0 },
+    { status: 'Lost', hp: 0 },
+    { status: 'Paralyzed' },
+  ])('行動可能でない者も変えられる: %o', (change) => {
+    expect(find(accepted(withSecond(change), rename(2, '黒騎士')), 2)).toMatchObject({
+      ...change,
+      name: '黒騎士',
+    })
+  })
+  test('REQ-21: 作成と同じ形に揃えて登録する', () => {
+    expect(find(accepted(withSecond(), rename(2, ' か\u3099い  ')), 2).name).toBe('がい')
+  })
+  test.each<[string, string, Reason]>([
+    ['空', '', 'InvalidName'],
+    ['空白だけ', ' 　', 'InvalidName'],
+    ['17文字', 'あ'.repeat(17), 'InvalidName'],
+    ['ほかの者と同じ', '2人目', 'NameTaken'],
+    ['揃えるとほかの者と同じ', ' 2人目 ', 'NameTaken'],
+  ])('REQ-21: 拒否する: %s', (_label, name, reason) => {
+    expectRejected(withSecond(), rename(1, name), reason)
+  })
+  test('自分の今の名前なら、重複とみなさない', () => {
+    const before = withSecond()
+    expect(accepted(before, rename(2, '2人目'))).toEqual(before)
+  })
+})
+
 describe('REQ-24, REQ-154: 削除', () => {
   const remove = (id: number, confirmed = true): Command => ({
     ...{ type: 'DeleteCharacter', character: id },
@@ -475,6 +513,7 @@ const COMMANDS: Command[] = [
   start(),
   { type: 'ChangeClass', character: 2, class: 'Priest' },
   { type: 'DeleteCharacter', character: 2, confirmed: true },
+  { type: 'RenameCharacter', character: 2, name: '黒騎士' },
   { type: 'AddToParty', character: 2 },
   { type: 'RemoveFromParty', character: 1 },
 ]

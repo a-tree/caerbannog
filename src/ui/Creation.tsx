@@ -1,17 +1,15 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Phase } from '../domain/game.ts'
 import { normalizeName } from '../domain/name.ts'
 import { allocate, ATTRIBUTES } from '../domain/roster.ts'
 import type { Command } from '../domain/turn.ts'
 import type { Alignment, Attributes, CharacterClass, Race } from '../generated/save-data.ts'
-import { closesTextField } from './keys.ts'
 import { ALIGNMENTS, ATTRIBUTE_NAMES } from './labels.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
+import { NameForm } from './Name.tsx'
 import type { TownProps } from './Town.tsx'
-import { TrailContext } from './trail.ts'
-import { toKeyInput, useKeys } from './useKeys.ts'
 
 type Props = Omit<TownProps, 'game'>
 
@@ -31,6 +29,8 @@ export function StartCreation({ session, tables, onMessage, onClose }: Props & {
   if (!named) {
     return (
       <NameForm
+        name="creation/name"
+        title="名前を入れてください（16文字まで）"
         initial={name}
         onMessage={onMessage}
         onClose={onClose}
@@ -87,71 +87,6 @@ const ALIGNMENT_ITEMS = (['Good', 'Neutral', 'Evil'] as const).map((id, index) =
   key: String(index + 1),
   label: ALIGNMENTS[id],
 }))
-
-interface NameFormProps {
-  readonly initial: string
-  readonly onSubmit: (name: string) => void
-  readonly onClose: () => void
-  readonly onMessage: (text: string) => void
-}
-
-function NameForm({ initial, onSubmit, onClose, onMessage }: NameFormProps) {
-  const [name, setName] = useState(initial)
-  const input = useRef<HTMLInputElement>(null)
-  const trail = useContext(TrailContext)
-  // 種族から名前に戻ったら、種族の位置を忘れる
-  useEffect(() => {
-    trail.enter('creation/name')
-  }, [trail])
-  /** この画面でキーが押し直されたか。前の画面から押し続けたキーを、文字や決定にしない */
-  const pressed = useRef(false)
-  const close = () => {
-    onMessage('')
-    onClose()
-  }
-  // 入力欄の外で押された Esc
-  useKeys(
-    (key, { repeat }) => {
-      if (key !== 'Escape' || repeat) return false
-      close()
-      return true
-    },
-    () => undefined,
-  )
-  return (
-    <form
-      className="menu"
-      onSubmit={(event) => {
-        event.preventDefault()
-        // 拒否されたら、続けて直せるようにする
-        input.current?.focus()
-        onSubmit(name)
-      }}
-    >
-      <h2>名前を入れてください（16文字まで）</h2>
-      <input
-        ref={input}
-        type="text"
-        aria-label="名前"
-        autoFocus
-        autoComplete="off"
-        value={name}
-        onChange={(event) => {
-          setName(event.target.value)
-        }}
-        onKeyDown={({ nativeEvent }) => {
-          if (!nativeEvent.repeat) pressed.current = true
-          if (!pressed.current) nativeEvent.preventDefault()
-          else if (closesTextField(toKeyInput(nativeEvent))) close()
-        }}
-      />
-      <button type="submit">決定（Enter）</button>
-      <button type="button" onClick={close}>
-        やめる（Esc）
-      </button>
-    </form>
-  )
-}
 
 const NONE: Attributes = { strength: 0, iq: 0, piety: 0, vitality: 0, agility: 0, luck: 0 }
 
