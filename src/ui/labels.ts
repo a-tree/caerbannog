@@ -35,6 +35,14 @@ export const KINDS: Record<Items['items'][number]['kind'], string> = {
 
 type Member = Game['roster'][number]
 
+/** 属性とクラスの短縮名。例: 善の戦士は G-FIG。どちらも英語名の先頭の文字 */
+export const shortClass = (c: Member): string =>
+  `${c.alignment.charAt(0)}-${c.class.slice(0, 3).toUpperCase()}`
+
+/** 毒と沈黙を付けた状態 */
+export const conditionOf = (c: Member): string =>
+  [STATUSES[c.status], ...(c.poisoned ? ['毒'] : []), ...(c.silenced ? ['沈黙'] : [])].join(' ')
+
 /** 名簿の1行 */
 export function summaryOf(c: Member, tables: Tables): string {
   const race = rowOf(tables.races.races, c.race).name

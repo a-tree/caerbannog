@@ -2,6 +2,7 @@ import type { Arrival } from './arrival.ts'
 import type { Rules } from '../generated/rules.ts'
 import { placeOf } from './cells.ts'
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
+import { reorder, type FormationCommand } from './formation.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
@@ -36,6 +37,7 @@ export type Command =
   | CreationCommand
   | ShopCommand
   | EquipmentCommand
+  | FormationCommand
   | InnCommand
   | TempleCommand
 
@@ -111,6 +113,9 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'InspectCharacter':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return executeEquipment(game, command, context)
+    case 'ReorderParty':
+      if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
+      return reorder(game, command)
   }
 }
 
