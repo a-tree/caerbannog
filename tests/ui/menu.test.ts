@@ -56,9 +56,9 @@ test.each([
   }
 })
 test('項目を選ぶキーに、カーソルの h j k l を使わない', () => {
-  const keys = Array.from({ length: 48 }, (_, i) => listKey(i))
-  expect(new Set(keys).size).toBe(48)
-  expect(keys.filter((key) => key === '' || 'hjkl'.includes(key))).toEqual([])
+  const keys = Array.from({ length: 44 }, (_, i) => listKey(i))
+  expect(new Set(keys).size).toBe(44)
+  expect(keys.filter((key) => key === '' || 'hjklHJKL'.includes(key))).toEqual([])
   const used = readdirSync('src/ui').filter((file) =>
     /\bkey: '[hjkl]'/.test(readFileSync(`src/ui/${file}`, 'utf8')),
   )
