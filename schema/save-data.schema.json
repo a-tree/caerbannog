@@ -364,6 +364,12 @@
             "$ref": "#/$defs/ActiveEffect"
           },
           "maxItems": 1000
+        },
+        "heldTurns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "トラバサミで動けない、残りのターン（REQ-191）。動けるなら、この項目はない"
         }
       }
     },

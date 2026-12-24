@@ -268,9 +268,19 @@ export function isSafe(
   scenario: ScenarioView,
   position: DeepReadonly<Position>,
 ): boolean {
+  return safePlaces(dungeon, scenario)(position)
+}
+/** 多くの場所を調べるときの isSafe。計算は1回だけで済む */
+export function safePlaces(
+  dungeon: DungeonView,
+  scenario: ScenarioView,
+): (position: DeepReadonly<Position>) => boolean {
   const areas = mapAreas(dungeon)
-  const node = areas.at(position)
-  return node !== undefined && isSafeNode(graphOf(dungeon, scenario, areas), node)
+  const [safe] = safeStates(graphOf(dungeon, scenario, areas))
+  return (position) => {
+    const node = areas.at(position)
+    return node !== undefined && safe?.[node] === 1
+  }
 }
 export function isSafeNode(graph: Graph, node: number): boolean {
   return safeStates(graph)[0]?.[node] === 1

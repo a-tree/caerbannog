@@ -4,7 +4,7 @@ import { accept, type Accepted, type Context, type GameEvent } from './result.ts
 // 街への帰還（契約の ReturnToTown）
 
 /** 街に戻り、形状を作り直す（REQ-26, 96, 143）。turn は呼ぶ側が進める。目的を果たして GoalMet にするのは scenario.ts の reachGoal */
-export function returnToTown(game: Game, { createDungeon, rules, dice }: Context): Accepted {
+export function returnToTown(game: Game, { createDungeon, rules, tables, dice }: Context): Accepted {
   if (!game.scenario) throw new Error('シナリオがないのに、ダンジョンにいる')
   const completed = game.scenario.status === 'GoalMet'
   const scenario = completed ? { ...game.scenario, status: 'Completed' as const } : game.scenario
@@ -25,7 +25,7 @@ export function returnToTown(game: Game, { createDungeon, rules, dice }: Context
       combat: null,
       consecutiveRests: 0,
       scenario,
-      party: { ...game.party, position: null, activeEffects: [] },
+      party: { members: game.party.members, position: null, activeEffects: [] },
       roster: game.roster.map((c) =>
         isMember(c.id)
           ? {
@@ -37,7 +37,7 @@ export function returnToTown(game: Game, { createDungeon, rules, dice }: Context
             }
           : c,
       ),
-      dungeon: createDungeon(scenario, { rules, dice }),
+      dungeon: createDungeon(scenario, { rules, tables, dice }),
     },
     events,
   )

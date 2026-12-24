@@ -16,6 +16,7 @@ import {
   type Changes,
 } from './generated.ts'
 import { scenarioWith } from './dungeons.ts'
+import { rules, tables } from './games.ts'
 import { spread } from './seeds.ts'
 
 describe('通行条件（Issue #32 の決定）', () => {
@@ -195,10 +196,38 @@ describe('街へのワープ地点（Issue #32 の決定）', () => {
   })
 })
 
+describe('落とし穴のほかの床の罠', () => {
+  const trapsOf = (dungeons: readonly Dungeon[]) =>
+    dungeons.flatMap(({ floors }) =>
+      floors.map(({ depth, traps }) => ({ depth, traps: traps.filter(({ dropsTo }) => !dropsTo) })),
+    )
+  test('隠れた状態で置き、数は 0 から、深いほど増える上限まで', () => {
+    const { maxTraps, depthPerTrap } = rules.placement
+    const all = trapsOf(samples)
+    for (const { traps } of all) expect(traps.every(({ state }) => state === 'Hidden')).toBe(true)
+    for (let depth = 1; depth <= chain.floorCount; depth++) {
+      const counts = all.filter((floor) => floor.depth === depth).map(({ traps }) => traps.length)
+      expect(Math.min(...counts), `${depth} 階`).toBe(0)
+      expect(Math.max(...counts), `${depth} 階`).toBe(maxTraps + Math.floor(depth / depthPerTrap))
+    }
+  })
+  test('T-10 の、落とし穴のほかの全ての種類を置く', () => {
+    const placed = new Set(trapsOf(samples).flatMap(({ traps }) => traps.map(({ trapType }) => trapType)))
+    const listed = tables.traps.floorTraps.filter(({ effect }) => effect !== 'Fall').map(({ id }) => id)
+    expect([...placed].sort()).toEqual([...listed].sort())
+  })
+  test('最多を 0 にすれば、置かない', () => {
+    const none = passed(chain, { placement: { maxTraps: 0, depthPerTrap: 100 } }, 20)
+    expect(trapsOf(none).flatMap(({ traps }) => traps)).toEqual([])
+  })
+})
+
 describe('落とし穴', () => {
   const pitsIn = (scenario: Scenario) => {
     const all = passed(scenario, { connection: { pitfallPercent: 100 } }, 100)
-    const between = all.flatMap(({ floors }) => floors.slice(0, -1).map(({ traps }) => traps.length))
+    const between = all.flatMap(({ floors }) =>
+      floors.slice(0, -1).map(({ traps }) => traps.filter(({ dropsTo }) => dropsTo).length),
+    )
     return between.filter((count) => count > 0).length / between.length
   }
   test('条件がなければ、確率のとおりに掘る', () => {
@@ -216,7 +245,7 @@ describe('落とし穴', () => {
       for (const { depth, x, y, dropsTo } of dungeon.floors.flatMap((floor) =>
         floor.traps.map((trap) => ({ ...trap, depth: floor.depth })),
       )) {
-        if (!dropsTo) throw new Error('落ちる先がない')
+        if (!dropsTo) continue
         for (const isBefore of canWalk) if (isBefore({ depth, x, y })) expect(isBefore(dropsTo)).toBe(true)
       }
     }

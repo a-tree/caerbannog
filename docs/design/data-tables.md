@@ -35,6 +35,16 @@
 
 詳しい規則のうち、表に書けないものは [town-rules.md](town-rules.md) にある。
 
+## 罠と耐性の計算
+
+式は [traps.ts](../../src/domain/traps.ts) と [resistance.ts](../../src/domain/resistance.ts)、値は T-10 と T-03 の `resistance`。
+
+- ピットに落ちる: 0〜24 の乱数 ＋ 階 が、素早さより大きいとき（Wizardry I）
+- 矢が当たる: (AC ＋ 階 ＋ `hitBonus`) ÷ 20 の確率（Rogue の式の、本人のレベルを階に替えたもの）
+- 防ぐ: 0〜19 の乱数が、20 − レベル ÷ 5 − 運 ÷ 6 − クラスと種族の修正 以上のとき（Wizardry I）。呪文への耐性（REQ-146）は、別の表にする（Issue #10）
+- ダメージのダイスの個数: 1 ＋ (階 − 1) ÷ `trap.depthPerDie`
+- 床の罠の最多: `placement.maxTraps` ＋ 階 ÷ `placement.depthPerTrap`
+
 ## 調整する数値
 
 遊びながら変える数値は、[src/data/rules.json](../../src/data/rules.json) の1か所にまとめる。

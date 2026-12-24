@@ -14,16 +14,20 @@ import {
 } from './cells.ts'
 import { achieveHere } from './conditions.ts'
 import type { DeepReadonly, Game } from './game.ts'
-import { accept, type Accepted, type GameEvent } from './result.ts'
+import { isWiped, release } from './party.ts'
+import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { reachGoal } from './scenario.ts'
+import { floorTrapOf, harm, teleportTarget } from './traps.ts'
 
-// 着くマスを決め、着いたマスの罠とイベントを起こす。落とし穴以外の罠は、T-10 ができてから Issue #8 で足す
+// 着くマスを決め、着いたマスの罠とイベントを起こす。罠の効果は traps.ts
 
 /** 着いた結果。turn を進めるのと、next の処理は、呼ぶ側が行う */
 export interface Arrival extends Accepted {
   /** 着いた後に続くこと。Town は街に戻る。RegisterWarp は、ワープ先 warp を登録する（REQ-139） */
   readonly next: 'Stay' | 'Town' | { readonly kind: 'RegisterWarp'; readonly warp: string }
 }
+
+type Trap = DungeonView['floors'][number]['traps'][number]
 
 /** 床の罠を避ける呪文（REQ-56） */
 const FLOATS = 'litofeit'
@@ -61,7 +65,7 @@ export function landingAt(dungeon: DungeonView, target: DeepReadonly<Position>):
  * 階段・エレベーター・落とし穴で、別の階の target へ移る。
  * 物は拾わず（REQ-173）、元の階の追跡をやめさせる（REQ-125）
  */
-export function travel(game: Game, target: DeepReadonly<Position>): Arrival {
+export function travel(game: Game, target: DeepReadonly<Position>, context: Context): Arrival {
   const { dungeon, floor } = placeOf(game)
   const left = withFloor(dungeon, {
     ...floor,
@@ -72,32 +76,64 @@ export function travel(game: Game, target: DeepReadonly<Position>): Arrival {
       dazed: false,
     })),
   })
-  return arrive({
-    ...game,
-    dungeon: left,
-    party: { ...game.party, position: landingAt(left, target) },
-  })
+  return arrive(
+    {
+      ...game,
+      dungeon: left,
+      party: { ...game.party, position: landingAt(left, target) },
+    },
+    context,
+  )
 }
 
 /** 今いるマスに着いたものとして、罠、イベント、通行条件、目的の順に処理する（REQ-166, 167, 187）。拾うのは、その前に済ませておく */
-export function arrive(game: Game): Arrival {
+export function arrive(moved: Game, context: Context): Arrival {
+  const game = release(moved)
+  const { position, floor } = placeOf(game)
+  const isFloating = game.party.activeEffects.some(({ spell }) => spell === FLOATS)
+  const trap = floor.traps.find((t) => t.state !== 'Disarmed' && isSameCell(t, position))
+  if (!trap || isFloating) return visit(game)
+  const sprung = spring(reveal(game, trap), trap, context)
+  return { ...sprung, events: [{ type: 'TrapSprung', trapType: trap.trapType }, ...sprung.events] }
+}
+
+/** 罠を見つけた状態にする。入力を待たずに離れることもあるので、立ったマスも地図に残す（REQ-185） */
+function reveal(game: Game, trap: Trap): Game {
   const { dungeon, position, floor } = placeOf(game)
-  const pit = game.party.activeEffects.some(({ spell }) => spell === FLOATS)
-    ? undefined
-    : floor.traps.find((trap) => trap.dropsTo && trap.state !== 'Disarmed' && isSameCell(trap, position))
-  if (pit?.dropsTo) {
-    const traps = floor.traps.map((trap) => (trap === pit ? { ...trap, state: 'Discovered' as const } : trap))
-    // 入力を待たずに離れるので、立ったマスをここで記録する。DarkZone でも、穴の場所が地図に残る（REQ-185）
-    const explored = floor.explored.map((row, y) =>
-      y === position.y ? `${row.slice(0, position.x)}1${row.slice(position.x + 1)}` : row,
-    )
+  const traps = floor.traps.map((t) => (t === trap ? { ...t, state: 'Discovered' as const } : t))
+  const explored = floor.explored.map((row, y) =>
+    y === position.y ? `${row.slice(0, position.x)}1${row.slice(position.x + 1)}` : row,
+  )
+  return { ...game, dungeon: withFloor(dungeon, { ...floor, traps, explored }) }
+}
+
+/** 罠の効果と、その後に続くこと。別のマスへ移ったら、元のマスのイベントは起きない */
+function spring(game: Game, { trapType, dropsTo }: Trap, context: Context): Arrival {
+  const trap = floorTrapOf(trapType, context.tables)
+  switch (trap.effect) {
     // 着く先は必ず下の階なので、続けて落ちても終わる
-    const fallen = travel(
-      { ...game, dungeon: withFloor(dungeon, { ...floor, traps, explored }) },
-      pit.dropsTo,
-    )
-    return { ...fallen, events: [{ type: 'TrapSprung', trapType: pit.trapType }, ...fallen.events] }
+    case 'Fall':
+      if (!dropsTo) throw new Error('落とし穴に、落ちる先がない')
+      return travel(game, dropsTo, context)
+    case 'Teleport': {
+      const position = teleportTarget(game, context)
+      return position ? arrive({ ...game, party: { ...game.party, position } }, context) : visit(game)
+    }
+    case 'Pit':
+    case 'Arrow':
+    case 'SleepGas':
+    case 'Hold': {
+      const harmed = harm(game, trap, context)
+      if (isWiped(harmed.game)) return { ...harmed, next: 'Stay' }
+      const visited = visit(harmed.game)
+      return { ...visited, events: [...harmed.events, ...visited.events] }
+    }
   }
+}
+
+/** 罠の後に、イベント、通行条件、目的の順に処理する */
+function visit(game: Game): Arrival {
+  const { dungeon, position, floor } = placeOf(game)
   const occurred = triggerOneTimeEvents(game)
   const repeatable = floor.repeatableEvents.filter((event) => isSameCell(event, position))
   const achieved = achieveHere(occurred.game)

@@ -100,7 +100,7 @@ describe('REQ-34: 今いる階を、用語集の記号で表示する', () => {
     return { ...here, trap: null, opened, gold: 1, items: [] }
   }
   function trap(state: 'Hidden' | 'Discovered' | 'Disarmed'): Floor['traps'][number] {
-    return { ...here, trapType: 'x', state, dropsTo: null }
+    return { ...here, trapType: 'arrow', state, dropsTo: null }
   }
   test.each(things)('%s: %s', (_name, symbol, edit) => {
     expect(textOf(drawn(HALL, edit))[1]).toBe(`|<@.${symbol}>|`)

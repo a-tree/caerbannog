@@ -1,0 +1,192 @@
+{
+  "floorTraps": [
+    {
+      "id": "pit",
+      "name": "落とし穴",
+      "text": "落とし穴に落ちた！",
+      "effect": "Fall",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue"
+        }
+      ]
+    },
+    {
+      "id": "shallow-pit",
+      "name": "ピット",
+      "text": "床が崩れ、ピットが口を開けた！",
+      "effect": "Pit",
+      "damageSides": 4,
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、RUNNER2 の ROCKWATR）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["damageSides"],
+          "kind": "new",
+          "note": "仮の値。原典では場所ごとに決めてある。レベル1の HP でも、すぐには倒れない大きさにする"
+        }
+      ]
+    },
+    {
+      "id": "arrow",
+      "name": "矢の罠",
+      "text": "壁から矢が飛んできた！",
+      "effect": "Arrow",
+      "damageSides": 6,
+      "hitBonus": 0,
+      "poisons": false,
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "damageSides", "poisons"],
+          "kind": "original",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue"
+        },
+        {
+          "fields": ["hitBonus"],
+          "kind": "adjusted",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue",
+          "note": "原典は本人のレベルと鎧で決まる。レベルの代わりに階を使う"
+        }
+      ]
+    },
+    {
+      "id": "poison-arrow",
+      "name": "毒矢の罠",
+      "text": "壁から毒矢が飛んできた！",
+      "effect": "Arrow",
+      "damageSides": 4,
+      "hitBonus": 2,
+      "poisons": true,
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "damageSides"],
+          "kind": "original",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue"
+        },
+        {
+          "fields": ["hitBonus"],
+          "kind": "adjusted",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue",
+          "note": "原典は本人のレベルと鎧で決まる。レベルの代わりに階を使う"
+        },
+        {
+          "fields": ["poisons"],
+          "kind": "adjusted",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue",
+          "note": "原典は力が下がる。Wizardry の毒に替える"
+        }
+      ]
+    },
+    {
+      "id": "sleeping-gas",
+      "name": "眠りガスの罠",
+      "text": "白い霧が立ちこめた！",
+      "effect": "SleepGas",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue",
+          "note": "原典は必ず眠る。1人ずつ耐性で判定する"
+        }
+      ]
+    },
+    {
+      "id": "bear-trap",
+      "name": "トラバサミ",
+      "text": "トラバサミに挟まれた！",
+      "effect": "Hold",
+      "turns": 3,
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "turns"],
+          "kind": "original",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue"
+        }
+      ]
+    },
+    {
+      "id": "teleporter",
+      "name": "テレポーター",
+      "text": "景色が歪み、別の場所に飛ばされた！",
+      "effect": "Teleport",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+          "url": "https://github.com/Davidslv/rogue",
+          "note": "行き先を、街に戻れる場所に限る（REQ-175）"
+        }
+      ]
+    }
+  ],
+  "evasion": {
+    "agilityDie": 25,
+    "armorDie": 20,
+    "sources": [
+      {
+        "fields": ["agilityDie"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、RUNNER2 の ROCKWATR）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["armorDie"],
+        "kind": "adjusted",
+        "work": "Rogue 5.4.4（move.c の be_trapped、fight.c の swing）",
+        "url": "https://github.com/Davidslv/rogue",
+        "note": "原典の本人のレベルを、階に替える。階 1 でレベル 1 と同じ確率になる"
+      }
+    ]
+  }
+}

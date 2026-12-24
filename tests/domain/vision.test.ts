@@ -289,7 +289,7 @@ describe('REQ-185: 見えた所の記録', () => {
 })
 
 test('生成した階でも、明るい部屋に入れば、部屋の床と囲む壁とドアが全部見える', () => {
-  const dungeon = createDungeon(scenarioWith({}), { rules, dice: createDice([1, 2, 3, 4]) })
+  const dungeon = createDungeon(scenarioWith({}), { rules, tables, dice: createDice([1, 2, 3, 4]) })
   const { game } = walkIn(['-----', '|<@>|', '-----'])
   let rooms = 0
   for (const floor of dungeon.floors) {

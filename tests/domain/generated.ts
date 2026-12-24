@@ -5,7 +5,7 @@ import { assembleDungeon, buildDungeon, createDungeon } from '../../src/domain/g
 import { graphOf } from '../../src/domain/judgement.ts'
 import type { Dungeon, Position, Scenario } from '../../src/generated/save-data.ts'
 import { scenarioWith } from './dungeons.ts'
-import { freeze, rules } from './games.ts'
+import { freeze, rules, tables } from './games.ts'
 import { seeds, spread } from './seeds.ts'
 
 // ダンジョンの生成のテストで使う、シナリオと形状
@@ -27,16 +27,18 @@ function change(changes: Changes): Rules {
   }
 }
 export const create = (scenario: Scenario, seed: readonly number[], changes: Changes = {}): Dungeon =>
-  createDungeon(scenario, { rules: change(changes), dice: createDice(seed) })
+  createDungeon(scenario, { tables, rules: change(changes), dice: createDice(seed) })
 /** 1回で合格した形状だけを集める */
 export const passed = (scenario: Scenario, changes: Changes = {}, samples = spread.length): Dungeon[] =>
   spread
     .slice(0, samples)
-    .flatMap((seed) => buildDungeon(scenario, { rules: change(changes), dice: createDice(seed) }) ?? [])
+    .flatMap(
+      (seed) => buildDungeon(scenario, { tables, rules: change(changes), dice: createDice(seed) }) ?? [],
+    )
 
 /** 1回だけ作り、合否を調べない。置ききれなければ undefined */
 export const placeOnce = (scenario: Scenario, seed: readonly number[]): Dungeon | undefined =>
-  assembleDungeon(scenario, { rules, dice: createDice(seed) })
+  assembleDungeon(scenario, { tables, rules, dice: createDice(seed) })
 
 /** 作り直さずに、初めから単純な形状にする */
 export const simple: Changes = { generation: { maxAttempts: 0 } }

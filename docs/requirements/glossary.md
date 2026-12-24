@@ -69,7 +69,7 @@
 | `FreeCell` | 空きマス | モンスターパーティがいない、通行できるマス。パーティがいるマスも含む | - | - |
 | `Cell` | マス | terrain, explored, items（複数可） | `Lighting` = `Lit` / `Dark`（呪文で明るくなる暗闇）/ `DarkZone`（ならない暗闇） | `Cell`（`area` が空なら壁）。Quint: `Cell` |
 | `Door` | ドア | hidden, locked | 隠れている / 発見済み、施錠 / 解錠 | `Door`、`LockedDoor`、`HiddenDoor` |
-| `Trap` | 罠 | trapType, position | 隠れている / 発見済み / 解除済み | `Pitfall`（落とし穴だけ） |
+| `Trap` | 罠 | trapType（T-10）, position, dropsTo（落とし穴だけ）。トラバサミの残りは `Party` の heldTurns | 隠れている / 発見済み / 解除済み | `Pitfall`（落とし穴だけ） |
 | `Chest` | 宝箱 | trapType（なしも可）, contents | 未開封 / 開封済み | `Chest` |
 | `Stairs` / `Elevator` | 階段 / エレベーター | 接続する階、condition。下り階段は1つ下の階の上り階段のマスへ、上り階段は1つ上の階の下り階段のマスへ着く。1対1でなくてよい（下り2つが上り1つに着くなど） | 使用可 / 条件未達 | `DownStairs` / `UpStairs`、`Elevator` |
 | `ReturnPoint` | 帰還手段 | 上り階段か、街へのワープ地点（街に戻るイベントB）。LOKTOFEIT の行き先 | - | `returnPoints`、`TownWarp`。LOKTOFEIT で選べるものは `loktofeitTargets` |

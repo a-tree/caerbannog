@@ -2,11 +2,11 @@ import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
+import { floorTrapOf } from '../domain/traps.ts'
 import type { GameEvent } from '../domain/turn.ts'
 import { partName, warpName } from './scenarioText.ts'
 
-// ダンジョンで起きたことの知らせ。game は起きた後の状態。
-// 罠の名前は、T-10 ができてから加える
+// ダンジョンで起きたことの知らせ。game は起きた後の状態
 
 export function newsOf(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
   return events.flatMap((event) => textOf(event, game, tables) ?? [])
@@ -46,7 +46,21 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'ConditionAchieved':
       return '必要なものが揃い、通れるようになった'
     case 'TrapSprung':
-      return '罠が作動した！'
+      return floorTrapOf(event.trapType, tables).text
+    case 'Hurt': {
+      const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
+      return `${damages.join('、')}のダメージを受けた`
+    }
+    case 'ArrowMissed':
+      return `${nameOf(event.character)}には当たらなかった`
+    case 'Poisoned':
+      return `${nameOf(event.character)}は毒を受けた`
+    case 'FellAsleep':
+      return `${event.characters.map(nameOf).join('、')}は眠ってしまった`
+    case 'StillHeld':
+      return 'トラバサミに挟まれていて動けない'
+    case 'HoldEnded':
+      return 'トラバサミから抜け出した'
     case 'OneTimeEventOccurred': {
       const occurred = game.scenario?.events.find(({ id }) => id === event.event)
       return occurred && rowOf(tables.scenarioParts.events, occurred.definitionId).text
@@ -73,7 +87,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'HiddenDoorFound':
       return '隠しドアを見つけた'
     case 'TrapFound':
-      return '罠を見つけた'
+      return `${floorTrapOf(event.trapType, tables).name}を見つけた`
     case 'NothingFound':
       return '何も見つからなかった'
     case 'DoorUnlocked':

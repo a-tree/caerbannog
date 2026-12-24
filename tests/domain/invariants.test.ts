@@ -234,6 +234,9 @@ describe('破られた規則を見つける', () => {
     ['SHAPE', '壁の中のワープ先', (g) => (must(must(g.dungeon).warpPoints[0]).position.y = 0)],
     ['SHAPE', '壁の中に着く落とし穴', (g) => (must(must(floor(g).traps[0]).dropsTo).y = 0)],
     ['SHAPE', '別の落とし穴に着く落とし穴', (g) => (must(must(floor(g).traps[0]).dropsTo).x = 6)],
+    ['REF', '表にない罠', (g) => (must(floor(g).traps[0]).trapType = 'no-such-trap')],
+    ['SHAPE', '落ちる先のない落とし穴', (g) => (must(floor(g).traps[0]).dropsTo = null)],
+    ['SHAPE', '落ちる先のある矢の罠', (g) => (must(floor(g).traps[0]).trapType = 'arrow')],
     ['SHAPE', '上へ落ちる落とし穴', (g) => (must(must(floor(g, 2).traps[0]).dropsTo).depth = 1)],
     ['SHAPE', '2階下へ降りる階段', (g) => (must(must(floor(g).stairs[1]).to).depth = 3)],
     ['SHAPE', '着く先のない下り階段', (g) => (must(floor(g).stairs[1]).to = null)],
@@ -512,6 +515,7 @@ describe('破られた規則を見つける', () => {
       '有効な効果がある',
       (g) => g.party.activeEffects.push({ spell: 'milwa', duration: 'LongTurns', remainingTurns: 3 }),
     ],
+    ['REQ-191', 'トラバサミで動けない', (g) => (g.party.heldTurns = 1)],
     ['INV-27', '目印がある', (g) => (must(g.dungeon).markers = [{ depth: 1, x: 1, y: 1 }])],
     ['REQ-143', '目的を果たしたのに達成になっていない', (g) => (scenario(g).status = 'GoalMet')],
   ])('Town で %s: %s', (rule, _name, edit) => {

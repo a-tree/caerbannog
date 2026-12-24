@@ -39,7 +39,9 @@
     "pitfallPercent": 50
   },
   "placement": {
-    "townWarpPercent": 25
+    "townWarpPercent": 25,
+    "maxTraps": 1,
+    "depthPerTrap": 2
   },
   "duration": {
     "shortTurns": 20,
@@ -64,6 +66,9 @@
   "exploration": {
     "calificPercent": 30,
     "maxPercent": 95
+  },
+  "trap": {
+    "depthPerDie": 3
   },
   "wakePercent": {
     "individual": 20,

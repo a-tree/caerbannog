@@ -57,7 +57,7 @@ describe('REQ-36: 大文字の移動', () => {
     ['宝箱', ({ floor }) => floor.chests.push({ ...here, trap: null, opened: false, gold: 1, items: [] })],
     [
       '見つけた罠',
-      ({ floor }) => floor.traps.push({ ...here, trapType: 'x', state: 'Discovered', dropsTo: null }),
+      ({ floor }) => floor.traps.push({ ...here, trapType: 'arrow', state: 'Discovered', dropsTo: null }),
     ],
     [
       'イベントB',
@@ -118,13 +118,17 @@ describe('REQ-36: 大文字の移動', () => {
   test.each<[string, (parts: Parts) => void]>([
     [
       '見つけていない罠があっても、教えないように止まらない',
-      ({ floor }) => floor.traps.push({ ...here, trapType: 'x', state: 'Hidden', dropsTo: null }),
+      ({ floor, save }) => {
+        // 作動させないように、浮いておく（REQ-56）
+        save.party.activeEffects = [{ spell: 'litofeit', duration: 'WholeExpedition', remainingTurns: null }]
+        floor.traps.push({ ...here, trapType: 'arrow', state: 'Hidden', dropsTo: null })
+      },
     ],
     [
       '開けた宝箱と、解除した罠',
       ({ floor }) => {
         floor.chests.push({ ...here, trap: null, opened: true, gold: 0, items: [] })
-        floor.traps.push({ ...here, x: X + 1, trapType: 'x', state: 'Disarmed', dropsTo: null })
+        floor.traps.push({ ...here, x: X + 1, trapType: 'arrow', state: 'Disarmed', dropsTo: null })
       },
     ],
   ])('止まらない: %s', (_name, edit) => {

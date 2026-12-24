@@ -7,15 +7,17 @@ import type { DeepReadonly } from './game.ts'
 import { judgeDungeon } from './judgement.ts'
 import { layFloor } from './layout.ts'
 import { placeScenario } from './placement.ts'
+import type { Tables } from './tables.ts'
 
 // ダンジョンの形状を作る。手順は docs/design/dungeon-generation.md
 
 interface Context {
   readonly rules: DeepReadonly<Rules>
+  readonly tables: Tables
   readonly dice: Dice
 }
 
-/** シナリオの今の状態に合う形状を作る（REQ-26, 27, 33）。モンスター・罠・宝箱はまだ置かない */
+/** シナリオの今の状態に合う形状を作る（REQ-26, 27, 33）。モンスターと宝箱はまだ置かない */
 export function createDungeon(scenario: DeepReadonly<Scenario>, context: Context): Dungeon {
   const { generation, floor } = context.rules
   // 条件は、それぞれ別の階の間の下り階段に付ける。階が最も少ないときの、階の間の数を超えられない
@@ -56,11 +58,11 @@ function judged(scenario: DeepReadonly<Scenario>, dungeon: Dungeon | undefined):
 /** 合否を調べずに、形状を1回だけ作る。置ききれなければ undefined */
 export function assembleDungeon(
   scenario: DeepReadonly<Scenario>,
-  { rules, dice }: Context,
+  { rules, tables, dice }: Context,
   allowDoorGates = true,
 ): Dungeon | undefined {
   const layouts = Array.from({ length: scenario.floorCount }, (_, i) => layFloor(i + 1, rules, dice))
   const board = createBoard(layouts, dice)
   const connections = connectFloors(layouts, rules, dice, board)
-  return placeScenario(scenario, { layouts, connections, board, rules, dice, allowDoorGates })
+  return placeScenario(scenario, { layouts, connections, board, rules, tables, dice, allowDoorGates })
 }

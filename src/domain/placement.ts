@@ -8,6 +8,7 @@ import { missingElements } from './elements.ts'
 import type { DeepReadonly } from './game.ts'
 import { placeGates } from './gates.ts'
 import type { FloorLayout } from './layout.ts'
+import type { Tables } from './tables.ts'
 import { keyOf, stagesOf, walkFrom, type Gate } from './walk.ts'
 
 // つないだ階に、シナリオの通行条件・品・イベントを置く。方法は docs/design/dungeon-generation.md の「シナリオの配置」
@@ -22,6 +23,7 @@ export interface PlacementContext {
   readonly connections: Connections
   readonly board: Board
   readonly rules: DeepReadonly<Rules>
+  readonly tables: Tables
   readonly dice: Dice
   /** 通行条件を、下り階段だけでなくドアにも付ける */
   readonly allowDoorGates: boolean
@@ -53,6 +55,7 @@ export function placeScenario(scenario: ScenarioView, context: PlacementContext)
   if (!warpPoints) return undefined
   placeTownWarps(floors, rules, board, dice)
   digPits(floors, connections, stageOf, placesIn, board)
+  setTraps(floors, context)
   return {
     entrance: { ...connections.entrance },
     floors,
@@ -173,6 +176,22 @@ function digPits(
       const below = placesIn(0, stage).filter((place) => place.depth === dropsTo.depth)
       const landing = stageOf(dropsTo) <= stage ? dropsTo : board.tryPut('Landing', below)
       if (landing) traps.push({ x, y, trapType: PIT, state: 'Hidden', dropsTo: { ...landing } })
+    }
+  }
+}
+
+/** 落とし穴のほかの床の罠。合否に影響しないので、最後に、残った部屋のマスに置く */
+function setTraps(floors: readonly Floor[], { layouts, board, rules, tables, dice }: PlacementContext): void {
+  const { maxTraps, depthPerTrap } = rules.placement
+  const kinds = tables.traps.floorTraps.filter(({ effect }) => effect !== 'Fall')
+  for (const { depth, traps } of floors) {
+    const places = placesOf(layouts).filter((place) => place.depth === depth)
+    const count = dice.roll({ kind: 'TrapCount' }, 0, maxTraps + Math.floor(depth / depthPerTrap))
+    for (let i = 0; i < count; i++) {
+      const position = board.tryPut('Trap', places)
+      if (!position) break
+      const { id } = dice.pick({ kind: 'TrapType' }, kinds)
+      traps.push({ x: position.x, y: position.y, trapType: id, state: 'Hidden', dropsTo: null })
     }
   }
 }
