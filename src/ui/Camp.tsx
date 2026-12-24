@@ -53,7 +53,7 @@ export function Camp(props: Props) {
     )
   }
   return (
-    <div className="camp">
+    <div className="with-party">
       <PartyStatus game={game} tables={tables} />
       {screen()}
     </div>

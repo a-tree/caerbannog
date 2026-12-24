@@ -101,8 +101,8 @@ main:has(.exploration) > [role='status']:empty {
 .party th:nth-child(5) {
   width: 9ch;
 }
-/* キャンプでは、長い名前も省略しない */
-.camp .party {
+/* 街とキャンプでは、長い名前も省略しない */
+.with-party .party {
   max-width: 40rem;
   font-size: 1rem;
 }

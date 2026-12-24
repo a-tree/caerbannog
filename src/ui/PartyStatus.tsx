@@ -3,7 +3,7 @@ import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { conditionOf, shortClass } from './labels.ts'
 
-/** パーティの状態と、有効な効果。移動画面とキャンプに出す（docs/design/ui.md） */
+/** パーティの状態と、有効な効果。移動画面、街、キャンプに出す（docs/design/ui.md） */
 export function PartyStatus({
   game: { party, roster },
   tables,
@@ -12,6 +12,7 @@ export function PartyStatus({
   readonly tables: Tables
 }) {
   const members = party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
+  if (members.length === 0) return <p>パーティに誰もいません</p>
   return (
     <div className="party">
       <table>

@@ -12,6 +12,7 @@ import { Members, RosterViewer } from './Members.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
+import { PartyStatus } from './PartyStatus.tsx'
 import { Reorder, reorderItem } from './Reorder.tsx'
 import { Shop } from './Shop.tsx'
 import { Temple } from './Temple.tsx'
@@ -307,21 +308,10 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
     }
   }
   return (
-    <>
+    <div className="with-party">
+      <PartyStatus game={game} tables={tables} />
       {screen()}
-      <section>
-        <h2>パーティ</h2>
-        {members.length === 0 ? (
-          <p>誰もいません</p>
-        ) : (
-          <ol>
-            {people(members).map(({ id, label }) => (
-              <li key={id}>{label}</li>
-            ))}
-          </ol>
-        )}
-      </section>
-    </>
+    </div>
   )
 }
 
