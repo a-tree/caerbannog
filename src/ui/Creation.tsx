@@ -254,7 +254,7 @@ export function AllocateBonus({ creation, session, tables, onMessage }: Allocate
         }}
         onMessage={onMessage}
       />
-      <p>右キーか Enter で増やし、左キーで減らす</p>
+      <p>右キー（l）か Enter で増やし、左キー（h）で減らす</p>
     </>
   )
 }

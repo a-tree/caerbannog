@@ -196,7 +196,7 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
         )
       }
       return menu(
-        title(`${name}をいくつ買いますか？（左右キーで増減）`),
+        title(`${name}をいくつ買いますか？（左右キーか h l で増減）`),
         [
           {
             id: 'buy',

@@ -219,7 +219,7 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
               label: 'キャラクターを作る',
               disabled: full ? disabledBy('RosterFull') : undefined,
             },
-            { id: 'PickForChange', key: 'h', label: '転職する', disabled },
+            { id: 'PickForChange', key: 'r', label: '転職する', disabled },
             { id: 'PickForDelete', key: 'd', label: '削除する', disabled },
           ],
           (id) => {

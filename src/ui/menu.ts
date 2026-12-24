@@ -14,13 +14,22 @@ export type MenuAction<Id extends string = string> =
   | { readonly type: 'Adjust'; readonly item: MenuItem<Id>; readonly delta: 1 | -1 }
   | { readonly type: 'None' }
 
-/** 縦に並んだメニューのキー操作。押し続けて次の画面まで決定しないよう、自動反復は上下だけに効く */
+/** カーソルを動かす、vi と同じキー。項目を選ぶキーには使えない */
+export const CURSOR_KEYS: ReadonlyMap<string, string> = new Map([
+  ['h', 'ArrowLeft'],
+  ['j', 'ArrowDown'],
+  ['k', 'ArrowUp'],
+  ['l', 'ArrowRight'],
+])
+
+/** 縦に並んだメニューのキー操作。押し続けて次の画面まで決定しないよう、自動反復はカーソルのキーだけに効く */
 export function menuAction<Id extends string>(
   items: readonly MenuItem<Id>[],
   cursor: number,
-  key: string,
+  typed: string,
   repeat = false,
 ): MenuAction<Id> {
+  const key = CURSOR_KEYS.get(typed) ?? typed
   const count = items.length
   if (count > 0 && key === 'ArrowDown') return { type: 'Move', cursor: (cursor + 1) % count }
   if (count > 0 && key === 'ArrowUp') return { type: 'Move', cursor: (cursor + count - 1) % count }
