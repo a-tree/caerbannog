@@ -86,7 +86,7 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
   const fixed = full === 0 ? '週数は変えられません' : undefined
   return menu(
     title(
-      `${rowOf(tables.townServices.rooms, room).name}に泊まりますか？${full > 0 ? '（左右キーで増減）' : ''}`,
+      `${rowOf(tables.townServices.rooms, room).name}に泊まりますか？${full > 0 ? '（左右キーか h l で増減）' : ''}`,
     ),
     [
       // 部屋を選ぶ Enter の2度押しで泊まらないように、「泊まる」を先頭に置かない

@@ -167,7 +167,7 @@ export function App({ session, tables }: { readonly session: Session; readonly t
 
 const START_ITEMS: readonly MenuItem[] = [
   { id: 'new', key: 'n', label: '新しいゲーム' },
-  { id: 'load', key: 'l', label: '読み込み' },
+  { id: 'load', key: 'o', label: '読み込み' },
 ]
 
 function systemItems({ mode }: Game): MenuItem[] {
@@ -175,9 +175,9 @@ function systemItems({ mode }: Game): MenuItem[] {
   const canSave = mode === 'Town' || mode === 'Camp'
   return [
     canSave ? saving : { ...saving, disabled: 'セーブは街かキャンプでできます' },
-    { id: 'load', key: 'l', label: '読み込み' },
+    { id: 'load', key: 'o', label: '読み込み' },
     { id: 'new', key: 'n', label: '新しいゲーム' },
-    { id: 'help', key: 'h', label: 'ヘルプ' },
+    { id: 'help', key: '?', label: 'ヘルプ' },
   ]
 }
 

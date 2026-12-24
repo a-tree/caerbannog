@@ -1,8 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { listKey } from '../../src/ui/labels.ts'
 import { menuAction, type MenuItem } from '../../src/ui/menu.ts'
 
 const save: MenuItem = { id: 'save', key: 's', label: 'セーブ', disabled: '街かキャンプでだけ使えます' }
-const load: MenuItem = { id: 'load', key: 'l', label: '読み込み' }
+const load: MenuItem = { id: 'load', key: 'o', label: '読み込み' }
 const items = [save, load]
 
 // docs/design/ui.md の「街・キャンプ・キャラクターの画面」
@@ -13,7 +15,7 @@ test('上下キーで動き、端では反対側に回る', () => {
 })
 test('Enter と項目のキーで選ぶ', () => {
   expect(menuAction(items, 1, 'Enter')).toEqual({ type: 'Choose', item: load })
-  expect(menuAction(items, 0, 'l')).toEqual({ type: 'Choose', item: load })
+  expect(menuAction(items, 0, 'o')).toEqual({ type: 'Choose', item: load })
 })
 test('REQ-06: 今は選べない項目も選べ、理由を示せるように項目を返す', () => {
   expect(menuAction(items, 0, 'Enter')).toEqual({ type: 'Choose', item: save })
@@ -26,7 +28,7 @@ test('Esc で1つ戻る。ほかのキーと空のメニューでは何もしな
 })
 test('REQ-116: 押し続けた Enter や Esc では決定しない。上下キーは続けて動く', () => {
   expect(menuAction(items, 1, 'Enter', true)).toEqual({ type: 'None' })
-  expect(menuAction(items, 0, 'l', true)).toEqual({ type: 'None' })
+  expect(menuAction(items, 0, 'o', true)).toEqual({ type: 'None' })
   expect(menuAction(items, 0, 'Escape', true)).toEqual({ type: 'None' })
   expect(menuAction(items, 0, 'ArrowDown', true)).toEqual({ type: 'Move', cursor: 1 })
 })
@@ -39,4 +41,26 @@ test('左右キーは、今の項目の増減になる。押し続けても効�
   expect(menuAction(items, 1, 'ArrowRight')).toEqual({ type: 'Adjust', item: items[1], delta: 1 })
   expect(menuAction(items, 1, 'ArrowLeft', true)).toEqual({ type: 'Adjust', item: items[1], delta: -1 })
   expect(menuAction([], 0, 'ArrowLeft')).toEqual({ type: 'None' })
+})
+
+test.each([
+  ['h', 'ArrowLeft'],
+  ['j', 'ArrowDown'],
+  ['k', 'ArrowUp'],
+  ['l', 'ArrowRight'],
+])('%s は %s と同じ。押し続けても効く', (key, arrow) => {
+  for (const repeat of [false, true]) {
+    const action = menuAction(items, 1, key, repeat)
+    expect(action).toEqual(menuAction(items, 1, arrow, repeat))
+    expect(action.type).not.toBe('None')
+  }
+})
+test('項目を選ぶキーに、カーソルの h j k l を使わない', () => {
+  const keys = Array.from({ length: 48 }, (_, i) => listKey(i))
+  expect(new Set(keys).size).toBe(48)
+  expect(keys.filter((key) => key === '' || 'hjkl'.includes(key))).toEqual([])
+  const used = readdirSync('src/ui').filter((file) =>
+    /\bkey: '[hjkl]'/.test(readFileSync(`src/ui/${file}`, 'utf8')),
+  )
+  expect(used).toEqual([])
 })
