@@ -188,7 +188,7 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
 
 const RENAME = 'rename'
 
-/** 訓練所の「キャラクターを見る」。名簿の誰でも選べる。持ち物は見るだけで、呪いも見分けない（REQ-188） */
+/** 訓練所の「キャラクターを見る」。名簿の誰でも選べる。持ち物は見るだけで、呪いも見分けない（REQ-188, 189） */
 export function RosterViewer(props: TownProps & { readonly onClose: () => void }) {
   const { game, session, tables, onMessage, onClose } = props
   const [place, setPlace] = useState<
