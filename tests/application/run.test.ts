@@ -102,6 +102,15 @@ describe('REQ-36: 大文字の移動', () => {
     expect(xOf(ran)).toBe(X)
     expect(ran.events).toEqual([{ type: 'KeyItemFound', keyItem: 'k1' }])
   })
+  test('REQ-177: 歩いた先で施錠ドアに当たったら、手前で止まり、止まった理由を返す', () => {
+    const lockUp = ({ floor }: Parts) => {
+      floor.doors.forEach((door) => (door.locked = true))
+    }
+    const ran = run('Right', lockUp, ['----------', '|<@..+..>|', '----------'])
+    expect(ran.result).toEqual({ type: 'Accepted', stoppedBy: 'DoorLocked' })
+    expect(xOf(ran)).toBe(4)
+    expect(ran.after?.turn).toBe(ran.before.turn + 2)
+  })
   test('ドアのマスで止まる', () => {
     expect(xOf(run('Right', undefined, ['----------', '|<@.+...>|', '----------']))).toBe(4)
   })

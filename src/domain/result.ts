@@ -53,6 +53,8 @@ export type Reason =
   | 'DoorLocked'
   | 'NotOnElevator'
   | 'NoSuchStop'
+  | 'CannotUnlock'
+  | 'NotLocked'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 export type GameEvent =
@@ -93,6 +95,12 @@ export type GameEvent =
   | { readonly type: 'GoalFulfilled' }
   /** 目的の場所に着いたが、必要なものが揃っていない */
   | { readonly type: 'GoalIncomplete' }
+  // 探索（REQ-53, 59, 60）
+  | { readonly type: 'HiddenDoorFound' }
+  | { readonly type: 'TrapFound' }
+  | { readonly type: 'NothingFound' }
+  | { readonly type: 'DoorUnlocked'; readonly character: number }
+  | { readonly type: 'UnlockFailed'; readonly character: number }
   // 街に戻ったとき
   | { readonly type: 'ScenarioCompleted' }
   | { readonly type: 'AbrielUnlocked'; readonly character: number }

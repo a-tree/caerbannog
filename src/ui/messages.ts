@@ -46,6 +46,8 @@ const REASONS: Record<Reason, string> = {
   NotOnStairs: 'ここに、その向きの階段はありません',
   NotOnElevator: 'ここにエレベーターはありません',
   NoSuchStop: 'その階には止まりません',
+  CannotUnlock: '鍵を開ける技能がありません',
+  NotLocked: 'そちらに、鍵のかかったドアはありません',
   SeenByHostile: '敵に見られているので、キャンプに入れません',
   NothingToRemove: '消すものがありません',
 }

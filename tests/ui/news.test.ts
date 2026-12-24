@@ -90,3 +90,12 @@ test('直近の数行だけを残す', () => {
   expect(addLines(['a'], ['b'])).toEqual(['a', 'b'])
   expect(addLines(['a'], ['a'])).toEqual(['a', 'a'])
 })
+test('REQ-53, 59, 60: 探した結果と、解錠した者を知らせる', () => {
+  expect(news({ type: 'HiddenDoorFound' }, { type: 'TrapFound' })).toEqual([
+    '隠しドアを見つけた',
+    '罠を見つけた',
+  ])
+  expect(news({ type: 'NothingFound' })).toEqual(['何も見つからなかった'])
+  expect(news({ type: 'DoorUnlocked', character: 1 })).toEqual([`${NAME}は鍵を開けた`])
+  expect(news({ type: 'UnlockFailed', character: 1 })).toEqual([`${NAME}は鍵を開けられなかった`])
+})

@@ -267,6 +267,29 @@ test('REQ-52, 127: 暗い所で見える距離は THIEF > NINJA > ほかのク�
   expect(new Set(Object.values(others))).toEqual(new Set([1]))
 })
 
+test('REQ-53, 54, 59: 探すのも鍵を開けるのも THIEF > NINJA > ほかのクラス。上限に達するまで、どのレベルでも変わらない', () => {
+  const rowOf = (id: string) => {
+    const row = exploration.classes.find((c) => c.id === id)
+    if (!row) throw new Error(id)
+    return row
+  }
+  const [thief, ninja] = [rowOf('Thief'), rowOf('Ninja')]
+  const others = exploration.classes.filter(({ id }) => id !== 'Thief' && id !== 'Ninja')
+  for (const { id, search, unlock } of others) {
+    // レベルで変わるのは THIEF と NINJA だけ
+    expect(search, id).toMatchObject({ perLevel: 0, levelsPerRange: null })
+    expect(unlock, id).toBeNull()
+    expect(ninja.search.percent, id).toBeGreaterThan(search.percent)
+  }
+  expect(thief.search.percent).toBeGreaterThan(ninja.search.percent)
+  expect(thief.search.perLevel).toBeGreaterThanOrEqual(ninja.search.perLevel)
+  expect(ninja.search.perLevel).toBeGreaterThan(0)
+  expect(thief.search.levelsPerRange).toBeLessThan(ninja.search.levelsPerRange ?? 0)
+  expect(thief.unlock?.percent).toBeGreaterThan(ninja.unlock?.percent ?? Infinity)
+  expect(thief.unlock?.perLevel).toBeGreaterThanOrEqual(ninja.unlock?.perLevel ?? Infinity)
+  expect(ninja.unlock?.perLevel).toBeGreaterThan(0)
+})
+
 test('T-14: ID が重複せず、参照先があり、形状の生成が使うイベントB がある', () => {
   for (const [name, rows] of Object.entries(parts)) {
     const ids = rows.map(({ id }) => id)

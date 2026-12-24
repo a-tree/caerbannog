@@ -93,7 +93,8 @@ describe('移動画面のキー', () => {
     ['<', { type: 'UseStairs', direction: 'Up' }],
     ['.', { type: 'Rest' }],
     ['c', { type: 'EnterCamp' }],
-  ])('REQ-39, 42, 46, 48: %s', (key, command) => {
+    ['s', { type: 'Search' }],
+  ])('REQ-39, 42, 46, 48, 53: %s', (key, command) => {
     // 記号は Shift と一緒に押すことがある
     expect(fieldAction(null, key, { shift: true })).toEqual({ type: 'Command', command })
   })
@@ -121,7 +122,7 @@ describe('移動画面のキー', () => {
       expect(fieldAction(null, 'Escape')).toEqual({ type: 'SystemMenu' })
     },
   )
-  test.each(Array.from('s^tz'))('まだ作っていないコマンド %s は、そう知らせる', (key) => {
+  test.each(Array.from('^tz'))('まだ作っていないコマンド %s は、そう知らせる', (key) => {
     expect(fieldAction(null, key)).toEqual({ type: 'NotYet' })
   })
   test('REQ-06: 使わないキーは操作にしない。Enter だけでも turn は進まない', () => {
@@ -133,7 +134,7 @@ describe('移動画面のキー', () => {
     const held = { repeat: true }
     expect(fieldAction(null, 'l', held)).toEqual(move('Right'))
     expect(fieldAction(null, '.', held)).toEqual({ type: 'Command', command: { type: 'Rest' } })
-    for (const key of ['L', 'Escape', 'm', '?', 'c', '>', '<', ',']) {
+    for (const key of ['L', 'Escape', 'm', '?', 'c', 's', '>', '<', ',']) {
       expect(fieldAction(null, key, held)).toEqual({ type: 'Ignored' })
     }
     // 続きを待っている間は、待ったままにする
