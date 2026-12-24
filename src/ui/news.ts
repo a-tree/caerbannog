@@ -112,7 +112,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
   }
 }
 
-/** 画面に残すメッセージの行数 */
-export const LOG_LINES = 5
+/** 残しておくメッセージの行数。画面に収まらない分は、遡って読む */
+export const LOG_LINES = 1000
 export const addLines = (log: readonly string[], lines: readonly string[]): readonly string[] =>
   [...log, ...lines].slice(-LOG_LINES)

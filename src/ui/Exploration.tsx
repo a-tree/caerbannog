@@ -6,6 +6,7 @@ import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import { describeCommand, describeSymbol, NOT_YET, symbolText } from './help.ts'
 import { fieldAction, type Pending } from './keys.ts'
+import { Log } from './Log.tsx'
 import { drawMap, thingsAt } from './map.ts'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
@@ -63,11 +64,15 @@ export function Exploration(props: Props) {
   const say = (...lines: readonly string[]) => {
     onLog(addLines(log, lines))
   }
+  /** 最後の行と同じなら、行は増やさない。新しい配列を渡し、遡って読んでいても最新の行に戻す */
+  const sayOnce = (line: string) => {
+    if (log.at(-1) === line) onLog([...log])
+    else say(line)
+  }
   const report = (result: SessionResult) => {
     if (result.type === 'Rejected') {
-      const reason = messageOf(result)
       // 壁に向かって押し続けても、前のメッセージを流さない
-      if (log.at(-1) !== reason) say(reason)
+      sayOnce(messageOf(result))
       return
     }
     const { game: after, events } = session.getState()
@@ -132,7 +137,7 @@ export function Exploration(props: Props) {
       return action.type !== 'Unknown'
     },
     () => {
-      if (log.at(-1) !== IME_MESSAGE) say(IME_MESSAGE)
+      sayOnce(IME_MESSAGE)
     },
     !isMenuOpen,
   )
@@ -184,12 +189,10 @@ export function Exploration(props: Props) {
         )}
       </div>
       <PartyStatus game={game} tables={tables} />
-      <div className="log" role="log">
-        {log.map((line, i) => (
-          <p key={i}>{line}</p>
-        ))}
-        <p>{pending ? PROMPTS[pending] : ''}</p>
-      </div>
+      <Log lines={log} />
+      <p className="prompt" aria-live="polite">
+        {pending ? PROMPTS[pending] : ''}
+      </p>
       <p className="hint">?: コマンドの説明、/: 記号の説明、?*: 全てのヘルプ、Esc: システムメニュー</p>
     </section>
   )

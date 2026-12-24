@@ -84,7 +84,8 @@ test('街に戻ったときは、きっかけ、帰還、達成の順に知ら�
   ])
 })
 
-test('直近の数行だけを残す', () => {
+test('直近の1000行だけを残す', () => {
+  expect(LOG_LINES).toBe(1000)
   const many = Array.from({ length: LOG_LINES + 2 }, (_, i) => `${i}`)
   expect(addLines([], many)).toEqual(many.slice(2))
   expect(addLines(['a'], ['b'])).toEqual(['a', 'b'])
