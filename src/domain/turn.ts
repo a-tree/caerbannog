@@ -7,6 +7,7 @@ import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
 import { enterDungeon, executeMovement, type MovementCommand } from './movement.ts'
 import { hasAbleMember } from './party.ts'
+import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
@@ -21,6 +22,7 @@ export type Command =
   | { readonly type: 'EnterCamp' }
   | { readonly type: 'LeaveCamp' }
   | { readonly type: 'Wait' }
+  | { readonly type: 'Rest' }
   | { readonly type: 'EnterDungeon' }
   | MovementCommand
   | WarpCommand
@@ -54,6 +56,9 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       return accept(endTurn({ ...game, consecutiveRests: 0 }))
+    // 行動可能な者がいなくてもできる（REQ-168）
+    case 'Rest':
+      return game.mode === 'Exploration' ? accept(endTurn(rest(game, context))) : reject('WrongMode')
     case 'EnterDungeon':
       return game.mode === 'Town' ? enterDungeon(game, context) : reject('WrongMode')
     case 'Move':

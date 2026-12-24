@@ -2,21 +2,23 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
-import { fieldAction, type Pending } from './keys.ts'
-import { CONFIRM_ITEMS, IME_MESSAGE, Menu } from './Menu.tsx'
+import { Exploration } from './Exploration.tsx'
+import { Help } from './Help.tsx'
+import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf, saveMessageOf } from './messages.ts'
 import { Town } from './Town.tsx'
-import { useKeys } from './useKeys.ts'
 
 /** 上に重ねて開いている画面 */
-type Overlay = 'None' | 'System' | 'ConfirmNew' | 'ConfirmLoad'
+type Overlay = 'None' | 'System' | 'ConfirmNew' | 'ConfirmLoad' | 'SystemHelp' | 'FieldHelp'
 
 /** アプリ全体。どの画面を出すかだけを決め、操作の可否は session に聞く */
 export function App({ session, tables }: { readonly session: Session; readonly tables: Tables }) {
   const { game } = useSyncExternalStore(session.subscribe, session.getState)
   const [overlay, setOverlay] = useState<Overlay>('None')
   const [message, setMessage] = useState('')
+  /** 移動画面のメッセージ */
+  const [log, setLog] = useState<readonly string[]>([])
   /** 読み込みの間は、画面を出さない。終わるまでに別の画面へ進ませないため */
   const [loading, setLoading] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -37,6 +39,7 @@ export function App({ session, tables }: { readonly session: Session; readonly t
   /** 新しいゲームか読み込みの結果を示す。拒否なら、開いていた画面に留まる */
   const finish = (result: SessionResult) => {
     setMessage(messageOf(result))
+    if (result.type === 'Accepted') setLog([])
     setOverlay((current) => (result.type === 'Accepted' ? 'None' : current === 'None' ? 'None' : 'System'))
   }
   // ゲームがあるときは、必ず確認の画面で「はい」を選んだ後に来る
@@ -94,6 +97,7 @@ export function App({ session, tables }: { readonly session: Session; readonly t
             onBack={onBack}
             onChoose={(id) => {
               if (id === 'save') save()
+              else if (id === 'help') open('SystemHelp')
               else open(id === 'new' ? 'ConfirmNew' : 'ConfirmLoad')
             }}
             onMessage={setMessage}
@@ -115,15 +119,30 @@ export function App({ session, tables }: { readonly session: Session; readonly t
             onMessage={setMessage}
           />
         )
+      case 'SystemHelp':
+        return <Help onClose={onBack} />
+      case 'FieldHelp':
+        return (
+          <Help
+            onClose={() => {
+              open('None')
+            }}
+          />
+        )
       case 'None':
         return (
           <GameScreen
             game={game}
             session={session}
             tables={tables}
+            log={log}
+            onLog={setLog}
             onMessage={setMessage}
             onSystem={() => {
               open('System')
+            }}
+            onHelp={() => {
+              open('FieldHelp')
             }}
           />
         )
@@ -158,6 +177,7 @@ function systemItems({ mode }: Game): MenuItem[] {
     canSave ? saving : { ...saving, disabled: 'セーブは街かキャンプでできます' },
     { id: 'load', key: 'l', label: '読み込み' },
     { id: 'new', key: 'n', label: '新しいゲーム' },
+    { id: 'help', key: 'h', label: 'ヘルプ' },
   ]
 }
 
@@ -165,12 +185,16 @@ interface GameScreenProps {
   readonly game: Game
   readonly session: Session
   readonly tables: Tables
+  readonly log: readonly string[]
+  readonly onLog: (log: readonly string[]) => void
   readonly onSystem: () => void
+  readonly onHelp: () => void
   readonly onMessage: (text: string) => void
 }
 
-/** 今の GameMode の画面。街のほかの中身は Issue #8 以降で作る */
-function GameScreen({ game, session, tables, onSystem, onMessage }: GameScreenProps) {
+/** 今の GameMode の画面。キャンプの残りは Issue #8、戦闘は Issue #10 で作る */
+function GameScreen(props: GameScreenProps) {
+  const { game, session, tables, onSystem, onMessage } = props
   switch (game.mode) {
     case 'Town':
       return <Town game={game} session={session} tables={tables} onSystem={onSystem} onMessage={onMessage} />
@@ -194,31 +218,7 @@ function GameScreen({ game, session, tables, onSystem, onMessage }: GameScreenPr
     }
     case 'Exploration':
     case 'Combat':
-      return <Field game={game} session={session} onSystem={onSystem} onMessage={onMessage} />
+      return <Exploration {...props} />
   }
 }
 const SYSTEM: MenuItem = { id: 'system', key: 's', label: 'システム' }
-
-function Field({ game, session, onSystem, onMessage }: Omit<GameScreenProps, 'tables'>) {
-  const [pending, setPending] = useState<Pending>(null)
-  useKeys(
-    (key) => {
-      const action = fieldAction(pending, key)
-      setPending(action.type === 'Pending' ? action.pending : null)
-      if (action.type === 'SystemMenu') onSystem()
-      if (action.type === 'Command') onMessage(messageOf(session.dispatch(action.command)))
-      return action.type !== 'Unknown'
-    },
-    () => {
-      onMessage(IME_MESSAGE)
-    },
-  )
-  return (
-    <section>
-      <p>
-        地下{game.party.position?.depth}階 ターン {game.turn}
-      </p>
-      <p>{pending ? `${pending}: 方向か Enter` : 'Esc: システムメニュー'}</p>
-    </section>
-  )
-}

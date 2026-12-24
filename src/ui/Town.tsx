@@ -44,8 +44,6 @@ type Place =
   | { readonly at: 'Gold'; readonly action: 'GatherGold' | 'ShareGold'; readonly from: 'Tavern' | 'Inn' }
   | { readonly at: 'ChangeClass' | 'ConfirmDelete'; readonly target: number }
 
-const NOT_YET = 'まだ作っていません'
-
 export function Town({ game, session, tables, onMessage, onSystem }: TownProps & { onSystem: () => void }) {
   const [place, setPlace] = useState<Place>({ at: 'Town' })
   const go = (next: Place) => {
@@ -195,9 +193,16 @@ export function Town({ game, session, tables, onMessage, onSystem }: TownProps &
       case 'Outskirts':
         return menu(
           '町外れ',
-          OUTSKIRTS_ITEMS,
-          () => {
-            go({ at: 'Training' })
+          [
+            { id: 'training' as const, key: 't', label: '訓練所' },
+            {
+              ...{ id: 'dungeon' as const, key: 'd', label: 'ダンジョン入口' },
+              disabled: check({ type: 'EnterDungeon' }),
+            },
+          ],
+          (id) => {
+            if (id === 'training') go({ at: 'Training' })
+            else onMessage(messageOf(session.dispatch({ type: 'EnterDungeon' })))
           },
           { at: 'Town' },
         )
@@ -330,8 +335,4 @@ const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 
   { id: 'tavern', key: 't', label: '酒場' },
   { id: 'outskirts', key: 'e', label: '町外れ' },
   { id: 'system', key: 's', label: 'システム' },
-]
-const OUTSKIRTS_ITEMS: MenuItem[] = [
-  { id: 'training', key: 't', label: '訓練所' },
-  { id: 'dungeon', key: 'd', label: 'ダンジョン入口', disabled: NOT_YET },
 ]

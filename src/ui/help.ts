@@ -1,0 +1,78 @@
+import { NOT_YET_KEYS } from './keys.ts'
+
+// 移動画面のヘルプ（REQ-50, 51）。記号の正は docs/requirements/glossary.md
+
+interface CommandHelp {
+  /** この説明に当たるキー */
+  readonly keys: string
+  readonly text: string
+}
+export const COMMANDS: readonly CommandHelp[] = [
+  { keys: 'hH', text: '左へ動く（大文字は、何かにぶつかるまで。以下同じ）' },
+  { keys: 'jJ', text: '下へ動く' },
+  { keys: 'kK', text: '上へ動く' },
+  { keys: 'lL', text: '右へ動く' },
+  { keys: 'yY', text: '左上へ動く' },
+  { keys: 'uU', text: '右上へ動く' },
+  { keys: 'bB', text: '左下へ動く' },
+  { keys: 'nN', text: '右下へ動く' },
+  { keys: 'm', text: '続けて方向を押すと、物を拾わずに動く。Enter なら、動かずに時間だけ進める' },
+  { keys: ',', text: '足元の物を拾う' },
+  { keys: '>', text: '階段を下りる' },
+  { keys: '<', text: '階段を上る。地下1階からは街に戻る' },
+  { keys: '.', text: '休憩する。HP が少しずつ回復する' },
+  { keys: 'c', text: 'キャンプに入る。セーブもここでできる' },
+  { keys: 's', text: '周囲の罠と隠しドアを探す' },
+  { keys: '^', text: '罠を解除する' },
+  { keys: 't', text: '物を投げるか、矢などを撃つ' },
+  { keys: 'z', text: '呪文を唱える' },
+  { keys: '?', text: '続けて押した文字の、コマンドを説明する。* なら全てを示す' },
+  { keys: '/', text: '続けて押した文字の、画面での意味を答える' },
+]
+
+export const SYMBOLS: readonly { readonly symbols: string; readonly text: string }[] = [
+  { symbols: '@', text: '君たちのパーティ' },
+  { symbols: '.', text: '床' },
+  { symbols: '-|', text: '壁' },
+  { symbols: '+', text: 'ドア' },
+  { symbols: '#', text: '道' },
+  { symbols: '>', text: '下り階段' },
+  { symbols: '<', text: '上り階段' },
+  { symbols: '~', text: 'エレベーター' },
+  { symbols: '^', text: '罠' },
+  { symbols: '$', text: '宝箱' },
+  { symbols: ')', text: '武器' },
+  { symbols: ']', text: '鎧' },
+  { symbols: '%', text: 'その他のアイテム' },
+  { symbols: '"', text: 'キーアイテム' },
+  { symbols: '?', text: '一度だけ起きるイベント' },
+  { symbols: '!', text: '何度も起きるイベント' },
+  { symbols: '_', text: '設置した目印' },
+  { symbols: ' ', text: '暗闇か、まだ見ていない所' },
+]
+const MONSTER = 'モンスターのパーティである'
+
+export const HELP_NOTES: readonly string[] = [
+  '矢印キーは h j k l、Shift + 矢印キーは H J K L と同じ',
+  'Esc: 選んでいる途中なら最初に戻る。最初ならシステムメニューを開く',
+  `a〜z、A〜Z: ${MONSTER}。小文字は少数、大文字は多数で、階が変われば別の編成になる`,
+  '隠しドアを探しても見つからないときは、別の階からしか行けない場所があることを思い出そう',
+]
+
+export const isNotYet = ({ keys }: CommandHelp): boolean => NOT_YET_KEYS.includes(keys)
+export const NOT_YET = 'まだ作っていません'
+
+export function describeCommand(key: string): string {
+  const found = COMMANDS.find(({ keys }) => keys.includes(key))
+  if (!found) return `${key}: 知らないコマンドである`
+  return `${key}: ${found.text}${isNotYet(found) ? `（${NOT_YET}）` : ''}`
+}
+
+/** モンスターの編成は明かさない（REQ-51） */
+export function describeSymbol(key: string): string {
+  if (/^[a-z]$/i.test(key)) return `${key}: ${MONSTER}`
+  const found = symbolText(key)
+  return found === undefined ? `${key}: 知らない記号である` : `${key === ' ' ? '空白' : key}: ${found}`
+}
+export const symbolText = (symbol: string): string | undefined =>
+  SYMBOLS.find(({ symbols }) => symbols.includes(symbol))?.text
