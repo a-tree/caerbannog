@@ -106,10 +106,9 @@ export function fieldAction(
   return repeats(action) ? action : { type: 'Ignored' }
 }
 
-/** 押し続けたときに繰り返すか。ほかは、前の画面で押したままのキーで始まらないようにする */
+/** 押し続けたときに繰り返すか。大文字の移動は、止まるべき所（REQ-36）を通り過ぎないように繰り返さない */
 const repeats = (action: FieldAction): boolean =>
-  action.type === 'Run' ||
-  (action.type === 'Command' && (action.command.type === 'Move' || action.command.type === 'Rest'))
+  action.type === 'Command' && (action.command.type === 'Move' || action.command.type === 'Rest')
 
 function operate(pending: 'm' | null, key: string): FieldAction {
   if (key === 'Escape') return pending ? { type: 'Pending', pending: null } : { type: 'SystemMenu' }

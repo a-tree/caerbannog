@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
-import { elevatorsAt, isSameCell, placeOf } from '../domain/cells.ts'
+import { elevatorsAt, placeOf } from '../domain/cells.ts'
 import { armorClass } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
@@ -12,7 +12,8 @@ import { drawMap, thingsAt } from './map.ts'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
-import { addLines, newsOf, warpName } from './news.ts'
+import { addLines, newsOf } from './news.ts'
+import { DECLINE_WARP, hasArrived, warpItems } from './onSpot.ts'
 import { useKeys } from './useKeys.ts'
 
 interface Props {
@@ -40,6 +41,8 @@ export function Exploration(props: Props) {
   const [pending, setPending] = useState<Pending>(null)
   /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで */
   const [arrived, setArrived] = useState(false)
+  /** m の移動に使ったキー。押し続けたまま、拾う移動になるのを防ぐ（REQ-38） */
+  const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
 
   const say = (...lines: readonly string[]) => {
@@ -55,8 +58,7 @@ export function Exploration(props: Props) {
     const { game: after, events } = session.getState()
     if (!after) return
     const lines = newsOf(events, after, tables)
-    const to = after.party.position
-    if (to && (to.depth !== position.depth || !isSameCell(to, position))) setArrived(true)
+    if (hasArrived(game, after)) setArrived(true)
     if (after.mode === 'Town') {
       onLog([])
       onMessage(['街に戻りました', ...lines].join('。'))
@@ -71,6 +73,8 @@ export function Exploration(props: Props) {
   const isMenuOpen = isChoosingWarp || elevators.length > 0
   useKeys(
     (key, held) => {
+      if (held.repeat && spentKey.current === key) return true
+      if (!held.repeat) spentKey.current = pending === 'm' ? key : null
       const action = fieldAction(pending, key, held)
       if (action.type === 'Ignored') return true
       setPending(action.type === 'Pending' ? action.pending : null)
@@ -126,7 +130,7 @@ export function Exploration(props: Props) {
         {isMenuOpen && (
           <div className="dialog">
             {isChoosingWarp ? (
-              <WarpMenu {...{ game, session, say }} onCommand={perform} />
+              <WarpMenu {...{ game, say }} onCommand={perform} />
             ) : (
               <ElevatorMenu
                 key={`${position.depth}:${position.x},${position.y}`}
@@ -234,31 +238,17 @@ function ElevatorMenu({
 }
 
 /** ワープ先の枠が一杯のとき、代わりに消すものを選ぶ（REQ-161） */
-function WarpMenu({ game, say, onCommand }: MenuProps) {
-  const { dungeon, scenario } = placeOf(game)
-  const decline: Command = { type: 'DeclineWarp' }
-  const choices: { label: string; command: Command }[] = [
-    ...dungeon.markers.map((position) => ({
-      label: `目印（地下${position.depth}階の ${position.x}, ${position.y}）を消す`,
-      command: { type: 'RegisterWarp' as const, replace: { kind: 'Marker' as const, position } },
-    })),
-    ...scenario.warpDestinations
-      .filter(({ registered }) => registered)
-      .map(({ id }) => ({
-        label: `${warpName(id, game)}を消す`,
-        command: { type: 'RegisterWarp' as const, replace: { kind: 'Warp' as const, id } },
-      })),
-    { label: '登録を見送る', command: decline },
-  ]
+function WarpMenu({ game, say, onCommand }: Omit<MenuProps, 'session'>) {
+  const items = warpItems(game)
   return (
     <Menu
       title="MALOR の行き先が一杯です。何を消して登録しますか？"
-      items={choices.map(({ label }, index) => ({ id: String(index), key: String(index + 1), label }))}
+      items={items}
       onChoose={(id) => {
-        onCommand(choices[Number(id)]?.command ?? decline)
+        onCommand(items.find((item) => item.id === id)?.command ?? DECLINE_WARP)
       }}
       onBack={() => {
-        onCommand(decline)
+        onCommand(DECLINE_WARP)
       }}
       onMessage={say}
     />

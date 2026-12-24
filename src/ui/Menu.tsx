@@ -20,6 +20,9 @@ export function Menu<Id extends string>(props: Props<Id>) {
   // 項目が減っても、範囲の外を指さないようにする
   const cursor = Math.max(0, Math.min(selected, items.length - 1))
   const list = useRef<HTMLUListElement>(null)
+  /** この画面で押し直されたか。前の画面から続いた反復やダブルクリックで、動いたり選んだりしない（REQ-07） */
+  const pressed = useRef(false)
+  const clicked = useRef(false)
   // 上下キーで選んだ項目が画面の外なら、見えるところまで動かす
   useEffect(() => {
     list.current?.children[cursor]?.scrollIntoView({ block: 'nearest' })
@@ -30,6 +33,8 @@ export function Menu<Id extends string>(props: Props<Id>) {
   }
   useKeys(
     (key, { repeat }) => {
+      if (!repeat) pressed.current = true
+      if (!pressed.current) return true
       const action = menuAction(items, cursor, key, repeat)
       if (action.type === 'Move') setCursor(action.cursor)
       if (action.type === 'Choose') choose(action.item)
@@ -57,7 +62,9 @@ export function Menu<Id extends string>(props: Props<Id>) {
                 // クリックでフォーカスを移さない。カーソルと違う項目が選ばれるのを防ぐ
                 event.preventDefault()
               }}
-              onClick={() => {
+              onClick={(event) => {
+                if (event.detail <= 1) clicked.current = true
+                if (!clicked.current) return
                 setCursor(index)
                 choose(item)
               }}

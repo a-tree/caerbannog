@@ -4,14 +4,57 @@ import { fieldAction } from '../../src/ui/keys.ts'
 
 describe('REQ-50: ヘルプ', () => {
   // docs/requirements/glossary.md の「移動画面の記号」
-  test.each(Array.from('@.-|+#^><~$)]%"?!_ '))('記号 %s に説明がある', (symbol) => {
+  test.each([
+    ['@', 'パーティ'],
+    ['.', '床'],
+    ['-', '壁'],
+    ['|', '壁'],
+    ['+', 'ドア'],
+    ['#', '道'],
+    ['^', '罠'],
+    ['>', '下り階段'],
+    ['<', '上り階段'],
+    ['~', 'エレベーター'],
+    ['$', '宝箱'],
+    [')', '武器'],
+    [']', '鎧'],
+    ['%', 'その他のアイテム'],
+    ['"', 'キーアイテム'],
+    ['?', '一度だけ起きるイベント'],
+    ['!', '何度も起きるイベント'],
+    ['_', '目印'],
+    [' ', '暗闇'],
+  ])('記号 %s は %s', (symbol, meaning) => {
     expect(SYMBOLS.filter((row) => row.symbols.includes(symbol))).toHaveLength(1)
-    expect(describeSymbol(symbol)).not.toContain('知らない')
+    expect(describeSymbol(symbol)).toContain(meaning)
   })
   // docs/requirements/requirements.md の「移動とコマンド」「探索と罠」「遠隔攻撃」
-  test.each(Array.from('hjklyubnHJKLYUBNm,><.cs^tz?/'))('コマンド %s に説明がある', (key) => {
-    expect(COMMANDS.filter((row) => row.keys.includes(key))).toHaveLength(1)
-    expect(describeCommand(key)).not.toContain('知らない')
+  test.each([
+    ['hH', '左へ'],
+    ['jJ', '下へ'],
+    ['kK', '上へ'],
+    ['lL', '右へ'],
+    ['yY', '左上へ'],
+    ['uU', '右上へ'],
+    ['bB', '左下へ'],
+    ['nN', '右下へ'],
+    ['m', '拾わずに'],
+    [',', '拾う'],
+    ['>', '下りる'],
+    ['<', '上る'],
+    ['.', '休憩'],
+    ['c', 'キャンプ'],
+    ['s', '探す'],
+    ['^', '解除'],
+    ['t', '投げる'],
+    ['z', '呪文'],
+    ['?', 'コマンドを説明'],
+    ['/', '意味を答える'],
+  ])('コマンド %s は %s', (keys, meaning) => {
+    for (const key of Array.from(keys)) {
+      expect(COMMANDS.filter((row) => row.keys.includes(key))).toHaveLength(1)
+      expect(describeCommand(key)).toContain(meaning)
+    }
   })
   test('知らない文字なら、そう答える', () => {
     expect(describeSymbol('5')).toContain('知らない')

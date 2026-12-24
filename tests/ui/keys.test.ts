@@ -132,9 +132,8 @@ describe('移動画面のキー', () => {
   test('REQ-07: 押し続けて効くのは、移動と休憩だけ。前の画面から押し続けたキーでは始まらない', () => {
     const held = { repeat: true }
     expect(fieldAction(null, 'l', held)).toEqual(move('Right'))
-    expect(fieldAction(null, 'L', held)).toEqual({ type: 'Run', direction: 'Right' })
     expect(fieldAction(null, '.', held)).toEqual({ type: 'Command', command: { type: 'Rest' } })
-    for (const key of ['Escape', 'm', '?', 'c', '>', '<', ',']) {
+    for (const key of ['L', 'Escape', 'm', '?', 'c', '>', '<', ',']) {
       expect(fieldAction(null, key, held)).toEqual({ type: 'Ignored' })
     }
     // 続きを待っている間は、待ったままにする

@@ -14,6 +14,8 @@ const rest = rules.rest
 /** 1人目を書き換えた、休憩できるゲーム */
 const tired = (change: Partial<Character>, more: Partial<Character>[] = []) =>
   walkIn(HALL, ({ save, first }) => {
+    // MP が回復しないことも分かるように、使い切っておく
+    first.mp.Mage[0] = 0
     Object.assign(first, { hp: 1, maxHp: 50 }, change)
     more.forEach((other) => {
       addMember(save, other)
