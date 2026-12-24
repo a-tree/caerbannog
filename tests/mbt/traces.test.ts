@@ -14,7 +14,15 @@ import {
 import type { Tables } from '../../src/domain/tables.ts'
 import type { Dungeon, SaveData } from '../../src/generated/save-data.ts'
 import { parseSaveFile } from '../../src/infrastructure/save-file.ts'
-import { freeze, noDice, noDungeon, queuedDice, rules, tables as realTables } from '../domain/games.ts'
+import {
+  freeze,
+  noDice,
+  noDungeon,
+  queuedDice,
+  rules,
+  scriptedDice,
+  tables as realTables,
+} from '../domain/games.ts'
 import { readTraces, toGame, type ModelState } from './model.ts'
 
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
@@ -133,6 +141,8 @@ const ACTIONS: Record<string, Run> = {
     const result = advance(toGame(game), context)
     return { result, game: result.game }
   },
+  // モデルは、HP が必ず 1 回復する
+  rest: ({ game }) => run(toGame(game), { type: 'Rest' }, { ...context, dice: scriptedDice(() => true) }),
   enterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
   rejectEnterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
@@ -167,7 +177,7 @@ const ACTIONS: Record<string, Run> = {
 
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
-  8: [...['move', 'passFriendly', 'rest', 'restAndAmbush']],
+  8: ['move', 'passFriendly', 'restAndAmbush'],
   9: ['castSpellInField', 'monsterTurn', 'rangedAttack'],
   10: ['joinCombat', 'moveIntoMonster', 'reinforcementWaits', 'resolveRound'],
   11: [
@@ -198,13 +208,13 @@ function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
   return { ...expected, roster: expected.roster.map(keep) }
 }
 
-/** モデルは、見た所の記録を持たない */
-function forgetExplored(game: Game): Game {
+/** モデルは、見た所の記録と、続けて休憩した回数を持たない */
+function forgetUnmodeled(game: Game): Game {
   const floors = game.dungeon?.floors.map((floor) => ({
     ...floor,
     explored: floor.explored.map((row) => '0'.repeat(row.length)),
   }))
-  return { ...game, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
+  return { ...game, consecutiveRests: 0, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
 }
 
 /** モデルは品の番号と枠を持たず、数だけを数える */
@@ -277,7 +287,7 @@ describe('モデルと同じ結果になる', () => {
     } else if (after.action === 'buyItem') {
       expect(countItems(game)).toEqual(countItems(toGame(after.game)))
     } else {
-      expect(forgetExplored(game)).toEqual(toGame(after.game))
+      expect(forgetUnmodeled(game)).toEqual(toGame(after.game))
     }
   })
 })

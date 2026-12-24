@@ -29,7 +29,7 @@ export function Menu<Id extends string>(props: Props<Id>) {
     else onMessage(item.disabled)
   }
   useKeys(
-    (key, repeat) => {
+    (key, { repeat }) => {
       const action = menuAction(items, cursor, key, repeat)
       if (action.type === 'Move') setCursor(action.cursor)
       if (action.type === 'Choose') choose(action.item)

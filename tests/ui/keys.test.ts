@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest'
+import type { Direction } from '../../src/domain/cells.ts'
+import type { Command } from '../../src/domain/turn.ts'
 import { closesTextField, fieldAction, readKey, type KeyInput } from '../../src/ui/keys.ts'
 
 const input = (key: string, extra: Partial<KeyInput> = {}): KeyInput => ({
@@ -7,6 +9,7 @@ const input = (key: string, extra: Partial<KeyInput> = {}): KeyInput => ({
   altKey: false,
   metaKey: false,
   isComposing: false,
+  shiftKey: false,
   repeat: false,
   keyCode: 0,
   inTextField: false,
@@ -16,8 +19,8 @@ const read = (key: string, extra: Partial<KeyInput> = {}) => readKey(input(key, 
 
 describe('キーの読み取り（docs/design/ui.md の「操作」）', () => {
   test.each(['?', '^', 'H', 'Enter'])('入力された文字 %s をそのまま使う', (key) => {
-    expect(read(key)).toEqual({ type: 'Key', key, repeat: false })
-    expect(read(key, { repeat: true })).toEqual({ type: 'Key', key, repeat: true })
+    expect(read(key)).toEqual({ type: 'Key', key, repeat: false, shift: false })
+    expect(read(key, { repeat: true })).toEqual({ type: 'Key', key, repeat: true, shift: false })
   })
   test.each(['ctrlKey', 'altKey', 'metaKey'])('%s と一緒に押されたキーは、ブラウザに任せる', (modifier) => {
     expect(read('s', { [modifier]: true })).toEqual({ type: 'Browser' })
@@ -53,17 +56,93 @@ test.each<[string, Partial<KeyInput>, boolean]>([
 })
 
 describe('移動画面のキー', () => {
+  const move = (direction: Direction, pickUp = true) => ({
+    type: 'Command',
+    command: { type: 'Move', direction, pickUp },
+  })
+  const KEYS: [string, Direction][] = [
+    ['h', 'Left'],
+    ['j', 'Down'],
+    ['k', 'Up'],
+    ['l', 'Right'],
+    ['y', 'UpLeft'],
+    ['u', 'UpRight'],
+    ['b', 'DownLeft'],
+    ['n', 'DownRight'],
+  ]
+  test.each(KEYS)('REQ-35, 36, 38: %s は %s へ1マス、大文字は止まるまで、m の後なら拾わない', (key, to) => {
+    expect(fieldAction(null, key)).toEqual(move(to))
+    expect(fieldAction(null, key.toUpperCase())).toEqual({ type: 'Run', direction: to })
+    expect(fieldAction('m', key)).toEqual(move(to, false))
+    expect(fieldAction('m', key.toUpperCase())).toEqual({ type: 'Unknown' })
+  })
+  test.each<[string, Direction]>([
+    ['ArrowLeft', 'Left'],
+    ['ArrowDown', 'Down'],
+    ['ArrowUp', 'Up'],
+    ['ArrowRight', 'Right'],
+  ])('%s は hjkl と、Shift と一緒なら HJKL と同じ', (key, to) => {
+    expect(fieldAction(null, key)).toEqual(move(to))
+    expect(fieldAction(null, key, { shift: true })).toEqual({ type: 'Run', direction: to })
+    expect(fieldAction('m', key)).toEqual(move(to, false))
+    expect(fieldAction('m', key, { shift: true })).toEqual({ type: 'Unknown' })
+  })
+  test.each<[string, Command]>([
+    [',', { type: 'PickUp' }],
+    ['>', { type: 'UseStairs', direction: 'Down' }],
+    ['<', { type: 'UseStairs', direction: 'Up' }],
+    ['.', { type: 'Rest' }],
+    ['c', { type: 'EnterCamp' }],
+  ])('REQ-39, 42, 46, 48: %s', (key, command) => {
+    // 記号は Shift と一緒に押すことがある
+    expect(fieldAction(null, key, { shift: true })).toEqual({ type: 'Command', command })
+  })
   test('REQ-38: m に続けて Enter なら、turn だけ進める', () => {
     expect(fieldAction(null, 'm')).toEqual({ type: 'Pending', pending: 'm' })
     expect(fieldAction('m', 'Enter')).toEqual({ type: 'Command', command: { type: 'Wait' } })
   })
-  test('REQ-178: Esc は、選んでいる途中なら最初に戻り、最初ならシステムメニューを出す', () => {
-    expect(fieldAction('m', 'Escape')).toEqual({ type: 'Pending', pending: null })
-    expect(fieldAction(null, 'Escape')).toEqual({ type: 'SystemMenu' })
+  test('REQ-50: ? と / は、続く文字の説明を求める。?* は全てのヘルプ', () => {
+    expect(fieldAction(null, '?')).toEqual({ type: 'Pending', pending: '?' })
+    expect(fieldAction(null, '/')).toEqual({ type: 'Pending', pending: '/' })
+    expect(fieldAction('?', 'm')).toEqual({ type: 'Describe', what: 'Command', key: 'm' })
+    expect(fieldAction('?', '?')).toEqual({ type: 'Describe', what: 'Command', key: '?' })
+    expect(fieldAction('?', '*')).toEqual({ type: 'Help' })
+    expect(fieldAction('/', '/')).toEqual({ type: 'Describe', what: 'Symbol', key: '/' })
+    expect(fieldAction('/', '*')).toEqual({ type: 'Describe', what: 'Symbol', key: '*' })
+    expect(fieldAction('/', ' ')).toEqual({ type: 'Describe', what: 'Symbol', key: ' ' })
+    // 文字の出ないキー
+    expect(fieldAction('/', 'Tab')).toEqual({ type: 'Unknown' })
+    expect(fieldAction('?', 'Enter')).toEqual({ type: 'Unknown' })
+  })
+  test.each(['m', '?', '/'] as const)(
+    'REQ-178: Esc は、%s の途中なら最初に戻り、最初ならシステムメニューを出す',
+    (pending) => {
+      expect(fieldAction(pending, 'Escape')).toEqual({ type: 'Pending', pending: null })
+      expect(fieldAction(null, 'Escape')).toEqual({ type: 'SystemMenu' })
+    },
+  )
+  test.each(Array.from('s^tz'))('まだ作っていないコマンド %s は、そう知らせる', (key) => {
+    expect(fieldAction(null, key)).toEqual({ type: 'NotYet' })
   })
   test('REQ-06: 使わないキーは操作にしない。Enter だけでも turn は進まない', () => {
     expect(fieldAction(null, 'Enter')).toEqual({ type: 'Unknown' })
     expect(fieldAction(null, '€')).toEqual({ type: 'Unknown' })
     expect(fieldAction('m', '€')).toEqual({ type: 'Unknown' })
+  })
+  test('REQ-07: 押し続けて効くのは、移動と休憩だけ。前の画面から押し続けたキーでは始まらない', () => {
+    const held = { repeat: true }
+    expect(fieldAction(null, 'l', held)).toEqual(move('Right'))
+    expect(fieldAction(null, 'L', held)).toEqual({ type: 'Run', direction: 'Right' })
+    expect(fieldAction(null, '.', held)).toEqual({ type: 'Command', command: { type: 'Rest' } })
+    for (const key of ['Escape', 'm', '?', 'c', '>', '<', ',']) {
+      expect(fieldAction(null, key, held)).toEqual({ type: 'Ignored' })
+    }
+    // 続きを待っている間は、待ったままにする
+    expect(fieldAction('m', 'm', held)).toEqual({ type: 'Ignored' })
+    expect(fieldAction('m', 'Enter', held)).toEqual({ type: 'Ignored' })
+    expect(fieldAction('?', '?', held)).toEqual({ type: 'Ignored' })
+    expect(fieldAction('m', 'l', held)).toEqual({ type: 'Ignored' })
+    // 使わないキーは、ブラウザに任せる
+    expect(fieldAction(null, 'F5', held)).toEqual({ type: 'Unknown' })
   })
 })

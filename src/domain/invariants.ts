@@ -5,6 +5,7 @@ import { fitsClass, isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
 import { isValidName, normalizeName } from './name.ts'
+import { isDead } from './party.ts'
 import type { Context } from './result.ts'
 import { usedSlots } from './warp.ts'
 
@@ -21,8 +22,6 @@ type Data = Pick<Context, 'rules' | 'tables'>
 
 type Report = (rule: string, detail: string) => void
 type ScenarioView = DeepReadonly<Scenario>
-
-const DEAD: ReadonlySet<string> = new Set(['Dead', 'Ashes', 'Lost'])
 
 /**
  * スキーマで表せない規則を調べ、破られているものを全て返す。
@@ -91,8 +90,7 @@ function checkCharacters({ roster, party }: Game, report: Report): void {
       report('REQ-21', `${c.id} の名前が、登録できる形でない`)
     }
     if (c.hp > c.maxHp) report('INV-03', `${c.id} の hp が上限を超えている`)
-    if ((c.hp === 0) !== DEAD.has(c.status))
-      report('INV-03', `${c.id} の hp ${c.hp} と ${c.status} が合わない`)
+    if ((c.hp === 0) !== isDead(c)) report('INV-03', `${c.id} の hp ${c.hp} と ${c.status} が合わない`)
     for (const school of ['Mage', 'Priest'] as const) {
       if (c.mp[school].some((points, level) => points > (c.maxMp[school][level] ?? 0))) {
         report('INV-06', `${c.id} の MP が上限を超えている`)

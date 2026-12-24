@@ -1,6 +1,6 @@
 /** 何のための抽選か。テストでは、これを見て答えを決める */
 export type Question =
-  | { readonly kind: 'Wake' | 'ClassChangeYears'; readonly character: number }
+  | { readonly kind: 'Wake' | 'RestHeals' | 'ClassChangeYears'; readonly character: number }
   // 寺院と、宿屋でのレベルの上昇
   | {
       readonly kind:

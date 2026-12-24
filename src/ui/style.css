@@ -1,3 +1,7 @@
+h1 {
+  margin: 0;
+  font-size: 1rem;
+}
 body {
   margin: 1rem;
   background: #111;
@@ -30,4 +34,97 @@ body {
 }
 .menu button[aria-disabled='true'] {
   opacity: 0.5;
+}
+
+/* 移動画面。80 列 × 24 行の地図と周りの表示が、1024 × 640 に収まるようにする */
+.exploration {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+}
+/* 移動画面では、メッセージを下の欄に出す */
+main:has(.exploration) > [role='status']:empty {
+  display: none;
+}
+.exploration p {
+  margin: 0;
+}
+.exploration > p,
+.log {
+  grid-column: 1 / -1;
+}
+.field {
+  position: relative;
+}
+.map {
+  margin: 0;
+  /* 幅は 1文字 0.6em × 80 列、高さは 1.2em × 24 行 */
+  font-size: clamp(12px, min((100vw - 17rem) / 49, (100vh - 16rem) / 29), 32px);
+  line-height: 1.2;
+}
+.map div {
+  height: 1.2em;
+}
+.remembered {
+  opacity: 0.45;
+}
+.dialog h2 {
+  font-size: 1rem;
+}
+.dialog {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  padding: 0 1rem;
+  border: 1px solid;
+  background: #111;
+}
+.party {
+  overflow: hidden;
+  font-size: 0.8rem;
+}
+.party table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: left;
+}
+.party th:nth-child(2) {
+  width: 3ch;
+}
+.party th:nth-child(3) {
+  width: 8ch;
+}
+.party th:nth-child(4) {
+  width: 9ch;
+}
+.party .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 直近の5行と、入力を促す1行 */
+.log {
+  height: 9em;
+  line-height: 1.5;
+}
+.hint {
+  opacity: 0.6;
+}
+.help .columns {
+  display: flex;
+  gap: 2rem;
+}
+.help dl {
+  margin: 0;
+}
+.help dl div {
+  display: flex;
+}
+.help dt {
+  flex: none;
+  width: 5ch;
+}
+.help dd {
+  margin: 0;
 }

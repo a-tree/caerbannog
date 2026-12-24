@@ -104,7 +104,7 @@ function NameForm({ initial, onSubmit, onClose, onMessage }: NameFormProps) {
   }
   // 入力欄の外で押された Esc
   useKeys(
-    (key, repeat) => {
+    (key, { repeat }) => {
       if (key !== 'Escape' || repeat) return false
       close()
       return true

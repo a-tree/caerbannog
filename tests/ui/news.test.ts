@@ -1,0 +1,46 @@
+import { expect, test } from 'vitest'
+import type { GameEvent } from '../../src/domain/turn.ts'
+import { addLines, LOG_LINES, newsOf } from '../../src/ui/news.ts'
+import { gameIn, tables } from '../domain/games.ts'
+
+const game = gameIn('Exploration')
+const news = (...events: GameEvent[]) => newsOf(events, game, tables)
+const NAME = '魔法使いティム'
+
+test('REQ-37: 拾った品と数を、拾った者の名前とともに知らせる', () => {
+  expect(news({ type: 'ItemPickedUp', character: 1, definitionId: 'marker', quantity: 1 })).toEqual([
+    `${NAME}は目印を拾った`,
+  ])
+  expect(news({ type: 'ItemPickedUp', character: 1, definitionId: 'marker', quantity: 3 })).toEqual([
+    `${NAME}は目印 × 3 を拾った`,
+  ])
+})
+test('REQ-41: 持てずに残した品を知らせる', () => {
+  expect(news({ type: 'ItemLeft', definitionId: 'marker' })[0]).toContain('目印')
+})
+test('REQ-118: 呪いを見分けたら、その品の名前を知らせる', () => {
+  const item = game.roster[0]?.inventory[0]?.item
+  if (!item) throw new Error('見本に品がない')
+  expect(news({ type: 'CurseDetected', character: 1, item: item.id })).toEqual([
+    expect.stringContaining('呪われている'),
+  ])
+})
+test('起きた順に、1つずつ知らせる。登録したワープ先と、目覚めた者も分かる', () => {
+  const lines = news(
+    { type: 'TrapSprung', trapType: 'pit' },
+    { type: 'RepeatableEventOccurred', definitionId: 'altar' },
+    { type: 'WarpRegistered', warp: 'w1' },
+    { type: 'WokeUp', character: 1 },
+  )
+  expect(lines).toHaveLength(4)
+  expect(lines[0]).toContain('罠')
+  expect(lines[2]).toContain('地下2階')
+  expect(lines[3]).toContain(NAME)
+})
+
+test('直近の数行だけを残す', () => {
+  const many = Array.from({ length: LOG_LINES + 2 }, (_, i) => `${i}`)
+  expect(addLines([], many)).toEqual(many.slice(2))
+  expect(addLines(['a'], ['b'])).toEqual(['a', 'b'])
+  expect(addLines(['a'], ['a'])).toEqual(['a', 'a'])
+})
