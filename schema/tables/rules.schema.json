@@ -15,6 +15,7 @@
     "range",
     "rest",
     "restAmbush",
+    "exploration",
     "wakePercent",
     "monster",
     "combat",
@@ -337,6 +338,26 @@
           "type": "integer",
           "minimum": 1,
           "description": "何階深い編成か（最多）"
+        }
+      }
+    },
+    "exploration": {
+      "type": "object",
+      "description": "探索と解錠（REQ-53, 54, 59）。クラスごとの確率は T-15",
+      "additionalProperties": false,
+      "required": ["calificPercent", "maxPercent"],
+      "properties": {
+        "calificPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "CALIFIC が有効な間、罠と隠しドアを見つける確率に足す %"
+        },
+        "maxPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "見つける確率と解錠の確率の上限（%）"
         }
       }
     },

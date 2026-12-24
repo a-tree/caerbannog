@@ -85,9 +85,10 @@ const COMMAND_KEYS = new Map<string, Command>([
   ['<', { type: 'UseStairs', direction: 'Up' }],
   ['.', { type: 'Rest' }],
   ['c', { type: 'EnterCamp' }],
+  ['s', { type: 'Search' }],
 ])
-/** 探索・罠の解除（Issue #8）、投擲（Issue #9）、呪文（Issue #11） */
-export const NOT_YET_KEYS: readonly string[] = ['s', '^', 't', 'z']
+/** 罠の解除（Issue #8）、投擲（Issue #9）、呪文（Issue #11） */
+export const NOT_YET_KEYS: readonly string[] = ['^', 't', 'z']
 
 const UNKNOWN = { type: 'Unknown' } as const
 

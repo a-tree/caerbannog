@@ -26,7 +26,7 @@ const ADJACENT = 1
 const LIGHTS: ReadonlySet<string> = new Set(['milwa', 'lomilwa'])
 
 /** 斜めも 1 と数える距離 */
-const distance = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+export const distance = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 
 /**
  * 壁とドアに遮られずに見通せるか（REQ-186）。両端のマスは調べない。
@@ -82,7 +82,7 @@ export function visibleCells(game: Game, tables: Tables): Visible {
 }
 
 /** 見る所。ドアのマスでは、両側のマスから見たものも合わせる。部屋の隅が、ドアの横の壁に遮られないようにするため */
-function eyesOf(floor: FloorView, position: Cell): Cell[] {
+export function eyesOf(floor: FloorView, position: Cell): Cell[] {
   if (!doorAt(floor, position)) return [position]
   const sides = SIDES.map(({ dx, dy }) => ({ x: position.x + dx, y: position.y + dy }))
   return [position, ...sides.filter((cell) => isGround(floor, cell))]

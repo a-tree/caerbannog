@@ -3,88 +3,212 @@
     {
       "id": "Fighter",
       "sight": 1,
+      "search": {
+        "percent": 20,
+        "perLevel": 0,
+        "levelsPerRange": null
+      },
+      "unlock": null,
       "sources": [
         {
           "fields": ["sight"],
           "kind": "new",
           "note": "REQ-52 の、隣のマスまで"
+        },
+        {
+          "fields": ["search"],
+          "kind": "new",
+          "note": "仮の値。Rogue の、隠しドアを1回で見つける確率（およそ 1/5）にならう"
+        },
+        {
+          "fields": ["unlock"],
+          "kind": "new",
+          "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
         }
       ]
     },
     {
       "id": "Mage",
       "sight": 1,
+      "search": {
+        "percent": 20,
+        "perLevel": 0,
+        "levelsPerRange": null
+      },
+      "unlock": null,
       "sources": [
         {
           "fields": ["sight"],
           "kind": "new",
           "note": "REQ-52 の、隣のマスまで"
+        },
+        {
+          "fields": ["search"],
+          "kind": "new",
+          "note": "仮の値。Rogue の、隠しドアを1回で見つける確率（およそ 1/5）にならう"
+        },
+        {
+          "fields": ["unlock"],
+          "kind": "new",
+          "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
         }
       ]
     },
     {
       "id": "Priest",
       "sight": 1,
+      "search": {
+        "percent": 20,
+        "perLevel": 0,
+        "levelsPerRange": null
+      },
+      "unlock": null,
       "sources": [
         {
           "fields": ["sight"],
           "kind": "new",
           "note": "REQ-52 の、隣のマスまで"
+        },
+        {
+          "fields": ["search"],
+          "kind": "new",
+          "note": "仮の値。Rogue の、隠しドアを1回で見つける確率（およそ 1/5）にならう"
+        },
+        {
+          "fields": ["unlock"],
+          "kind": "new",
+          "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
         }
       ]
     },
     {
       "id": "Thief",
       "sight": 3,
+      "search": {
+        "percent": 50,
+        "perLevel": 3,
+        "levelsPerRange": 4
+      },
+      "unlock": {
+        "percent": 40,
+        "perLevel": 3
+      },
       "sources": [
         {
           "fields": ["sight"],
           "kind": "new",
           "note": "REQ-127 の THIEF > NINJA > なし を満たす仮の値。遊んで調整する"
+        },
+        {
+          "fields": ["search", "unlock"],
+          "kind": "new",
+          "note": "REQ-53, 54, 59 の THIEF > NINJA > なし を満たす仮の値。遊んで調整する"
         }
       ]
     },
     {
       "id": "Bishop",
       "sight": 1,
+      "search": {
+        "percent": 20,
+        "perLevel": 0,
+        "levelsPerRange": null
+      },
+      "unlock": null,
       "sources": [
         {
           "fields": ["sight"],
           "kind": "new",
           "note": "REQ-52 の、隣のマスまで"
+        },
+        {
+          "fields": ["search"],
+          "kind": "new",
+          "note": "仮の値。Rogue の、隠しドアを1回で見つける確率（およそ 1/5）にならう"
+        },
+        {
+          "fields": ["unlock"],
+          "kind": "new",
+          "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
         }
       ]
     },
     {
       "id": "Samurai",
       "sight": 1,
+      "search": {
+        "percent": 20,
+        "perLevel": 0,
+        "levelsPerRange": null
+      },
+      "unlock": null,
       "sources": [
         {
           "fields": ["sight"],
           "kind": "new",
           "note": "REQ-52 の、隣のマスまで"
+        },
+        {
+          "fields": ["search"],
+          "kind": "new",
+          "note": "仮の値。Rogue の、隠しドアを1回で見つける確率（およそ 1/5）にならう"
+        },
+        {
+          "fields": ["unlock"],
+          "kind": "new",
+          "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
         }
       ]
     },
     {
       "id": "Lord",
       "sight": 1,
+      "search": {
+        "percent": 20,
+        "perLevel": 0,
+        "levelsPerRange": null
+      },
+      "unlock": null,
       "sources": [
         {
           "fields": ["sight"],
           "kind": "new",
           "note": "REQ-52 の、隣のマスまで"
+        },
+        {
+          "fields": ["search"],
+          "kind": "new",
+          "note": "仮の値。Rogue の、隠しドアを1回で見つける確率（およそ 1/5）にならう"
+        },
+        {
+          "fields": ["unlock"],
+          "kind": "new",
+          "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
         }
       ]
     },
     {
       "id": "Ninja",
       "sight": 2,
+      "search": {
+        "percent": 35,
+        "perLevel": 2,
+        "levelsPerRange": 6
+      },
+      "unlock": {
+        "percent": 25,
+        "perLevel": 2
+      },
       "sources": [
         {
           "fields": ["sight"],
           "kind": "new",
           "note": "REQ-127 の THIEF > NINJA > なし を満たす仮の値。遊んで調整する"
+        },
+        {
+          "fields": ["search", "unlock"],
+          "kind": "new",
+          "note": "REQ-53, 54, 59 の THIEF > NINJA > なし を満たす仮の値。遊んで調整する"
         }
       ]
     }

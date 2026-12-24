@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Exploration",
-  "description": "T-15 発見・解除・解錠の確率と、視界の広さ（REQ-53〜59, 127）。今は視界の広さだけ。確率は Issue #8 で足す",
+  "description": "T-15 発見・解除・解錠の確率と、視界の広さ（REQ-53〜59, 127）。罠の解除は Issue #8 で足す",
   "type": "object",
   "additionalProperties": false,
   "required": ["classes"],
@@ -12,7 +12,7 @@
         "type": "object",
         "description": "クラスごとの値",
         "additionalProperties": false,
-        "required": ["id", "sight", "sources"],
+        "required": ["id", "sight", "search", "unlock", "sources"],
         "properties": {
           "id": {
             "$ref": "#/$defs/CharacterClass"
@@ -22,6 +22,65 @@
             "minimum": 1,
             "maximum": 200,
             "description": "Dark のマスが見える距離（マスの数。斜めも 1）。1 なら隣のマスまで"
+          },
+          "search": {
+            "type": "object",
+            "description": "罠と隠しドアを1つ見つける確率と、探す範囲（REQ-53, 54）",
+            "additionalProperties": false,
+            "required": ["percent", "perLevel", "levelsPerRange"],
+            "properties": {
+              "percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "基本の確率（%）"
+              },
+              "perLevel": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "レベル1つごとに足す %"
+              },
+              "levelsPerRange": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "範囲（隣の1マス）が、このレベルごとに1マス広がる。null なら広がらない"
+              }
+            }
+          },
+          "unlock": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["percent", "perLevel"],
+                "properties": {
+                  "percent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "基本の確率（%）"
+                  },
+                  "perLevel": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "レベル1つごとに足す %"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "施錠ドアを開ける確率（REQ-59）。null なら開けられない"
           },
           "sources": {
             "$ref": "#/$defs/Sources"

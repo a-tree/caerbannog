@@ -61,6 +61,10 @@
     "minDeeper": 2,
     "maxDeeper": 3
   },
+  "exploration": {
+    "calificPercent": 30,
+    "maxPercent": 95
+  },
   "wakePercent": {
     "individual": 20,
     "idleParty": 0.5

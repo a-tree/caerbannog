@@ -1,10 +1,11 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
-import { elevatorsAt, placeOf } from '../domain/cells.ts'
+import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
 import { armorClass } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
+import { lockedDoorToward } from '../domain/unlock.ts'
 import { describeCommand, describeSymbol, NOT_YET, symbolText } from './help.ts'
 import { fieldAction, type Pending } from './keys.ts'
 import { STATUSES } from './labels.ts'
@@ -13,7 +14,7 @@ import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { addLines, homecomingNews, newsOf } from './news.ts'
-import { DECLINE_WARP, hasArrived, warpItems } from './onSpot.ts'
+import { DECLINE_WARP, NO_UNLOCKER, hasArrived, unlockerItems, warpItems } from './onSpot.ts'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
 
@@ -42,6 +43,8 @@ export function Exploration(props: Props) {
   const [pending, setPending] = useState<Pending>(null)
   /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで */
   const [arrived, setArrived] = useState(false)
+  /** 通ろうとした施錠ドアの方向。その場のメニュー（REQ-177）を閉じるまで */
+  const [lockedToward, setLockedToward] = useState<Direction | null>(null)
   /** m の移動に使ったキー。押し続けたまま、拾う移動になるのを防ぐ（REQ-38） */
   const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
@@ -71,12 +74,19 @@ export function Exploration(props: Props) {
     } else if (lines.length > 0) say(...lines)
   }
   const perform = (command: Command) => {
-    report(session.dispatch(command))
+    const result = session.dispatch(command)
+    report(result)
+    if (command.type === 'Move') openIfLocked(result, command.direction)
+  }
+  const openIfLocked = (result: SessionResult, direction: Direction) => {
+    if (result.type === 'Rejected' && result.reason === 'DoorLocked') setLockedToward(direction)
   }
 
   const isChoosingWarp = game.phase.kind === 'WarpChoice'
   const elevators = arrived ? elevatorsAt(dungeon, position) : []
-  const isMenuOpen = isChoosingWarp || elevators.length > 0
+  // 開いたら閉じる
+  const lockedDoor = lockedToward && lockedDoorToward(game, lockedToward) ? lockedToward : null
+  const isMenuOpen = isChoosingWarp || elevators.length > 0 || lockedDoor !== null
   useKeys(
     (key, held) => {
       if (held.repeat && spentKey.current === key) return true
@@ -89,7 +99,11 @@ export function Exploration(props: Props) {
           perform(action.command)
           break
         case 'Run':
-          report(session.run(action.direction))
+          {
+            const result = session.run(action.direction)
+            report(result)
+            openIfLocked(result, action.direction)
+          }
           break
         case 'Describe':
           say(action.what === 'Command' ? describeCommand(action.key) : describeSymbol(action.key))
@@ -137,6 +151,15 @@ export function Exploration(props: Props) {
           <div className="dialog">
             {isChoosingWarp ? (
               <WarpMenu {...{ game, say, tables }} onCommand={perform} />
+            ) : lockedDoor !== null ? (
+              <LockedDoorMenu
+                {...{ game, session, say }}
+                direction={lockedDoor}
+                onCommand={perform}
+                onLeave={() => {
+                  setLockedToward(null)
+                }}
+              />
             ) : (
               <ElevatorMenu
                 key={`${position.depth}:${position.x},${position.y}`}
@@ -236,6 +259,55 @@ function ElevatorMenu({
       onChoose={(id) => {
         if (id === 'leave') onLeave()
         else onCommand(ride(Number(id)))
+      }}
+      onBack={onLeave}
+      onMessage={say}
+    />
+  )
+}
+
+/** 施錠ドアを開ける手段と、開ける者（REQ-177）。失敗したら、続けて試せるように開いたままにする */
+function LockedDoorMenu({
+  game,
+  session,
+  say,
+  direction,
+  onCommand,
+  onLeave,
+}: MenuProps & { readonly direction: Direction; readonly onLeave: () => void }) {
+  const [isChoosingMember, setChoosingMember] = useState(false)
+  const members = unlockerItems(game, direction, session.check)
+  if (isChoosingMember) {
+    return (
+      <Menu
+        key="member"
+        title="誰が鍵を開けますか？"
+        items={members}
+        onChoose={(id) => {
+          const chosen = members.find((item) => item.id === id)
+          if (chosen) onCommand(chosen.command)
+        }}
+        onBack={() => {
+          setChoosingMember(false)
+        }}
+        onMessage={say}
+      />
+    )
+  }
+  const canUnlock = members.some(({ disabled }) => disabled === undefined)
+  return (
+    <Menu
+      key="means"
+      title="鍵のかかったドア: どうしますか？"
+      items={[
+        { id: 'skill', key: 't', label: '技能で開ける', disabled: canUnlock ? undefined : NO_UNLOCKER },
+        // Issue #11 で作る
+        { id: 'desto', key: 'd', label: 'DESTO を唱える', disabled: NOT_YET },
+        { id: 'leave', key: 'q', label: '立ち去る' },
+      ]}
+      onChoose={(id) => {
+        if (id === 'skill') setChoosingMember(true)
+        if (id === 'leave') onLeave()
       }}
       onBack={onLeave}
       onMessage={say}

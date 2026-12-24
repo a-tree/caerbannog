@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { hasArrived, warpItems } from '../../src/ui/onSpot.ts'
-import { gameIn, tables } from '../domain/games.ts'
+import { hasArrived, unlockerItems, warpItems } from '../../src/ui/onSpot.ts'
+import { addMember, gameIn, tables } from '../domain/games.ts'
 
 const standing = (depth: number, x: number, y: number) =>
   gameIn('Exploration', ({ party }) => (party.position = { depth, x, y }))
@@ -36,4 +36,18 @@ test('REQ-161: 見送るを先頭に、目印と登録済みのワープ先を�
   ])
   expect(items[2]?.label).toContain('地下3階の 2, 1')
   expect(items[3]?.label).toContain('地下2階')
+})
+
+test('REQ-177: 開ける者を並び順に並べ、開けられない者には理由を付ける', () => {
+  const game = gameIn('Exploration', (save) => {
+    addMember(save, { class: 'Thief' })
+  })
+  const items = unlockerItems(game, 'Left', (command) =>
+    command.type === 'UnlockDoor' && command.character === 2 ? null : 'CannotUnlock',
+  )
+  expect(items).toMatchObject([
+    { key: '1', label: '魔法使いティム', disabled: expect.stringContaining('技能') as string },
+    { key: '2', label: '2人目', command: { type: 'UnlockDoor', character: 2, direction: 'Left' } },
+  ])
+  expect(items[1]?.disabled).toBeUndefined()
 })

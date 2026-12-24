@@ -11,8 +11,10 @@ import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeScenario, type ScenarioCommand } from './scenario.ts'
+import { search } from './search.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
+import { unlockDoor, type UnlockCommand } from './unlock.ts'
 import { hasLineOfSight, recordSeen } from './vision.ts'
 import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
 
@@ -25,6 +27,8 @@ export type Command =
   | { readonly type: 'Wait' }
   | { readonly type: 'Rest' }
   | { readonly type: 'EnterDungeon' }
+  | { readonly type: 'Search' }
+  | UnlockCommand
   | MovementCommand
   | ScenarioCommand
   | WarpCommand
@@ -58,6 +62,13 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       return accept(endTurn({ ...game, consecutiveRests: 0 }))
+    case 'Search':
+    case 'UnlockDoor': {
+      if (game.mode !== 'Exploration') return reject('WrongMode')
+      if (!hasAbleMember(game)) return reject('NoAbleMember')
+      const result = command.type === 'Search' ? search(game, context) : unlockDoor(game, command, context)
+      return result.type === 'Rejected' ? result : settle({ ...result, next: 'Stay' }, context)
+    }
     // 行動可能な者がいなくてもできる（REQ-168）
     case 'Rest':
       return game.mode === 'Exploration' ? accept(endTurn(rest(game, context))) : reject('WrongMode')
