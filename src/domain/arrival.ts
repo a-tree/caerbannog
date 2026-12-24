@@ -85,8 +85,15 @@ export function arrive(game: Game): Arrival {
     : floor.traps.find((trap) => trap.dropsTo && trap.state !== 'Disarmed' && isSameCell(trap, position))
   if (pit?.dropsTo) {
     const traps = floor.traps.map((trap) => (trap === pit ? { ...trap, state: 'Discovered' as const } : trap))
+    // 入力を待たずに離れるので、立ったマスをここで記録する。DarkZone でも、穴の場所が地図に残る（REQ-185）
+    const explored = floor.explored.map((row, y) =>
+      y === position.y ? `${row.slice(0, position.x)}1${row.slice(position.x + 1)}` : row,
+    )
     // 着く先は必ず下の階なので、続けて落ちても終わる
-    const fallen = travel({ ...game, dungeon: withFloor(dungeon, { ...floor, traps }) }, pit.dropsTo)
+    const fallen = travel(
+      { ...game, dungeon: withFloor(dungeon, { ...floor, traps, explored }) },
+      pit.dropsTo,
+    )
     return { ...fallen, events: [{ type: 'TrapSprung', trapType: pit.trapType }, ...fallen.events] }
   }
   const occurred = triggerOneTimeEvents(game)

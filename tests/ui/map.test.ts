@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'vitest'
+import type { Game } from '../../src/domain/game.ts'
+import { advance, execute, type Accepted } from '../../src/domain/turn.ts'
 import { recordSeen } from '../../src/domain/vision.ts'
 import { drawMap, thingsAt } from '../../src/ui/map.ts'
 import type { Floor } from '../../src/generated/save-data.ts'
-import { tables } from '../domain/games.ts'
+import { digPit } from '../domain/dungeons.ts'
+import { noDice, noDungeon, rules, tables } from '../domain/games.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from '../domain/walks.ts'
 
+const context = { dice: noDice, rules, tables, createDungeon: noDungeon }
 type Options = Parameters<typeof walkIn>[2]
 const drawn = (
   rows: readonly string[],
@@ -146,6 +150,32 @@ test('REQ-52, REQ-185: DarkZone の中では何も見えないが、覚えてい
   )
   expect(textOf(map)).toEqual(['---     ', '|<. @   ', '---     '])
   expect(brightnessOf(map)[1]).toBe('xxx o   ')
+})
+
+test('REQ-185: DarkZone でも、立ったマスと落ちた穴は、離れた後も残る', () => {
+  const rows = ['--------', '|<.@.X>|', '--------']
+  const lighting = rows.map((row) => 'Z'.repeat(row.length))
+  const { game, at } = walkIn(
+    rows,
+    ({ dungeon, at }) => {
+      digPit(dungeon, at('X'), { depth: 2, x: 1, y: 1 })
+    },
+    { lighting },
+  )
+  const walk = (from: Game) => {
+    const { game: moved } = execute(
+      from,
+      { type: 'Move', direction: 'Right', pickUp: true },
+      context,
+    ) as Accepted
+    return advance(moved, context).game
+  }
+  const near = walk(recordSeen(game, tables))
+  expect(textOf(drawMap(near, tables))).toEqual(['        ', '   .@   ', '        '])
+  const fallen = walk(near)
+  expect(fallen.party.position?.depth).toBe(2)
+  const back = { ...fallen, party: { ...fallen.party, position: at('@') } }
+  expect(textOf(drawMap(back, tables))).toEqual(['        ', '   @.^  ', '        '])
 })
 
 describe('中心のマスと、表示する幅と高さ（docs/design/ui.md）', () => {

@@ -1,5 +1,14 @@
 import { SIDES } from './areas.ts'
-import { doorAt, isGround, placeOf, STEPS, withFloor, type Cell, type FloorView } from './cells.ts'
+import {
+  doorAt,
+  isGround,
+  isSameCell,
+  placeOf,
+  STEPS,
+  withFloor,
+  type Cell,
+  type FloorView,
+} from './cells.ts'
 import type { Game } from './game.ts'
 import { ableMembers } from './party.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -80,14 +89,16 @@ function eyesOf(floor: FloorView, position: Cell): Cell[] {
 }
 
 /**
- * 今見えるマスを、見た所として記録する（REQ-185）。Exploration で入力を待つ状態になるたびに呼ぶ。
+ * 今見えるマスと立っているマスを、見た所として記録する（REQ-185）。DarkZone では、立っているマスだけになる。Exploration で入力を待つ状態になるたびに呼ぶ。
  * 新しく見えた所がなければ、同じ game を返す
  */
 export function recordSeen(game: Game, tables: Tables): Game {
-  const { dungeon, floor } = placeOf(game)
+  const { dungeon, position, floor } = placeOf(game)
   const visible = visibleCells(game, tables)
   const explored = floor.explored.map((row, y) =>
-    Array.from(row, (mark, x) => (mark === '1' || visible.has({ x, y }) ? '1' : mark)).join(''),
+    Array.from(row, (mark, x) =>
+      mark === '1' || isSameCell({ x, y }, position) || visible.has({ x, y }) ? '1' : mark,
+    ).join(''),
   )
   if (explored.every((row, y) => row === floor.explored[y])) return game
   return { ...game, dungeon: withFloor(dungeon, { ...floor, explored }) }
