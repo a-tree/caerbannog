@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { definitionOf, fitsClass, itemName } from '../domain/equipment.ts'
 import { goodsOf, sellPrice, uncursePrice } from '../domain/shop.ts'
 import type { Command } from '../domain/turn.ts'
@@ -9,6 +9,7 @@ import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import type { TownProps } from './Town.tsx'
+import { TrailContext } from './trail.ts'
 
 type Kind = Items['items'][number]['kind']
 const KIND_LIST = Object.keys(KINDS) as Kind[]
@@ -33,6 +34,7 @@ type Place =
 export function Shop(props: TownProps & { readonly onClose: () => void }) {
   const { game, session, tables, onMessage, onClose } = props
   const [place, setPlace] = useState<Place>({ at: 'Entrance' })
+  const trail = useContext(TrailContext)
   const go = (next: Place) => {
     onMessage('')
     setPlace(next)
@@ -40,7 +42,11 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
   /** 操作して、できたら次の画面へ移る */
   const perform = (command: Command, done: string, next: Place) => {
     const result = session.dispatch(command)
-    if (result.type === 'Accepted') setPlace(next)
+    if (result.type === 'Accepted') {
+      // 売るか解呪した後は先頭に置く。Enter の連打で「売る」を開き直し、次の品まで失うのを防ぐ
+      if (next.at === 'Counter') trail.point('shop/Counter', 0)
+      setPlace(next)
+    }
     onMessage(result.type === 'Accepted' ? done : messageOf(result))
   }
   const check = (command: Command) => disabledBy(session.check(command))
@@ -50,7 +56,14 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
     onChoose: (id: Id) => void,
     back: () => void,
     onAdjust?: (id: Id, delta: 1 | -1) => void,
-  ) => <Menu key={place.at} {...{ title, items, onChoose, onAdjust, onMessage }} onBack={back} />
+  ) => (
+    <Menu
+      key={place.at}
+      name={`shop/${place.at}`}
+      {...{ title, items, onChoose, onAdjust, onMessage }}
+      onBack={back}
+    />
+  )
 
   if (place.at === 'Entrance') {
     const { members } = game.party

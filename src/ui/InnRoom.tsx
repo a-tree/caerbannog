@@ -29,7 +29,14 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
     onChoose: (id: Id) => void,
     back: () => void,
     onAdjust?: (id: Id, delta: 1 | -1) => void,
-  ) => <Menu key={place.at} {...{ title, items, onChoose, onAdjust, onMessage }} onBack={back} />
+  ) => (
+    <Menu
+      key={place.at}
+      name={`rest/${place.at}`}
+      {...{ title, items, onChoose, onAdjust, onMessage }}
+      onBack={back}
+    />
+  )
   const stay = (character: number, room: RoomId, weeks: number): Command => ({
     ...{ type: 'RestAtInn', character },
     ...{ room, weeks },

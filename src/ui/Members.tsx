@@ -29,7 +29,14 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     items: readonly MenuItem<Id>[],
     onChoose: (id: Id) => void,
     back: () => void,
-  ) => <Menu key={place.at} {...{ title, items, onChoose, onMessage }} onBack={back} />
+  ) => (
+    <Menu
+      key={place.at}
+      name={`members/${place.at}`}
+      {...{ title, items, onChoose, onMessage }}
+      onBack={back}
+    />
+  )
 
   /** 持ち物を開く。BISHOP が呪いを見分けたら知らせる（REQ-118） */
   const inspect = (target: number) => {
