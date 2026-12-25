@@ -10,8 +10,7 @@
 
 - Rogue の薬・巻物・杖をどこまで入れるかと、床に直接置くアイテムを、人間と決める（別チャットで話すことになっている）: [Issue #4](https://github.com/a-tree/caerbannog/issues/4)
 - 戦闘。まず接触して戦闘に入り、抜けられるところまでを切り出す。`task/0068-monster-behavior` から枝分かれさせ、できたら #68 と合わせて取り込む: [Issue #10](https://github.com/a-tree/caerbannog/issues/10)（T-12 が要る。#68 からの申し送りがコメントにある）
-- 遠隔攻撃と退魔: [Issue #9](https://github.com/a-tree/caerbannog/issues/9)
-- キャンプの残り（呪文、アイテムの使用、効果の解除）は、呪文と一緒に作る: [Issue #11](https://github.com/a-tree/caerbannog/issues/11)
+- 遠隔攻撃と退魔: [Issue #9](https://github.com/a-tree/caerbannog/issues/9)。キャンプの残り（呪文、アイテムの使用、効果の解除）は、呪文と一緒に作る: [Issue #11](https://github.com/a-tree/caerbannog/issues/11)
 - クリアしたパーティに付く「>」の称号（人間の要望、2026-12-23）を仕様に加える。付く者と表示する場所を人間に確かめる: [Issue #12](https://github.com/a-tree/caerbannog/issues/12)
 
 ## 注意点
