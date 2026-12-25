@@ -49,6 +49,8 @@ const REASONS: Record<Reason, string> = {
   CannotUnlock: '鍵を開ける技能がありません',
   NotLocked: 'そちらに、鍵のかかったドアはありません',
   NoTrap: 'そこに、見つけた罠はありません',
+  NoChest: 'ここに、開けていない宝箱はありません',
+  TrapKnown: '罠の種類は、もう分かっています',
   InvalidOrder: '全員を1度ずつ選んでください',
   SeenByHostile: '敵に見られているので、キャンプに入れません',
   NothingToRemove: '消すものがありません',

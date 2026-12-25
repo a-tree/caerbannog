@@ -6,7 +6,9 @@ export type Question =
   | { readonly kind: 'UnlockSucceeds'; readonly character: number }
   // DisarmSlips は、解除に失敗したとき、作動させてしまうか
   | { readonly kind: 'DisarmSucceeds' | 'DisarmSlips'; readonly character: number }
-  // 床の罠。TrapDamage はダイス1個ごと
+  // 宝箱を調べる。InspectSlips は DisarmSlips と同じ
+  | { readonly kind: 'InspectSucceeds' | 'InspectSlips'; readonly character: number }
+  // 床と宝箱の罠。TrapDamage はダイス1個ごと
   | { readonly kind: 'TrapHits' | 'TrapDamage' | 'Resist'; readonly character: number }
   | { readonly kind: 'TrapTarget' | 'TeleportCell' | 'TrapCount' | 'TrapType' }
   // 寺院と、宿屋でのレベルの上昇

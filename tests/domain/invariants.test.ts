@@ -217,6 +217,20 @@ describe('破られた規則を見つける', () => {
       (g) => floor(g).doors.push({ x: 3, y: 1, hidden: false, locked: false, conditionId: null }),
     ],
     ['SHAPE', '地図の外の宝箱', (g) => (must(floor(g).chests[0]).x = 7)],
+    [
+      'SHAPE',
+      '罠を解除したのに、開いていない宝箱',
+      (g) => (must(floor(g).chests[0]).trap = { trapType: 'alarm', state: 'Disarmed' }),
+    ],
+    [
+      'SHAPE',
+      '罠がないと分かったのに、罠のある宝箱',
+      (g) =>
+        Object.assign(must(floor(g).chests[0]), {
+          trap: { trapType: 'alarm', state: 'Hidden' },
+          foundSafe: true,
+        }),
+    ],
     ['SHAPE', '壁の中の罠', (g) => (must(floor(g).traps[0]).y = 0)],
     [
       'SHAPE',
@@ -234,6 +248,11 @@ describe('破られた規則を見つける', () => {
     ['SHAPE', '壁の中のワープ先', (g) => (must(must(g.dungeon).warpPoints[0]).position.y = 0)],
     ['SHAPE', '壁の中に着く落とし穴', (g) => (must(must(floor(g).traps[0]).dropsTo).y = 0)],
     ['SHAPE', '別の落とし穴に着く落とし穴', (g) => (must(must(floor(g).traps[0]).dropsTo).x = 6)],
+    [
+      'REF',
+      '表にない宝箱の罠',
+      (g) => (must(floor(g).chests[0]).trap = { trapType: 'pit', state: 'Hidden' }),
+    ],
     ['REF', '表にない罠', (g) => (must(floor(g).traps[0]).trapType = 'no-such-trap')],
     ['SHAPE', '落ちる先のない落とし穴', (g) => (must(floor(g).traps[0]).dropsTo = null)],
     ['SHAPE', '落ちる先のある矢の罠', (g) => (must(floor(g).traps[0]).trapType = 'arrow')],

@@ -1,6 +1,7 @@
 import type { Arrival } from './arrival.ts'
 import type { Rules } from '../generated/rules.ts'
 import { placeOf } from './cells.ts'
+import { executeChest, type ChestCommand } from './chest.ts'
 import { disarmTrap, type DisarmCommand } from './disarm.ts'
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import { reorder, type FormationCommand } from './formation.ts'
@@ -33,6 +34,7 @@ export type Command =
   | { readonly type: 'Search' }
   | UnlockCommand
   | DisarmCommand
+  | ChestCommand
   | MovementCommand
   | ScenarioCommand
   | WarpCommand
@@ -87,15 +89,14 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'PickUp':
     case 'UseStairs':
     case 'RideElevator':
-    case 'DisarmTrap': {
+    case 'DisarmTrap':
+    case 'InspectChest':
+    case 'OpenChest':
+    case 'DisarmChest': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
-      const result =
-        command.type === 'DisarmTrap'
-          ? disarmTrap(game, command, context)
-          : executeMovement(game, command, context)
-      if (result.type === 'Rejected') return result
-      return settle(game, result, context)
+      const result = act(game, command, context)
+      return result.type === 'Rejected' ? result : settle(game, result, context)
     }
     case 'StartCreation':
     case 'ChangeClass':
@@ -124,6 +125,27 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'ReorderParty':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return reorder(game, command)
+  }
+}
+
+/** パーティが別のマスへ移ることのある操作 */
+function act(
+  game: Game,
+  command: MovementCommand | DisarmCommand | ChestCommand,
+  context: Context,
+): Arrival | Rejected {
+  switch (command.type) {
+    case 'DisarmTrap':
+      return disarmTrap(game, command, context)
+    case 'InspectChest':
+    case 'OpenChest':
+    case 'DisarmChest':
+      return executeChest(game, command, context)
+    case 'Move':
+    case 'PickUp':
+    case 'UseStairs':
+    case 'RideElevator':
+      return executeMovement(game, command, context)
   }
 }
 

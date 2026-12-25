@@ -1,5 +1,5 @@
 import type { Item } from '../generated/save-data.ts'
-import { isSameCell, placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
+import { isSameCell, placeOf, withFloor, type Cell } from './cells.ts'
 import { achieveHere } from './conditions.ts'
 import { addItem, definitionOf, hasCurseSense, withCharacters } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
@@ -24,18 +24,9 @@ export function takeItems(game: Game, context: Context): Accepted {
   const found = floor.keyItems.filter(isHere).map(({ keyItemId }) => keyItemId)
   const events: GameEvent[] = found.map((keyItem) => ({ type: 'KeyItemFound', keyItem }))
 
-  let current = game
-  const remaining: FloorView['items'][number][] = []
-  for (const placed of floor.items) {
-    const taken = isHere(placed) ? giveToFirst(current, placed.item, context) : null
-    if (!taken) {
-      remaining.push(placed)
-      if (isHere(placed)) events.push({ type: 'ItemLeft', definitionId: placed.item.definitionId })
-      continue
-    }
-    current = taken.game
-    events.push(...taken.events)
-  }
+  const here = floor.items.filter(isHere).map(({ item }) => item)
+  const { game: current, events: given, left } = giveItems(game, here, context)
+  events.push(...given)
   if (events.length === 0) return accept(game)
   return accept(
     {
@@ -46,12 +37,34 @@ export function takeItems(game: Game, context: Context): Accepted {
       },
       dungeon: withFloor(dungeon, {
         ...floor,
-        items: remaining,
+        items: floor.items.filter((placed) => !isHere(placed) || left.includes(placed.item)),
         keyItems: floor.keyItems.filter((placed) => !isHere(placed)),
       }),
     },
     events,
   )
+}
+
+/** 品を1つずつ、持てる者に渡す。left は、誰も持てなかった品 */
+export function giveItems(
+  game: Game,
+  items: readonly DeepReadonly<Item>[],
+  context: Context,
+): Accepted & { readonly left: readonly DeepReadonly<Item>[] } {
+  let current = game
+  const events: GameEvent[] = []
+  const left: DeepReadonly<Item>[] = []
+  for (const item of items) {
+    const taken = giveToFirst(current, item, context)
+    if (!taken) {
+      left.push(item)
+      events.push({ type: 'ItemLeft', definitionId: item.definitionId })
+      continue
+    }
+    current = taken.game
+    events.push(...taken.events)
+  }
+  return { ...accept(current, events), left }
 }
 
 /** 並び順で、空きのある最初の者に持たせる。誰も持てなければ null。BISHOP がいれば、呪いが判明する（REQ-118） */

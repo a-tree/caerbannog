@@ -2,7 +2,7 @@ import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import { floorTrapOf } from '../domain/traps.ts'
+import { trapTextOf } from '../domain/traps.ts'
 import type { GameEvent } from '../domain/turn.ts'
 import { partName, warpName } from './scenarioText.ts'
 
@@ -46,7 +46,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'ConditionAchieved':
       return '必要なものが揃い、通れるようになった'
     case 'TrapSprung':
-      return floorTrapOf(event.trapType, tables).text
+      return trapTextOf(event.trapType, tables).text
     case 'Hurt': {
       const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
       return `${damages.join('、')}のダメージを受けた`
@@ -57,6 +57,10 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}は毒を受けた`
     case 'FellAsleep':
       return `${event.characters.map(nameOf).join('、')}は眠ってしまった`
+    case 'Paralyzed':
+      return `${event.characters.map(nameOf).join('、')}は麻痺した`
+    case 'Petrified':
+      return `${event.characters.map(nameOf).join('、')}は石になった`
     case 'StillHeld':
       return 'トラバサミに挟まれていて動けない'
     case 'HoldEnded':
@@ -87,7 +91,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'HiddenDoorFound':
       return '隠しドアを見つけた'
     case 'TrapFound':
-      return `${floorTrapOf(event.trapType, tables).name}を見つけた`
+      return `${trapTextOf(event.trapType, tables).name}を見つけた`
     case 'NothingFound':
       return '何も見つからなかった'
     case 'DoorUnlocked':
@@ -95,9 +99,19 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'UnlockFailed':
       return `${nameOf(event.character)}は鍵を開けられなかった`
     case 'TrapDisarmed':
-      return `${nameOf(event.character)}は${floorTrapOf(event.trapType, tables).name}を解除した`
+      return `${nameOf(event.character)}は${trapTextOf(event.trapType, tables).name}を解除した`
     case 'DisarmFailed':
       return `${nameOf(event.character)}は罠の解除に失敗した`
+    case 'ChestInspected':
+      return event.trapType === null
+        ? '宝箱に罠はかかっていない'
+        : `宝箱の罠は、${trapTextOf(event.trapType, tables).name}だ`
+    case 'InspectFailed':
+      return `${nameOf(event.character)}には、罠があるか分からなかった`
+    case 'GoldFound':
+      return `お金を ${event.amount} 手に入れ、分け合った`
+    case 'ChestEmpty':
+      return '宝箱は空だった'
     case 'Died':
       return `${nameOf(event.character)}は死亡した`
     case 'PartyWiped':

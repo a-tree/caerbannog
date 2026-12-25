@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Exploration",
-  "description": "T-15 発見・解除・解錠の確率と、視界の広さ（REQ-53〜59, 127）",
+  "description": "T-15 発見・解除・解錠・宝箱を調べる確率と、視界の広さ（REQ-53〜59, 127, 192）",
   "type": "object",
   "additionalProperties": false,
   "required": ["disarming", "classes"],
   "properties": {
     "disarming": {
       "type": "object",
-      "description": "罠の解除の判定（REQ-57, 58）。成功率は (レベル − 階 ＋ クラスの disarm) ÷ die",
+      "description": "床と宝箱の罠の解除の判定（REQ-57, 58）。成功率は (レベル − 階 ＋ クラスの disarm) ÷ die",
       "additionalProperties": false,
       "required": ["die", "agilityDie", "sources"],
       "properties": {
@@ -20,7 +20,7 @@
         "agilityDie": {
           "type": "integer",
           "minimum": 1,
-          "description": "失敗したとき、0〜この値−1 の乱数が担当者の素早さ以上なら、罠が作動する"
+          "description": "解除か、宝箱を調べることに失敗したとき、0〜この値−1 の乱数が担当者の素早さ以上なら、罠が作動する"
         },
         "sources": {
           "$ref": "#/$defs/Sources"
@@ -33,7 +33,7 @@
         "type": "object",
         "description": "クラスごとの値",
         "additionalProperties": false,
-        "required": ["id", "sight", "search", "unlock", "disarm", "sources"],
+        "required": ["id", "sight", "search", "unlock", "disarm", "inspect", "sources"],
         "properties": {
           "id": {
             "$ref": "#/$defs/CharacterClass"
@@ -107,6 +107,12 @@
             "type": "integer",
             "minimum": 0,
             "description": "罠の解除の成功率の、分子に足す値（REQ-57）"
+          },
+          "inspect": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "宝箱の罠を見破る確率は、素早さ × この値 %（REQ-192）"
           },
           "sources": {
             "$ref": "#/$defs/Sources"

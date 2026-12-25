@@ -1,4 +1,5 @@
 import { isSameCell, isSamePlace, placeOf, type Direction } from '../domain/cells.ts'
+import { chestHere, isTrapKnown, type ChestCommand } from '../domain/chest.ts'
 import type { DeepReadonly, Game } from '../domain/game.ts'
 import { trapToward, type TrapTarget } from '../domain/disarm.ts'
 import { lockedDoorToward } from '../domain/unlock.ts'
@@ -7,6 +8,7 @@ import type { Command, Reason } from '../domain/turn.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 import type { Tables } from '../domain/tables.ts'
+import { trapTextOf } from '../domain/traps.ts'
 import { warpName } from './scenarioText.ts'
 
 // マスに着いて、その場で開くメニュー（docs/design/ui.md の「開く画面と選ぶ順」）
@@ -82,6 +84,29 @@ export const disarmerItems = (
   target: TrapTarget,
   check: (command: Command) => Reason | null,
 ): CommandItem[] => memberItems(game, check, (character) => ({ type: 'DisarmTrap', character, target }))
+
+/** 宝箱にすること（REQ-176）と、担当者への聞き方 */
+export const CHEST_ACTIONS = [
+  { id: 'InspectChest', key: 'i', label: '調べる', prompt: '誰が宝箱を調べますか？' },
+  { id: 'OpenChest', key: 'o', label: '開ける', prompt: '誰が宝箱を開けますか？' },
+  { id: 'DisarmChest', key: 'd', label: '罠を外す', prompt: '誰が宝箱の罠を外しますか？' },
+] as const
+export type ChestAction = ChestCommand['type']
+
+/** 宝箱を担当する者の選択肢（REQ-176） */
+export const chestWorkerItems = (
+  game: Game,
+  type: ChestAction,
+  check: (command: Command) => Reason | null,
+): CommandItem[] => memberItems(game, check, (character) => ({ type, character }))
+
+/** 宝箱について分かっていること。見破った罠を、メニューの見出しに示す（REQ-192） */
+export function chestTitle(game: Game, tables: Tables): string {
+  const chest = chestHere(game)
+  if (!chest || !isTrapKnown(chest)) return '宝箱: どうしますか？'
+  const trap = chest.trap ? trapTextOf(chest.trap.trapType, tables).name : 'なし'
+  return `宝箱（罠: ${trap}）: どうしますか？`
+}
 
 /** パーティの者を並び順に並べる。その操作ができない者は、選ぶと理由を示す */
 function memberItems(

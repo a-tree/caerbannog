@@ -106,6 +106,31 @@ test('REQ-57, 58: 解除した者と罠、失敗した者を知らせる', () =>
   ])
   expect(news({ type: 'DisarmFailed', character: 1 })).toEqual([`${NAME}は罠の解除に失敗した`])
 })
+test('REQ-61, 192: 宝箱を調べた結果、罠の結果、中身を知らせる', () => {
+  expect(
+    news(
+      { type: 'ChestInspected', character: 1, trapType: 'gas-bomb' },
+      { type: 'ChestInspected', character: 1, trapType: null },
+      { type: 'InspectFailed', character: 1 },
+      { type: 'TrapSprung', trapType: 'gas-bomb' },
+      { type: 'TrapDisarmed', character: 1, trapType: 'gas-bomb' },
+      { type: 'Paralyzed', characters: [1] },
+      { type: 'Petrified', characters: [1] },
+      { type: 'GoldFound', amount: 120 },
+      { type: 'ChestEmpty' },
+    ),
+  ).toEqual([
+    '宝箱の罠は、ガス爆弾だ',
+    '宝箱に罠はかかっていない',
+    `${NAME}には、罠があるか分からなかった`,
+    '毒ガスが噴き出した！',
+    `${NAME}はガス爆弾を解除した`,
+    `${NAME}は麻痺した`,
+    `${NAME}は石になった`,
+    'お金を 120 手に入れ、分け合った',
+    '宝箱は空だった',
+  ])
+})
 test('REQ-108, 174: 死亡した者と全滅を、街に戻った知らせの前に出す', () => {
   expect(homecomingNews([{ type: 'Died', character: 1 }, { type: 'PartyWiped' }], game, tables)).toEqual([
     `${NAME}は死亡した`,
