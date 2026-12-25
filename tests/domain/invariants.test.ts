@@ -188,6 +188,13 @@ describe('破られた規則を見つける', () => {
         must(floor(g).oneTimeEvents[0]).eventId = 'k1'
       },
     ],
+    [
+      'REF',
+      '編成のモンスターが T-09 にない',
+      (g) => (must(must(scenario(g).letterMap[0]).formation[0]).monsterId = 'none'),
+    ],
+    ['REF', '階のモンスターが T-09 にない', (g) => (must(foe(g).groups[0]).monsterId = 'none')],
+    ['REF', 'ボスが T-09 にない', (g) => (must(scenario(g).goal.boss).monsterId = 'none')],
     ['REF', '目的に必要なものがない', (g) => scenario(g).goal.requires.push('none')],
     ['REF', 'イベントが与える品がない', (g) => must(scenario(g).events[0]).grants.push('none')],
     ['REF', '通行条件に必要なものがない', (g) => must(scenario(g).conditions[0]).requires.push('none')],

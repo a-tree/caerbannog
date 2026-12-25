@@ -4,11 +4,13 @@ import type { ClassAbilities } from '../generated/t03-class-abilities.ts'
 import type { Experience } from '../generated/t04-experience.ts'
 import type { Items } from '../generated/t05-items.ts'
 import type { SpellLearning } from '../generated/t07-spell-learning.ts'
+import type { Monsters } from '../generated/t09-monsters.ts'
 import type { Traps } from '../generated/t10-traps.ts'
 import type { TownServices } from '../generated/t11-town-services.ts'
 import type { Treasures } from '../generated/t13-treasures.ts'
 import type { ScenarioParts } from '../generated/t14-scenario-parts.ts'
 import type { Exploration } from '../generated/t15-exploration.ts'
+import { itemAt } from './arrays.ts'
 import type { DeepReadonly } from './game.ts'
 
 /** 規則が使うデータ表（docs/design/data-tables.md）。使う表を作るたびに足す */
@@ -19,6 +21,7 @@ export type Tables = DeepReadonly<{
   experience: Experience
   items: Items
   spellLearning: SpellLearning
+  monsters: Monsters
   traps: Traps
   townServices: TownServices
   treasures: Treasures
@@ -31,4 +34,10 @@ export function rowOf<Id extends string, Row extends { readonly id: Id }>(rows: 
   const row = rows.find((candidate) => candidate.id === id)
   if (!row) throw new Error(`表に ${id} がない`)
   return row
+}
+
+/** 浅い順に並んだ行から、その階の行を選ぶ。最上階は最初の行、最下階は最後の行とし、間を均等に割り当てる */
+export function rowForDepth<Row>(rows: readonly Row[], depth: number, floorCount: number): Row {
+  const progress = floorCount > 1 ? (depth - 1) / (floorCount - 1) : 0
+  return itemAt(rows, Math.round(progress * (rows.length - 1)))
 }

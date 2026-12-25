@@ -1,0 +1,113 @@
+import type { Dungeon, Floor, LetterAssignment, MonsterParty, Scenario } from '../generated/save-data.ts'
+import { mapAreas, SIDES } from './areas.ts'
+import { isSameCell, type Cell, type DungeonView } from './cells.ts'
+import { rollDice } from './dice.ts'
+import type { DeepReadonly, Game } from './game.ts'
+import { membersOf } from './party.ts'
+import type { Context, DungeonContext } from './result.ts'
+import { rowOf, type Tables } from './tables.ts'
+import { freeCells } from './vacancy.ts'
+
+// モンスターの配置と、友好的かどうかの決定
+
+/**
+ * 合否判定に合格した形状に、モンスターを置く（REQ-31, 121）。1つの部屋に1組までにし、ドアの前と、
+ * 落とし穴などの通り抜けられないマスのある部屋を避ける。眠っていて動かない相手が、通り道をふさがないようにするため。
+ * 部屋は縦も横も2マス以上あるので、空きマスも残る（REQ-164）
+ */
+export function placeMonsters(
+  dungeon: Dungeon,
+  { letterMap }: DeepReadonly<Scenario>,
+  context: DungeonContext,
+): Dungeon {
+  const { dice, rules, tables } = context
+  const { minMonsters, maxMonsters } = rules.placement
+  let { nextId } = context
+  const areas = mapAreas(dungeon)
+  const floors = dungeon.floors.map((floor): Floor => {
+    const { depth, doors } = floor
+    const rows = letterMap.filter((row) => row.depth === depth && !row.fromRest)
+    if (rows.length === 0) return floor
+    const beside = ({ x, y }: Cell) => SIDES.map(({ dx, dy }) => ({ depth, x: x + dx, y: y + dy }))
+    const blocked = new Set(
+      barriersOf(floor, tables)
+        .flatMap(beside)
+        .map((position) => areas.at(position)),
+    )
+    let free = freeCells(dungeon, floor).filter(
+      (cell) =>
+        !beside(cell).some((next) => doors.some((door) => isSameCell(door, next))) &&
+        !blocked.has(areas.at({ depth, ...cell })),
+    )
+    const count = dice.roll({ kind: 'MonsterCount' }, minMonsters, maxMonsters)
+    const monsters: MonsterParty[] = []
+    while (monsters.length < count && free.length > 0) {
+      const cell = dice.pick({ kind: 'MonsterCell' }, free)
+      const room = areas.at({ depth, ...cell })
+      free = free.filter((other) => areas.at({ depth, ...other }) !== room)
+      monsters.push(createParty(nextId++, cell, dice.pick({ kind: 'MonsterLetter' }, rows), context))
+    }
+    return { ...floor, monsters }
+  })
+  return { ...dungeon, floors }
+}
+
+/** 入ると必ずほかへ移るので、通り抜けられないマス */
+function barriersOf({ traps, repeatableEvents }: Floor, { traps: { floorTraps } }: Tables): Cell[] {
+  return [
+    ...traps.filter(({ trapType }) => ['Fall', 'Teleport'].includes(rowOf(floorTraps, trapType).effect)),
+    ...repeatableEvents.filter(({ effect }) => effect === 'TownWarp'),
+  ]
+}
+
+function createParty(
+  id: number,
+  { x, y }: Cell,
+  { letter, formation }: DeepReadonly<LetterAssignment>,
+  { dice, rules, tables }: DungeonContext,
+): MonsterParty {
+  const isAsleep = dice.chance({ kind: 'MonsterAsleep' }, rules.monster.asleepPercent / 100)
+  return {
+    ...{ id, x, y, letter, boss: false, lostSightTurns: 0, dazed: false },
+    mode: isAsleep ? 'IdleAsleep' : 'IdleWandering',
+    // ダンジョンに入るときに決める
+    friendly: false,
+    groups: formation.map(({ monsterId, min, max }) => ({
+      monsterId,
+      identified: false,
+      members: Array.from({ length: dice.roll({ kind: 'GroupSize' }, min, max) }, () => ({
+        hp: rollDice(dice, { kind: 'MonsterHp' }, rowOf(tables.monsters.monsters, monsterId).hp),
+        status: isAsleep ? 'Asleep' : 'Ok',
+        silenced: false,
+      })),
+    })),
+  }
+}
+
+/** 全ての階のモンスターが友好的かどうかを、入るときに決める（REQ-131）。Good の者がいなければ、全て友好的でない */
+export function decideFriendly(
+  dungeon: DungeonView,
+  party: Pick<Game, 'party' | 'roster'>,
+  { dice, tables }: Pick<Context, 'dice' | 'tables'>,
+): DungeonView {
+  const hasGood = membersOf(party).some(({ alignment }) => alignment === 'Good')
+  const isFriendly = (monsters: DeepReadonly<MonsterParty>): boolean => {
+    const percent = hasGood && !monsters.boss ? friendlyPercent(monsters, tables) : 0
+    return percent > 0 && dice.chance({ kind: 'Friendly', monsterParty: monsters.id }, percent / 100)
+  }
+  return {
+    ...dungeon,
+    floors: dungeon.floors.map((floor) => ({
+      ...floor,
+      monsters: floor.monsters.map((monsters) => ({ ...monsters, friendly: isFriendly(monsters) })),
+    })),
+  }
+}
+
+/** 先頭のグループの種類で決まる */
+function friendlyPercent({ groups }: DeepReadonly<MonsterParty>, { monsters }: Tables): number {
+  const [lead] = groups
+  if (!lead) return 0
+  const { canBeFriendly, kind } = rowOf(monsters.monsters, lead.monsterId)
+  return canBeFriendly ? rowOf(monsters.kinds, kind).friendlyPercent : 0
+}

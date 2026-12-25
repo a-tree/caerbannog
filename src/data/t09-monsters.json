@@ -3203,7 +3203,7 @@
       "resists": [],
       "sleepable": false,
       "canBeFriendly": true,
-      "invisible": false,
+      "invisible": true,
       "xp": 1080,
       "count": {
         "count": 1,
@@ -3252,7 +3252,7 @@
         {
           "fields": ["invisible"],
           "kind": "new",
-          "note": "Wizardry I に透明なモンスターはいない"
+          "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
         }
       ]
     },
@@ -3460,7 +3460,7 @@
       "resists": ["Magic"],
       "sleepable": false,
       "canBeFriendly": true,
-      "invisible": false,
+      "invisible": true,
       "xp": 875,
       "count": {
         "count": 1,
@@ -3509,7 +3509,7 @@
         {
           "fields": ["invisible"],
           "kind": "new",
-          "note": "Wizardry I に透明なモンスターはいない"
+          "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
         }
       ]
     },
@@ -3974,7 +3974,7 @@
       "resists": ["Magic"],
       "sleepable": false,
       "canBeFriendly": true,
-      "invisible": false,
+      "invisible": true,
       "xp": 1245,
       "count": {
         "count": 1,
@@ -4023,7 +4023,7 @@
         {
           "fields": ["invisible"],
           "kind": "new",
-          "note": "Wizardry I に透明なモンスターはいない"
+          "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
         }
       ]
     },
@@ -5368,7 +5368,7 @@
       "resists": ["Poison", "LevelDrain", "Petrify", "Magic"],
       "sleepable": false,
       "canBeFriendly": true,
-      "invisible": false,
+      "invisible": true,
       "xp": 2240,
       "count": {
         "count": 1,
@@ -5417,7 +5417,7 @@
         {
           "fields": ["invisible"],
           "kind": "new",
-          "note": "Wizardry I に透明なモンスターはいない"
+          "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
         }
       ]
     },
@@ -5452,7 +5452,7 @@
       "resists": ["Magic"],
       "sleepable": false,
       "canBeFriendly": true,
-      "invisible": false,
+      "invisible": true,
       "xp": 1475,
       "count": {
         "count": 2,
@@ -5501,7 +5501,7 @@
         {
           "fields": ["invisible"],
           "kind": "new",
-          "note": "Wizardry I に透明なモンスターはいない"
+          "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
         }
       ]
     },
@@ -6977,7 +6977,7 @@
       "resists": ["Fire", "Cold", "Poison", "LevelDrain", "Petrify", "Magic"],
       "sleepable": true,
       "canBeFriendly": true,
-      "invisible": false,
+      "invisible": true,
       "xp": 4450,
       "count": {
         "count": 1,
@@ -7026,7 +7026,7 @@
         {
           "fields": ["invisible"],
           "kind": "new",
-          "note": "Wizardry I に透明なモンスターはいない"
+          "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
         }
       ]
     },
@@ -7061,7 +7061,7 @@
       "resists": [],
       "sleepable": false,
       "canBeFriendly": true,
-      "invisible": false,
+      "invisible": true,
       "xp": 42840,
       "count": {
         "count": 1,
@@ -7107,7 +7107,7 @@
         {
           "fields": ["invisible"],
           "kind": "new",
-          "note": "Wizardry I に透明なモンスターはいない"
+          "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
         }
       ]
     },

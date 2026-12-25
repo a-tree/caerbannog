@@ -5,6 +5,7 @@ import classAbilities from '../../src/data/t03-class-abilities.json' with { type
 import experience from '../../src/data/t04-experience.json' with { type: 'json' }
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spellLearning from '../../src/data/t07-spell-learning.json' with { type: 'json' }
+import monsters from '../../src/data/t09-monsters.json' with { type: 'json' }
 import traps from '../../src/data/t10-traps.json' with { type: 'json' }
 import townServices from '../../src/data/t11-town-services.json' with { type: 'json' }
 import treasures from '../../src/data/t13-treasures.json' with { type: 'json' }
@@ -19,10 +20,12 @@ import type { ClassAbilities } from '../../src/generated/t03-class-abilities.ts'
 import type { Experience } from '../../src/generated/t04-experience.ts'
 import type { Items } from '../../src/generated/t05-items.ts'
 import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
+import type { Monsters } from '../../src/generated/t09-monsters.ts'
 import type { Traps } from '../../src/generated/t10-traps.ts'
 import type { TownServices } from '../../src/generated/t11-town-services.ts'
 import type { Treasures } from '../../src/generated/t13-treasures.ts'
 import type { Exploration } from '../../src/generated/t15-exploration.ts'
+import { withTestMonsters } from './bestiary.ts'
 import { testParts } from './parts.ts'
 import { character, sampleSave } from '../schema/sample.ts'
 
@@ -35,6 +38,7 @@ export const tables: Tables = freeze({
   experience: experience as Experience,
   items: items as Items,
   spellLearning: spellLearning as SpellLearning,
+  monsters: withTestMonsters(monsters as Monsters),
   traps: traps as Traps,
   townServices: townServices as TownServices,
   treasures: treasures as Treasures,

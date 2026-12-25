@@ -41,6 +41,7 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
   if (scenario) {
     checkScenario(scenario, rules, report)
     checkParts(scenario, dungeon, tables, report)
+    checkMonsterIds(scenario, dungeon, tables, report)
   }
   if (dungeon && !scenario) report('REF', 'シナリオがないのに形状がある')
   if (dungeon && scenario) {
@@ -253,6 +254,24 @@ function checkParts(
   check('ワープ先', scenarioParts.warpDestinations, warpDestinations)
   const repeatable = dungeon?.floors.flatMap((floor) => floor.repeatableEvents) ?? []
   check('イベントB', scenarioParts.repeatableEvents, repeatable)
+}
+
+/** モンスターの ID が T-09 にあるか */
+function checkMonsterIds(
+  { goal, letterMap }: ScenarioView,
+  dungeon: Game['dungeon'],
+  { monsters }: Data['tables'],
+  report: Report,
+): void {
+  const known = new Set(monsters.monsters.map(({ id }) => id))
+  const used = new Set([
+    ...(goal.boss ? [goal.boss.monsterId] : []),
+    ...letterMap.flatMap(({ formation }) => formation.map(({ monsterId }) => monsterId)),
+    ...(dungeon?.floors ?? []).flatMap((floor) =>
+      floor.monsters.flatMap(({ groups }) => groups.map(({ monsterId }) => monsterId)),
+    ),
+  ])
+  for (const id of used) if (!known.has(id)) report('REF', `モンスター ${id} が表にない`)
 }
 
 const letterKey = (depth: number, letter: string) => `${depth}:${letter}`

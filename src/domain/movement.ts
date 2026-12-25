@@ -15,6 +15,7 @@ import {
 } from './cells.ts'
 import { achieve, achieveHere, isAchieved } from './conditions.ts'
 import type { DeepReadonly, Game } from './game.ts'
+import { decideFriendly } from './monsters.ts'
 import { hasAbleMember, release } from './party.ts'
 import { pickUp, takeItems } from './pickup.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
@@ -35,20 +36,21 @@ export type MovementCommand =
 // --- 入る ----------------------------------------------------------------------
 
 /** 呼ぶ側が、街の入力待ちであることを確かめておく。着いたマスでは、罠もイベントも起きず、拾わない（REQ-166, 173） */
-export function enterDungeon(game: Game, { tables }: Context): Accepted | Rejected {
+export function enterDungeon(game: Game, context: Context): Accepted | Rejected {
   if (!hasAbleMember(game)) return reject('NoAbleMember')
   if (game.scenario?.status !== 'Active') return reject('NoActiveScenario')
   if (!game.dungeon) throw new Error('進行中のシナリオの形状がない')
   const position = landingAt(game.dungeon, game.dungeon.entrance)
   const entered: Game = {
     ...game,
+    dungeon: decideFriendly(game.dungeon, game, context),
     mode: 'Exploration',
     consecutiveRests: 0,
     party: { ...game.party, position },
   }
   // 着いたのがエレベーターなら、条件が揃っていれば達成になる（REQ-167）
   const { game: arrived, events } = achieveHere(entered)
-  return accept(recordSeen(arrived, tables), events)
+  return accept(recordSeen(arrived, context.tables), events)
 }
 
 // --- 歩く ----------------------------------------------------------------------
