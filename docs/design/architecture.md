@@ -78,7 +78,7 @@ sequenceDiagram
   - 作成の契約（`CreateCharacter`）は、`StartCreation`（名前・種族・属性）、`CreateCharacter`（配分・クラス）、`CancelCreation`（やめる）の3つに分ける。間にボーナス点の抽選があるため
   - 契約の表にない操作: パーティから外す、削除、アイテムの使用、キャンプの呪文、効果の解除（REQ-09, 24, 49）、戦闘の各行動（REQ-83）、選択待ちへの答え（戦う、見逃す、登録を見送る）
 - `execute` は操作そのもの、`advance` は `MonsterTurn`、`JoinCombat`、枠に空きがあるときのワープ先の登録のどれかを1つ進める。順序は [ADR 0002](../adr/0002-game-state-transitions.md) のとおり
-- `context` は、`dice`（乱数）、`tables`（データ表）、`rules`（[rules.json](../../src/data/rules.json)）、`createDungeon`（形状の生成。テストでは決まった形状を返すものに差し替える）
+- `context` は、`dice`（乱数）、`tables`（データ表）、`rules`（[rules.json](../../src/data/rules.json)）、`createDungeon`（形状の生成と配置。テストでは決まった形状を返すものに差し替える）
 - 拒否は例外ではなく戻り値で表す。例外は、起きるはずのない状態（プログラムの誤り）だけに使う
 - 「出来事」は、画面の表示に使う記録（命中、罠の作動など）。状態の変化は `game` だけで決まり、出来事を読み飛ばしても困らない
 - 上の処理は途中で中断しない1回の呼び出しで終わるので、1つの入力が2回処理されることはない（REQ-07）。大文字の移動の途中や、演出の間に届いた入力は捨てる
@@ -135,7 +135,7 @@ type Question = { kind: 'Wake'; monsterParty: number } | { kind: 'Hit'; attacker
 `Scenario`（状態）と `Dungeon`（形状）は別の値で、互いを ID で参照する。生成の関数も分ける。
 
 - `createScenario(context)`: 目的、キーアイテム、条件、階数、文字の割り当て（[scenario.ts](../../src/domain/scenario.ts)。文字の割り当ては T-09 ができてから）
-- `createDungeon(scenario, context)`: 形状と配置。`scenario` は読むだけで変えない（INV-11）
+- `createDungeon(scenario, context)`: 形状と配置。宝箱の品には `context.nextId` から番号を付け、呼ぶ側（`renewDungeon`）が `nextId` を進める。`scenario` は読むだけで変えない（INV-11）
 
 詳細は [dungeon-generation.md](dungeon-generation.md)。
 

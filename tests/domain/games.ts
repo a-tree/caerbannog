@@ -7,6 +7,7 @@ import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spellLearning from '../../src/data/t07-spell-learning.json' with { type: 'json' }
 import traps from '../../src/data/t10-traps.json' with { type: 'json' }
 import townServices from '../../src/data/t11-town-services.json' with { type: 'json' }
+import treasures from '../../src/data/t13-treasures.json' with { type: 'json' }
 import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
 import type { Dice, Question } from '../../src/domain/dice.ts'
 import type { CombatState, Game, GameMode, Phase } from '../../src/domain/game.ts'
@@ -20,6 +21,7 @@ import type { Items } from '../../src/generated/t05-items.ts'
 import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
 import type { Traps } from '../../src/generated/t10-traps.ts'
 import type { TownServices } from '../../src/generated/t11-town-services.ts'
+import type { Treasures } from '../../src/generated/t13-treasures.ts'
 import type { Exploration } from '../../src/generated/t15-exploration.ts'
 import { testParts } from './parts.ts'
 import { character, sampleSave } from '../schema/sample.ts'
@@ -35,6 +37,7 @@ export const tables: Tables = freeze({
   spellLearning: spellLearning as SpellLearning,
   traps: traps as Traps,
   townServices: townServices as TownServices,
+  treasures: treasures as Treasures,
   scenarioParts: testParts,
   exploration: exploration as Exploration,
 })

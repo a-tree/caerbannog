@@ -2,23 +2,23 @@ import type { Rules } from '../generated/rules.ts'
 import type { Dungeon, Scenario } from '../generated/save-data.ts'
 import { createBoard } from './board.ts'
 import { connectFloors } from './connection.ts'
-import type { Dice } from './dice.ts'
 import type { DeepReadonly } from './game.ts'
 import { judgeDungeon } from './judgement.ts'
 import { layFloor } from './layout.ts'
 import { placeScenario } from './placement.ts'
-import type { Tables } from './tables.ts'
+import type { DungeonContext } from './result.ts'
+import { placeChests } from './treasure.ts'
 
 // ダンジョンの形状を作る。手順は docs/design/dungeon-generation.md
 
-interface Context {
-  readonly rules: DeepReadonly<Rules>
-  readonly tables: Tables
-  readonly dice: Dice
+type Context = Omit<DungeonContext, 'nextId'>
+
+/** シナリオの今の状態に合う形状を作る（REQ-26, 27, 33）。宝箱は、合格した形状に最後に置く。モンスターはまだ置かない */
+export function createDungeon(scenario: DeepReadonly<Scenario>, context: DungeonContext): Dungeon {
+  return placeChests(createShape(scenario, context), context)
 }
 
-/** シナリオの今の状態に合う形状を作る（REQ-26, 27, 33）。モンスターと宝箱はまだ置かない */
-export function createDungeon(scenario: DeepReadonly<Scenario>, context: Context): Dungeon {
+function createShape(scenario: DeepReadonly<Scenario>, context: Context): Dungeon {
   const { generation, floor } = context.rules
   // 条件は、それぞれ別の階の間の下り階段に付ける。階が最も少ないときの、階の間の数を超えられない
   if (generation.maxConditions >= floor.minCount) {

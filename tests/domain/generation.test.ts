@@ -35,6 +35,7 @@ describe('INV-08〜10、INV-24、REQ-27、29、33、123、124、155〜157: ど�
       const game = gameIn('Town', (save) => {
         save.scenario = scenario
         save.dungeon = dungeon
+        save.nextId = 3000
       })
       expect(findViolations(game, data)).toEqual([])
     }, changes)

@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Treasures",
+  "description": "T-13 宝箱の中身と罠（REQ-61, 121）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["chests", "trapKinds", "itemGroups"],
+  "properties": {
+    "chests": {
+      "type": "array",
+      "minItems": 1,
+      "description": "浅い階で使うものから順に並べる。どの階でどれを使うかは、階数に合わせて決める（docs/design/dungeon-generation.md）",
+      "items": {
+        "$ref": "#/$defs/ChestTier"
+      }
+    },
+    "trapKinds": {
+      "type": "array",
+      "minItems": 1,
+      "description": "罠の抽選の区分",
+      "items": {
+        "$ref": "#/$defs/TrapKind"
+      }
+    },
+    "itemGroups": {
+      "type": "array",
+      "minItems": 1,
+      "description": "品の抽選の区分",
+      "items": {
+        "$ref": "#/$defs/ItemGroup"
+      }
+    }
+  },
+  "$defs": {
+    "ChestTier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "trapKinds", "gold", "items", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64
+        },
+        "trapKinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "付きうる罠の区分の ID。同じ確率で1つ選ぶ",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 64
+          }
+        },
+        "gold": {
+          "$ref": "#/$defs/Gold"
+        },
+        "items": {
+          "type": "array",
+          "description": "1つずつ別々に判定する。当たれば、区分から同じ確率で1つ選ぶ",
+          "items": {
+            "$ref": "#/$defs/ItemChance"
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "Gold": {
+      "description": "count 個の sides 面のダイスの合計 × 1〜multiplierSides の乱数 × unit",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "sides", "multiplierSides", "unit"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "multiplierSides": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ItemChance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["percent", "group"],
+      "properties": {
+        "percent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64,
+          "description": "品の区分の ID"
+        }
+      }
+    },
+    "TrapKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "traps", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64
+        },
+        "traps": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "T-10 の宝箱の罠の ID。同じ確率で1つ選ぶ。空なら罠なし",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 64
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "ItemGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "items", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "T-05 の ID",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 64
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    }
+  }
+}

@@ -9,6 +9,7 @@ import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spells from '../../src/data/t07-spell-learning.json' with { type: 'json' }
 import traps from '../../src/data/t10-traps.json' with { type: 'json' }
 import town from '../../src/data/t11-town-services.json' with { type: 'json' }
+import treasures from '../../src/data/t13-treasures.json' with { type: 'json' }
 import rules from '../../src/data/rules.json' with { type: 'json' }
 import parts from '../../src/data/t14-scenario-parts.json' with { type: 'json' }
 import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
@@ -339,4 +340,42 @@ test('T-10: 宝箱の罠が11種あり、ID は床の罠とも重複しない', 
 test('T-03: 耐性は、原作の5種類が番号の順に並ぶ', () => {
   const { categories } = abilities.resistance
   expect(categories.map(({ id }) => id)).toEqual(['Poison', 'Petrify', 'Wand', 'Breath', 'Silence'])
+})
+
+test('T-13: ID が重複せず、参照先があり、使わない区分がない', () => {
+  const { chests, trapKinds, itemGroups } = treasures
+  for (const rows of [chests, trapKinds, itemGroups]) {
+    const ids = rows.map(({ id }) => id)
+    expect(new Set(ids).size).toBe(ids.length)
+  }
+  const used = {
+    trapKinds: new Set(chests.flatMap((chest) => chest.trapKinds)),
+    itemGroups: new Set(chests.flatMap((chest) => chest.items.map(({ group }) => group))),
+  }
+  expect([...used.trapKinds].sort()).toEqual(trapKinds.map(({ id }) => id).sort())
+  expect([...used.itemGroups].sort()).toEqual(itemGroups.map(({ id }) => id).sort())
+  // 11種の罠が、それぞれ1つの区分に入る
+  expect(trapKinds.flatMap((kind) => kind.traps).sort()).toEqual(traps.chestTraps.map(({ id }) => id).sort())
+  const itemIds = items.items.map(({ id }) => id)
+  for (const { id, items: group } of itemGroups) expect(itemIds, id).toEqual(expect.arrayContaining(group))
+})
+
+test('T-13: 段階ごとの、お金・罠の区分・品の確率が、原典の報酬 10〜19 と同じ', () => {
+  const rows = treasures.chests.map(({ id, gold, trapKinds, items: chances }) => {
+    const { count, sides, multiplierSides, unit } = gold
+    const won = chances.map(({ percent, group }) => `${percent}% ${group}`).join(', ')
+    return `${id}: ${count}d${sides}*1d${multiplierSides}*${unit} | ${trapKinds.join(' ')} | ${won}`
+  })
+  expect(rows).toEqual([
+    'reward-10: 2d5*1d1*10 | none poison-needle mechanical | 10% common',
+    'reward-11: 4d5*1d1*10 | none poison-needle gas-bomb mechanical | 20% common, 10% fine',
+    'reward-12: 6d5*1d1*10 | none poison-needle mechanical teleporter | 30% common, 15% fine',
+    'reward-13: 8d5*1d1*10 | none poison-needle gas-bomb mechanical teleporter | 40% common, 20% fine',
+    'reward-14: 10d5*1d1*10 | none poison-needle gas-bomb mechanical anti-mage | 50% common, 30% fine, 10% superior',
+    'reward-15: 12d5*1d1*10 | none poison-needle gas-bomb mechanical alarm | 100% common, 50% fine, 20% superior',
+    'reward-16: 10d10*1d1*10 | none mechanical teleporter anti-mage anti-priest | 75% fine, 25% superior, 10% rare',
+    'reward-17: 10d10*1d2*10 | none poison-needle gas-bomb teleporter alarm | 100% fine, 50% superior, 15% rare',
+    'reward-18: 10d10*1d4*10 | poison-needle gas-bomb anti-mage anti-priest | 70% superior, 25% rare, 5% legendary-guarded',
+    'reward-19: 10d10*1d8*10 | none poison-needle gas-bomb mechanical teleporter anti-mage anti-priest alarm | 100% superior, 50% rare, 10% legendary-deepest',
+  ])
 })

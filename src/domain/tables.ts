@@ -6,6 +6,7 @@ import type { Items } from '../generated/t05-items.ts'
 import type { SpellLearning } from '../generated/t07-spell-learning.ts'
 import type { Traps } from '../generated/t10-traps.ts'
 import type { TownServices } from '../generated/t11-town-services.ts'
+import type { Treasures } from '../generated/t13-treasures.ts'
 import type { ScenarioParts } from '../generated/t14-scenario-parts.ts'
 import type { Exploration } from '../generated/t15-exploration.ts'
 import type { DeepReadonly } from './game.ts'
@@ -20,6 +21,7 @@ export type Tables = DeepReadonly<{
   spellLearning: SpellLearning
   traps: Traps
   townServices: TownServices
+  treasures: Treasures
   scenarioParts: ScenarioParts
   exploration: Exploration
 }>

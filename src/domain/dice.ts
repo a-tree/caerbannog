@@ -67,6 +67,18 @@ export type Question =
     }
   // シナリオの配置
   | { readonly kind: 'GoalRoom' | 'GateStep' | 'GateKind' | 'ElementBehindGate' | 'TownWarp' }
+  // 宝箱の配置と中身。ChestTrapKind は罠の区分、ChestTrap はその中の種類
+  | {
+      readonly kind:
+        | 'ChestCount'
+        | 'ChestCell'
+        | 'ChestTrapKind'
+        | 'ChestTrap'
+        | 'ChestGold'
+        | 'ChestGoldMultiplier'
+        | 'ChestHasItem'
+        | 'ChestItem'
+    }
   // マスを選ぶ
   | { readonly kind: `${Purpose}${'Room' | 'Cell'}` }
 

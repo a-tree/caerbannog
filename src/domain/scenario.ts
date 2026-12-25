@@ -2,6 +2,7 @@ import type { KeyItem, OneTimeEvent, PassageCondition, Scenario } from '../gener
 import { shuffle } from './dice.ts'
 import { ownedParts } from './elements.ts'
 import type { DeepReadonly, Game } from './game.ts'
+import { renewDungeon } from './renewal.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 
 // シナリオの生成、開始と中断、目的の達成。題材は T-14 から選ぶ
@@ -17,7 +18,7 @@ export function executeScenario(game: Game, command: ScenarioCommand, context: C
     case 'StartScenario': {
       if (isActive) return reject('ScenarioActive')
       const scenario = createScenario(context)
-      return accept({ ...game, scenario, dungeon: context.createDungeon(scenario, context) })
+      return accept({ ...game, scenario, ...renewDungeon(game, scenario, context) })
     }
     case 'AbandonScenario':
       if (!game.scenario || !isActive) return reject('NoActiveScenario')
