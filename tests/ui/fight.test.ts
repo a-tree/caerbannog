@@ -63,7 +63,7 @@ test('REQ-195: 届かないグループと、弾がなくて使えない弓は�
   ])
   const item = { id: 2000, definitionId: 'long-bow', quantity: 1, curseKnown: false }
   const archer = { ...wielder, inventory: [{ item, equipped: true }] }
-  expect(actionItems(game, archer, tables)[0]?.disabled).toContain('石弓には太矢')
+  expect(actionItems(game, archer, tables)[0]?.disabled).toBe('矢を持っていません')
 })
 test('確認の一覧に、狙うグループの番号を示す', () => {
   const orders = [

@@ -156,7 +156,11 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       if (reasons.length === 0) return '渡せる仲間がいません'
       return reasons.includes(null) ? undefined : disabledBy(reasons[0] ?? null)
     }
-    const range = rangeLabel(definitionOf(entry.item.definitionId, tables))
+    const definition = definitionOf(entry.item.definitionId, tables)
+    const range = rangeLabel(definition, tables)
+    const { ammo } = definition
+    const lacksAmmo = ammo !== null && !person.inventory.some((e) => e.item.definitionId === ammo)
+    const warning = lacksAmmo ? `。${definitionOf(ammo, tables).name}を持っていないので、まだ使えません` : ''
     return menu(
       `${person.name}の${name}${range ? `（${range}）` : ''}`,
       [
@@ -166,7 +170,7 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
         { id: 'discard', key: 'd', label: '捨てる', disabled: check(discard(true)) },
       ],
       (id) => {
-        if (id === 'equip') perform(equip, `${name}を装備しました`)
+        if (id === 'equip') perform(equip, `${name}を装備しました${warning}`)
         else if (id === 'unequip') perform(unequip, `${name}を外しました`)
         else if (id === 'give') go({ at: 'GiveTo', target, item })
         // 足元に落ちるだけで拾い直せるので、確かめない（REQ-184）

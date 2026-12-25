@@ -169,7 +169,7 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
             key: listKey(index),
             label: [
               ...[name, `${price} G`],
-              rangeLabel(definitionOf(id, tables)) ?? [],
+              rangeLabel(definitionOf(id, tables), tables) ?? [],
               ...(quantity === null ? [] : [`残り ${quantity}`]),
               ...(usable(id) ? [] : ['（クラスが合わない）']),
             ]
@@ -222,10 +222,12 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
           },
           { id: 'more', key: '+', label: '増やす' },
           { id: 'less', key: '-', label: '減らす' },
+          { id: 'most', key: 'm', label: `${maxStack} 個にする` },
         ],
         (chosen) => {
           if (chosen === 'more') adjust(1)
           else if (chosen === 'less') adjust(-1)
+          else if (chosen === 'most') adjust(maxStack)
           else if (usable(id)) purchase()
           else go({ ...place, at: 'ConfirmClass' })
         },
@@ -234,7 +236,7 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
           adjust(delta)
         },
       )
-      function adjust(delta: 1 | -1) {
+      function adjust(delta: number) {
         go({
           ...list,
           at: 'Quantity',

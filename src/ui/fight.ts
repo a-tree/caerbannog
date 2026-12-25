@@ -5,7 +5,9 @@ import {
   type CombatCommand,
   type Target,
 } from '../domain/combat.ts'
+import { definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
+import { attackOf } from '../domain/melee.ts'
 import { membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
@@ -55,7 +57,12 @@ export function actionItems(
   tables: Tables,
 ): MenuItem<'fight' | 'defend' | 'flee'>[] {
   // 先頭のグループにも届かなければ、選べない
-  const disabled = disabledBy(strikeProblem(game, member, 1, { tables }))
+  const problem = strikeProblem(game, member, 1, { tables })
+  const { ammo } = attackOf(member, tables)
+  const disabled =
+    problem === 'NoAmmo' && ammo !== null
+      ? `${definitionOf(ammo, tables).name}を持っていません`
+      : disabledBy(problem)
   return [
     { id: 'fight', key: 'f', label: '戦う', disabled },
     { id: 'defend', key: 'd', label: '防御' },

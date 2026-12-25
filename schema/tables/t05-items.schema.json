@@ -276,7 +276,8 @@
                 "Were",
                 "Undead",
                 "Demon",
-                "Insect"
+                "Insect",
+                "Enchanted"
               ]
             },
             "uniqueItems": true
