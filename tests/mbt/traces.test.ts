@@ -359,6 +359,11 @@ describe('モデルと同じ結果になる', () => {
     expect(Object.keys(ACTIONS).filter((action) => !seen.has(action))).toEqual([])
   })
 
+  // 退魔（#9）と戦闘（#10）を作ったら、isIncomparable の対応する条件を外す
+  test('monsterTurn を、十分な回数だけ比べている', () => {
+    expect(covered.filter(({ after }) => after.action === 'monsterTurn').length).toBeGreaterThanOrEqual(40)
+  })
+
   test.each(covered)('$name', async ({ before, after, act }) => {
     const { result, game } = await act(before, after)
     const reason = reasonOf(after)

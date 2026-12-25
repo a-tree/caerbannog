@@ -48,11 +48,10 @@ export function actMonsters(game: Game, context: Context): Game {
   }
   const fighting = new Set(game.combat?.participants)
   let current = floor
-  for (const { id } of floor.monsters) {
-    const before = current.monsters.find((party) => party.id === id)
-    if (!before) continue
-    const after = actOne(game, current, before, fighting.has(id), leavesRoom, context)
-    current = { ...current, monsters: current.monsters.map((party) => (party.id === id ? after : party)) }
+  // 変わるのは自分だけなので、番が来るまで、初めと同じままでいる
+  for (const before of floor.monsters) {
+    const after = actOne(game, current, before, fighting.has(before.id), leavesRoom, context)
+    current = { ...current, monsters: current.monsters.map((party) => (party === before ? after : party)) }
   }
   return { ...game, dungeon: withFloor(dungeon, current) }
 }
@@ -99,23 +98,27 @@ function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): M
 // --- 動く ----------------------------------------------------------------------
 
 function move(
-  party: MonstersView,
+  before: MonstersView,
   floor: FloorView,
   position: Cell,
   isFree: (to: Cell) => boolean,
   { dice, rules }: Context,
 ): MonstersView {
-  const target = party.mode === 'Hostile' && canSee(floor, party, position, rules) ? position : party.lastSeen
-  if (!target || isSameCell(target, party)) {
-    // 徘徊する。最後に見た場所に着いていれば、もう戻らない（REQ-77）
-    const question = { kind: 'Wander', monsterParty: party.id } as const
-    const { dx, dy } = dice.pick(question, Object.values(STEPS))
-    const to = { x: party.x + dx, y: party.y + dy }
-    return { ...forget(party), ...(isFree(to) && to) }
+  const sees = before.mode === 'Hostile' && canSee(floor, before, position, rules)
+  // 動いて見えなくなっても、ここで見た場所へ向かえるように、先に覚える
+  const party = sees ? pursue(before, position) : before
+  const { lastSeen } = party
+  const route = lastSeen && findRoute(floor, party, lastSeen, isFree)
+  if (route && (sees || route.leads)) {
+    const moved = { ...party, ...route.next }
+    return isSameCell(moved, lastSeen) ? forget(moved) : moved
   }
-  const to = stepToward(floor, party, target, isFree)
-  const moved = to ? { ...party, ...to } : party
-  return isSameCell(moved, target) ? forget(moved) : moved
+  if (sees) return party
+  // 徘徊する。最後に見た場所に、着いたか、もう着けないなら、忘れる（REQ-77）
+  const question = { kind: 'Wander', monsterParty: party.id } as const
+  const { dx, dy } = dice.pick(question, Object.values(STEPS))
+  const to = { x: party.x + dx, y: party.y + dy }
+  return { ...forget(party), ...(isFree(to) && to) }
 }
 
 /** モンスターが、隣のマスへ通れるか。施錠か通行条件のあるドアは通れない */
@@ -125,21 +128,34 @@ function canPass(floor: FloorView, from: Cell, to: Cell): boolean {
   return !door || (!door.locked && door.conditionId === null)
 }
 
-/** 歩いて target に近づく隣のマス。最短の道が複数あれば、まっすぐ向かう方を選ぶ。なければ undefined */
-function stepToward(
+interface Route {
+  /** 次に動く隣のマス。ふさがれていれば undefined */
+  readonly next: Cell | undefined
+  /** target に着けるか。隣まで来て、そこに入れないなら false */
+  readonly leads: boolean
+}
+
+/**
+ * 歩いて target へ向かう道。なければ undefined。最短の道が複数あれば、まっすぐ向かう方を選ぶ。
+ * ほかのモンスターにふさがれていたら、遠ざからない隣のマスへ回り込む
+ */
+function findRoute(
   floor: FloorView,
   from: Cell,
   target: Cell,
   isFree: (to: Cell) => boolean,
-): Cell | undefined {
+): Route | undefined {
   const steps = stepsTo(floor, target, from)
   const here = steps.get(keyOf(from))
-  if (here === undefined) return undefined
+  if (here === undefined || here === 0) return undefined
   const straight = ({ x, y }: Cell) => (x - target.x) ** 2 + (y - target.y) ** 2
-  const [best] = around(from)
-    .filter((cell) => steps.get(keyOf(cell)) === here - 1 && isFree(cell))
-    .sort((a, b) => straight(a) - straight(b))
-  return best
+  const nearest = (count: number) =>
+    around(from)
+      .filter((cell) => steps.get(keyOf(cell)) === count && isFree(cell))
+      .sort((a, b) => straight(a) - straight(b))[0]
+  const closer = nearest(here - 1)
+  if (here === 1) return { next: closer, leads: closer !== undefined }
+  return { next: closer ?? nearest(here), leads: true }
 }
 
 /** target まで歩くマスの数。from まで分かったら、それより遠くは調べない。ほかのモンスターは、いないものとする */
@@ -202,7 +218,7 @@ function noticePercent(
   )
 }
 
-/** MASOPIC が効きにくいか。眠っている者は数えない（REQ-80） */
+/** MASOPIC が効きにくいか。ボスのいる組は常に、ほかは起きている者で決まる（REQ-80） */
 const isKeen = ({ boss, groups }: MonstersView, { monsters }: Tables): boolean =>
   boss ||
   groups.some(({ monsterId, members }) => {

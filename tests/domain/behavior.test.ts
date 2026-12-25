@@ -4,7 +4,7 @@ import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { advance, execute } from '../../src/domain/turn.ts'
 import type { MonsterParty } from '../../src/generated/save-data.ts'
-import { data, freeze, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
+import { data, freeze, gameIn, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 // モンスターの行動（REQ-74〜80, 164, 172）。遠隔攻撃は Issue #9、接触と戦闘は Issue #10
@@ -164,11 +164,15 @@ describe('REQ-164: 徘徊でも、区画の最後の空きマスには入らな�
     expect(foes).toEqual([foe(7, 1)])
   })
   test('追跡でも入らない', () => {
-    const chaser = hunter(5, 1)
-    const game = waiting(MAP, [chaser, monster(FOE + 1, 6, 1)], ({ save }) => {
-      save.party.position = { depth: 1, x: 7, y: 1 }
+    // 左のドアに遮られて、パーティは見えない
+    const rows = ['-----------', '|<>@+..+..|', '-----------']
+    const chaser = hunter(7, 1, { lastSeen: { x: 8, y: 1 } })
+    expect(act(waiting(rows, [chaser])).foes[0]).toMatchObject({ x: 8 })
+    // 着けないので、忘れて徘徊する
+    const blocked = act(waiting(rows, [chaser, monster(FOE + 1, 9, 1)]), {
+      ...{ Wander: [go('Right')], MonsterWakes: [false] },
     })
-    expect(act(game, { MonsterWakes: [false] }).foes[0]).toMatchObject({ x: 5, y: 1 })
+    expect(blocked.foes[0]).toEqual(hunter(7, 1, { lostSightTurns: 1 }))
   })
 })
 
@@ -188,7 +192,7 @@ describe('モンスターとドア', () => {
       },
       { scenario: scenarioWithMonsters({ c1: [] }) },
     )
-    const { dice } = queuedDice(mode === 'Idle' ? { Wander: [go('Right')] } : {})
+    const { dice } = queuedDice({ Wander: [go('Right')] })
     const waitingGame = withPhase(game, { kind: 'MonsterPhase' })
     // 形状の正しさ（どの部屋にも行けるか）は、ここでは問わない
     const [after] = floorOf(
@@ -248,6 +252,13 @@ describe('REQ-75: 視認', () => {
       MonsterNotices: [true],
     })
     expect(foes[0]?.mode).toBe('Hostile')
+  })
+  test('麻痺した者は、動けないが気づく', () => {
+    const stiff = foe(8, 3, { groups: [group('m1', 'Paralyzed')] })
+    expect(act(waiting(HALL, [stiff]), { MonsterNotices: [true] }).foes[0]).toMatchObject({
+      x: 8,
+      mode: 'Hostile',
+    })
   })
   test('INV-28: 友好的な相手は、見えていても Hostile にならない', () => {
     const friend = foe(8, 3, { friendly: true })
@@ -357,20 +368,43 @@ describe('REQ-77: 追跡', () => {
       game = result.game
       seen.push(result.foes.map(({ x, y }) => `${x},${y}`).join())
     }
-    const last = result(game)
+    const [last] = floorOf(game).monsters
     expect(new Set(seen).size).toBeGreaterThan(4)
-    expect(Math.max(Math.abs(last.x - target.x), Math.abs(last.y - target.y))).toBe(1)
+    expect(Math.max(Math.abs((last?.x ?? 0) - target.x), Math.abs((last?.y ?? 0) - target.y))).toBe(1)
   })
-  const result = (game: Game) => {
-    const [first] = floorOf(game).monsters
-    if (!first) throw new Error('モンスターがいない')
-    return first
-  }
   test('眠った者に道をふさがれたら、手前で待つ', () => {
     const rows = ['-----------', '|<>@......|', '-----------']
     const chaser = hunter(7, 1)
     const { foes } = act(waiting(rows, [chaser, monster(FOE + 1, 6, 1)]), { MonsterWakes: [false] })
     expect(foes[0]).toMatchObject({ x: 7, y: 1, mode: 'Hostile' })
+  })
+  test('部屋の中で斜め前をふさがれたら、回り込んで隣まで来る', () => {
+    const rows = ['--------', '|<>....|', '|.@....|', '|......|', '|......|', '|......|', '--------']
+    let game = waiting(
+      rows,
+      [hunter(5, 5), foe(4, 4, { groups: [group('m1', 'Paralyzed')] }, FOE + 1)],
+      withSpells('masopic'),
+    )
+    for (let i = 0; i < 5; i++) game = again(game).game
+    const [chaser] = floorOf(game).monsters
+    expect(Math.max(Math.abs((chaser?.x ?? 0) - 2), Math.abs((chaser?.y ?? 0) - 2))).toBe(1)
+  })
+  test.each(['Left', 'Right', 'Up', 'Down'] as const)('%s へ向かう追跡も、まっすぐ進む', (direction) => {
+    const rows = ['---------', '|<>@....|', '|.......|', '|.......|', '|.......|', '|.......|', '---------']
+    const { dx, dy } = STEPS[direction]
+    const game = partyAt(waiting(rows, [hunter(4 - dx * 2, 3 - dy * 2)]), 4 + dx * 2, 3 + dy * 2)
+    expect(act(game).foes[0]).toMatchObject({ x: 4 - dx, y: 3 - dy })
+  })
+  test('最短の道が複数あれば、まっすぐな線に近い方を選ぶ', () => {
+    // (7, 2) も (7, 3) も、あと6歩で着く
+    expect(act(waiting(HALL, [hunter(8, 3)])).foes[0]).toMatchObject({ x: 7, y: 2 })
+  })
+  test('施錠されたドアの近道ではなく、通れる遠回りを選ぶ', () => {
+    const rows = ['---------', '|<>@|...|', '|...+...|', '|...|...|', '|...+...|', '---------']
+    const game = waiting(rows, [hunter(6, 2, { lastSeen: { x: 3, y: 2 } })], ({ floor }) => {
+      floor.doors.forEach((door) => (door.locked = door.y === 2))
+    })
+    expect(act(game).foes[0]?.y).toBe(3)
   })
   test('角を斜めにすり抜けない', () => {
     const rows = ['--------', '|<>@---|', '|..-...|', '|......|', '--------']
@@ -396,6 +430,30 @@ describe('REQ-78: 見失った後', () => {
     expect(there.foes).toEqual([hunter(8, 2, { lostSightTurns: 5 })])
     const wandering = again(there.game, { Wander: [go('Up')] })
     expect(wandering.foes).toEqual([hunter(8, 1, { lostSightTurns: 6 })])
+  })
+  test('動く前に見えていれば、動いて見えなくなっても、その場所へ向かう', () => {
+    const rows = ['-----------', '|<@>.+#----', '|....|#----', '|....|####|', '-----------']
+    const seen = act(
+      partyAt(waiting(rows, [hunter(5, 1, { lastSeen: { x: 1, y: 3 }, lostSightTurns: 5 })]), 7, 3),
+    )
+    expect(seen.foes).toEqual([hunter(6, 1, { lastSeen: { x: 7, y: 3 }, lostSightTurns: 1 })])
+    expect(again(partyAt(seen.game, 9, 3)).foes[0]).toMatchObject({ x: 6, y: 2 })
+  })
+  test.each([
+    ['隣まで来て、そのマスに入れない', 6, { x: 5, y: 1 }],
+    ['道がない', 7, { x: 2, y: 1 }],
+  ])('%s なら、忘れて徘徊する', (_name, x, lastSeen) => {
+    const rows = ['---------', '|<>@.+..|', '---------']
+    const { game } = walkIn(
+      rows,
+      ({ floor }) => {
+        floor.monsters = [hunter(x, 1, { lastSeen })]
+        floor.doors.forEach((door) => (door.conditionId = 'c1'))
+      },
+      { scenario: scenarioWithMonsters({ c1: [] }) },
+    )
+    const { foes } = again(game, { Wander: [go('Up')] })
+    expect(foes).toEqual([hunter(x, 1, { lostSightTurns: 1 })])
   })
   test('途中で見つけ直したら、数えたターンは 0 に戻り、また追う', () => {
     // ドアのマスに出ると、部屋の中のパーティが見える
@@ -477,6 +535,33 @@ describe('REQ-172: モンスターの目覚め', () => {
     const { foes, game } = act(waiting(HALL, [sleeping]), { MonsterWakes: [true] })
     expect(foes).toEqual([{ ...sleeping, groups: [group('m1', 'Ok')] }])
     expect(again(game).foes[0]?.x).toBe(7)
+  })
+  test('目覚めたばかりの者は、MASOPIC の効きにくい者に数えない', () => {
+    const mixed = foe(8, 3, { groups: [group('m1', 'Ok'), group('shade', 'Asleep')] })
+    const { foes } = act(waiting(HALL, [mixed], withSpells('masopic')), {
+      MonsterWakes: [true],
+      Wander: [go('Down')],
+    })
+    expect(foes[0]).toMatchObject({ mode: 'IdleWandering', groups: [{}, group('shade', 'Ok')] })
+  })
+  test('逃げられた直後の者も目覚める', () => {
+    const dazed = hunter(8, 2, { dazed: true, groups: [group('m1', 'Ok', 'Asleep')] })
+    expect(act(waiting(HALL, [dazed]), { MonsterWakes: [true] }).foes).toEqual([
+      { ...dazed, dazed: false, groups: [group('m1', 'Ok', 'Ok')] },
+    ])
+  })
+  test('戦闘に参加中の者は、動かずに、目覚める判定だけをする', () => {
+    const fighter = hunter(8, 2, { groups: [group('m1', 'Ok', 'Asleep')] })
+    const { combat } = gameIn('Combat')
+    if (!combat) throw new Error('見本に戦闘がない')
+    const game: Game = {
+      ...waiting(HALL, [fighter]),
+      mode: 'Combat',
+      combat: { ...combat, participants: [FOE] },
+    }
+    expect(act(game, { MonsterWakes: [true] }).foes).toEqual([
+      { ...fighter, groups: [group('m1', 'Ok', 'Ok')] },
+    ])
   })
   test('仲間、モンスターの順に判定する', () => {
     const game = waiting(HALL, [monster(FOE, 8, 3)], ({ first }) => (first.status = 'Asleep'))
