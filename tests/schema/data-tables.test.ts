@@ -305,6 +305,11 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
   )
 })
 
+test('rules.json: モンスターの数と、休憩で現れる敵の深さは、最少が最多を超えない', () => {
+  expect(rules.placement.minMonsters).toBeLessThanOrEqual(rules.placement.maxMonsters)
+  expect(rules.restAmbush.minDeeper).toBeLessThanOrEqual(rules.restAmbush.maxDeeper)
+})
+
 test('T-14: どの抽選になっても、部品が足りる', () => {
   const { scenario, generation, limits } = rules
   expect(scenario.minConditions).toBeLessThanOrEqual(scenario.maxConditions)
@@ -516,4 +521,13 @@ test('REQ-131: 種類ごとの友好的になる確率が、原典と同じ', ()
   const { Fighter, Mage, Priest, Thief, Midget, Dragon, ...others } = percents
   expect([Fighter, Mage, Priest, Thief, Midget, Dragon]).toEqual([11, 6, 16, 4, 31, 26])
   expect(Object.values(others)).toEqual(Array.from({ length: 8 }, () => 1))
+})
+
+test('REQ-81: 透明なのは、正体の分からない霊の7体（Issue #65 の決定）', () => {
+  expect(new Set(monsters.monsters.filter((m) => m.invisible).map(({ id }) => id))).toEqual(
+    new Set([
+      ...['shade', 'spirit', 'nightstalker', 'murphys-ghost'],
+      ...['grave-mist', 'lifestealer', 'will-o-wisp'],
+    ]),
+  )
 })

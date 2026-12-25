@@ -1,9 +1,8 @@
 import type { Dungeon, Floor } from '../generated/save-data.ts'
-import { itemAt } from './arrays.ts'
-import type { Cell } from './cells.ts'
 import { rollDice, type Dice } from './dice.ts'
 import type { DungeonContext } from './result.ts'
-import { rowOf, type Tables } from './tables.ts'
+import { rowForDepth, rowOf, type Tables } from './tables.ts'
+import { freeCells } from './vacancy.ts'
 
 // 階に置く宝箱と、その罠と中身（T-13）。戦闘の報酬を作るとき（Issue #10）も、rollContents を使う予定
 
@@ -42,10 +41,9 @@ export function placeChests(dungeon: Dungeon, context: DungeonContext): Dungeon 
   return { ...dungeon, floors }
 }
 
-/** その階の宝箱の段階。最上階は最も浅い段階、最下階は最も深い段階とし、間を均等に割り当てる */
+/** その階の宝箱の段階 */
 export function tierAt(depth: number, floorCount: number, { treasures }: Tables): ChestTier {
-  const progress = floorCount > 1 ? (depth - 1) / (floorCount - 1) : 0
-  return itemAt(treasures.chests, Math.round(progress * (treasures.chests.length - 1)))
+  return rowForDepth(treasures.chests, depth, floorCount)
 }
 
 /** 罠と中身を抽選する */
@@ -56,7 +54,7 @@ export function rollContents(
   const { treasures } = tables
   const kind = dice.pick(
     { kind: 'ChestTrapKind' },
-    trapKinds.map((id) => rowOf(treasures.trapKinds, id)).filter(({ traps }) => !traps.some(isAlarm(tables))),
+    trapKinds.map((id) => rowOf(treasures.trapKinds, id)),
   )
   const trapType = kind.traps.length > 0 ? dice.pick({ kind: 'ChestTrap' }, kind.traps) : null
   const sum = rollDice(dice, { kind: 'ChestGold' }, { ...gold, bonus: 0 })
@@ -67,29 +65,4 @@ export function rollContents(
     gold: sum * multiplier * gold.unit,
     items: won.map(({ group }) => dice.pick({ kind: 'ChestItem' }, rowOf(treasures.itemGroups, group).items)),
   }
-}
-
-/** 警報は、呼び寄せるモンスターを置けるようになるまで選ばない（Issue #7） */
-const isAlarm =
-  ({ traps }: Tables) =>
-  (id: string): boolean =>
-    rowOf(traps.chestTraps, id).effect === 'Alarm'
-
-/** 部屋の床で、ほかに何もなく、どこからも着かないマス。1マスに2つの物が重ならないようにする（REQ-176） */
-function freeCells({ floors, elevators, warpPoints, goalAt }: Dungeon, floor: Floor): Cell[] {
-  const { depth, terrain, stairs, traps, items, keyItems, oneTimeEvents, repeatableEvents, monsters } = floor
-  const positions = [
-    goalAt,
-    ...warpPoints.map(({ position }) => position),
-    ...elevators.flatMap(({ stops }) => stops.map(({ position }) => position)),
-    ...floors.flatMap((other) => other.traps.flatMap(({ dropsTo }) => dropsTo ?? [])),
-  ].filter((position) => position.depth === depth)
-  const things: readonly Cell[][] = [
-    ...[stairs, traps, items, keyItems, oneTimeEvents, repeatableEvents, monsters],
-    positions,
-  ]
-  const used = new Set(things.flat().map(({ x, y }) => `${x},${y}`))
-  return terrain.flatMap((row, y) =>
-    Array.from(row).flatMap((cell, x) => (cell === '.' && !used.has(`${x},${y}`) ? [{ x, y }] : [])),
-  )
 }

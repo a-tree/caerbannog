@@ -1,6 +1,7 @@
 import type { KeyItem, OneTimeEvent, PassageCondition, Scenario } from '../generated/save-data.ts'
 import { shuffle } from './dice.ts'
 import { ownedParts } from './elements.ts'
+import { createLetterMap } from './encounters.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { renewDungeon } from './renewal.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
@@ -27,23 +28,24 @@ export function executeScenario(game: Game, command: ScenarioCommand, context: C
   }
 }
 
-/** 新しいシナリオ（REQ-25, 103）。文字の割り当て（REQ-30）は、T-09 ができてから Issue #9 で足す */
+/** 新しいシナリオ（REQ-25, 30, 103） */
 export function createScenario(context: Pick<Context, 'dice' | 'rules' | 'tables'>): Scenario {
   const { dice, rules, tables } = context
   const { warpDestinations } = tables.scenarioParts
   const goal = dice.pick({ kind: 'ScenarioGoal' }, tables.scenarioParts.goals)
   const { keyItems, events, conditions, goalNeeds } = createConditions(context)
   const warps = dice.roll({ kind: 'WarpCount' }, rules.scenario.minWarps, rules.scenario.maxWarps)
+  const floorCount = dice.roll({ kind: 'FloorCount' }, rules.floor.minCount, rules.floor.maxCount)
   return {
     status: 'Active',
-    floorCount: dice.roll({ kind: 'FloorCount' }, rules.floor.minCount, rules.floor.maxCount),
+    floorCount,
     goal: {
       definitionId: goal.id,
       requires: goalNeeds,
       boss: null,
       treasure: goal.treasure === null ? null : { definitionId: goal.treasure, taken: false },
     },
-    letterMap: [],
+    letterMap: createLetterMap(floorCount, context),
     keyItems,
     events,
     conditions,

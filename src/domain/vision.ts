@@ -25,6 +25,9 @@ const ADJACENT = 1
 /** Dark のマスを明るくする呪文（REQ-32） */
 const LIGHTS: ReadonlySet<string> = new Set(['milwa', 'lomilwa'])
 
+/** 透明なモンスターが見えるようになる呪文（REQ-81） */
+const REVEALS: ReadonlySet<string> = new Set(['basopic', 'masopic'])
+
 /** 斜めも 1 と数える距離 */
 export const distance = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 
@@ -104,10 +107,15 @@ export function recordSeen(game: Game, tables: Tables): Game {
   return { ...game, dungeon: withFloor(dungeon, { ...floor, explored }) }
 }
 
-/** 見えているモンスターパーティの番号（REQ-185）。透明なモンスター（REQ-81）を除くのは、T-09 ができてから Issue #9 で足す */
+/** 見えているモンスターパーティの番号（REQ-185）。全員が透明なら、BASOPIC か MASOPIC が有効な間だけ見える（REQ-81） */
 export function visibleMonsters(game: Game, tables: Tables): number[] {
   const { monsters } = placeOf(game).floor
   if (monsters.length === 0) return []
   const visible = visibleCells(game, tables)
-  return monsters.filter((party) => visible.has(party)).map(({ id }) => id)
+  const seesInvisible = game.party.activeEffects.some(({ spell }) => REVEALS.has(spell))
+  const isInvisible = ({ groups }: FloorView['monsters'][number]) =>
+    groups.every(({ monsterId }) => rowOf(tables.monsters.monsters, monsterId).invisible)
+  return monsters
+    .filter((party) => visible.has(party) && (seesInvisible || !isInvisible(party)))
+    .map(({ id }) => id)
 }

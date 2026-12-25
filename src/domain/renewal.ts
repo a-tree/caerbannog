@@ -1,16 +1,23 @@
 import type { Scenario } from '../generated/save-data.ts'
+import type { DungeonView } from './cells.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import type { Context } from './result.ts'
 
-/** 形状を作り直す（REQ-26, 121）。中に置いた品の分だけ、次に使う番号を進める */
+/** 形状を作り直す（REQ-26, 121）。中に置いた品とモンスターの分だけ、次に使う番号を進める */
 export function renewDungeon(
   { nextId }: Game,
   scenario: DeepReadonly<Scenario>,
   { createDungeon, rules, tables, dice }: Context,
 ): Pick<Game, 'dungeon' | 'nextId'> {
   const dungeon = createDungeon(scenario, { rules, tables, dice, nextId })
-  const used = dungeon.floors.flatMap(({ chests }) =>
-    chests.flatMap(({ items }) => items.map(({ id }) => id)),
-  )
-  return { dungeon, nextId: Math.max(nextId, ...used.map((id) => id + 1)) }
+  return { dungeon, nextId: nextIdAfter(dungeon, nextId) }
+}
+
+/** 作った形状の中の品とモンスターが使った番号の、次の番号 */
+export function nextIdAfter({ floors }: DungeonView, nextId: number): number {
+  const used = floors.flatMap(({ chests, monsters }) => [
+    ...chests.flatMap(({ items }) => items.map(({ id }) => id)),
+    ...monsters.map(({ id }) => id),
+  ])
+  return Math.max(nextId, ...used.map((id) => id + 1))
 }

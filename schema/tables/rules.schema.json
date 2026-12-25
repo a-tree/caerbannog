@@ -238,9 +238,9 @@
     },
     "placement": {
       "type": "object",
-      "description": "シナリオ、床の罠、宝箱の配置",
+      "description": "シナリオ、床の罠、宝箱、モンスターの配置",
       "additionalProperties": false,
-      "required": ["townWarpPercent", "maxTraps", "depthPerTrap", "maxChests"],
+      "required": ["townWarpPercent", "maxTraps", "depthPerTrap", "maxChests", "minMonsters", "maxMonsters"],
       "properties": {
         "townWarpPercent": {
           "type": "number",
@@ -264,6 +264,18 @@
           "minimum": 0,
           "maximum": 100,
           "description": "1つの階に置く宝箱の最多。0 からこの数までのどれかになる"
+        },
+        "minMonsters": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "1つの階に置くモンスターパーティの最少。1つの部屋に1組までなので、置ける部屋が足りなければ減る"
+        },
+        "maxMonsters": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "1つの階に置くモンスターパーティの最多"
         }
       }
     },
@@ -345,7 +357,7 @@
       "type": "object",
       "description": "休憩で現れる敵（REQ-47）",
       "additionalProperties": false,
-      "required": ["minDeeper", "maxDeeper"],
+      "required": ["minDeeper", "maxDeeper", "formations"],
       "properties": {
         "minDeeper": {
           "type": "integer",
@@ -356,6 +368,12 @@
           "type": "integer",
           "minimum": 1,
           "description": "何階深い編成か（最多）"
+        },
+        "formations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "休憩で現れる編成の、階ごとの種類の数。1種類ごとに専用の文字を使う（REQ-30）"
         }
       }
     },
@@ -416,12 +434,24 @@
       "type": "object",
       "description": "モンスター",
       "additionalProperties": false,
-      "required": ["lostSightTurns"],
+      "required": ["lostSightTurns", "formations", "asleepPercent"],
       "properties": {
         "lostSightTurns": {
           "type": "integer",
           "minimum": 1,
           "description": "見失ってから追跡をやめるまでのターン数（REQ-78）"
+        },
+        "formations": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 30,
+          "description": "階ごとの編成の種類の数。半分を小文字、半分を大文字にする（REQ-30）"
+        },
+        "asleepPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "置いたモンスターパーティが眠っている確率。残りは徘徊している（REQ-31）"
         }
       }
     },

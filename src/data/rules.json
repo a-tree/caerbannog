@@ -42,7 +42,9 @@
     "townWarpPercent": 25,
     "maxTraps": 1,
     "depthPerTrap": 2,
-    "maxChests": 2
+    "maxChests": 2,
+    "minMonsters": 3,
+    "maxMonsters": 6
   },
   "duration": {
     "shortTurns": 20,
@@ -62,7 +64,8 @@
   },
   "restAmbush": {
     "minDeeper": 2,
-    "maxDeeper": 3
+    "maxDeeper": 3,
+    "formations": 2
   },
   "exploration": {
     "calificPercent": 30,
@@ -76,7 +79,9 @@
     "idleParty": 0.5
   },
   "monster": {
-    "lostSightTurns": 20
+    "lostSightTurns": 20,
+    "formations": 8,
+    "asleepPercent": 50
   },
   "combat": {
     "poisonDamage": 1,

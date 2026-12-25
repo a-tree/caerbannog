@@ -126,23 +126,25 @@ describe('T-13: 罠と中身の抽選', () => {
     })
     expect(asked[0]).toEqual(['ChestTrapKind', 3])
   })
-  test('警報は、モンスターができるまで選ばない。残りの区分は同じ確率になる', () => {
+  test('REQ-193: 警報も、ほかの区分と同じ確率で選ぶ', () => {
+    const { trapKinds: kinds } = tierOf('reward-19')
+    const alarm = kinds.findIndex((id) => trapKinds.find((kind) => kind.id === id)?.traps.includes('alarm'))
     const { dice, asked } = queuedDice({
-      ChestTrapKind: [6],
+      ChestTrapKind: [alarm],
       ChestTrap: [0],
       ChestGold: Array<number>(10).fill(1),
       ChestGoldMultiplier: [1],
       ChestHasItem: [false, false, false],
     })
-    expect(rollContents(tierOf('reward-19'), { tables, dice }).trapType).toBe('anti-priest')
-    expect(asked[0]).toEqual(['ChestTrapKind', 7])
+    expect(rollContents(tierOf('reward-19'), { tables, dice }).trapType).toBe('alarm')
+    expect(asked[0]).toEqual(['ChestTrapKind', kinds.length])
   })
-  test('警報のほかの全ての罠と、どの区分の品も出てくる', () => {
+  test('全ての罠と、どの区分の品も出てくる', () => {
     const chests = TIERS.flatMap((tier) =>
       spread.map((seed) => rollContents(tier, { tables, dice: createDice(seed) })),
     )
     const traps = new Set(chests.flatMap(({ trapType }) => trapType ?? []))
-    const listed = trapKinds.flatMap((kind) => kind.traps).filter((id) => id !== 'alarm')
+    const listed = trapKinds.flatMap((kind) => kind.traps)
     expect([...traps].sort()).toEqual([...listed].sort())
     const items = new Set(chests.flatMap((chest) => chest.items))
     for (const { id, items: group } of itemGroups) {
@@ -154,13 +156,15 @@ describe('T-13: 罠と中身の抽選', () => {
   })
 })
 
-test('INV-04, REQ-26, 121: シナリオを始めても街に戻っても、宝箱の品に新しい番号を付け、その分だけ番号を進める', async () => {
+test('INV-04, REQ-26, 121: シナリオを始めても街に戻っても、宝箱の品とモンスターに新しい番号を付け、その分だけ番号を進める', async () => {
   let count = 0
   const check = (after: Game, firstId: number) => {
     expect(findViolations(after, { rules, tables })).toEqual([])
-    const ids = (after.dungeon?.floors ?? []).flatMap(({ chests }) =>
-      chests.flatMap(({ items }) => items.map(({ id }) => id)),
-    )
+    const floors = after.dungeon?.floors ?? []
+    const ids = [
+      ...floors.flatMap(({ chests }) => chests.flatMap(({ items }) => items.map(({ id }) => id))),
+      ...floors.flatMap(({ monsters }) => monsters.map(({ id }) => id)),
+    ]
     expect(ids).toEqual(ids.map((_, i) => firstId + i))
     expect(after.nextId).toBe(firstId + ids.length)
     count += ids.length

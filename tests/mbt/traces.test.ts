@@ -52,6 +52,14 @@ interface Step {
 type Run = (before: ModelState, after: ModelState) => Step | Promise<Step>
 
 const context: Context = { dice: noDice, rules, tables, createDungeon: noDungeon }
+/** モデルでは、どのモンスターも友好的になりうる */
+const friendlyTables: Tables = {
+  ...tables,
+  monsters: {
+    ...tables.monsters,
+    monsters: tables.monsters.monsters.map((row) => ({ ...row, canBeFriendly: true })),
+  },
+}
 /** モデルは、クラスの条件（能力値と属性）を扱わない。条件は tests/domain で確かめる */
 const anyClass: Tables = {
   ...tables,
@@ -134,7 +142,16 @@ const ACTIONS: Record<string, Run> = {
       type: 'AbandonScenario',
       confirmed: reasonOf(after) !== 'NeedsConfirmation',
     }),
-  enterDungeon: ({ game }) => run(toGame(game), { type: 'EnterDungeon' }),
+  // 友好的かどうかの抽選は、モデルの結果に合わせる（REQ-131）
+  enterDungeon: ({ game }, after) => {
+    const friends = (toGame(after.game).dungeon?.floors ?? []).flatMap(({ monsters }) =>
+      monsters.filter(({ friendly }) => friendly).map(({ id }) => id),
+    )
+    const dice = scriptedDice(
+      (question) => 'monsterParty' in question && friends.includes(question.monsterParty),
+    )
+    return run(toGame(game), { type: 'EnterDungeon' }, { ...context, tables: friendlyTables, dice })
+  },
   // モデルのドアは地図にないので、必ず通れない、地図の外へ動く
   rejectMove: ({ game }) => {
     const direction = game.position.y === 0 ? 'Up' : 'Down'

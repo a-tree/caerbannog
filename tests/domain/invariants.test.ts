@@ -188,6 +188,13 @@ describe('破られた規則を見つける', () => {
         must(floor(g).oneTimeEvents[0]).eventId = 'k1'
       },
     ],
+    [
+      'REF',
+      '編成のモンスターが T-09 にない',
+      (g) => (must(must(scenario(g).letterMap[0]).formation[0]).monsterId = 'none'),
+    ],
+    ['REF', '階のモンスターが T-09 にない', (g) => (must(foe(g).groups[0]).monsterId = 'none')],
+    ['REF', 'ボスが T-09 にない', (g) => (must(scenario(g).goal.boss).monsterId = 'none')],
     ['REF', '目的に必要なものがない', (g) => scenario(g).goal.requires.push('none')],
     ['REF', 'イベントが与える品がない', (g) => must(scenario(g).events[0]).grants.push('none')],
     ['REF', '通行条件に必要なものがない', (g) => must(scenario(g).conditions[0]).requires.push('none')],
@@ -537,6 +544,7 @@ describe('破られた規則を見つける', () => {
     ['REQ-191', 'トラバサミで動けない', (g) => (g.party.heldTurns = 1)],
     ['INV-27', '目印がある', (g) => (must(g.dungeon).markers = [{ depth: 1, x: 1, y: 1 }])],
     ['REQ-143', '目的を果たしたのに達成になっていない', (g) => (scenario(g).status = 'GoalMet')],
+    ['REQ-121', 'Hostile のモンスターがいる', (g) => (foe(g).mode = 'Hostile')],
   ])('Town で %s: %s', (rule, _name, edit) => {
     const found = findViolations(gameIn('Town', edit), data)
     expect(found.map((v) => v.rule)).toContain(rule)
