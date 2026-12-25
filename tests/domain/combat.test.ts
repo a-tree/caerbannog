@@ -729,6 +729,8 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
       '別の宝箱',
       ({ floor }) => floor.chests.push({ x: 4, y: 2, trap: null, opened: true, gold: 0, items: [] }),
     ],
+    ['目印', ({ dungeon }) => dungeon.markers.push({ depth: 1, x: 4, y: 2 })],
+    ['目的の場所', ({ dungeon }) => (dungeon.goalAt = { depth: 1, x: 4, y: 2 })],
   ])('REQ-176: %sのあるマスなら、歩いて最も近い、何もないマスに置く', (_, edit) => {
     const { game } = win(fighting({}, edit))
     expect(floorOf(game).chests.at(-1)).toMatchObject({ x: 3, y: 1 })
@@ -763,6 +765,54 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
       { x: 3, y: 1, gold: 20 },
     ])
   })
+  /** 1ラウンドで両方を倒す。1人目が FOE、2人目が FOE + 1 を狙う */
+  const winBoth = (second: Partial<MonsterParty>, answers: Answers, edit?: (parts: Parts) => void) => {
+    const base = fighting(
+      {},
+      (parts) => {
+        addMember(parts, 2)
+        edit?.(parts)
+      },
+      [foe(3, 1, second, FOE + 1)],
+      2,
+    )
+    const both: Game = { ...base, combat: base.combat && { ...base.combat, participants: [FOE, FOE + 1] } }
+    return perform(both, round(strike(1), strike(2, FOE + 1)), {
+      ...{ MemberInitiative: [0, 0], MemberHits: [true, true], MemberDamage: [2, 2, 2, 2] },
+      ...{ MonsterTarget: [0, 0], MonsterInitiative: [9, 9], ...answers },
+    })
+  }
+  test('INV-04: 2つの宝箱の品に、別の番号が付く。知らせは1つにまとめる', () => {
+    const { game, events } = winBoth(
+      {},
+      {
+        ...{ ChestTrapKind: [0, 0], ChestGold: [2, 3, 1, 1], ChestGoldMultiplier: [1, 1] },
+        ...{ ChestHasItem: [true, true], ChestItem: [0, 1] },
+      },
+    )
+    const ids = floorOf(game).chests.flatMap(({ items }) => items.map(({ id }) => id))
+    expect(ids).toEqual([game.nextId - 2, game.nextId - 1])
+    expect(events.filter(({ type }) => type === 'ChestLeft')).toEqual([{ type: 'ChestLeft', count: 2 }])
+  })
+  test('休憩で現れた組と混ざっていれば、宝箱とお金の両方になる', () => {
+    const { game, events } = winBoth(
+      { letter: 'b' },
+      { ...REWARD, ChestGold: [2, 3, 1, 1], ChestGoldMultiplier: [1, 1] },
+      ({ scenario }) => {
+        const [row] = scenario.letterMap
+        if (row) scenario.letterMap.push({ ...row, letter: 'b', fromRest: true })
+      },
+    )
+    expect(floorOf(game).chests).toMatchObject([{ x: 4, y: 2, gold: 50 }])
+    expect(events).toContainEqual({ type: 'GoldFound', amount: 20 })
+  })
+  test('置けるマスがなければ、お金になる', () => {
+    const rows = ['------', '|<>@+-', '------']
+    const met = perform(start([foe(4, 1)], undefined, rows), RIGHT, unseen()).game
+    const { game, events } = win(met, { ChestGold: [2, 3], ChestGoldMultiplier: [1] })
+    expect(floorOf(game).chests).toEqual([])
+    expect(events).toContainEqual({ type: 'GoldFound', amount: 50 })
+  })
   test('倒しきらずに逃げたら、報酬はない', () => {
     const base = fighting({}, undefined, [foe(4, 1, {}, FOE + 1)])
     const both: Game = {
@@ -777,6 +827,7 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
     })
     expect(typesOf(events)).toEqual(['Fled', 'XpGained'])
     expect(floorOf(game).chests).toEqual([])
+    expect(game.roster.map((c) => c.gold)).toEqual(base.roster.map((c) => c.gold))
   })
 })
 

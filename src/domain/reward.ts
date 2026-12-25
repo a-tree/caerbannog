@@ -3,7 +3,7 @@ import type { FallenParty, Game } from './game.ts'
 import type { MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { keyOf, stepsTo } from './route.ts'
-import { createChest, rollGold, shareGold, tierAt } from './treasure.ts'
+import { createChest, rollGold, divideGold, tierAt } from './treasure.ts'
 import { occupiedCells } from './vacancy.ts'
 
 // 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）
@@ -20,19 +20,21 @@ export function recordFallen(game: Game, { x, y, letter }: MonstersView): Fallen
 export function giveRewards(game: Game, fallen: readonly FallenParty[], context: Context): Accepted {
   let current = game
   let gold = 0
-  const events: GameEvent[] = []
+  let count = 0
   for (const party of fallen) {
-    if (party.fromRest) {
+    const left = party.fromRest ? undefined : leaveChest(current, party, context)
+    if (left) {
+      current = left
+      count++
+    } else {
       gold += rollGold(tierHere(current, context), context.dice)
-      continue
     }
-    const left = leaveChest(current, party, context)
-    if (!left) continue
-    current = left
-    events.push({ type: 'ChestLeft' })
   }
-  if (gold === 0) return accept(current, events)
-  return accept(shareGold(current, gold), [{ type: 'GoldFound', amount: gold }, ...events])
+  const events: GameEvent[] = [
+    ...(gold > 0 ? [{ type: 'GoldFound' as const, amount: gold }] : []),
+    ...(count > 0 ? [{ type: 'ChestLeft' as const, count }] : []),
+  ]
+  return accept(gold > 0 ? divideGold(current, gold) : current, events)
 }
 
 const tierHere = (game: Game, { tables }: Context) => {
@@ -40,6 +42,7 @@ const tierHere = (game: Game, { tables }: Context) => {
   return tierAt(position.depth, dungeon.floors.length, tables)
 }
 
+/** 宝箱を置く。置けるマスがなければ undefined（報酬はお金になる） */
 function leaveChest(game: Game, at: Cell, context: Context): Game | undefined {
   const cell = chestCell(game, at)
   if (!cell) return undefined
@@ -61,12 +64,7 @@ function chestCell(game: Game, at: Cell): Cell | undefined {
     .flatMap((row, y) => Array.from(row, (_, x) => ({ x, y })))
     .filter(isFree)
     .sort((a, b) => a.x - b.x || a.y - b.y)
-  const nearestIn = (steps: ReadonlyMap<string, number>, distance: number) =>
-    cells.find((cell) => steps.get(keyOf(cell)) === distance)
-  let nearest: Cell | undefined
-  stepsTo(floor, at, (distance, steps) => {
-    nearest = nearestIn(steps, distance)
-    return nearest !== undefined
-  })
-  return nearest
+  // 見つかった所で広げるのをやめるので、含まれる候補はどれも同じ近さ
+  const steps = stepsTo(floor, at, (_, found) => cells.some((cell) => found.has(keyOf(cell))))
+  return cells.find((cell) => steps.has(keyOf(cell)))
 }

@@ -1,6 +1,6 @@
 import type { Dungeon, Floor } from '../generated/save-data.ts'
-import { rollDice, type Dice } from './dice.ts'
 import type { Cell } from './cells.ts'
+import { rollDice, type Dice } from './dice.ts'
 import type { Game } from './game.ts'
 import { isDown, membersInOrder } from './party.ts'
 import type { DungeonContext } from './result.ts'
@@ -50,7 +50,10 @@ export function createChest(
     ...{ x, y, gold, opened: false },
     trap: trapType === null ? null : { trapType, state: 'Hidden' },
     items: items.map((definitionId, i) => ({
-      ...{ id: context.nextId + i, definitionId, quantity: 1, curseKnown: false },
+      id: context.nextId + i,
+      definitionId,
+      quantity: 1,
+      curseKnown: false,
     })),
   }
   return { chest, nextId: context.nextId + items.length }
@@ -89,7 +92,7 @@ export function rollGold({ gold }: ChestTier, dice: Dice): number {
 }
 
 /** 戦闘不能でない者で等しく分ける。余りは、並び順で前の者から 1 ずつ受け取る */
-export function shareGold(game: Game, amount: number): Game {
+export function divideGold(game: Game, amount: number): Game {
   const heirs = membersInOrder(game).filter((c) => !isDown(c))
   const shareOf = (id: number): number => {
     const index = heirs.findIndex((c) => c.id === id)

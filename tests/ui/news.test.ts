@@ -134,7 +134,10 @@ test('REQ-61, 192: 宝箱を調べた結果、罠の結果、中身を知らせ�
   ])
 })
 test('REQ-89: 倒した組が宝箱を残したことを知らせる', () => {
-  expect(news({ type: 'ChestLeft' })).toEqual(['モンスターのいた所に、宝箱が残っている'])
+  expect(news({ type: 'ChestLeft', count: 1 }, { type: 'ChestLeft', count: 2 })).toEqual([
+    'モンスターは、近くに宝箱を残した',
+    'モンスターは、近くに宝箱を 2 つ残した',
+  ])
 })
 test('REQ-108, 174: 死亡した者と全滅を、街に戻った知らせの前に出す', () => {
   expect(homecomingNews([{ type: 'Died', character: 1 }, { type: 'PartyWiped' }], game, tables)).toEqual([

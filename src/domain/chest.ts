@@ -9,7 +9,7 @@ import { giveItems } from './pickup.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { rowOf } from './tables.ts'
 import { teleportTarget } from './traps.ts'
-import { shareGold } from './treasure.ts'
+import { divideGold } from './treasure.ts'
 
 /** 足元の宝箱を、調べる・開ける・罠を外す（REQ-61, 62, 192） */
 export interface ChestCommand {
@@ -122,7 +122,7 @@ function empty(game: Game, chest: Chest, context: Context, change: Partial<Chest
   const { gold, items } = chest
   const opened = replaceChest(game, chest, { ...change, opened: true, gold: 0, items: [] })
   if (gold === 0 && items.length === 0) return accept(opened, [{ type: 'ChestEmpty' }])
-  const given = giveItems(shareGold(opened, gold), items, context)
+  const given = giveItems(divideGold(opened, gold), items, context)
   const { dungeon, position, floor } = placeOf(given.game)
   const { x, y } = position
   const left = given.left.map((item) => ({ x, y, item }))

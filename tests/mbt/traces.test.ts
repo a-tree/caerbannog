@@ -382,7 +382,7 @@ const COMBAT_ACTIONS: Record<string, (before: ModelState, after: ModelState) => 
  * 宝箱が残るか、お金を分ける（Issue #74）。報酬は tests/domain で確かめるので、増えたお金は比べない。経験値は、増えたかどうかだけを比べる。
  * 効果の期限（Issue #11）は、まだ作っていない。参加者と組の並び順は、意味を持たない
  */
-function simplifyCombat(game: Game, before: Game): Game {
+function simplifyCombat(game: Game, before: Game, isWon: boolean): Game {
   const byId = (a: { id: number }, b: { id: number }) => a.id - b.id
   const { dungeon, combat } = game
   return {
@@ -396,7 +396,7 @@ function simplifyCombat(game: Game, before: Game): Game {
       floors: dungeon.floors.map((floor) => ({
         ...floor,
         monsters: floor.monsters.toSorted(byId),
-        chests: [],
+        ...(isWon && { chests: [] }),
       })),
     },
     combat: combat && {
@@ -408,10 +408,19 @@ function simplifyCombat(game: Game, before: Game): Game {
     },
     roster: game.roster.map((c) => {
       const old = before.roster.find(({ id }) => id === c.id)
-      return { ...c, xp: c.xp > (old?.xp ?? 0) ? 1 : 0, gold: Math.min(c.gold, old?.gold ?? 0) }
+      return {
+        ...c,
+        xp: c.xp > (old?.xp ?? 0) ? 1 : 0,
+        gold: isWon ? Math.min(c.gold, old?.gold ?? 0) : c.gold,
+      }
     }),
   }
 }
+
+/** お金と、未開封の宝箱の数。勝つと、必ずどちらかが増える（REQ-89） */
+const wealthOf = ({ roster, dungeon }: Game): number =>
+  roster.reduce((sum, { gold }) => sum + gold, 0) +
+  (dungeon?.floors ?? []).flatMap(({ chests }) => chests.filter(({ opened }) => !opened)).length
 
 function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { dice: Dice } {
   const unexpected = (question: Question): never => {
@@ -626,7 +635,11 @@ describe('モデルと同じ結果になる', () => {
       expect(forgetUnmodeled(game)).toEqual(forgetUnmodeled(withWalls(toGame(after.game))))
     } else if (after.action in COMBAT_ACTIONS) {
       const old = toGame(before.game)
-      expect(simplifyCombat(forgetUnmodeled(game), old)).toEqual(simplifyCombat(toGame(after.game), old))
+      const isWon = after.action === 'resolveRound' && after.game.mode.tag === 'Exploration'
+      expect(simplifyCombat(forgetUnmodeled(game), old, isWon)).toEqual(
+        simplifyCombat(toGame(after.game), old, isWon),
+      )
+      if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
     } else if (after.action === 'changeClass') {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
     } else if (after.action === 'buyItem') {

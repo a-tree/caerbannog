@@ -14,12 +14,13 @@ export function freeCells(dungeon: DungeonView, floor: FloorView): Cell[] {
 
 /** 物かモンスターのあるマスと、ほかから着くマス。keyOf で表す */
 export function occupiedCells(
-  { floors, elevators, warpPoints, goalAt }: DungeonView,
+  { floors, elevators, warpPoints, goalAt, markers }: DungeonView,
   floor: FloorView,
 ): ReadonlySet<string> {
   const { depth, stairs, traps, chests, items, keyItems, monsters } = floor
   const positions = [
     goalAt,
+    ...markers,
     ...warpPoints.map(({ position }) => position),
     ...elevators.flatMap(({ stops }) => stops.map(({ position }) => position)),
     ...floors.flatMap((other) => other.traps.flatMap(({ dropsTo }) => dropsTo ?? [])),
