@@ -422,8 +422,37 @@ test('REQ-31: 出現階は原典の地下1〜10階で、確率の合計が 100%�
     expect(
       encounters.reduce((sum, { percent }) => sum + percent, 0),
       id,
-    ).toBeCloseTo(100, 2)
+    ).toBeCloseTo(100, 3)
   }
+  // 範囲ごとの「確率 先頭のモンスター 数」。浅い階、途中の階、最も深い階を照合する
+  const bands = (tier: string) =>
+    floors
+      .find(({ id }) => id === tier)
+      ?.encounters.map((e) => `${e.percent} ${e.monsters[0] ?? ''} ${e.monsters.length}`)
+  expect(bands('b1')).toEqual(['75 bubbly-slime 4', '18.75 orc 5', '6.25 undead-kobold 3'])
+  expect(bands('b5')).toEqual([
+    '65.3125 swordsman 10',
+    '31.8281 lvl-5-mage 10',
+    '2.69062 master-thief-a 10',
+    '0.16875 nightstalker 10',
+  ])
+  expect(bands('b8')).toHaveLength(13)
+  expect(bands('b10')).toEqual([
+    '48.75 fire-giant 10',
+    '12.1875 lvl-10-mage 10',
+    '26.25 frost-giant 10',
+    '6.5625 master-thief-c 10',
+    '6.25 vampire 9',
+  ])
+  // 表は原典の番号順（弱い順）なので、平均の位置は深いほど後ろになる
+  const order = new Map(monsters.monsters.map(({ id }, i) => [id, i]))
+  const averages = floors.map(({ encounters }) =>
+    encounters.reduce((sum, { percent, monsters: rows }) => {
+      const places = rows.map((id) => order.get(id) ?? NaN)
+      return sum + (percent * places.reduce((a, b) => a + b, 0)) / rows.length
+    }, 0),
+  )
+  expect(averages).toEqual([...averages].sort((a, b) => a - b))
   expect(floors.map(({ maxGroups, maxCount }) => [maxGroups, maxCount])).toEqual([
     [2, 5],
     [3, 6],
@@ -480,4 +509,11 @@ test('T-09: 原典の値と同じ（特徴の違うモンスターを抜き出�
     'bleeb',
     'flack',
   ])
+})
+
+test('REQ-131: 種類ごとの友好的になる確率が、原典と同じ', () => {
+  const percents = Object.fromEntries(monsters.kinds.map((k) => [k.id, k.friendlyPercent]))
+  const { Fighter, Mage, Priest, Thief, Midget, Dragon, ...others } = percents
+  expect([Fighter, Mage, Priest, Thief, Midget, Dragon]).toEqual([11, 6, 16, 4, 31, 26])
+  expect(Object.values(others)).toEqual(Array.from({ length: 8 }, () => 1))
 })
