@@ -238,3 +238,16 @@ describe('REQ-36: 罠やイベントが起きたら、先に進めても止ま�
     expect(xOf(run('Right', place, HALL, scenario))).toBe(5)
   })
 })
+
+test('REQ-36: 見えているモンスターの手前で止まり、攻撃しない。1歩目からなら戦闘になる', () => {
+  const at = (x: number) => (parts: Parts) => {
+    // 動けない敵なので、近づいてこない
+    const members = [{ hp: 3, status: 'Paralyzed' as const, silenced: false }]
+    const groups = [{ monsterId: 'm1', identified: false, members }]
+    parts.floor.monsters = [{ ...monster(1600, x, 1), mode: 'Hostile', groups }]
+  }
+  const ran = run('Right', at(7), HALL, scenarioWithMonsters())
+  expect(ran.after?.mode).toBe('Exploration')
+  expect(ran.after?.party.position?.x).toBe(6)
+  expect(run('Right', at(3), HALL, scenarioWithMonsters()).after?.mode).toBe('Combat')
+})

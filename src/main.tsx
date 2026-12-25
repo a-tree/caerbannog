@@ -11,6 +11,7 @@ import spellLearning from './data/t07-spell-learning.json'
 import monsters from './data/t09-monsters.json'
 import traps from './data/t10-traps.json'
 import townServices from './data/t11-town-services.json'
+import combat from './data/t12-combat.json'
 import treasures from './data/t13-treasures.json'
 import scenarioParts from './data/t14-scenario-parts.json'
 import exploration from './data/t15-exploration.json'
@@ -23,6 +24,7 @@ import type { SpellLearning } from './generated/t07-spell-learning.ts'
 import type { Monsters } from './generated/t09-monsters.ts'
 import type { Traps } from './generated/t10-traps.ts'
 import type { TownServices } from './generated/t11-town-services.ts'
+import type { Combat } from './generated/t12-combat.ts'
 import type { Treasures } from './generated/t13-treasures.ts'
 import type { ScenarioParts } from './generated/t14-scenario-parts.ts'
 import type { Exploration } from './generated/t15-exploration.ts'
@@ -45,6 +47,7 @@ const tables = {
   monsters: monsters as Monsters,
   traps: traps as Traps,
   townServices: townServices as TownServices,
+  combat: combat as Combat,
   treasures: treasures as Treasures,
   scenarioParts: scenarioParts as ScenarioParts,
   exploration: exploration as Exploration,

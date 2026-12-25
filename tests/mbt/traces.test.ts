@@ -14,7 +14,7 @@ import {
   type Rejected,
 } from '../../src/domain/turn.ts'
 import type { Tables } from '../../src/domain/tables.ts'
-import type { Dungeon, SaveData } from '../../src/generated/save-data.ts'
+import type { Dungeon, Position, SaveData } from '../../src/generated/save-data.ts'
 import { parseSaveFile } from '../../src/infrastructure/save-file.ts'
 import {
   freeze,
@@ -25,7 +25,8 @@ import {
   scriptedDice,
   tables as realTables,
 } from '../domain/games.ts'
-import { STEPS } from '../../src/domain/cells.ts'
+import { ableMembers } from '../../src/domain/party.ts'
+import { STEPS, type Direction } from '../../src/domain/cells.ts'
 import { readTraces, toGame, withWalls, type ModelState } from './model.ts'
 
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
@@ -192,6 +193,19 @@ const ACTIONS: Record<string, Run> = {
   rejectEnterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
   // 処理の途中には、どの操作も効かない（REQ-07）
+  // 抽選（正体の見破り）は、必ず外れる
+  moveIntoMonster: ({ game }, after) => {
+    const id = only(after.game.combat.participants)
+    const met = run(toGame(game), { type: 'Move', direction: towards(game, id), pickUp: true }, unlucky)
+    return met.game.phase.kind === 'FriendlyChoice' ? run(met.game, { type: 'FightFriendly' }, unlucky) : met
+  },
+  passFriendly: ({ game }, after) => {
+    const { x, y } = after.game.position
+    const [id] = only([...game.monsters].filter(([, m]) => isAt(m.position, { ...game.position, x, y })))
+    const met = run(toGame(game), { type: 'Move', direction: towards(game, id), pickUp: after.picks.pickUp })
+    return run(met.game, { type: 'PassFriendly' })
+  },
+  resolveRound: fight,
   rejectBusyInput: ({ game }) => run(toGame(game), { type: 'Wait' }),
   rejectWrongMode: ({ game }) =>
     run(toGame(game), { type: game.mode.tag === 'Exploration' ? 'LeaveCamp' : 'Wait' }),
@@ -220,11 +234,96 @@ const ACTIONS: Record<string, Run> = {
   rejectNewGame: (before) => withSession(before, (session) => session.newGame({ confirmed: false })),
 }
 
+const unlucky: Context = { ...context, dice: scriptedDice(() => false) }
+const isAt = (a: Position, b: Position) => a.depth === b.depth && a.x === b.x && a.y === b.y
+/** モデルの、隣にいるモンスターの方向 */
+function towards({ position, monsters }: ModelState['game'], id: number): Direction {
+  const to = monsters.get(id)?.position
+  const found = Object.entries(STEPS).find(
+    ([, { dx, dy }]) => position.x + dx === to?.x && position.y + dy === to.y,
+  )
+  if (!found) throw new Error(`${id} が隣にいない`)
+  return found[0] as Direction
+}
+
+const hpOf = ({ monsters }: ModelState['game'], id: number) => monsters.get(id)?.hp ?? 0
+/** そのラウンドで倒された、モンスターパーティの番号 */
+const struckIn = (before: ModelState['game'], after: ModelState) =>
+  before.combat.participants.filter((id) => hpOf(after.game, id) < hpOf(before, id))
+/** 敵から受けたダメージ。毒の分を除く */
+const woundOf = (before: ModelState['game'], after: ModelState, id: number) => {
+  const [old, now] = [before.roster.get(id), after.game.roster.get(id)]
+  return old && now ? old.hp - now.hp - (old.poisoned && old.hp > 0 ? 1 : 0) : 0
+}
+
+/** モデルの1ラウンドは、味方1人の1打と、敵の1打だけ。ほかの者は、防御するか外す */
+function fight({ game }: ModelState, after: ModelState): Step {
+  const start = toGame(game)
+  const [target] = struckIn(game, after)
+  const victim = game.party.find((id) => woundOf(game, after, id) > 0)
+  const actions = ableMembers(start).map(({ id }, i) => ({
+    character: id,
+    action:
+      i === 0 && target !== undefined
+        ? { type: 'Fight' as const, target: { monsterParty: 100 + target, group: 0 } }
+        : { type: 'Defend' as const },
+  }))
+  const left = { MemberHits: 1, MonsterHits: victim === undefined ? 0 : 1 }
+  const dice: Dice = {
+    chance: ({ kind }) => (kind === 'MemberHits' || kind === 'MonsterHits') && left[kind]-- > 0,
+    pick: (question, candidates) => {
+      const chosen = candidates.find((id) => id === victim) ?? candidates[0]
+      if (question.kind !== 'MonsterTarget' || chosen === undefined) throw new Error('想定していない抽選')
+      return chosen
+    },
+    // 味方が先に行動し、ダメージは最小にする
+    roll: ({ kind }, min, max) => (kind === 'MonsterInitiative' ? max : min),
+  }
+  const createDungeon = () => structuredClone(toGame(after.game).dungeon) as Dungeon
+  return run(start, { type: 'ResolveRound', actions }, { ...context, dice, createDungeon })
+}
+
+/** まだ作っていないもののある、resolveRound か。敵の毒や麻痺、隠れる（Issue #10）、呪文と効果の期限（Issue #11） */
+function isUnfinishedRound({ game }: ModelState, after: ModelState): boolean {
+  const next = after.game
+  const hides = JSON.stringify(next.combat.hiddenCharacters) !== JSON.stringify(game.combat.hiddenCharacters)
+  return (
+    (next.mode.tag === 'Combat' && hides) ||
+    game.activeEffects.some(({ duration }) => duration.tag === 'ShortTurns') ||
+    game.party.some((id) => {
+      const [old, now] = [game.roster.get(id), next.roster.get(id)]
+      if (!old || !now) return true
+      const changed = old.status.tag !== now.status.tag && now.status.tag !== 'Dead'
+      return changed || old.mp !== now.mp || (!old.poisoned && now.poisoned)
+    })
+  )
+}
+
+/** モデルは、奇襲と、倒した分の合計を持たない。経験値は、増えたかどうかだけを比べる */
+function simplifyCombat(game: Game, before: Game): Game {
+  return {
+    ...game,
+    combat: game.combat && { ...game.combat, surprised: false, xp: 0 },
+    roster: game.roster.map((c) => ({
+      ...c,
+      xp: c.xp > (before.roster.find(({ id }) => id === c.id)?.xp ?? 0) ? 1 : 0,
+    })),
+  }
+}
+/** モデルでは、勝つと先頭の者がお金を 1 得る。報酬は、まだ作っていない（Issue #10） */
+function withoutReward(after: ModelState, before: ModelState): Game {
+  const game = toGame(after.game)
+  if (before.game.mode.tag !== 'Combat' || after.game.mode.tag !== 'Exploration') return game
+  const [first] = game.party.members
+  return { ...game, roster: game.roster.map((c) => (c.id === first ? { ...c, gold: c.gold - 1 } : c)) }
+}
+
 function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { dice: Dice } {
   const unexpected = (question: Question): never => {
     throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
   }
   const chance: Dice['chance'] = (question) => {
+    if (question.kind === 'Identifies') return false
     if (question.kind === 'Wake') return wakers.includes(question.character)
     if (question.kind === 'MonsterWakes') return wakes.includes(question.monsterParty - 100)
     if (question.kind === 'MonsterNotices') return sights.includes(question.monsterParty - 100)
@@ -241,12 +340,11 @@ function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { d
 
 /**
  * 実装とモデルの違いのため、比べられない monsterTurn か。違いは次のとおり
- * - 接触による戦闘（Issue #10）と退魔（Issue #9）は、まだ作っていない
+ * - 退魔（Issue #9）は、まだ作っていない
  * - モデルのドアは、マスを占めない。実装では、隣の部屋まで1ターン多くかかる
  * - 見失った相手は、モデルでは今の居場所へ、実装では最後に見た場所へ向かう（ADR 0002）
  */
 function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState): boolean {
-  if (game.mode.tag !== next.mode.tag) return true
   const sideOf = (x: number) => (x === 0 ? 'Left' : 'Right')
   const hasPriest = game.party.some((id) => {
     const member = game.roster.get(id)
@@ -265,9 +363,8 @@ function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState)
 
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
-  8: ['move', 'passFriendly', 'restAndAmbush'],
+  8: ['move', 'restAndAmbush'],
   9: ['castSpellInField', 'rangedAttack'],
-  10: ['joinCombat', 'moveIntoMonster', 'reinforcementWaits', 'resolveRound'],
   11: [
     ...['castBuffInCamp', 'castHealInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
     'rejectCastLoktofeit',
@@ -352,6 +449,7 @@ describe('モデルと同じ結果になる', () => {
   const covered = steps.flatMap((step) => {
     const act = ACTIONS[step.after.action]
     if (step.after.action === 'monsterTurn' && isIncomparable(step.before, step.after)) return []
+    if (step.after.action === 'resolveRound' && isUnfinishedRound(step.before, step.after)) return []
     return act ? [{ ...step, act }] : []
   })
   test('実装済みの操作は、どれもトレースに1回は出てくる', () => {
@@ -359,7 +457,10 @@ describe('モデルと同じ結果になる', () => {
     expect(Object.keys(ACTIONS).filter((action) => !seen.has(action))).toEqual([])
   })
 
-  // 退魔（#9）と戦闘（#10）を作ったら、isIncomparable の対応する条件を外す
+  // 退魔（#9）を作ったら、isIncomparable の対応する条件を外す
+  test('戦闘のラウンドを、十分な回数だけ比べている', () => {
+    expect(covered.filter(({ after }) => after.action === 'resolveRound').length).toBeGreaterThanOrEqual(14)
+  })
   test('monsterTurn を、十分な回数だけ比べている', () => {
     expect(covered.filter(({ after }) => after.action === 'monsterTurn').length).toBeGreaterThanOrEqual(40)
   })
@@ -383,6 +484,11 @@ describe('モデルと同じ結果になる', () => {
       expect({ ...forgetUnmodeled(game), scenario: null }).toEqual({ ...expected, scenario: null })
     } else if (after.action === 'monsterTurn') {
       expect(forgetUnmodeled(game)).toEqual(forgetUnmodeled(withWalls(toGame(after.game))))
+    } else if (after.action === 'resolveRound' || after.action === 'moveIntoMonster') {
+      const old = toGame(before.game)
+      expect(simplifyCombat(forgetUnmodeled(game), old)).toEqual(
+        simplifyCombat(withoutReward(after, before), old),
+      )
     } else if (after.action === 'changeClass') {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
     } else if (after.action === 'buyItem') {

@@ -496,7 +496,16 @@
       "type": "object",
       "description": "戦闘",
       "additionalProperties": false,
-      "required": ["poisonDamage", "coverDamageMultiplier"],
+      "required": [
+        "poisonDamage",
+        "coverDamageMultiplier",
+        "fleePercent",
+        "fleePercentPerFloor",
+        "fleeFewMembersPercent",
+        "fleeStrongerPercent",
+        "fleeMinPercent",
+        "fleeMaxPercent"
+      ],
       "properties": {
         "poisonDamage": {
           "type": "integer",
@@ -507,6 +516,42 @@
           "type": "number",
           "minimum": 0,
           "description": "かばったときのダメージの倍率（REQ-151）"
+        },
+        "fleePercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "最上階で逃走に成功する基本の確率（REQ-87）"
+        },
+        "fleePercentPerFloor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "原典の10階に合わせて伸縮した深さが、1階深くなるごとに下がる %"
+        },
+        "fleeFewMembersPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "パーティが4人より1人少ないごとに増える %"
+        },
+        "fleeStrongerPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "味方のレベルの合計が、敵のレベルの合計を上回るときに増える %"
+        },
+        "fleeMinPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "逃走の確率の下限"
+        },
+        "fleeMaxPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "逃走の確率の上限"
         }
       }
     },

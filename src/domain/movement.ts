@@ -1,4 +1,5 @@
 import type { Position } from '../generated/save-data.ts'
+import { mapAreas } from './areas.ts'
 import { arrive, landingAt, travel, type Arrival } from './arrival.ts'
 import {
   canStep,
@@ -9,6 +10,7 @@ import {
   monsterAt,
   placeOf,
   STEPS,
+  withFloor,
   type Cell,
   type Direction,
   type DungeonView,
@@ -23,7 +25,7 @@ import type { Tables } from './tables.ts'
 import { recordSeen, visibleMonsters } from './vision.ts'
 
 // ダンジョンに入る、歩く、階を移る。着いたマスで起きることは arrival.ts。
-// モンスターとの接触は Issue #9 と #10 で足す
+// モンスターのいるマスへ入ろうとしたときは、先に combat.ts の meet で調べる
 
 export type MovementCommand =
   /** pickUp は、m の移動なら false（REQ-38） */
@@ -80,7 +82,6 @@ function move(
   const { dx, dy } = STEPS[direction]
   const to = { depth: position.depth, x: position.x + dx, y: position.y + dy }
   if (!canStep(floor, position, to)) return reject('Blocked')
-  // 戦闘（REQ-82）と、友好的な相手（REQ-131）は Issue #10 で作る。それまでは、通れないものとして扱う
   if (monsterAt(floor, to)) return reject('Blocked')
   const door = doorAt(floor, to)
   if (door?.locked) return reject('DoorLocked')
@@ -89,10 +90,45 @@ function move(
   // 通れる方向のときだけ、turn を使う（REQ-40）。扉の条件は、入れないので達成しない
   if (game.party.heldTurns !== undefined) return struggle(game, game.party.heldTurns)
 
-  const moved = { ...opened.game, party: { ...opened.game.party, position: to } }
+  const walked = walkTo(opened.game, to, picksUp, context)
+  return { ...walked, events: [...opened.events, ...walked.events] }
+}
+
+function walkTo(game: Game, position: Position, picksUp: boolean, context: Context): Arrival {
+  const moved = { ...game, party: { ...game.party, position } }
   const taken = picksUp ? takeItems(moved, context) : accept(moved)
   const arrived = arrive(taken.game, context)
-  return { ...arrived, events: [...opened.events, ...taken.events, ...arrived.events] }
+  return { ...arrived, events: [...taken.events, ...arrived.events] }
+}
+
+/** 友好的なモンスターパーティを見逃し、位置を入れ替える（REQ-131） */
+export function swapWith(game: Game, id: number, picksUp: boolean, context: Context): Arrival | Rejected {
+  if (game.party.heldTurns !== undefined) return struggle(game, game.party.heldTurns)
+  const { dungeon, position, floor } = placeOf(game)
+  const other = floor.monsters.find((party) => party.id === id)
+  if (!other) throw new Error(`入れ替わる相手の ${id} がいない`)
+  const { x, y } = position
+  const monsters = floor.monsters.map((party) => (party === other ? { ...party, x, y } : party))
+  const swapped = withFloor(dungeon, { ...floor, monsters })
+  if (!hasVacancy(swapped, position)) return reject('NoRoom')
+  return walkTo(
+    { ...game, dungeon: swapped },
+    { depth: position.depth, x: other.x, y: other.y },
+    picksUp,
+    context,
+  )
+}
+
+/** そのマスの区画に、モンスターのいないマスがあるか（REQ-164）。ドアなど、1マスだけの場所は数えない */
+function hasVacancy(dungeon: DungeonView, position: Position): boolean {
+  const areas = mapAreas(dungeon)
+  const area = areas.at(position)
+  if (area === undefined || areas.kindOf[area] !== 'Area') return true
+  const { depth } = position
+  const floor = floorAt(dungeon, depth)
+  return floor.terrain.some((row, y) =>
+    Array.from(row).some((_, x) => areas.at({ depth, x, y }) === area && !monsterAt(floor, { x, y })),
+  )
 }
 
 /** トラバサミから抜け出そうとする（REQ-191） */
@@ -126,6 +162,14 @@ function rideElevator(game: Game, depth: number, context: Context): Arrival | Re
   return isAchieved(game, stop.conditionId) ? travel(game, stop.position, context) : reject('ConditionUnmet')
 }
 
+/** その方向の隣に、見えているモンスターがいるか。大文字の移動で、攻撃する前に止まるのに使う（REQ-36） */
+export function facesMonster(game: Game, direction: Direction, tables: Tables): boolean {
+  const { position, floor } = placeOf(game)
+  const { dx, dy } = STEPS[direction]
+  const monster = monsterAt(floor, { x: position.x + dx, y: position.y + dy })
+  return monster !== undefined && visibleMonsters(game, tables).includes(monster.id)
+}
+
 /** その出来事で、大文字の移動を止めるか。REQ-36 の「罠やイベントが起きたとき」と「仲間が死亡したとき」、拾った物のあるマス */
 const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   ItemPickedUp: true,
@@ -153,7 +197,15 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   PartyWiped: true,
   Noticed: true,
   WokeUp: false,
+  CombatStarted: true,
   // 移動中には起きない
+  MemberAttacked: false,
+  MonsterAttacked: false,
+  Reinforced: false,
+  Fled: false,
+  FleeFailed: false,
+  CombatWon: false,
+  XpGained: false,
   HiddenDoorFound: false,
   TrapFound: false,
   NothingFound: false,

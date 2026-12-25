@@ -37,14 +37,14 @@ flowchart LR
 | --- | --- |
 | `mode` | `Exploration` と `Combat` を加えた4つ |
 | `phase` | 入力待ちか、処理の途中か（下の表） |
-| `combat` | 参加者、召喚、隠れている者、ラウンド、開始時の死亡者、`CombatOnly` の効果 |
+| `combat` | 参加者、召喚、隠れている者、ラウンド、開始時の死亡者、`CombatOnly` の効果、奇襲したか、倒した敵の経験値 |
 
 | `phase` | 持つ値 | 意味 |
 | --- | --- | --- |
 | `Input` | - | 操作を待つ |
 | `MonsterPhase` / `JoinPhase` | - | `MonsterTurn` / `JoinCombat` を待つ |
 | `WarpChoice` | `warp`、`monstersNext`（選んだ後に `MonsterTurn` があるか。キャンプの MALOR で着いたときはない） | ワープ先の登録を待つ。枠に空きがあれば `advance` が登録し、一杯なら選択を待つ（REQ-139, 161） |
-| `FriendlyChoice` | `monsterParty`、`pickUp`（`m` で入ったか。入れ替わった後に拾うかを決める） | 「戦う / 見逃す」を待つ（REQ-131） |
+| `FriendlyChoice` | `monsterParty`、`pickUp`（`m` で入ったか。入れ替わった後に拾うかを決める） | 「戦う / 見逃す / やめる」を待つ（REQ-131） |
 | `BonusAllocation` | `name`、`race`、`alignment`、`bonus`（決まったボーナス点） | 作成の途中で、配分とクラスを待つ（REQ-18） |
 
 `FriendlyChoice` と `BonusAllocation` 以外は [types.qnt](../models/quint/types.qnt) と同じ。宝箱などの、その場のメニュー（REQ-176〜178）は、選ぶまで状態が変わらないので `phase` にせず、`ui` が出す。
@@ -76,7 +76,7 @@ sequenceDiagram
 - `Command` は、プレイヤーの操作を表す型。例: `{ type: 'Move', direction, pickUp }`
   - [操作ごとの契約](../requirements/requirements.md#操作ごとの契約dbc) にある、プレイヤーが始める操作
   - 作成の契約（`CreateCharacter`）は、`StartCreation`（名前・種族・属性）、`CreateCharacter`（配分・クラス）、`CancelCreation`（やめる）の3つに分ける。間にボーナス点の抽選があるため
-  - 契約の表にない操作: パーティから外す、削除、アイテムの使用、キャンプの呪文、効果の解除（REQ-09, 24, 49）、戦闘の各行動（REQ-83）、選択待ちへの答え（戦う、見逃す、登録を見送る）
+  - 契約の表にない操作: パーティから外す、削除、アイテムの使用、キャンプの呪文、効果の解除（REQ-09, 24, 49）、戦闘の各行動（REQ-83）、選択待ちへの答え（戦う、見逃す、やめる、登録を見送る）
 - `execute` は操作そのもの、`advance` は `MonsterTurn`、`JoinCombat`、枠に空きがあるときのワープ先の登録のどれかを1つ進める。順序は [ADR 0002](../adr/0002-game-state-transitions.md) のとおり
 - `context` は、`dice`（乱数）、`tables`（データ表）、`rules`（[rules.json](../../src/data/rules.json)）、`createDungeon`（形状の生成と配置。テストでは決まった形状を返すものに差し替える）
 - 拒否は例外ではなく戻り値で表す。例外は、起きるはずのない状態（プログラムの誤り）だけに使う

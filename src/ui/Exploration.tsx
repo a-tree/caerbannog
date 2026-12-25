@@ -6,10 +6,12 @@ import { trapToward, type TrapTarget } from '../domain/disarm.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
+import { friendlyItems } from './fight.ts'
 import { describeCommand, describeSymbol, NOT_YET, symbolText } from './help.ts'
 import { fieldAction, type Pending } from './keys.ts'
 import { Log } from './Log.tsx'
-import { drawMap, thingsAt } from './map.ts'
+import { thingsAt } from './map.ts'
+import { MapView } from './MapView.tsx'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
@@ -41,6 +43,9 @@ interface Props {
   /** 直近のメッセージ。キャンプやシステムメニューから戻っても残す */
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
+  /** 戦闘を抜けたところか。今いるマスのメニュー（REQ-176）を、もう一度出す */
+  readonly afterCombat: boolean
+  readonly onResume: () => void
   /** ダンジョンを出るときのメッセージ */
   readonly onMessage: (text: string) => void
   readonly onSystem: () => void
@@ -56,10 +61,10 @@ const PROMPTS: Record<NonNullable<Pending>, string> = {
 
 /** 移動画面（REQ-34、docs/design/ui.md） */
 export function Exploration(props: Props) {
-  const { game, session, tables, log, onLog, onMessage, onSystem, onHelp } = props
+  const { game, session, tables, log, onLog, afterCombat, onResume, onMessage, onSystem, onHelp } = props
   const [pending, setPending] = useState<Pending>(null)
   /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで */
-  const [arrived, setArrived] = useState(false)
+  const [arrived, setArrived] = useState(afterCombat)
   /** 施錠ドアを通ろうとした場所と方向。その場のメニュー（REQ-177）を閉じるまで */
   const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)
   /** 解除しようとした場所と罠。担当者を選ぶメニューを閉じるまで */
@@ -71,7 +76,8 @@ export function Exploration(props: Props) {
   // 街やキャンプを出たら、メニューで合わせていた位置を忘れる
   useEffect(() => {
     trail.clear()
-  }, [trail])
+    onResume()
+  }, [trail, onResume])
 
   const say = (...lines: readonly string[]) => {
     onLog(addLines(log, lines))
@@ -111,13 +117,19 @@ export function Exploration(props: Props) {
     if (reason === 'DoorLocked' && at) setDoorAttempt({ position: at, direction })
   }
 
+  const isMeetingFriend = game.phase.kind === 'FriendlyChoice'
   const isChoosingWarp = game.phase.kind === 'WarpChoice'
   const elevators = arrived ? elevatorsAt(dungeon, position) : []
   const lockedDoor = isAtLockedDoor(game, doorAttempt) ? doorAttempt : null
   const trap = isAtTrap(game, trapAttempt) ? trapAttempt : null
   const isAtChest = arrived && chestHere(game) !== undefined
   const isMenuOpen =
-    isChoosingWarp || elevators.length > 0 || lockedDoor !== null || trap !== null || isAtChest
+    isMeetingFriend ||
+    isChoosingWarp ||
+    elevators.length > 0 ||
+    lockedDoor !== null ||
+    trap !== null ||
+    isAtChest
   const chooseTrap = (target: TrapTarget) => {
     if (trapToward(game, target)) setTrapAttempt({ position, target })
     else sayOnce(disabledBy('NoTrap') ?? '')
@@ -174,20 +186,12 @@ export function Exploration(props: Props) {
         {underfoot.length > 0 && `  足元: ${underfoot.join('、')}`}
       </p>
       <div className="field">
-        <pre className="map" aria-label="地図">
-          {drawMap(game, tables, { width: floor.width, height: floor.height }).map((row, y) => (
-            <div key={y}>
-              {row.map(({ text, visible }, i) => (
-                <span key={i} className={visible ? undefined : 'remembered'}>
-                  {text}
-                </span>
-              ))}
-            </div>
-          ))}
-        </pre>
+        <MapView game={game} tables={tables} size={floor} />
         {isMenuOpen && (
           <div className="dialog">
-            {isChoosingWarp ? (
+            {isMeetingFriend ? (
+              <FriendlyMenu {...{ session, say }} onCommand={perform} />
+            ) : isChoosingWarp ? (
               <WarpMenu {...{ game, say, tables }} onCommand={perform} />
             ) : lockedDoor !== null ? (
               <LockedDoorMenu
@@ -244,6 +248,26 @@ export function Exploration(props: Props) {
 interface MenuProps extends Pick<Props, 'game' | 'session'> {
   readonly say: (line: string) => void
   readonly onCommand: (command: Command) => void
+}
+
+/** 友好的なモンスターへの答え（REQ-131） */
+function FriendlyMenu({ session, say, onCommand }: Omit<MenuProps, 'game'>) {
+  const items = friendlyItems(session.check)
+  const choose = (chosen: string) => {
+    const item = items.find(({ id }) => id === chosen)
+    if (item) onCommand(item.command)
+  }
+  return (
+    <Menu
+      title="友好的なモンスターだ。どうしますか？"
+      items={items}
+      onChoose={choose}
+      onBack={() => {
+        choose('leave')
+      }}
+      onMessage={say}
+    />
+  )
 }
 
 /** エレベーターの行き先（REQ-45, 176） */

@@ -643,4 +643,20 @@ describe('破られた規則を見つける', () => {
     )
     expect(found.map((v) => v.rule)).toContain('INV-16')
   })
+
+  const rulesOf = (edit: (g: Saved) => void) =>
+    findViolations(gameIn('Combat', edit), data).map((v) => v.rule)
+  test('INV-16: 入力を待つときは、味方にも敵にも、戦える者がいる', () => {
+    expect(rulesOf((g) => (foe(g).groups = []))).toEqual(['INV-16'])
+    expect(rulesOf((g) => (hero(g).status = 'Paralyzed'))).toContain('INV-16')
+    expect(rulesOf((g) => (hero(g).status = 'Asleep'))).toEqual([])
+  })
+  test('INV-29: 参加する敵のグループは、合わせて4つまで', () => {
+    const groups = (count: number) => (g: Saved) => {
+      const [group] = foe(g).groups
+      foe(g).groups = Array.from({ length: count }, () => must(group))
+    }
+    expect(rulesOf(groups(4))).toEqual([])
+    expect(rulesOf(groups(5))).toEqual(['INV-29'])
+  })
 })

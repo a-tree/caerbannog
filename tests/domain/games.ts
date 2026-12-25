@@ -8,6 +8,7 @@ import spellLearning from '../../src/data/t07-spell-learning.json' with { type: 
 import monsters from '../../src/data/t09-monsters.json' with { type: 'json' }
 import traps from '../../src/data/t10-traps.json' with { type: 'json' }
 import townServices from '../../src/data/t11-town-services.json' with { type: 'json' }
+import combatTable from '../../src/data/t12-combat.json' with { type: 'json' }
 import treasures from '../../src/data/t13-treasures.json' with { type: 'json' }
 import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
 import type { Dice, Question } from '../../src/domain/dice.ts'
@@ -23,6 +24,7 @@ import type { SpellLearning } from '../../src/generated/t07-spell-learning.ts'
 import type { Monsters } from '../../src/generated/t09-monsters.ts'
 import type { Traps } from '../../src/generated/t10-traps.ts'
 import type { TownServices } from '../../src/generated/t11-town-services.ts'
+import type { Combat } from '../../src/generated/t12-combat.ts'
 import type { Treasures } from '../../src/generated/t13-treasures.ts'
 import type { Exploration } from '../../src/generated/t15-exploration.ts'
 import { withTestMonsters } from './bestiary.ts'
@@ -41,6 +43,7 @@ export const tables: Tables = freeze({
   monsters: withTestMonsters(monsters as Monsters),
   traps: traps as Traps,
   townServices: townServices as TownServices,
+  combat: combatTable as Combat,
   treasures: treasures as Treasures,
   scenarioParts: testParts,
   exploration: exploration as Exploration,
@@ -55,6 +58,8 @@ const combat: CombatState = {
   hiddenCharacters: [],
   deadAtStart: [],
   effects: [],
+  surprised: false,
+  xp: 0,
 }
 
 /** 見本のセーブデータから、指定した状態のゲームを作る。edit は元のデータを書き換える */

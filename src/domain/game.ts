@@ -34,6 +34,10 @@ export interface CombatState {
   readonly deadAtStart: readonly number[]
   /** CombatOnly の呪文の ID */
   readonly effects: readonly string[]
+  /** 奇襲したか。最初のラウンドが終わると false になる */
+  readonly surprised: boolean
+  /** 倒した敵の経験値の合計。抜けたときに分ける（REQ-89, 170） */
+  readonly xp: number
 }
 
 /** ゲームの状態。操作のたびに新しい値を作る */

@@ -86,6 +86,8 @@
 | `Combat` | 戦闘 | participants, summoned, round | 進行中 / 勝利 / 離脱 / 全滅 | `Game.participants`、`Game.summoned`。Quint: `CombatState`、`CombatEnd` |
 | `Boss` | 最後のボス | シナリオの目的となる敵。ABRIEL を使う | - | Quint: `BOSS` |
 
+- **前列**: パーティの並び順で、戦闘不能でない先頭の3人
+- **奇襲**: 気づいていない敵に、パーティから触れて始まる戦闘。最初のラウンドは敵が行動しない
 - **非戦闘モード**: `IdleAsleep` と `IdleWandering`。まとめて `Idle` と書く
 - **戦闘モード**: `Hostile`。ゲームの状態である `Combat` とは別のもの
 - **不確定名**: 正体が分かる前のモンスターの呼び名（例: 小さな人型の生物）。アイテムにはない

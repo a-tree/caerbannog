@@ -4,6 +4,7 @@ import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
 import type { GameEvent } from '../domain/turn.ts'
+import { foeName } from './fight.ts'
 import { partName, warpName } from './scenarioText.ts'
 
 // ダンジョンで起きたことの知らせ。game は起きた後の状態
@@ -114,6 +115,29 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `お金を ${event.amount} 手に入れ、分け合った`
     case 'ChestEmpty':
       return '宝箱は空だった'
+    case 'CombatStarted':
+      return event.surprised ? 'モンスターの不意を突いた！' : 'モンスターとの戦闘になった！'
+    case 'MemberAttacked': {
+      const attack = `${nameOf(event.character)}は${foeName(event.foe, game, tables)}を攻撃した`
+      if (event.hits === 0) return `${attack}が、当たらなかった`
+      return `${attack}。${event.hits}回当たって ${event.damage} のダメージ${event.killed ? '。倒した！' : ''}`
+    }
+    case 'MonsterAttacked': {
+      const attack = `${foeName(event.foe, game, tables)}は${nameOf(event.character)}を攻撃した`
+      return event.hits === 0
+        ? `${attack}が、当たらなかった`
+        : `${attack}。${event.hits}回当たって ${event.damage} のダメージ`
+    }
+    case 'Reinforced':
+      return '別のモンスターが戦闘に加わった！'
+    case 'Fled':
+      return 'うまく逃げた'
+    case 'FleeFailed':
+      return '逃げられなかった！'
+    case 'CombatWon':
+      return '戦闘に勝利した！'
+    case 'XpGained':
+      return `1人あたり ${event.amount} の経験値を得た`
     case 'Died':
       return `${nameOf(event.character)}は死亡した`
     case 'PartyWiped':

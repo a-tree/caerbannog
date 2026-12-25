@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import { Camp } from './Camp.tsx'
+import { Combat } from './Combat.tsx'
 import { Exploration } from './Exploration.tsx'
 import { Help } from './Help.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
@@ -215,16 +216,28 @@ interface GameScreenProps {
   readonly onMessage: (text: string) => void
 }
 
-/** 今の GameMode の画面。戦闘は Issue #10 で作る */
+/** 今の GameMode の画面 */
 function GameScreen(props: GameScreenProps) {
   const { game, session, tables, onScenario, onSystem, onMessage } = props
+  const [afterCombat, setAfterCombat] = useState(false)
+  const resume = useCallback(() => {
+    setAfterCombat(false)
+  }, [])
   switch (game.mode) {
     case 'Town':
       return <Town {...{ game, session, tables, onScenario, onSystem, onMessage }} />
     case 'Camp':
       return <Camp {...{ game, session, tables, onScenario, onSystem, onMessage }} />
     case 'Exploration':
+      return <Exploration {...props} afterCombat={afterCombat} onResume={resume} />
     case 'Combat':
-      return <Exploration {...props} />
+      return (
+        <Combat
+          {...props}
+          onLeave={() => {
+            setAfterCombat(true)
+          }}
+        />
+      )
   }
 }

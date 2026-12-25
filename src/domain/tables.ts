@@ -7,6 +7,7 @@ import type { SpellLearning } from '../generated/t07-spell-learning.ts'
 import type { Monsters } from '../generated/t09-monsters.ts'
 import type { Traps } from '../generated/t10-traps.ts'
 import type { TownServices } from '../generated/t11-town-services.ts'
+import type { Combat } from '../generated/t12-combat.ts'
 import type { Treasures } from '../generated/t13-treasures.ts'
 import type { ScenarioParts } from '../generated/t14-scenario-parts.ts'
 import type { Exploration } from '../generated/t15-exploration.ts'
@@ -24,6 +25,7 @@ export type Tables = DeepReadonly<{
   monsters: Monsters
   traps: Traps
   townServices: TownServices
+  combat: Combat
   treasures: Treasures
   scenarioParts: ScenarioParts
   exploration: Exploration

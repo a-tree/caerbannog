@@ -202,9 +202,10 @@ module spec {
     es.map(e => if (e.duration == ShortTurns) { ...e, remainingTurns: e.remainingTurns - 1 } else e)
       .filter(e => e.duration != ShortTurns or e.remainingTurns > 0)
 
-  /** モンスター m に1体ぶんの損害。ボスを倒した時点で目的を果たしたとみなす（同時に全滅しても同じ）[REQ-143] */
+  /** モンスター m に1体ぶんの損害。眠っている者は、戦闘では打撃を受けても目覚めない（遠隔攻撃では目覚める）。
+   *  ボスを倒した時点で目的を果たしたとみなす（同時に全滅しても同じ）[REQ-143] */
   pure def damageMonster(g: Game, m: int): Game = {
-    pure val g1 = updMonster(g, m, p => { ...p, hp: maxOf(p.hp - 1, 0), asleep: false })
+    pure val g1 = updMonster(g, m, p => { ...p, hp: maxOf(p.hp - 1, 0) })
     if (m == BOSS and g1.monsters.get(m).hp == 0)
       { ...g1, scenario: { ...g1.scenario, status: GoalMet } }
     else g1
@@ -739,7 +740,7 @@ module spec {
       acting, rangedReason(game, c) == Pass, inSight(game.position, spot),
       if (hit) {
         val g1 = updMonster(damageMonster(g0, target), target,
-          p => { ...p, mode: Hostile, friendly: false, lostSightTurns: 0 })
+          p => { ...p, asleep: false, mode: Hostile, friendly: false, lostSightTurns: 0 })
         commit("RangedHit", turnOnly(reward(g1, Set(target).exclude(living(g1, Set(target)))), layout))
       }
       // 外れたら床に落ちる。相手は気づかない

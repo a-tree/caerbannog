@@ -39,7 +39,7 @@
 - 計算式と確率の規則（T-12 など）は、係数を JSON に、式を `src/domain/` に書く
 - `domain` は JSON を直接読まず、`context.tables` で受け取る。テストでは小さな表に差し替える
 
-詳しい規則のうち、表に書けないものは [town-rules.md](town-rules.md) にある。
+詳しい規則のうち、表に書けないものは [town-rules.md](town-rules.md) と [combat.md](combat.md) にある。
 
 ## 罠と耐性の計算
 

@@ -7,7 +7,7 @@ import type { MonsterParty } from '../../src/generated/save-data.ts'
 import { data, freeze, gameIn, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
-// モンスターの行動（REQ-74〜80, 164, 172）。遠隔攻撃は Issue #9、接触と戦闘は Issue #10
+// モンスターの行動（REQ-74〜80, 164, 172）。遠隔攻撃は Issue #9、接触と戦闘は combat.test.ts
 
 const FOE = 1600
 const { distance, percent, sopicPercent, masopicResistedPercent } = rules.sight
@@ -66,6 +66,12 @@ const partyAt = (game: Game, x: number, y: number): Game => ({
   ...game,
   party: { ...game.party, position: { depth: 1, x, y } },
 })
+/** 1組目のモンスターと target の間の歩数。壁は考えない */
+function gapTo(game: Game, target: { x: number; y: number }): number {
+  const [party] = floorOf(game).monsters
+  if (!party) throw new Error('モンスターがいない')
+  return Math.max(Math.abs(party.x - target.x), Math.abs(party.y - target.y))
+}
 const withSpells =
   (...spells: string[]) =>
   ({ save }: Parts) => {
@@ -369,8 +375,8 @@ describe('REQ-77: 追跡', () => {
     }
     expect(path).toEqual([7, 6, 5, 4, 3, 2].map((x) => [x, 2]))
   })
-  test('隣に着いたら、そこで止まる。戦闘に入るのは Issue #10', () => {
-    const near = hunter(2, 2, { lastSeen: { x: 1, y: 2 } })
+  test('隣にいても、全員が麻痺していれば、戦闘に入れない', () => {
+    const near = hunter(2, 2, { lastSeen: { x: 1, y: 2 }, groups: [group('m1', 'Paralyzed')] })
     const { game, foes } = act(waiting(HALL, [near]))
     expect(foes).toEqual([near])
     expect(game.mode).toBe('Exploration')
@@ -380,14 +386,13 @@ describe('REQ-77: 追跡', () => {
     const target = { x: 4, y: 1 }
     let game = waiting(rows, [hunter(4, 3, { lastSeen: target })])
     const seen: string[] = []
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 8 && gapTo(game, target) > 1; i++) {
       const result = again(game)
       game = result.game
       seen.push(result.foes.map(({ x, y }) => `${x},${y}`).join())
     }
-    const [last] = floorOf(game).monsters
-    expect(new Set(seen).size).toBeGreaterThan(4)
-    expect(Math.max(Math.abs((last?.x ?? 0) - target.x), Math.abs((last?.y ?? 0) - target.y))).toBe(1)
+    expect(new Set(seen).size).toBeGreaterThan(3)
+    expect(gapTo(game, target)).toBe(1)
   })
   test('眠った者に道をふさがれたら、手前で待つ', () => {
     const rows = ['-----------', '|<>@......|', '-----------']
@@ -402,9 +407,8 @@ describe('REQ-77: 追跡', () => {
       [hunter(5, 5), foe(4, 4, { groups: [group('m1', 'Paralyzed')] }, FOE + 1)],
       withSpells('masopic'),
     )
-    for (let i = 0; i < 5; i++) game = again(game).game
-    const [chaser] = floorOf(game).monsters
-    expect(Math.max(Math.abs((chaser?.x ?? 0) - 2), Math.abs((chaser?.y ?? 0) - 2))).toBe(1)
+    for (let i = 0; i < 5 && gapTo(game, { x: 2, y: 2 }) > 1; i++) game = again(game).game
+    expect(gapTo(game, { x: 2, y: 2 })).toBe(1)
   })
   test.each(['Left', 'Right', 'Up', 'Down'] as const)('%s へ向かう追跡も、まっすぐ進む', (direction) => {
     const rows = ['---------', '|<>@....|', '|.......|', '|.......|', '|.......|', '|.......|', '---------']

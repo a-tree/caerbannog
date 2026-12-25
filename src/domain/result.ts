@@ -59,6 +59,9 @@ export type Reason =
   | 'NoChest'
   | 'TrapKnown'
   | 'InvalidOrder'
+  | 'CommandMissing'
+  | 'NotInFrontRow'
+  | 'NoTarget'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 export type GameEvent =
@@ -129,11 +132,41 @@ export type GameEvent =
   | { readonly type: 'InspectFailed'; readonly character: number }
   | { readonly type: 'GoldFound'; readonly amount: number }
   | { readonly type: 'ChestEmpty' }
+  // 戦闘。1ラウンドの中では、起きた順に並ぶ
+  | { readonly type: 'CombatStarted'; readonly surprised: boolean }
+  /** damage は、当たった分の合計。1回も当たらなければ hits が 0 */
+  | {
+      readonly type: 'MemberAttacked'
+      readonly character: number
+      readonly foe: Foe
+      readonly hits: number
+      readonly damage: number
+      readonly killed: boolean
+    }
+  | {
+      readonly type: 'MonsterAttacked'
+      readonly foe: Foe
+      readonly character: number
+      readonly hits: number
+      readonly damage: number
+    }
+  | { readonly type: 'Reinforced' }
+  | { readonly type: 'Fled' }
+  | { readonly type: 'FleeFailed' }
+  | { readonly type: 'CombatWon' }
+  /** 1人あたりの経験値（REQ-89, 170） */
+  | { readonly type: 'XpGained'; readonly amount: number }
   // ターンの終わりと、街に戻ったとき
   | { readonly type: 'Died'; readonly character: number }
   | { readonly type: 'PartyWiped' }
   | { readonly type: 'ScenarioCompleted' }
   | { readonly type: 'AbrielUnlocked'; readonly character: number }
+
+/** 戦った敵。倒した後でも、そのときの名前（REQ-132）で知らせるために、正体が分かっていたかも残す */
+export interface Foe {
+  readonly monsterId: string
+  readonly identified: boolean
+}
 
 export interface Accepted {
   readonly type: 'Accepted'

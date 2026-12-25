@@ -40,7 +40,7 @@ export function itemName({ definitionId, curseKnown }: DeepReadonly<Item>, table
 /** 呪いで外せないか（REQ-119） */
 export const isStuck = ({ equipped, item }: Entry): boolean => equipped && item.curseKnown
 
-const isMisaligned = ({ alignment }: Definition, wearer: Pick<Member, 'alignment'>): boolean =>
+export const isMisaligned = ({ alignment }: Definition, wearer: Pick<Member, 'alignment'>): boolean =>
   alignment !== null && alignment !== wearer.alignment
 
 /** 装備すると呪われるか。元から呪われた品か、属性の合わない品 */

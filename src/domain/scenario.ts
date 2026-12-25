@@ -127,11 +127,23 @@ export function missingForGoal(scenario: DeepReadonly<Scenario>): string[] {
 export const isGoalOpen = (scenario: DeepReadonly<Scenario>): boolean =>
   scenario.status === 'Active' && !scenario.goal.boss
 
-/** 目的の場所に着いた。必要なものが揃っていれば、果たしたことにする（REQ-187）。ボスのいる目的は Issue #10 で足す */
+/** 目的の場所に着いた。必要なものが揃っていれば、果たしたことにする（REQ-187） */
 export function reachGoal(game: Game): Accepted {
   const { scenario } = game
   if (!scenario || !isGoalOpen(scenario)) return accept(game)
   if (missingForGoal(scenario).length > 0) return accept(game, [{ type: 'GoalIncomplete' }])
+  return fulfill(game, scenario)
+}
+
+/** ボスを倒した。その時点で、目的を果たしたことにする（REQ-143） */
+export function defeatBoss(game: Game): Accepted {
+  const { scenario } = game
+  const boss = scenario?.goal.boss
+  if (!boss) throw new Error('ボスのいないシナリオで、ボスを倒した')
+  return fulfill(game, { ...scenario, goal: { ...scenario.goal, boss: { ...boss, defeated: true } } })
+}
+
+function fulfill(game: Game, scenario: DeepReadonly<Scenario>): Accepted {
   const { goal } = scenario
   const treasure = goal.treasure && { ...goal.treasure, taken: true }
   return accept({ ...game, scenario: { ...scenario, status: 'GoalMet', goal: { ...goal, treasure } } }, [

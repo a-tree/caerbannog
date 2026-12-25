@@ -53,6 +53,8 @@ export const SYMBOLS: readonly { readonly symbols: string; readonly text: string
 const MONSTER = 'モンスターのパーティである'
 
 export const HELP_NOTES: readonly string[] = [
+  'モンスターのいる方へ動くと戦闘になる。気づいていない相手なら、不意を突ける。最初のラウンドは相手が動かない',
+  '戦うのも、敵に狙われるのも、動ける先頭の3人。並び順はキャンプで変えられる',
   '矢印キーは h j k l、Shift + 矢印キーは H J K L と同じ。メニューのカーソルも h j k l で動く',
   'Esc: 選んでいる途中なら最初に戻る。最初ならシステムメニューを開く',
   `a〜z、A〜Z: ${MONSTER}。小文字は少数、大文字は多数で、階が変われば別の編成になる`,

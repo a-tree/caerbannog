@@ -3,7 +3,7 @@ import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
 import { findViolations, type Violation } from '../domain/invariants.ts'
 import type { Direction } from '../domain/cells.ts'
 import { createDungeon } from '../domain/generation.ts'
-import { stopsRun } from '../domain/movement.ts'
+import { facesMonster, stopsRun } from '../domain/movement.ts'
 import { restock } from '../domain/shop.ts'
 import { fromSaveData, toSaveData } from '../domain/save.ts'
 import { advance, canAdvance, execute } from '../domain/turn.ts'
@@ -103,6 +103,8 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       if (!state.game) return reject('WrongMode')
       const events: GameEvent[] = []
       for (let game = state.game; ;) {
+        // 走ってきた勢いで、見えているモンスターを攻撃しない
+        if (game !== state.game && facesMonster(game, direction, data.tables)) return update({ game, events })
         const step = perform(game, data, { type: 'Move', direction, pickUp: true })
         // ぶつかった。1歩も動いていなければ、拒否として理由を示す
         if (step.type === 'Rejected') {

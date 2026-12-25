@@ -92,7 +92,13 @@
   },
   "combat": {
     "poisonDamage": 1,
-    "coverDamageMultiplier": 1
+    "coverDamageMultiplier": 1,
+    "fleePercent": 60,
+    "fleePercentPerFloor": 3,
+    "fleeFewMembersPercent": 5,
+    "fleeStrongerPercent": 20,
+    "fleeMinPercent": 5,
+    "fleeMaxPercent": 95
   },
   "experience": {
     "multiplier": 1

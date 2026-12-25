@@ -12,20 +12,21 @@ import {
   wake,
   type MonstersView,
 } from './pursuit.ts'
-import type { Context } from './result.ts'
+import { canEngage, startCombat } from './engagement.ts'
+import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { around, canPass, keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
 
 // 1ターンごとのモンスターの行動（REQ-74〜80, 164, 172）。順序は docs/adr/0002-game-state-transitions.md。
-// 接触して戦闘に入ること（REQ-82）は Issue #10、退魔（REQ-149）は Issue #9 で足す
+// 退魔（REQ-149）は Issue #9 で足す
 
 /** MASOPIC の効きにくい種類（REQ-80）。ほかに、ボスと透明な者 */
 const KEEN_KINDS: ReadonlySet<string> = new Set(['Demon', 'Dragon'])
 
-/** 今いる階のモンスターパーティを、並び順に1組ずつ行動させる */
-export function actMonsters(game: Game, context: Context): Game {
+/** 今いる階のモンスターパーティを、並び順に1組ずつ行動させる。戦闘が始まっても、残りの組は行動を続ける */
+export function actMonsters(game: Game, context: Context): Accepted {
   const { dungeon, floor } = placeOf(game)
-  if (floor.monsters.length === 0) return game
+  if (floor.monsters.length === 0) return accept(game)
   const areas = mapAreas(dungeon)
   const areaOf = (cell: Cell) => areas.at({ depth: floor.depth, ...cell })
   /** 区画の最後の空きマスに入らないか（REQ-164）。ドアなど、1マスだけの場所は数えない */
@@ -37,32 +38,48 @@ export function actMonsters(game: Game, context: Context): Game {
       current.terrain.flatMap((row, y) => Array.from(row, (_, x) => ({ x, y }))).filter(isVacant).length > 1
     )
   }
-  const fighting = new Set(game.combat?.participants)
-  let current = floor
-  // 変わるのは自分だけなので、番が来るまで、初めと同じままでいる
-  for (const before of floor.monsters) {
-    const after = actOne(game, current, before, fighting.has(before.id), leavesRoom, context)
-    current = { ...current, monsters: current.monsters.map((party) => (party === before ? after : party)) }
+  let current = game
+  const events: GameEvent[] = []
+  for (const { id } of floor.monsters) {
+    const place = placeOf(current)
+    const before = place.floor.monsters.find((party) => party.id === id)
+    if (!before) continue
+    const after = actOne(current, place.floor, before, leavesRoom, context)
+    const monsters = place.floor.monsters.map((party) => (party === before ? after.party : party))
+    current = { ...current, dungeon: withFloor(place.dungeon, { ...place.floor, monsters }) }
+    if (!after.attacks) continue
+    const started = startCombat(current, id, false, context)
+    current = started.game
+    events.push(...started.events)
   }
-  return { ...game, dungeon: withFloor(dungeon, current) }
+  return accept(current, events)
 }
 
 type LeavesRoom = (floor: FloorView, from: Cell, to: Cell) => boolean
+
+interface Acted {
+  readonly party: MonstersView
+  /** パーティのマスへ入ろうとしたか（REQ-82） */
+  readonly attacks: boolean
+}
 
 function actOne(
   game: Game,
   floor: FloorView,
   before: MonstersView,
-  isFighting: boolean,
   leavesRoom: LeavesRoom,
   context: Context,
-): MonstersView {
+): Acted {
   const { dazed } = before
   const rested = { ...stir(before, context), dazed: false }
   // 目覚めた者は、次の turn から行動する（REQ-172）
-  if (isFighting || dazed || before.mode === 'IdleAsleep' || !hasMember(before, isAwake)) return rested
-
+  const isFighting = game.combat?.participants.includes(before.id)
+  if (isFighting || dazed || before.mode === 'IdleAsleep' || !hasMember(before, isAwake)) {
+    return { party: rested, attacks: false }
+  }
   const { position } = placeOf(game)
+  if (game.mode === 'Exploration' && canEngage(floor, before, position))
+    return { party: rested, attacks: true }
   const isFree = (to: Cell) =>
     !isSameCell(to, position) &&
     !monsterAt(floor, to) &&
@@ -72,7 +89,8 @@ function actOne(
   const moved = canMove
     ? move(rested, floor, position, isFree, context)
     : { party: rested, approaches: false }
-  return look(before, moved, canSee(floor, moved.party, position, context.rules), game, context)
+  const sees = canSee(floor, moved.party, position, context.rules)
+  return { party: look(before, moved, sees, game, context), attacks: false }
 }
 
 /** 眠っている者の目覚め（REQ-172） */

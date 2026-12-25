@@ -74,7 +74,13 @@ export interface ModelState {
   /** 手元のセーブファイル。Game と同じ項目のうち、phase と combat がない */
   saved: Omit<ModelGame, 'phase' | 'combat'>
   /** monsterTurn で選ばれたもの。wanders は、モンスターの番号ごとの方向 */
-  picks: { wanders: Map<number, [number, number]>; sights: number[]; wakes: number[]; wakers: number[] }
+  picks: {
+    wanders: Map<number, [number, number]>
+    sights: number[]
+    wakes: number[]
+    wakers: number[]
+    pickUp: boolean
+  }
 }
 
 /** ITF の値を、普通の値に直す。集合は並べ替えた配列、数と文字列のほかを鍵にする Map は JSON を鍵にする */
@@ -126,6 +132,7 @@ function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
     sights: pick('sights', []),
     wakes: pick('wakes', []),
     wakers: pick('wakers', []),
+    pickUp: pick('pickUp', false),
   }
 }
 
@@ -340,6 +347,8 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             effects: model.activeEffects
               .filter((e) => e.duration.tag === 'CombatOnly')
               .map((e) => SPELLS[e.spell.tag] ?? ''),
+            surprised: false,
+            xp: 0,
           }
         : null,
     turn: model.turn,

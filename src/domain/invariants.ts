@@ -1,6 +1,7 @@
 import type { Item, Position, Scenario } from '../generated/save-data.ts'
 import { mapAreas } from './areas.ts'
 import type { Cell, DungeonView, FloorView } from './cells.ts'
+import { engaged } from './engagement.ts'
 import { fitsClass, isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
@@ -27,7 +28,7 @@ type ScenarioView = DeepReadonly<Scenario>
 /**
  * スキーマで表せない規則を調べ、破られているものを全て返す。
  * 読み込んだデータと、テストでの全ての操作の後の状態に使う（docs/design/architecture.md）。
- * まだ調べないもの: 戦闘中の INV-16, 29, 30（Issue #10）
+ * まだ調べないもの: 隠れている者の INV-30（Issue #10）
  */
 export function findViolations(game: Game, { rules, tables }: Data): Violation[] {
   const found: Violation[] = []
@@ -49,6 +50,7 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
     checkTraps(dungeon, tables, report)
     checkPlacement(dungeon, scenario, report)
     checkMonsters(game, dungeon, scenario, report)
+    checkCombat(game, rules, report)
     if (usedSlots(dungeon, scenario) > rules.limits.warpSlots) {
       report('INV-27', '目印と登録済みのワープ先が多すぎる')
     }
@@ -516,5 +518,15 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
   )
   for (const id of game.combat?.participants ?? []) {
     if (!hostile.has(id)) report('INV-16', `戦闘に参加している ${id} が Hostile でない`)
+  }
+}
+
+/** ラウンドの開始時に成り立つこと */
+function checkCombat(game: Game, { limits }: Data['rules'], report: Report): void {
+  if (!game.combat || !game.party.position) return
+  const foes = engaged(game)
+  if (isWiped(game) || foes.length === 0) report('INV-16', '戦える者が、味方か敵にいない')
+  if (foes.flatMap(({ groups }) => groups).length > limits.enemyGroups) {
+    report('INV-29', '戦闘に参加する敵のグループが多すぎる')
   }
 }
