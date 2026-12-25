@@ -66,7 +66,7 @@ export function Exploration(props: Props) {
   /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで。戦闘を抜けたところなら Fought */
   const [arrival, setArrival] = useState<'Walked' | 'Fought' | null>(afterCombat ? 'Fought' : null)
   const arrived = arrival !== null
-  // 戦闘の続きの Enter で、乗ったり開けたりしないようにする
+  // 戦闘の続きの Enter で、エレベーターに乗らないようにする。宝箱は、先頭の「調べる」のままでよい
   const initial = arrival === 'Fought' ? ('leave' as const) : undefined
   /** 施錠ドアを通ろうとした場所と方向。その場のメニュー（REQ-177）を閉じるまで */
   const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)
@@ -216,7 +216,7 @@ export function Exploration(props: Props) {
               <ChestMenu
                 key={`${position.depth}:${position.x},${position.y}`}
                 place={`${position.depth}:${position.x},${position.y}`}
-                {...{ game, session, say: sayOnce, tables, initial }}
+                {...{ game, session, say: sayOnce, tables }}
                 onCommand={perform}
                 onLeave={() => {
                   setArrival(null)
@@ -390,11 +390,10 @@ function ChestMenu({
   session,
   tables,
   place,
-  initial,
   say,
   onCommand,
   onLeave,
-}: MenuProps & Initial & Pick<Props, 'tables'> & { readonly place: string; readonly onLeave: () => void }) {
+}: MenuProps & Pick<Props, 'tables'> & { readonly place: string; readonly onLeave: () => void }) {
   const [action, setAction] = useState<ChestAction | null>(null)
   const trail = useContext(TrailContext)
   // 入り直したときは、先頭から始める
@@ -432,7 +431,6 @@ function ChestMenu({
     <Menu
       key="action"
       name={`chest/${place}`}
-      initial={initial}
       title={chestTitle(game, tables)}
       items={[
         ...CHEST_ACTIONS.map(({ id, key, label }) => ({
