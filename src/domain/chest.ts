@@ -4,11 +4,12 @@ import { chestTrapOf, harmFromChest } from './chestTraps.ts'
 import { attemptDisarm, slips } from './disarm.ts'
 import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
-import { isDown, isWiped, membersInOrder } from './party.ts'
+import { isWiped } from './party.ts'
 import { giveItems } from './pickup.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { rowOf } from './tables.ts'
 import { teleportTarget } from './traps.ts'
+import { shareGold } from './treasure.ts'
 
 /** 足元の宝箱を、調べる・開ける・罠を外す（REQ-61, 62, 192） */
 export interface ChestCommand {
@@ -129,15 +130,4 @@ function empty(game: Game, chest: Chest, context: Context, change: Partial<Chest
     { ...given.game, dungeon: withFloor(dungeon, { ...floor, items: [...floor.items, ...left] }) },
     [...(gold > 0 ? [{ type: 'GoldFound' as const, amount: gold }] : []), ...given.events],
   )
-}
-
-/** 戦闘不能でない者で等しく分ける。余りは、並び順で前の者から 1 ずつ受け取る */
-function shareGold(game: Game, amount: number): Game {
-  const heirs = membersInOrder(game).filter((c) => !isDown(c))
-  const shareOf = (id: number): number => {
-    const index = heirs.findIndex((c) => c.id === id)
-    if (index < 0) return 0
-    return Math.floor(amount / heirs.length) + (index < amount % heirs.length ? 1 : 0)
-  }
-  return { ...game, roster: game.roster.map((c) => ({ ...c, gold: c.gold + shareOf(c.id) })) }
 }

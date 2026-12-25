@@ -362,6 +362,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
               .filter((e) => e.duration.tag === 'CombatOnly')
               .map((e) => SPELLS[e.spell.tag] ?? ''),
             surprised: false,
+            fallen: [],
             // モデルでは、全滅した組の数だけ経験値を得る。1人あたり 1 以上になるように、多めにする
             xp: 10 * combat.participants.filter((id) => (model.monsters.get(id)?.hp ?? 0) === 0).length,
           }

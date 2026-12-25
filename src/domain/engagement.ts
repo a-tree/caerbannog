@@ -68,6 +68,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       effects: [],
       surprised,
       xp: 0,
+      fallen: [],
     },
   }
   return accept(identify(started, context), [{ type: 'CombatStarted', surprised }])

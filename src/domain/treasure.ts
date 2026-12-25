@@ -1,10 +1,13 @@
 import type { Dungeon, Floor } from '../generated/save-data.ts'
 import { rollDice, type Dice } from './dice.ts'
+import type { Cell } from './cells.ts'
+import type { Game } from './game.ts'
+import { isDown, membersInOrder } from './party.ts'
 import type { DungeonContext } from './result.ts'
 import { rowForDepth, rowOf, type Tables } from './tables.ts'
 import { freeCells } from './vacancy.ts'
 
-// 階に置く宝箱と、その罠と中身（T-13）。戦闘の報酬を作るとき（Issue #10）も、rollContents を使う予定
+// 階に置く宝箱と、その罠と中身（T-13）。戦闘の報酬（reward.ts）でも使う
 
 type ChestTier = Tables['treasures']['chests'][number]
 interface ChestContents {
@@ -27,18 +30,30 @@ export function placeChests(dungeon: Dungeon, context: DungeonContext): Dungeon 
     while (chests.length < count && free.length > 0) {
       const cell = dice.pick({ kind: 'ChestCell' }, free)
       free = free.filter((other) => other !== cell)
-      const { trapType, gold, items } = rollContents(tier, context)
-      chests.push({
-        ...cell,
-        trap: trapType === null ? null : { trapType, state: 'Hidden' },
-        opened: false,
-        gold,
-        items: items.map((definitionId) => ({ id: nextId++, definitionId, quantity: 1, curseKnown: false })),
-      })
+      const created = createChest(cell, tier, { ...context, nextId })
+      nextId = created.nextId
+      chests.push(created.chest)
     }
     return { ...floor, chests }
   })
   return { ...dungeon, floors }
+}
+
+/** 未開封の宝箱を作る。中の品には nextId から番号を付け、次に使う番号も返す */
+export function createChest(
+  { x, y }: Cell,
+  tier: ChestTier,
+  context: Pick<DungeonContext, 'tables' | 'dice' | 'nextId'>,
+): { readonly chest: Floor['chests'][number]; readonly nextId: number } {
+  const { trapType, gold, items } = rollContents(tier, context)
+  const chest: Floor['chests'][number] = {
+    ...{ x, y, gold, opened: false },
+    trap: trapType === null ? null : { trapType, state: 'Hidden' },
+    items: items.map((definitionId, i) => ({
+      ...{ id: context.nextId + i, definitionId, quantity: 1, curseKnown: false },
+    })),
+  }
+  return { chest, nextId: context.nextId + items.length }
 }
 
 /** その階の宝箱の段階 */
@@ -48,21 +63,38 @@ export function tierAt(depth: number, floorCount: number, { treasures }: Tables)
 
 /** 罠と中身を抽選する */
 export function rollContents(
-  { trapKinds, gold, items }: ChestTier,
+  tier: ChestTier,
   { tables, dice }: { readonly tables: Tables; readonly dice: Dice },
 ): ChestContents {
   const { treasures } = tables
+  const { trapKinds, items } = tier
   const kind = dice.pick(
     { kind: 'ChestTrapKind' },
     trapKinds.map((id) => rowOf(treasures.trapKinds, id)),
   )
   const trapType = kind.traps.length > 0 ? dice.pick({ kind: 'ChestTrap' }, kind.traps) : null
-  const sum = rollDice(dice, { kind: 'ChestGold' }, { ...gold, bonus: 0 })
-  const multiplier = dice.roll({ kind: 'ChestGoldMultiplier' }, 1, gold.multiplierSides)
+  const gold = rollGold(tier, dice)
   const won = items.filter(({ percent }) => dice.chance({ kind: 'ChestHasItem' }, percent / 100))
   return {
     trapType,
-    gold: sum * multiplier * gold.unit,
+    gold,
     items: won.map(({ group }) => dice.pick({ kind: 'ChestItem' }, rowOf(treasures.itemGroups, group).items)),
   }
+}
+
+/** 宝箱か、戦闘の報酬のお金を抽選する */
+export function rollGold({ gold }: ChestTier, dice: Dice): number {
+  const sum = rollDice(dice, { kind: 'ChestGold' }, { ...gold, bonus: 0 })
+  return sum * dice.roll({ kind: 'ChestGoldMultiplier' }, 1, gold.multiplierSides) * gold.unit
+}
+
+/** 戦闘不能でない者で等しく分ける。余りは、並び順で前の者から 1 ずつ受け取る */
+export function shareGold(game: Game, amount: number): Game {
+  const heirs = membersInOrder(game).filter((c) => !isDown(c))
+  const shareOf = (id: number): number => {
+    const index = heirs.findIndex((c) => c.id === id)
+    if (index < 0) return 0
+    return Math.floor(amount / heirs.length) + (index < amount % heirs.length ? 1 : 0)
+  }
+  return { ...game, roster: game.roster.map((c) => ({ ...c, gold: c.gold + shareOf(c.id) })) }
 }

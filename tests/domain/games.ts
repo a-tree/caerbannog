@@ -60,6 +60,7 @@ const combat: CombatState = {
   effects: [],
   surprised: false,
   xp: 0,
+  fallen: [],
 }
 
 /** 見本のセーブデータから、指定した状態のゲームを作る。edit は元のデータを書き換える */

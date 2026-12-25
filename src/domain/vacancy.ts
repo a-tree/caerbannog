@@ -1,11 +1,23 @@
 import type { AreaMap } from './areas.ts'
 import { monsterAt, type Cell, type DungeonView, type FloorView } from './cells.ts'
+import { keyOf } from './route.ts'
 
 // 空いているマス
 
 /** 部屋の床で、ほかに何もなく、どこからも着かないマス。1マスに2つの物が重ならないようにする（REQ-176） */
-export function freeCells({ floors, elevators, warpPoints, goalAt }: DungeonView, floor: FloorView): Cell[] {
-  const { depth, terrain, stairs, traps, chests, items, keyItems, monsters } = floor
+export function freeCells(dungeon: DungeonView, floor: FloorView): Cell[] {
+  const used = occupiedCells(dungeon, floor)
+  return floor.terrain.flatMap((row, y) =>
+    Array.from(row).flatMap((cell, x) => (cell === '.' && !used.has(keyOf({ x, y })) ? [{ x, y }] : [])),
+  )
+}
+
+/** 物かモンスターのあるマスと、ほかから着くマス。keyOf で表す */
+export function occupiedCells(
+  { floors, elevators, warpPoints, goalAt }: DungeonView,
+  floor: FloorView,
+): ReadonlySet<string> {
+  const { depth, stairs, traps, chests, items, keyItems, monsters } = floor
   const positions = [
     goalAt,
     ...warpPoints.map(({ position }) => position),
@@ -16,10 +28,7 @@ export function freeCells({ floors, elevators, warpPoints, goalAt }: DungeonView
     ...[stairs, traps, chests, items, keyItems, floor.oneTimeEvents, floor.repeatableEvents, monsters],
     positions,
   ]
-  const used = new Set(things.flat().map(({ x, y }) => `${x},${y}`))
-  return terrain.flatMap((row, y) =>
-    Array.from(row).flatMap((cell, x) => (cell === '.' && !used.has(`${x},${y}`) ? [{ x, y }] : [])),
-  )
+  return new Set(things.flat().map(keyOf))
 }
 
 /**

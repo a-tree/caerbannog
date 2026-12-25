@@ -148,6 +148,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return FLEE_FAILURES[event.cause]
     case 'CombatWon':
       return '戦闘に勝利した！'
+    case 'ChestLeft':
+      return 'モンスターのいた所に、宝箱が残っている'
     case 'XpGained':
       return `1人あたり ${event.amount} の経験値を得た`
     case 'Died':
