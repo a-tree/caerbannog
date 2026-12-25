@@ -1,0 +1,421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Monsters",
+  "description": "T-09 モンスター（REQ-31, 81, 131, 132）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kinds", "monsters", "floors"],
+  "properties": {
+    "kinds": {
+      "type": "array",
+      "minItems": 1,
+      "description": "種類ごとの決まり",
+      "items": {
+        "$ref": "#/$defs/Kind"
+      }
+    },
+    "monsters": {
+      "type": "array",
+      "minItems": 1,
+      "description": "モンスター",
+      "items": {
+        "$ref": "#/$defs/Monster"
+      }
+    },
+    "floors": {
+      "type": "array",
+      "minItems": 1,
+      "description": "出現階。原典の地下1〜10階を浅い順に並べる。どの階でどれを使うかは、宝箱と同じく階数に合わせて決める",
+      "items": {
+        "$ref": "#/$defs/FloorTier"
+      }
+    }
+  },
+  "$defs": {
+    "Kind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "friendlyPercent", "sources"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KindId"
+        },
+        "friendlyPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "友好的になる確率（REQ-131）。先頭グループの種類で決め、canBeFriendly が偽なら 0 とみなす"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "KindId": {
+      "type": "string",
+      "enum": [
+        "Fighter",
+        "Mage",
+        "Priest",
+        "Thief",
+        "Midget",
+        "Giant",
+        "Mythical",
+        "Dragon",
+        "Animal",
+        "Were",
+        "Undead",
+        "Demon",
+        "Insect",
+        "Enchanted"
+      ],
+      "description": "種類。T-05 の protectsFrom などと同じ名前。Undead は解呪（REQ-148）と退魔（REQ-149）の対象"
+    },
+    "Monster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "unidentifiedName",
+        "originalName",
+        "kind",
+        "hp",
+        "ac",
+        "attacks",
+        "onHit",
+        "drain",
+        "mageSpells",
+        "priestSpells",
+        "breath",
+        "regeneration",
+        "flees",
+        "callsHelp",
+        "spellImmunity",
+        "resists",
+        "sleepable",
+        "canBeFriendly",
+        "invisible",
+        "xp",
+        "count",
+        "companion",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "正体が分かった後の名前"
+        },
+        "unidentifiedName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "不確定名（REQ-132）"
+        },
+        "originalName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "原典の英語名。画面に出さない"
+        },
+        "kind": {
+          "$ref": "#/$defs/KindId"
+        },
+        "hp": {
+          "$ref": "#/$defs/Dice",
+          "description": "最大 HP。count はレベルを兼ねる（即死への耐性や命中の計算に使う）"
+        },
+        "ac": {
+          "type": "integer",
+          "description": "小さいほど当たりにくい"
+        },
+        "attacks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Dice"
+          },
+          "description": "1ラウンドの攻撃。1つが1回分のダメージ"
+        },
+        "onHit": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["Poison", "Paralyze", "Petrify", "CriticalHit"]
+          },
+          "description": "攻撃が当たったときに起こしうること。耐性（T-03）で防げる"
+        },
+        "drain": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "攻撃が当たったときに下げるレベルの数"
+        },
+        "mageSpells": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7,
+          "description": "唱える MAGE の呪文のレベル。0 は唱えない"
+        },
+        "priestSpells": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7,
+          "description": "唱える PRIEST の呪文のレベル。0 は唱えない"
+        },
+        "breath": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Element"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "吐く息の属性。null は吐かない"
+        },
+        "regeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "毎ラウンド回復する HP"
+        },
+        "flees": {
+          "type": "boolean",
+          "description": "不利なときに逃げ出すか"
+        },
+        "callsHelp": {
+          "type": "boolean",
+          "description": "同じ種類の仲間を呼ぶか"
+        },
+        "spellImmunity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "呪文を無効にする確率（%）"
+        },
+        "resists": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["Fire", "Cold", "Poison", "LevelDrain", "Petrify", "Magic"]
+          },
+          "description": "効きにくい属性。Magic の働きは docs/design/data-tables.md"
+        },
+        "sleepable": {
+          "type": "boolean",
+          "description": "眠りの呪文が効くか"
+        },
+        "canBeFriendly": {
+          "type": "boolean",
+          "description": "友好的になりうるか（REQ-131）"
+        },
+        "invisible": {
+          "type": "boolean",
+          "description": "透明か（REQ-81）"
+        },
+        "xp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "description": "1体を倒して得る経験値"
+        },
+        "count": {
+          "$ref": "#/$defs/Dice",
+          "description": "1グループの数。階の maxCount が上限"
+        },
+        "companion": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["percent", "monster"],
+              "properties": {
+                "percent": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 100
+                },
+                "monster": {
+                  "$ref": "#/$defs/Id"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "後ろに続くグループ。null は続かない"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "Element": {
+      "type": "string",
+      "enum": ["Fire", "Cold", "Poison", "LevelDrain", "Petrify"]
+    },
+    "FloorTier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "maxGroups", "maxCount", "encounters", "sources"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "maxGroups": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "グループの最多"
+        },
+        "maxCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9,
+          "description": "1グループの最多"
+        },
+        "encounters": {
+          "type": "array",
+          "minItems": 1,
+          "description": "先頭グループの選び方。percent の割合で1つ選び、その中から同じ確率で1体選ぶ",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["percent", "monsters"],
+            "properties": {
+              "percent": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "monsters": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/Id"
+                }
+              }
+            }
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "Id": {
+      "type": "string",
+      "description": "ID",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 64
+    },
+    "Dice": {
+      "type": "object",
+      "description": "ダイス。2d8+1 なら count 2, sides 8, bonus 1",
+      "additionalProperties": false,
+      "required": ["count", "sides", "bonus"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "個数"
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "面の数"
+        },
+        "bonus": {
+          "type": "integer",
+          "description": "足す数"
+        }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    }
+  }
+}

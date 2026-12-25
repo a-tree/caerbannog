@@ -7,6 +7,7 @@ import abilities from '../../src/data/t03-class-abilities.json' with { type: 'js
 import experience from '../../src/data/t04-experience.json' with { type: 'json' }
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spells from '../../src/data/t07-spell-learning.json' with { type: 'json' }
+import monsters from '../../src/data/t09-monsters.json' with { type: 'json' }
 import traps from '../../src/data/t10-traps.json' with { type: 'json' }
 import town from '../../src/data/t11-town-services.json' with { type: 'json' }
 import treasures from '../../src/data/t13-treasures.json' with { type: 'json' }
@@ -386,4 +387,97 @@ test('T-05, T-13: 壊れたアイテムのほかは、どの品も店か宝箱�
   expect(missing).toEqual(['broken-item'])
   // 原典の不具合で、宝箱から出なくなっていた品
   for (const id of ['short-sword-plus-1', 'helm-plus-1', 'dial-potion']) expect(found.has(id), id).toBe(true)
+})
+
+test('T-09: ID が重複せず、後続と出現階の参照先があり、どのモンスターも先頭か後続で現れる', () => {
+  const ids = monsters.monsters.map(({ id }) => id)
+  expect(new Set(ids).size).toBe(ids.length)
+  const appearing = new Set(
+    monsters.floors.flatMap(({ encounters }) => encounters.flatMap((e) => e.monsters)),
+  )
+  for (const { companion } of monsters.monsters) if (companion) appearing.add(companion.monster)
+  expect([...appearing].sort()).toEqual([...ids].sort())
+})
+
+test('T-09: 種類が全てそろい、T-05 の種類の名前がどれもある', () => {
+  const kinds = monsters.kinds.map(({ id }) => id)
+  expect(new Set(kinds).size).toBe(kinds.length)
+  const used = [
+    ...monsters.monsters.map(({ kind }) => kind),
+    ...items.items.flatMap((item) => [...item.protectsFrom, ...item.doubleDamageTo]),
+  ]
+  expect(kinds).toEqual(expect.arrayContaining(used))
+})
+
+test('T-09: HP・ダメージ・数のダイスは、必ず1以上になる', () => {
+  for (const { id, hp, attacks, count } of monsters.monsters) {
+    for (const dice of [hp, count, ...attacks]) expect(dice.count + dice.bonus, id).toBeGreaterThanOrEqual(1)
+  }
+})
+
+test('REQ-31: 出現階は原典の地下1〜10階で、確率の合計が 100%。グループと数の上限は深いほど減らない', () => {
+  const { floors } = monsters
+  expect(floors.map(({ id }) => id)).toEqual(Array.from({ length: 10 }, (_, i) => `b${i + 1}`))
+  for (const { id, encounters } of floors) {
+    expect(
+      encounters.reduce((sum, { percent }) => sum + percent, 0),
+      id,
+    ).toBeCloseTo(100, 2)
+  }
+  expect(floors.map(({ maxGroups, maxCount }) => [maxGroups, maxCount])).toEqual([
+    [2, 5],
+    [3, 6],
+    [4, 7],
+    [4, 8],
+    ...Array.from({ length: 6 }, () => [4, 9]),
+  ])
+})
+
+test('T-09: 原典の値と同じ（特徴の違うモンスターを抜き出して照合）', () => {
+  const byId = new Map<string, unknown>(monsters.monsters.map((m) => [m.id, m]))
+  expect(byId.get('orc')).toMatchObject({
+    name: 'オーク',
+    unidentifiedName: '人間型の生き物',
+    kind: 'Fighter',
+    hp: { count: 1, sides: 4, bonus: 0 },
+    ac: 10,
+    attacks: [{ count: 1, sides: 4, bonus: 0 }],
+    flees: true,
+    resists: ['Fire'],
+    sleepable: true,
+    canBeFriendly: true,
+    xp: 235,
+    count: { count: 3, sides: 2, bonus: 0 },
+    companion: { percent: 20, monster: 'kobold' },
+  })
+  expect(byId.get('vorpal-bunny')).toMatchObject({
+    unidentifiedName: 'ウサギ',
+    onHit: ['CriticalHit'],
+    companion: { percent: 20, monster: 'capybara' },
+  })
+  expect(byId.get('vampire')).toMatchObject({
+    kind: 'Undead',
+    hp: { count: 11, sides: 8, bonus: 0 },
+    ac: -1,
+    attacks: [
+      { count: 2, sides: 8, bonus: 0 },
+      { count: 1, sides: 4, bonus: 0 },
+      { count: 1, sides: 4, bonus: 0 },
+    ],
+    onHit: ['Paralyze'],
+    drain: 2,
+    mageSpells: 3,
+    regeneration: 1,
+    spellImmunity: 20,
+    resists: ['Poison', 'LevelDrain', 'Petrify'],
+    xp: 3330,
+  })
+  expect(byId.get('flack')).toMatchObject({ breath: 'Cold', canBeFriendly: false })
+  // 原典で友好的にならない4種
+  expect(monsters.monsters.filter((m) => !m.canBeFriendly).map(({ id }) => id)).toEqual([
+    'bubbly-slime',
+    'kobold',
+    'bleeb',
+    'flack',
+  ])
 })
