@@ -67,6 +67,7 @@ describe('REQ-50: ヘルプ', () => {
   test('「別の階からしか行けない場所がある」ことを示す', () => {
     expect(HELP_NOTES.join('')).toContain('別の階からしか行けない場所')
     expect(HELP_NOTES.join('')).toContain('気づくと追ってくる')
+    expect(HELP_NOTES.join('')).toContain('途中で逃げると')
   })
 })
 
