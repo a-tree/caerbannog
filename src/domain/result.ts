@@ -60,7 +60,9 @@ export type Reason =
   | 'TrapKnown'
   | 'InvalidOrder'
   | 'CommandMissing'
-  | 'NotInFrontRow'
+  | 'OutOfReachFromBack'
+  | 'OutOfReach'
+  | 'NoAmmo'
   | 'NoTarget'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */

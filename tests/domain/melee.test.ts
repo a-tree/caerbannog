@@ -55,6 +55,26 @@ describe('味方の攻撃', () => {
   })
 })
 
+describe('REQ-128, 195: 弓と射程', () => {
+  const NEAR = { front: 2, back: 0 }
+  test('武器の射程と使う弾。素手と、属性の合わない武器は、近接と同じ', () => {
+    const of = (...ids: string[]) => attackOf(member({ alignment: 'Good', ...wearing(...ids) }), tables)
+    expect(of()).toMatchObject({ range: NEAR, ammo: null })
+    expect(of('long-bow')).toMatchObject({ range: { front: 4, back: 4 }, ammo: 'arrow' })
+    expect(of('heavy-crossbow')).toMatchObject({ range: { front: 4, back: 4 }, ammo: 'bolt' })
+    expect(of('evil-sword-plus-3')).toMatchObject({ range: NEAR, ammo: null })
+  })
+  test('弓の命中は SAMURAI > FIGHTER = NINJA >> その他。弓のほかの武器では変わらない', () => {
+    const hitOf = (job: Character['class'], id: string) =>
+      attackOf(member({ class: job, ...wearing(id) }), tables).hit
+    const bonus = (job: Character['class']) => hitOf(job, 'long-bow') - hitOf(job, 'long-sword')
+    expect((['Samurai', 'Fighter', 'Ninja', 'Lord', 'Thief', 'Mage'] as const).map(bonus)).toEqual([
+      ...[2, 0, 0],
+      ...[-3, -3, -3],
+    ])
+  })
+})
+
 describe('命中の確率', () => {
   const strike = (hit: number, ac: number, groupNumber: number) =>
     memberHitChance(hit, ac, groupNumber, tables)

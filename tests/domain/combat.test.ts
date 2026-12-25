@@ -196,6 +196,91 @@ describe('REQ-82: 接触', () => {
   })
 })
 
+describe('REQ-83, 195: 武器の射程', () => {
+  const carrying = (...ids: string[]): Pick<Character, 'inventory'> => ({
+    inventory: ids.map((definitionId, i) => ({
+      item: { id: 1700 + i, definitionId, quantity: 1, curseKnown: false },
+      equipped: i === 0,
+    })),
+  })
+  /** 気づいていない4グループの敵に触れたところ。1人目と、後列の4人目が同じ物を持つ */
+  const facing = (...ids: string[]) =>
+    fighting(
+      { mode: 'IdleWandering', groups: [1, 2, 3, 4].map(() => group(30, 'Ok')) },
+      (parts) => {
+        Object.assign(parts.first, carrying(...ids))
+        addMember(parts, 2)
+        addMember(parts, 3)
+        addMember(parts, 4, {
+          inventory: carrying(...ids).inventory.map((e) => ({
+            ...e,
+            item: { ...e.item, id: e.item.id + 10 },
+          })),
+        })
+      },
+      [],
+      4,
+    )
+  const others = (id: number) => [1, 2, 3, 4].filter((other) => other !== id).map((other) => defend(other))
+  /** 前から順に、4つのグループのそれぞれを狙えるか。狙えなければ、その理由 */
+  const reach = (game: Game, id: number) =>
+    [0, 1, 2, 3].map((at) => {
+      const { dice } = queuedDice({ MemberInitiative: [0], MemberHits: [false], ...unseen(4) })
+      const command = round(strike(id, FOE, at), ...others(id))
+      const result = execute(freeze(game), command, { dice, rules, tables, createDungeon: noDungeon })
+      return result.type === 'Rejected' ? result.reason : 'OK'
+    })
+  const FAR = 'OutOfReach'
+  const never = Array.from({ length: 4 }, () => 'OutOfReachFromBack')
+
+  test.each<[string, string[], string[], string[]]>([
+    ['素手', [], ['OK', 'OK', FAR, FAR], never],
+    ['剣', ['long-sword'], ['OK', 'OK', FAR, FAR], never],
+    ['パイク', ['pike'], ['OK', 'OK', 'OK', FAR], ['OK', 'OK', FAR, FAR]],
+    ['盗賊の弓', ['thieves-bow', 'arrow'], ['OK', 'OK', 'OK', 'OK'], ['OK', 'OK', 'OK', FAR]],
+    ['長弓', ['long-bow', 'arrow'], ['OK', 'OK', 'OK', 'OK'], ['OK', 'OK', 'OK', 'OK']],
+    ['石弓', ['light-crossbow', 'bolt'], ['OK', 'OK', 'OK', 'OK'], ['OK', 'OK', 'OK', 'OK']],
+  ])('%s', (_name, ids, front, back) => {
+    const game = facing(...ids)
+    expect(reach(game, 1)).toEqual(front)
+    expect(reach(game, 4)).toEqual(back)
+  })
+  test('弓は、その弓で使う弾を本人が持っていなければ使えない', () => {
+    const none = Array.from({ length: 4 }, () => 'NoAmmo')
+    expect(reach(facing('long-bow'), 1)).toEqual(none)
+    expect(reach(facing('long-bow', 'bolt'), 4)).toEqual(none)
+    expect(reach(facing('light-crossbow', 'arrow'), 1)).toEqual(none)
+  })
+  test('戦闘では、弾は減らない', () => {
+    const before = facing('long-bow', 'arrow')
+    const { game } = perform(before, round(strike(4, FOE, 3), ...others(4)), {
+      ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [1], ...unseen(4) },
+    })
+    expect(floorOf(game).monsters[0]?.groups[3]).toEqual(group(28, 'Ok'))
+    expect(game.roster.map(({ inventory }) => inventory)).toEqual(
+      before.roster.map(({ inventory }) => inventory),
+    )
+  })
+  test('届くかは、行動を選んだときの並びで決まる。前のグループの全滅を見越しては選べず、詰まった次のラウンドから届く', () => {
+    const near = foe(4, 2, { mode: 'IdleWandering', groups: [1, 30, 31].map((hp) => group(hp, 'Ok')) })
+    const game = perform(
+      start([near], (parts) => {
+        addMember(parts, 2)
+      }),
+      RIGHT,
+      unseen(2),
+    ).game
+    expect(reasonOf(game, round(strike(1), strike(2, FOE, 2)))).toBe('OutOfReach')
+    const { game: after } = perform(game, round(strike(1), strike(2, FOE, 1)), {
+      ...{ MemberInitiative: [0, 9], MemberHits: [true, false], MemberDamage: [1, 1], ...unseen(2) },
+    })
+    const next = step(after).game
+    expect(floorOf(next).monsters[0]?.groups).toEqual([group(30, 'Ok'), group(31, 'Ok')])
+    // 残りの者の行動がないことのほかに、拒否する理由はない
+    expect(reasonOf(next, round(strike(1, FOE, 1)))).toBe('CommandMissing')
+  })
+})
+
 describe('REQ-131: 友好的な相手', () => {
   const friend = foe(4, 2, { friendly: true, mode: 'IdleWandering' })
   const meet = (edit?: (parts: Parts) => void) => perform(start([friend], edit), RIGHT).game
@@ -359,13 +444,13 @@ describe('REQ-83: ラウンドの解決', () => {
     })
     expect(floorOf(game).monsters[0]?.groups).toEqual([group(3, 'Asleep')])
   })
-  test('前列は、戦闘不能でない先頭の3人。後列は戦えず、狙われない', () => {
+  test('前列は、戦闘不能でない先頭の3人。後列は、近接の武器や素手では戦えず、狙われない', () => {
     const party = (parts: Parts) => {
       addMember(parts, 2, { status: 'Paralyzed' })
       for (const id of [3, 4, 5]) addMember(parts, id)
     }
     const game = fighting({}, party, [], 4)
-    expect(reasonOf(game, round(defend(1), defend(3), defend(4), strike(5)))).toBe('NotInFrontRow')
+    expect(reasonOf(game, round(defend(1), defend(3), defend(4), strike(5)))).toBe('OutOfReachFromBack')
     const { asked } = perform(game, round(defend(1), defend(3), defend(4), defend(5)), {
       ...{ ...quiet, ...unseen(4) },
     })

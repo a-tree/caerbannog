@@ -61,27 +61,42 @@ export function meet(
   return startCombat(game, met.id, met.mode !== 'Hostile', context)
 }
 
-/** 打撃を行えて、敵に狙われる者。並び順で、戦闘不能でない先頭の3人 */
+/** 前列。敵に狙われ、武器が遠くまで届く者。並び順で、戦闘不能でない先頭の3人 */
 export const frontRow = (game: Game, { tables }: Pick<Context, 'tables'>): Game['roster'] =>
   membersInOrder(game)
     .filter((c) => !isDown(c))
     .slice(0, tables.combat.reach.frontRow)
+
+/** 「戦う」を選べない理由（REQ-195）。groupNumber は、狙うグループが前から何番目か（1 から）。先頭にも届かなければ、どれも狙えない */
+export function strikeProblem(
+  game: Game,
+  member: Game['roster'][number],
+  groupNumber: number,
+  { tables }: Pick<Context, 'tables'>,
+): 'OutOfReachFromBack' | 'NoAmmo' | 'OutOfReach' | null {
+  const { range, ammo } = attackOf(member, tables)
+  const isFront = frontRow(game, { tables }).some(({ id }) => id === member.id)
+  const reach = isFront ? range.front : range.back
+  if (reach === 0) return 'OutOfReachFromBack'
+  if (ammo !== null && !member.inventory.some(({ item }) => item.definitionId === ammo)) return 'NoAmmo'
+  return groupNumber > reach ? 'OutOfReach' : null
+}
 
 // --- ラウンド ------------------------------------------------------------------
 
 /** 双方の行動。毒と勝敗の判定（closeRound）は、呼ぶ側が続けて行う */
 export function fightRound(game: Game, actions: Actions, context: Context): Accepted | Rejected {
   const able = ableMembers(game).map(({ id }) => id)
-  const front = frontRow(game, context).map(({ id }) => id)
+  const groups = groupsOf(game)
   for (const { character, action } of actions) {
     const member = memberOf(game, character)
     if (!member) return reject('NotInParty')
     if (member.status !== 'Ok') return reject('NotOk')
     if (action.type !== 'Fight') continue
-    if (!front.includes(character)) return reject('NotInFrontRow')
-    const { monsterParty, group } = action.target
-    if (!engaged(game).some(({ id, groups }) => id === monsterParty && groups[group]))
-      return reject('NoTarget')
+    const groupNumber = numberOf(groups, action.target)
+    if (groupNumber === 0) return reject('NoTarget')
+    const problem = strikeProblem(game, member, groupNumber, context)
+    if (problem) return reject(problem)
   }
   const commanded = new Set(actions.map(({ character }) => character))
   if (actions.length !== able.length || commanded.size !== able.length) return reject('CommandMissing')
@@ -120,8 +135,7 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
   return membersInOrder(game).flatMap(({ id, attributes }, place) => {
     const action = actions.find(({ character }) => character === id)?.action
     if (action?.type !== 'Fight') return []
-    const { monsterParty, group } = action.target
-    const number = 1 + groups.findIndex((g) => g.monsterParty === monsterParty && g.group === group)
+    const number = numberOf(groups, action.target)
     const rolled = dice.roll({ kind: 'MemberInitiative', character: id }, 0, memberSides - 1)
     const order = Math.min(memberMax, Math.max(memberMin, rolled + delayOf(attributes.agility, tables)))
     return [{ order, act: (now) => strike(now, id, place, action.target, number, context) }]
@@ -135,6 +149,10 @@ export const groupsOf = (
   engaged(game).flatMap(({ id, groups }) =>
     groups.map((found, group) => ({ monsterParty: id, group, found })),
   )
+
+/** 前から何番目のグループか（1 から）。いなければ 0 */
+const numberOf = (groups: readonly Target[], { monsterParty, group }: Target): number =>
+  1 + groups.findIndex((g) => g.monsterParty === monsterParty && g.group === group)
 
 /** 味方の打撃。狙うのは、グループの生きている者のうち、並び順の番号で決まる1体 */
 function strike(

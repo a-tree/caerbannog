@@ -21,12 +21,16 @@ export interface MemberAttack {
   readonly dice: DiceCount
   /** ダメージが増える、モンスターの種類 */
   readonly slays: readonly string[]
+  /** 前列と後列のそれぞれから、前から数えていくつ目のグループまで届くか（REQ-195） */
+  readonly range: { readonly front: number; readonly back: number }
+  /** 使うのに要る弾。戦闘では減らない */
+  readonly ammo: string | null
 }
 
 export function attackOf(member: Member, tables: Tables): MemberAttack {
   const { classes, limits, misaligned } = tables.classAbilities
-  const { damage } = tables.combat
-  const { hitBase, hitLevelDivisor, attacksBase, attacksLevelDivisor } = rowOf(classes, member.class)
+  const { damage, reach } = tables.combat
+  const { hitBase, hitLevelDivisor, attacksBase, attacksLevelDivisor, bowHit } = rowOf(classes, member.class)
   const { strength } = member.attributes
   const above = Math.max(0, strength - damage.strengthAbove)
   const below = Math.max(0, damage.strengthBelow - strength)
@@ -36,11 +40,14 @@ export function attackOf(member: Member, tables: Tables): MemberAttack {
     .map(({ item }) => definitionOf(item.definitionId, tables))
   // 属性の合わない品は、命中を下げるだけで、ほかの力を出さない
   const fitting = worn.filter((definition) => !isMisaligned(definition, member))
+  const weapon = fitting.find(({ slot }) => slot === 'Weapon')
+  const ammo = weapon?.ammo ?? null
   const hit =
     hitBase +
     Math.floor(member.level / hitLevelDivisor) +
     above -
     below +
+    (ammo === null ? 0 : bowHit) +
     fitting.reduce((sum, definition) => sum + definition.hit, 0) -
     (worn.length - fitting.length) * misaligned.hitPenalty
   const byClass =
@@ -48,12 +55,14 @@ export function attackOf(member: Member, tables: Tables): MemberAttack {
   const attacks = Math.min(limits.maxAttacks, Math.max(byClass, ...fitting.map((item) => item.attacks)))
 
   const unarmed = member.class === 'Ninja' ? damage.unarmedNinja : damage.unarmed
-  const weapon = fitting.find(({ slot }) => slot === 'Weapon')?.damage ?? unarmed
+  const dice = weapon?.damage ?? unarmed
   return {
     hit,
     attacks,
-    dice: { ...weapon, bonus: weapon.bonus + above },
+    dice: { ...dice, bonus: dice.bonus + above },
     slays: fitting.flatMap(({ doubleDamageTo }) => doubleDamageTo),
+    range: weapon?.range ?? reach.unarmed,
+    ammo,
   }
 }
 

@@ -1,10 +1,10 @@
 import { useContext, useState } from 'react'
-import { armorClass, itemName } from '../domain/equipment.ts'
+import { armorClass, definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { ATTRIBUTE_NAMES, itemLabel, listKey, peopleOf, summaryOf } from './labels.ts'
+import { ATTRIBUTE_NAMES, itemLabel, listKey, peopleOf, rangeLabel, summaryOf } from './labels.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
@@ -156,8 +156,9 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       if (reasons.length === 0) return '渡せる仲間がいません'
       return reasons.includes(null) ? undefined : disabledBy(reasons[0] ?? null)
     }
+    const range = rangeLabel(definitionOf(entry.item.definitionId, tables))
     return menu(
-      `${person.name}の${name}`,
+      `${person.name}の${name}${range ? `（${range}）` : ''}`,
       [
         { id: 'equip', key: 'e', label: '装備する', disabled: check(equip) },
         { id: 'unequip', key: 'r', label: '外す', disabled: check(unequip) },

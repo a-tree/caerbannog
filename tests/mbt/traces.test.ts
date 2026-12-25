@@ -33,7 +33,7 @@ import { readTraces, toGame, withWalls, type ModelState } from './model.ts'
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
 // ステップごとに移すので、まだ作っていない操作がトレースの途中にあっても、残りを確かめられる
 
-/** モデルの目印と弾は、どちらも1個 1 のお金。弾は T-06（Issue #9）ができるまでの仮の行 */
+/** モデルの目印と弾は、どちらも1個 1 のお金。弾は、矢と太矢を区別しない仮の行 */
 const tables: Tables = freeze({
   ...realTables,
   items: {

@@ -26,6 +26,7 @@ export const STATUSES: Record<LifeStatus, string> = {
 
 export const KINDS: Record<Items['items'][number]['kind'], string> = {
   Weapon: '武器',
+  Ammo: '矢',
   Armor: '防具',
   Potion: '薬',
   Scroll: '巻物',
@@ -48,6 +49,11 @@ export function summaryOf(c: Member, tables: Tables): string {
   const race = rowOf(tables.races.races, c.race).name
   const className = rowOf(tables.classRequirements.classes, c.class).name
   return `${c.name}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  AC ${armorClass(c, tables)}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
+}
+
+/** 武器の射程（REQ-195）。前から数えて、いくつ目のグループまで届くか。武器でなければ undefined */
+export function rangeLabel({ range }: Tables['items']['items'][number]): string | undefined {
+  return range ? `射程 前列${range.front} 後列${range.back || '×'}` : undefined
 }
 
 /** 持ち物の1つ。装備中なら先頭に E を付ける */

@@ -142,12 +142,21 @@
     "alwaysInFirstGroup": 4,
     "otherPercent": 40,
     "otherPercentPerGroup": 10,
+    "unarmed": {
+      "front": 2,
+      "back": 0
+    },
     "sources": [
       {
         "fields": ["frontRow", "alwaysInFirstGroup", "otherPercent", "otherPercentPerGroup"],
         "kind": "original",
         "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の CACTION と ENATTACK）",
         "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["unarmed"],
+        "kind": "new",
+        "note": "資料に素手の射程がないので、近接の武器と同じにした（2026-12-25 に人間が決めた）"
       }
     ]
   },

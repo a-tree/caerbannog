@@ -93,7 +93,7 @@ function placedThings(game: Game, tables: Tables): Map<string, string[]> {
 
 function itemSymbol(definitionId: string, tables: Tables): string {
   const { kind } = definitionOf(definitionId, tables)
-  return kind === 'Weapon' ? ')' : kind === 'Armor' ? ']' : '%'
+  return kind === 'Weapon' || kind === 'Ammo' ? ')' : kind === 'Armor' ? ']' : '%'
 }
 
 /** 見つけていない隠しドアは、壁に見せる（REQ-186） */
