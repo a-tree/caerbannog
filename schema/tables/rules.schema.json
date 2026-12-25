@@ -402,12 +402,17 @@
       "type": "object",
       "description": "罠（T-10）",
       "additionalProperties": false,
-      "required": ["depthPerDie"],
+      "required": ["depthPerDie", "alarmDistance"],
       "properties": {
         "depthPerDie": {
           "type": "integer",
           "minimum": 1,
           "description": "この階数だけ深くなるごとに、ダメージのダイスを1個増やす"
+        },
+        "alarmDistance": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "警報の聞こえる範囲。モンスターが歩いて来るマスの数（REQ-193）"
         }
       }
     },

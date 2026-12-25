@@ -72,7 +72,8 @@
     "maxPercent": 95
   },
   "trap": {
-    "depthPerDie": 3
+    "depthPerDie": 3,
+    "alarmDistance": 25
   },
   "wakePercent": {
     "individual": 20,

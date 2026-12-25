@@ -1,15 +1,5 @@
 import { mapAreas } from './areas.ts'
-import {
-  canStep,
-  doorAt,
-  isSameCell,
-  monsterAt,
-  placeOf,
-  STEPS,
-  withFloor,
-  type Cell,
-  type FloorView,
-} from './cells.ts'
+import { isSameCell, monsterAt, placeOf, STEPS, withFloor, type Cell, type FloorView } from './cells.ts'
 import type { Game } from './game.ts'
 import {
   canSee,
@@ -23,6 +13,7 @@ import {
   type MonstersView,
 } from './pursuit.ts'
 import type { Context } from './result.ts'
+import { around, canPass, keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
 
 // 1ターンごとのモンスターの行動（REQ-74〜80, 164, 172）。順序は docs/adr/0002-game-state-transitions.md。
@@ -130,13 +121,6 @@ function move(
   return { party: { ...forget(party), ...(isFree(to) && to) }, approaches: false }
 }
 
-/** モンスターが、隣のマスへ通れるか。施錠か通行条件のあるドアは通れない */
-function canPass(floor: FloorView, from: Cell, to: Cell): boolean {
-  if (!canStep(floor, from, to)) return false
-  const door = doorAt(floor, to)
-  return !door || (!door.locked && door.conditionId === null)
-}
-
 interface Route {
   /** 次に動く隣のマス。ふさがれていれば undefined */
   readonly next: Cell | undefined
@@ -155,7 +139,7 @@ function findRoute(
   target: Cell,
   isFree: (to: Cell) => boolean,
 ): Route | undefined {
-  const steps = stepsTo(floor, target, from)
+  const steps = stepsTo(floor, target, (_, found) => found.has(keyOf(from)))
   const here = steps.get(keyOf(from))
   if (here === undefined || here === 0) return undefined
   const straight = ({ x, y }: Cell) => (x - target.x) ** 2 + (y - target.y) ** 2
@@ -168,27 +152,6 @@ function findRoute(
   if (here === 1) return { next: closer, leads: approaches, approaches }
   return { next: closer ?? nearest(here), leads: true, approaches }
 }
-
-/** target まで歩くマスの数。from まで分かったら、それより遠くは調べない。ほかのモンスターは、いないものとする */
-function stepsTo(floor: FloorView, target: Cell, from: Cell): ReadonlyMap<string, number> {
-  const steps = new Map([[keyOf(target), 0]])
-  let ring = [target]
-  for (let count = 1; ring.length > 0 && !steps.has(keyOf(from)); count++) {
-    const next: Cell[] = []
-    for (const cell of ring) {
-      for (const beside of around(cell)) {
-        if (steps.has(keyOf(beside)) || !canPass(floor, cell, beside)) continue
-        steps.set(keyOf(beside), count)
-        next.push(beside)
-      }
-    }
-    ring = next
-  }
-  return steps
-}
-const keyOf = ({ x, y }: Cell): string => `${x},${y}`
-const around = ({ x, y }: Cell): Cell[] =>
-  Object.values(STEPS).map(({ dx, dy }) => ({ x: x + dx, y: y + dy }))
 
 // --- 見る ----------------------------------------------------------------------
 

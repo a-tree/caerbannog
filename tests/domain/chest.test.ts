@@ -429,7 +429,30 @@ describe('T-10: 宝箱の罠', () => {
     const after = accepted(game, OPEN, noDice, {}, [sprung('teleporting-chest'), EMPTY])
     expect(after.party).toEqual(game.party)
   })
-  test('REQ-193: 警報は、同じ階のモンスターを全て目覚めさせ、Hostile にする。友好的な相手と、ほかの階は変わらない', () => {
+  test('REQ-193: 警報は、歩いて来られる規則のマス数まで聞こえる。道のない所には聞こえない', () => {
+    const far = rules.trap.alarmDistance
+    const line = (rest: string) =>
+      ['-', '|', '-'].map((edge, i) => (i === 1 ? `|<>@${rest}|` : edge.repeat(rest.length + 5)))
+    const ring = (rows: string[], x: number, isLocked = false) => {
+      const { game } = walkIn(
+        rows,
+        ({ floor, at }) => {
+          floor.chests = [chest('alarm', { x: at('@').x, y: at('@').y })]
+          floor.monsters = [monster(1600, x, 1)]
+          floor.doors.forEach((door) => (door.locked = isLocked))
+        },
+        { scenario: scenarioWithMonsters() },
+      )
+      const after = accepted(game, OPEN, noDice, {}, [sprung('alarm'), EMPTY])
+      return floorOf(after).monsters[0]?.mode
+    }
+    const open = line('.'.repeat(far + 2))
+    expect(ring(open, 3 + far)).toBe('Hostile')
+    expect(ring(open, 4 + far)).toBe('IdleAsleep')
+    expect(ring(line('.+...'), 7)).toBe('Hostile')
+    expect(ring(line('.+...'), 7, true)).toBe('IdleAsleep')
+  })
+  test('REQ-193: 警報は、近くのモンスターを全て目覚めさせ、Hostile にする。友好的な相手と、ほかの階は変わらない', () => {
     const game = on(
       chest('alarm'),
       {},
