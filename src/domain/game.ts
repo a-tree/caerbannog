@@ -38,6 +38,17 @@ export interface CombatState {
   readonly surprised: boolean
   /** 倒した敵の経験値の合計。抜けたときに分ける（REQ-89, 170） */
   readonly xp: number
+  /** 倒した組。全ての敵を倒したら、報酬になる（REQ-89） */
+  readonly fallen: readonly FallenParty[]
+}
+
+/** 戦闘で倒したモンスターパーティ */
+export interface FallenParty {
+  /** 倒れたマス */
+  readonly x: number
+  readonly y: number
+  /** 休憩で現れた組か。報酬がお金だけになる */
+  readonly fromRest: boolean
 }
 
 /** ゲームの状態。操作のたびに新しい値を作る */

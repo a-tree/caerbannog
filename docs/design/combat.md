@@ -2,7 +2,7 @@
 
 何が起きるかの正は [requirements.md](../requirements/requirements.md) の「戦闘」、値の正は T-12（[t12-combat.json](../../src/data/t12-combat.json)）、T-03、T-05、T-09。ここには式と、行動を決める順を書く。式は、断りがなければ Wizardry I（Apple II 版の逆コンパイル）のもの。
 
-実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)。
+実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、報酬が [reward.ts](../../src/domain/reward.ts)。
 
 ## ラウンドの順
 
@@ -60,6 +60,14 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 - 深さは、最上階を 0、最下階を 9 として、原典の10階に伸縮したもの
 - 人数は、戦闘不能の者も数える。レベルの合計は、双方とも行動可能な者だけ。敵のレベルは `hp.count`
 
+## 報酬
+
+出す条件と場所は REQ-89 と [補った判断](../requirements/requirements.md#7-補った判断)。
+
+- 倒した組は、ラウンドの終わりに階から除くときに、`combat.fallen` に覚える（いたマスと、休憩で現れた組か）。勝ったときにまとめて報酬にし、ほかの抜け方なら捨てる
+- 休憩で現れた組かは、`letterMap` の `fromRest` で見分ける。割り当てにない文字（ボス）は、宝箱を残す
+- お金だけの報酬の額は、同じ段階の宝箱に入るお金と同じ式（T-13 の `gold`）
+
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文、使う、隠れる、バックスタブ、かばう、解呪、召喚、敵の特殊攻撃（毒、麻痺、石化、首切り、レベルを下げる、ブレス、呪文、仲間を呼ぶ、逃げ出す）、味方の首切り、装備の `protectsFrom` と `regeneration`、報酬のお金と宝箱。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文、使う、隠れる、バックスタブ、かばう、解呪、召喚、敵の特殊攻撃（毒、麻痺、石化、首切り、レベルを下げる、ブレス、呪文、仲間を呼ぶ、逃げ出す）、味方の首切り、装備の `protectsFrom` と `regeneration`。

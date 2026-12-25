@@ -10,6 +10,7 @@ import { attackOf, delayOf, memberHitChance, monsterHitChance, reachChance } fro
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
+import { giveRewards, recordFallen } from './reward.ts'
 import {
   accept,
   reject,
@@ -281,22 +282,26 @@ export function closeRound(game: Game, context: Context): Accepted {
   const swept = sweep(game)
   if (engaged(swept).length > 0) return accept(identify(swept, context))
   const left = leaveCombat(swept)
-  return accept(left.game, [{ type: 'CombatWon' }, ...left.events])
+  const rewarded = giveRewards(left.game, combatOf(swept).fallen, context)
+  return accept(rewarded.game, [{ type: 'CombatWon' }, ...left.events, ...rewarded.events])
 }
 
 /** 倒した者と、全員を倒したグループを除く。全滅した組は、逃げ道や増援の通り道をふさがないように、階からも除く */
 function sweep(game: Game): Game {
   const combat = combatOf(game)
   const participants = new Set(combat.participants)
+  const fallen = [...combat.fallen]
   const swept = changeParties(game, (party) => {
     if (!participants.has(party.id)) return party
     const groups = party.groups
       .map((group) => ({ ...group, members: group.members.filter(({ hp }) => hp > 0) }))
       .filter(({ members }) => members.length > 0)
-    return groups.length > 0 ? { ...party, groups } : undefined
+    if (groups.length > 0) return { ...party, groups }
+    fallen.push(recordFallen(game, party))
+    return undefined
   })
   const left = engaged(swept).map(({ id }) => id)
-  return { ...swept, combat: { ...combat, participants: left } }
+  return { ...swept, combat: { ...combat, participants: left, fallen } }
 }
 
 // --- 逃走 ----------------------------------------------------------------------

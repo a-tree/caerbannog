@@ -313,6 +313,8 @@ function roundDice(game: ModelState['game'], after: ModelState): Dice {
     chance: ({ kind }) => (kind === 'MemberHits' || kind === 'MonsterHits') && left[kind]-- > 0,
     pick: (question, candidates) => {
       const chosen = candidates.find((id) => id === victim) ?? candidates[0]
+      // 報酬の宝箱は、罠も品もないものにする
+      if (question.kind === 'ChestTrapKind' && chosen !== undefined) return chosen
       if (question.kind !== 'MonsterTarget' || chosen === undefined) throw new Error('想定していない抽選')
       return chosen
     },
@@ -376,10 +378,11 @@ const COMBAT_ACTIONS: Record<string, (before: ModelState, after: ModelState) => 
 }
 
 /**
- * モデルは、奇襲と、倒した分の合計を持たない。経験値は、増えたかどうかだけを比べる。
+ * モデルは、奇襲と、倒した分の合計、宝箱を持たない。勝つと、モデルでは先頭の者がお金を 1 得て、実装では
+ * 宝箱が残るか、お金を分ける（Issue #74）。報酬は tests/domain で確かめるので、増えたお金は比べない。経験値は、増えたかどうかだけを比べる。
  * 効果の期限（Issue #11）は、まだ作っていない。参加者と組の並び順は、意味を持たない
  */
-function simplifyCombat(game: Game, before: Game): Game {
+function simplifyCombat(game: Game, before: Game, isWon: boolean): Game {
   const byId = (a: { id: number }, b: { id: number }) => a.id - b.id
   const { dungeon, combat } = game
   return {
@@ -390,27 +393,34 @@ function simplifyCombat(game: Game, before: Game): Game {
     },
     dungeon: dungeon && {
       ...dungeon,
-      floors: dungeon.floors.map((floor) => ({ ...floor, monsters: floor.monsters.toSorted(byId) })),
+      floors: dungeon.floors.map((floor) => ({
+        ...floor,
+        monsters: floor.monsters.toSorted(byId),
+        ...(isWon && { chests: [] }),
+      })),
     },
     combat: combat && {
       ...combat,
       participants: combat.participants.toSorted((a, b) => a - b),
       surprised: false,
       xp: 0,
+      fallen: [],
     },
-    roster: game.roster.map((c) => ({
-      ...c,
-      xp: c.xp > (before.roster.find(({ id }) => id === c.id)?.xp ?? 0) ? 1 : 0,
-    })),
+    roster: game.roster.map((c) => {
+      const old = before.roster.find(({ id }) => id === c.id)
+      return {
+        ...c,
+        xp: c.xp > (old?.xp ?? 0) ? 1 : 0,
+        gold: isWon ? Math.min(c.gold, old?.gold ?? 0) : c.gold,
+      }
+    }),
   }
 }
-/** モデルでは、勝つと先頭の者がお金を 1 得る。報酬は、まだ作っていない（Issue #10） */
-function withoutReward({ action, game: next }: ModelState): Game {
-  const game = toGame(next)
-  if (action !== 'resolveRound' || next.mode.tag !== 'Exploration') return game
-  const [first] = game.party.members
-  return { ...game, roster: game.roster.map((c) => (c.id === first ? { ...c, gold: c.gold - 1 } : c)) }
-}
+
+/** お金と、未開封の宝箱の数。勝つと、必ずどちらかが増える（REQ-89） */
+const wealthOf = ({ roster, dungeon }: Game): number =>
+  roster.reduce((sum, { gold }) => sum + gold, 0) +
+  (dungeon?.floors ?? []).flatMap(({ chests }) => chests.filter(({ opened }) => !opened)).length
 
 function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { dice: Dice } {
   const unexpected = (question: Question): never => {
@@ -625,7 +635,11 @@ describe('モデルと同じ結果になる', () => {
       expect(forgetUnmodeled(game)).toEqual(forgetUnmodeled(withWalls(toGame(after.game))))
     } else if (after.action in COMBAT_ACTIONS) {
       const old = toGame(before.game)
-      expect(simplifyCombat(forgetUnmodeled(game), old)).toEqual(simplifyCombat(withoutReward(after), old))
+      const isWon = after.action === 'resolveRound' && after.game.mode.tag === 'Exploration'
+      expect(simplifyCombat(forgetUnmodeled(game), old, isWon)).toEqual(
+        simplifyCombat(toGame(after.game), old, isWon),
+      )
+      if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
     } else if (after.action === 'changeClass') {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
     } else if (after.action === 'buyItem') {

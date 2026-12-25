@@ -161,6 +161,8 @@ export type GameEvent =
   | { readonly type: 'TargetGone'; readonly character: number }
   | { readonly type: 'FleeFailed'; readonly cause: FleeFailure }
   | { readonly type: 'CombatWon' }
+  /** 倒した組が残した宝箱の数（REQ-89） */
+  | { readonly type: 'ChestLeft'; readonly count: number }
   /** 1人あたりの経験値（REQ-89, 170） */
   | { readonly type: 'XpGained'; readonly amount: number }
   // ターンの終わりと、街に戻ったとき
