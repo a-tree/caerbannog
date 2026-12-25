@@ -164,6 +164,9 @@ function checkMode(game: Game, report: Report): void {
     if (dungeon && dungeon.markers.length > 0) report('INV-27', '街で目印が残っている')
     if (scenario?.status === 'GoalMet') report('REQ-143', '街に戻ったのに、シナリオが達成になっていない')
     if (scenario?.status === 'Active' && !dungeon) report('REF', '進行中のシナリオの形状がない')
+    if (dungeon?.floors.some(({ monsters }) => monsters.some((m) => m.mode === 'Hostile'))) {
+      report('REQ-121', '街にいるのに、Hostile のモンスターがいる')
+    }
     return
   }
   if (!party.position) report('INV-14', 'ダンジョンにいるのに、位置がない')

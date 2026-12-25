@@ -544,6 +544,7 @@ describe('破られた規則を見つける', () => {
     ['REQ-191', 'トラバサミで動けない', (g) => (g.party.heldTurns = 1)],
     ['INV-27', '目印がある', (g) => (must(g.dungeon).markers = [{ depth: 1, x: 1, y: 1 }])],
     ['REQ-143', '目的を果たしたのに達成になっていない', (g) => (scenario(g).status = 'GoalMet')],
+    ['REQ-121', 'Hostile のモンスターがいる', (g) => (foe(g).mode = 'Hostile')],
   ])('Town で %s: %s', (rule, _name, edit) => {
     const found = findViolations(gameIn('Town', edit), data)
     expect(found.map((v) => v.rule)).toContain(rule)

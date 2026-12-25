@@ -28,6 +28,8 @@ describe('REQ-30: 文字の割り当て', () => {
           expect(own).toHaveLength(rules.monster.formations)
           expect(here).toHaveLength(rules.monster.formations + rules.restAmbush.formations)
           expect(new Set(own.map(idsOf)).size).toBe(own.length)
+          const ambushes = here.filter(({ fromRest }) => fromRest)
+          expect(new Set(ambushes.map(idsOf)).size).toBe(ambushes.length)
           expect(new Set(here.map(({ letter }) => letter)).size).toBe(here.length)
           expect(here.map(({ letter }) => letter)).not.toContain(rules.boss.letter)
         }
@@ -86,7 +88,66 @@ describe('REQ-30: 文字の割り当て', () => {
       }),
     )
   })
-  test('先頭は、確率の合計を分母にして選ぶ。後続は表の確率で続き、階の上限で止まる', () => {
+  test('REQ-47: 休憩で現れる編成は、2階深い階のことも3階深い階のこともある', () => {
+    const only = (deeper: number) =>
+      spread.some((seed) => {
+        const map = make(10, seed)
+        const idsAt = (depth: number) => map.filter((row) => row.depth === depth && !row.fromRest).map(idsOf)
+        return map
+          .filter((row) => row.depth === 1 && row.fromRest)
+          .some((row) => idsAt(1 + deeper).includes(idsOf(row)) && !idsAt(6 - deeper).includes(idsOf(row)))
+      })
+    expect(only(2)).toBe(true)
+    expect(only(3)).toBe(true)
+  })
+  test('文字も、休憩で現れる編成も、無作為に選ぶ', () => {
+    const maps = spread.slice(0, 100).map((seed) => make(5, seed).filter(({ depth }) => depth === 1))
+    const letters = new Set(maps.flatMap((map) => map.map(({ letter }) => letter)))
+    // ボスの文字のほかの全て
+    expect(letters.size).toBe(51)
+    // 選び方を尋ねる候補は、深い2つの階の編成の全て
+    const { dice, asked } = queuedDice({
+      EncounterTier: Array<boolean>(8).fill(true),
+      EncounterLead: [0, 1, 2, 3, 0, 1, 2, 3],
+      Companion: Array<boolean>(8).fill(false),
+      LetterOrder: Array<number>(200).fill(0),
+      AmbushOrder: [3, ...Array<number>(20).fill(0)],
+    })
+    const small = { ...rules, monster: { ...rules.monster, formations: 4 } }
+    const map = createLetterMap(2, { rules: small, tables, dice })
+    expect(asked.find(([kind]) => kind === 'AmbushOrder')).toEqual(['AmbushOrder', 0, 3])
+    const last = map.filter(({ depth, fromRest }) => depth === 2 && !fromRest)
+    const [chosen] = map.filter(({ depth, fromRest }) => depth === 1 && fromRest)
+    expect(chosen?.formation).toEqual(last[3]?.formation)
+  })
+  test('先頭の選び方は、残りの確率の合計を分母にして、上から順に判定する', () => {
+    const [tier] = floors
+    if (!tier) throw new Error('出現階がない')
+    // 合計が 100 にならない表
+    const encounters = [
+      { percent: 40, monsters: ['orc'] },
+      { percent: 30, monsters: ['kobold'] },
+      { percent: 10, monsters: ['rogue'] },
+    ]
+    const { dice, asked } = queuedDice({
+      EncounterTier: [false, true, false, false],
+      EncounterLead: [0, 0],
+      Companion: [false, false],
+      LetterOrder: Array<number>(60).fill(0),
+      AmbushOrder: [0, 0],
+    })
+    const using = { ...tables, monsters: { ...tables.monsters, floors: [{ ...tier, encounters }] } }
+    const small = { ...rules, monster: { ...rules.monster, formations: 2 } }
+    const map = createLetterMap(1, { rules: small, tables: using, dice })
+    expect(new Set(map.map(idsOf))).toEqual(new Set(['kobold', 'rogue']))
+    expect(asked.filter(([kind]) => kind === 'EncounterTier')).toEqual([
+      ['EncounterTier', 40 / 80],
+      ['EncounterTier', 30 / 40],
+      ['EncounterTier', 40 / 80],
+      ['EncounterTier', 30 / 40],
+    ])
+  })
+  test('先頭は、選ばれた行から選ぶ。後続は表の確率で続き、階の上限で止まる', () => {
     const { dice, asked } = queuedDice({
       EncounterTier: [true, true, true, true],
       EncounterLead: [1, 1, 2, 0],

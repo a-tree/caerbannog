@@ -31,7 +31,9 @@ export function createLetterMap(
     const deeper = floors.filter(
       (_, j) => j + 1 >= Math.min(depth + minDeeper, floorCount) && j + 1 <= depth + maxDeeper,
     )
-    const ambushes = shuffle({ kind: 'AmbushOrder' }, deeper.flat(), dice).slice(0, ambushCount)
+    // 2つの階に、同じ並びの編成があることもある
+    const distinct = new Map(deeper.flat().map((row) => [idsOf(row.formation), row])).values()
+    const ambushes = shuffle({ kind: 'AmbushOrder' }, [...distinct], dice).slice(0, ambushCount)
     const small = shuffle({ kind: 'LetterOrder' }, LETTERS, dice)
     const large = shuffle(
       { kind: 'LetterOrder' },
@@ -103,5 +105,7 @@ function halfOf({ monsterId, min, max }: FormationGroup, isLarge: boolean): Form
   return isLarge ? { monsterId, min: Math.ceil(middle), max } : { monsterId, min, max: Math.floor(middle) }
 }
 
+const idsOf = (formation: readonly FormationGroup[]): string =>
+  formation.map(({ monsterId }) => monsterId).join()
 const total = (formation: readonly FormationGroup[]): number =>
   formation.reduce((sum, { min, max }) => sum + min + max, 0)

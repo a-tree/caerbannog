@@ -12,6 +12,7 @@ import { rowOf } from '../../src/domain/tables.ts'
 import { execute } from '../../src/domain/turn.ts'
 import { visibleMonsters } from '../../src/domain/vision.ts'
 import type { Dungeon, Floor, MonsterParty, Scenario } from '../../src/generated/save-data.ts'
+import { draw } from './dungeons.ts'
 import { chain, create, passed, scenarios } from './generated.ts'
 import { gameIn, noDice, queuedDice, rules, scriptedDice, tables } from './games.ts'
 import { accepted } from './operate.ts'
@@ -32,7 +33,16 @@ describe('REQ-31: モンスターの配置', () => {
         const free = new Set<number>()
         for (const floor of dungeon.floors) {
           const { depth, terrain, monsters, doors, stairs, chests, traps, keyItems, oneTimeEvents } = floor
-          const things = [stairs, chests, traps, keyItems, oneTimeEvents, floor.repeatableEvents].flat()
+          const goals = [dungeon.goalAt].filter((goal) => goal.depth === depth)
+          const things = [
+            goals,
+            stairs,
+            chests,
+            traps,
+            keyItems,
+            oneTimeEvents,
+            floor.repeatableEvents,
+          ].flat()
           for (const { x, y } of monsters) {
             expect(terrain[y]?.[x]).toBe('.')
             expect(things.some((thing) => thing.x === x && thing.y === y)).toBe(false)
@@ -113,7 +123,42 @@ describe('REQ-31: モンスターの配置', () => {
       expect({ friendly, boss }).toEqual({ friendly: false, boss: false })
     }
   })
-  test('どの階も、最少から最多までのどれかの数になる', () => {
+  test('組の数、編成、眠っているか、グループの数を、決めた範囲と確率で抽選する', () => {
+    const { dungeon } = draw(['-------', '|<...>|', '|.....|', '-------'])
+    const [row] = withLetters(chain, [1, 2, 3, 4]).letterMap
+    if (!row) throw new Error('編成がない')
+    const formation = (min: number, max: number) => [{ monsterId: 'orc', min, max }]
+    const letterMap = [
+      { ...row, letter: 'a', formation: formation(1, 2) },
+      { ...row, letter: 'B', formation: formation(3, 5) },
+      { ...row, letter: 'c', formation: formation(1, 1), fromRest: true },
+    ]
+    const { dice, asked } = queuedDice({
+      MonsterCount: [3],
+      MonsterCell: [0],
+      MonsterLetter: [1],
+      MonsterAsleep: [false],
+      GroupSize: [4],
+      MonsterHp: [1, 2, 3, 4],
+    })
+    const placed = placeMonsters(dungeon, { ...chain, letterMap }, { rules, tables, dice, nextId: 7 })
+    // 部屋が1つしかないので、3組は置けない
+    expect(placed.floors[0]?.monsters).toMatchObject([
+      {
+        id: 7,
+        letter: 'B',
+        mode: 'IdleWandering',
+        groups: [{ members: [1, 2, 3, 4].map((hp) => ({ hp })) }],
+      },
+    ])
+    expect(asked.filter(([kind]) => kind !== 'MonsterCell' && kind !== 'MonsterHp')).toEqual([
+      ['MonsterCount', 3, 6],
+      ['MonsterLetter', 2],
+      ['MonsterAsleep', 0.5],
+      ['GroupSize', 3, 5],
+    ])
+  })
+  test('どの階も、最少から最多までの数になる。置ける部屋が足りなければ減る', () => {
     const { minMonsters, maxMonsters } = rules.placement
     const floors = spread.slice(0, 60).flatMap((seed) => create(withLetters(chain, seed), seed).floors)
     for (let depth = 1; depth <= chain.floorCount; depth++) {
