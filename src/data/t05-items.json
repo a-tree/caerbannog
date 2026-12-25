@@ -8915,7 +8915,7 @@
       "originalName": "HV. CROSSBOW",
       "kind": "Weapon",
       "slot": "Weapon",
-      "price": 4000,
+      "price": 12000,
       "stock": 0,
       "maxStack": 1,
       "classes": ["Fighter", "Thief", "Samurai", "Lord", "Ninja"],
@@ -8962,18 +8962,19 @@
             "invoke",
             "breaks",
             "doubleDamageTo",
-            "spell"
+            "spell",
+            "price"
           ],
           "kind": "original",
           "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
           "url": "https://emonoya.net/item/5/ap5i_1.html"
         },
         {
-          "fields": ["hit", "price"],
+          "fields": ["hit"],
           "kind": "adjusted",
           "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
           "url": "https://emonoya.net/item/5/ap5i_1.html",
-          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（2）に 4 を足した。価格は 12000 から、同じ区分の宝箱に入る I の品に合わせた"
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（2）に 4 を足した"
         },
         {
           "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
