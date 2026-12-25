@@ -151,6 +151,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   AbrielUnlocked: true,
   Died: true,
   PartyWiped: true,
+  Noticed: true,
   WokeUp: false,
   // 移動中には起きない
   HiddenDoorFound: false,

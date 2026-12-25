@@ -31,11 +31,13 @@ test('起きた順に、1つずつ知らせる。登録したワープ先と、�
     { type: 'RepeatableEventOccurred', definitionId: 'warp-registration' },
     { type: 'WarpRegistered', warp: 'w1' },
     { type: 'WokeUp', character: 1 },
+    { type: 'Noticed' },
   )
-  expect(lines).toHaveLength(4)
+  expect(lines).toHaveLength(5)
   expect(lines[0]).toBe('落とし穴に落ちた！')
   expect(lines[2]).toContain('月の祭壇（地下2階）')
   expect(lines[3]).toContain(NAME)
+  expect(lines[4]).toBe('モンスターに気づかれた！')
 })
 test('REQ-104, 187: 品、イベント、目的を、T-14 の文で知らせる', () => {
   const row = tables.scenarioParts.events.find(({ id }) => id === 'old-hermit')

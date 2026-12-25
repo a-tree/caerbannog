@@ -148,10 +148,11 @@ describe('REQ-36: 大文字の移動', () => {
     const place =
       (x: number, y: number) =>
       ({ floor }: Parts) => {
-        // 目覚めて動くことのない相手にする
+        // 目覚めても、動かず、気づかない相手にする
         const members = [{ hp: 3, status: 'Paralyzed' as const, silenced: false }]
         floor.monsters.push({
           ...monster(1600, x, y),
+          friendly: true,
           groups: [{ monsterId: 'm1', identified: false, members }],
         })
       }
@@ -160,6 +161,21 @@ describe('REQ-36: 大文字の移動', () => {
     expect(xOf(hidden)).toBeLessThanOrEqual(5)
     // 見えているモンスターの手前まで進む
     expect(xOf(run('Right', place(8, 1), rows, scenario))).toBe(7)
+  })
+
+  test('見えているモンスターに気づかれたら止まる', () => {
+    const rows = ['------------', '|<@.......>|', '|..........|', '------------']
+    // 動けないが、見ることはできる相手
+    const watcher = ({ floor }: Parts) => {
+      const members = [{ hp: 3, status: 'Paralyzed' as const, silenced: false }]
+      floor.monsters.push({
+        ...{ ...monster(1600, 10, 2), mode: 'IdleWandering' },
+        groups: [{ monsterId: 'm1', identified: false, members }],
+      })
+    }
+    const ran = run('Right', watcher, rows, scenarioWithMonsters())
+    expect(ran.events.at(-1)).toEqual({ type: 'Noticed' })
+    expect(xOf(ran)).toBeLessThan(9)
   })
 
   test('REQ-172: 眠っている仲間が目覚めても止まらない', () => {

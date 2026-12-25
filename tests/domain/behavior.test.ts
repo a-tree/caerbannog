@@ -224,7 +224,24 @@ describe('REQ-75: 視認', () => {
     ])
     expect(noticed.foes).toEqual([hunter(8, 3, { lastSeen: { x: 1, y: 2 } })])
     expect(noticed.game.mode).toBe('Exploration')
+    expect(noticed.events).toEqual([{ type: 'Noticed' }])
     expect(act(game, { Wander: [STAY], MonsterNotices: [false] }).foes).toEqual([foe(8, 3)])
+  })
+  test('見えないモンスターに気づかれても、知らせない', () => {
+    const ghost = foe(8, 3, { groups: [group('shade', 'Ok')] })
+    const { foes, events } = act(waiting(HALL, [ghost]), { Wander: [STAY], MonsterNotices: [true] })
+    expect(foes[0]?.mode).toBe('Hostile')
+    expect(events).toEqual([])
+  })
+  test('すでに追っている相手のことは、知らせない', () => {
+    expect(act(waiting(HALL, [hunter(8, 2)])).events).toEqual([])
+  })
+  test('ドアに立つと、部屋の壁沿いのパーティを見落とす', () => {
+    const rows = ['-----------', '|<>.|@....|', '|...|.....|', '|...|.....|', '|...+.....|', '-----------']
+    const game = waiting(rows, [foe(4, 4, { groups: [group('m1', 'Paralyzed')] })])
+    // 視認の抽選も起きない
+    act(partyAt(game, 5, 1))
+    act(partyAt(game, 8, 4), { MonsterNotices: [false] })
   })
   test('動いた後のマスから見る', () => {
     // ドアのマスに出ると、部屋の中が見える
@@ -414,10 +431,10 @@ describe('REQ-77: 追跡', () => {
 })
 
 describe('REQ-78: 見失った後', () => {
-  test('最後に見た場所へ向かい、見えない間のターンを数える', () => {
+  test('最後に見た場所へ向かう。近づいている間のターンは数えない', () => {
     const lastSeen = { x: 9, y: 3 }
     const { foes } = act(waiting(SPLIT, [hunter(6, 3, { lastSeen, lostSightTurns: 1 })]))
-    expect(foes).toEqual([hunter(7, 3, { lastSeen, lostSightTurns: 2 })])
+    expect(foes).toEqual([hunter(7, 3, { lastSeen, lostSightTurns: 1 })])
   })
   test('今の居場所ではなく、最後に見た場所へ向かう', () => {
     const rows = ['-----------', '|<>@......|', '|.-------.|', '|.........|', '-----------']
@@ -427,16 +444,16 @@ describe('REQ-78: 見失った後', () => {
   })
   test('着いても見つからなければ、残りのターンはその辺りを徘徊する', () => {
     const there = act(waiting(SPLIT, [hunter(7, 2, { lastSeen: { x: 8, y: 2 }, lostSightTurns: 4 })]))
-    expect(there.foes).toEqual([hunter(8, 2, { lostSightTurns: 5 })])
+    expect(there.foes).toEqual([hunter(8, 2, { lostSightTurns: 4 })])
     const wandering = again(there.game, { Wander: [go('Up')] })
-    expect(wandering.foes).toEqual([hunter(8, 1, { lostSightTurns: 6 })])
+    expect(wandering.foes).toEqual([hunter(8, 1, { lostSightTurns: 5 })])
   })
   test('動く前に見えていれば、動いて見えなくなっても、その場所へ向かう', () => {
     const rows = ['-----------', '|<@>.+#----', '|....|#----', '|....|####|', '-----------']
     const seen = act(
       partyAt(waiting(rows, [hunter(5, 1, { lastSeen: { x: 1, y: 3 }, lostSightTurns: 5 })]), 7, 3),
     )
-    expect(seen.foes).toEqual([hunter(6, 1, { lastSeen: { x: 7, y: 3 }, lostSightTurns: 1 })])
+    expect(seen.foes).toEqual([hunter(6, 1, { lastSeen: { x: 7, y: 3 } })])
     expect(again(partyAt(seen.game, 9, 3)).foes[0]).toMatchObject({ x: 6, y: 2 })
   })
   test.each([
@@ -466,16 +483,26 @@ describe('REQ-78: 見失った後', () => {
     expect(foes[0]).toMatchObject({ mode: 'Hostile', lostSightTurns: 0 })
   })
   test('規則のターン数が過ぎたら、徘徊に戻り、見た場所も忘れる', () => {
-    const chaser = (lostSightTurns: number) =>
-      waiting(SPLIT, [hunter(6, 3, { lastSeen: { x: 9, y: 3 }, lostSightTurns })])
-    expect(act(chaser(LIMIT - 2)).foes[0]).toMatchObject({ mode: 'Hostile', lostSightTurns: LIMIT - 1 })
-    expect(act(chaser(LIMIT - 1)).foes).toEqual([foe(7, 3)])
+    // 着いて忘れた後の、徘徊
+    const lost = (lostSightTurns: number) =>
+      act(waiting(SPLIT, [hunter(8, 2, { lostSightTurns })]), { Wander: [go('Up')] }).foes
+    expect(lost(LIMIT - 2)[0]).toMatchObject({ mode: 'Hostile', lostSightTurns: LIMIT - 1 })
+    expect(lost(LIMIT - 1)).toEqual([foe(8, 1)])
+  })
+  test('ふさがれて近づけない間は数え、いつまでも待たない', () => {
+    const rows = ['-------------', '|<@.+......>|', '-------------']
+    const lastSeen = { x: 6, y: 1 }
+    const block = foe(8, 1, { groups: [group('m1', 'Paralyzed')] }, FOE + 1)
+    const wait = (lostSightTurns: number) =>
+      act(waiting(rows, [hunter(9, 1, { lastSeen, lostSightTurns }), block])).foes[0]
+    expect(wait(3)).toMatchObject({ x: 9, lostSightTurns: 4 })
+    expect(wait(LIMIT - 1)).toEqual(foe(9, 1))
   })
   test('視認の距離より離れても、見失う', () => {
     const rows = ['----------------', '|<>............|', '|@.............|', '----------------']
     const lastSeen = { x: 1, y: 2 }
     expect(act(waiting(rows, [hunter(13, 2, { lastSeen })])).foes[0]).toMatchObject({
-      ...{ x: 12, lostSightTurns: 1 },
+      ...{ x: 12, lostSightTurns: 0 },
       lastSeen,
     })
   })

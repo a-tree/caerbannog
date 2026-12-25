@@ -81,8 +81,8 @@
   "sight": {
     "distance": 10,
     "percent": 50,
-    "sopicPercent": 25,
-    "masopicResistedPercent": 25
+    "sopicPercent": 10,
+    "masopicResistedPercent": 10
   },
   "monster": {
     "lostSightTurns": 20,

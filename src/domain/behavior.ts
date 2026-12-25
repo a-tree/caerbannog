@@ -78,8 +78,10 @@ function actOne(
     canPass(floor, rested, to) &&
     leavesRoom(floor, rested, to)
   const canMove = hasMember(before, ({ status }) => status === 'Ok')
-  const moved = canMove ? move(rested, floor, position, isFree, context) : rested
-  return look(before, moved, canSee(floor, moved, position, context.rules), game, context)
+  const moved = canMove
+    ? move(rested, floor, position, isFree, context)
+    : { party: rested, approaches: false }
+  return look(before, moved, canSee(floor, moved.party, position, context.rules), game, context)
 }
 
 /** 眠っている者の目覚め（REQ-172） */
@@ -97,13 +99,19 @@ function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): M
 
 // --- 動く ----------------------------------------------------------------------
 
+interface Moved {
+  readonly party: MonstersView
+  /** 最後に見た場所へ、1歩近づいたか */
+  readonly approaches: boolean
+}
+
 function move(
   before: MonstersView,
   floor: FloorView,
   position: Cell,
   isFree: (to: Cell) => boolean,
   { dice, rules }: Context,
-): MonstersView {
+): Moved {
   const sees = before.mode === 'Hostile' && canSee(floor, before, position, rules)
   // 動いて見えなくなっても、ここで見た場所へ向かえるように、先に覚える
   const party = sees ? pursue(before, position) : before
@@ -111,14 +119,15 @@ function move(
   const route = lastSeen && findRoute(floor, party, lastSeen, isFree)
   if (route && (sees || route.leads)) {
     const moved = { ...party, ...route.next }
-    return isSameCell(moved, lastSeen) ? forget(moved) : moved
+    const { approaches } = route
+    return { party: isSameCell(moved, lastSeen) ? forget(moved) : moved, approaches }
   }
-  if (sees) return party
+  if (sees) return { party, approaches: false }
   // 徘徊する。最後に見た場所に、着いたか、もう着けないなら、忘れる（REQ-77）
   const question = { kind: 'Wander', monsterParty: party.id } as const
   const { dx, dy } = dice.pick(question, Object.values(STEPS))
   const to = { x: party.x + dx, y: party.y + dy }
-  return { ...forget(party), ...(isFree(to) && to) }
+  return { party: { ...forget(party), ...(isFree(to) && to) }, approaches: false }
 }
 
 /** モンスターが、隣のマスへ通れるか。施錠か通行条件のあるドアは通れない */
@@ -133,6 +142,7 @@ interface Route {
   readonly next: Cell | undefined
   /** target に着けるか。隣まで来て、そこに入れないなら false */
   readonly leads: boolean
+  readonly approaches: boolean
 }
 
 /**
@@ -154,8 +164,9 @@ function findRoute(
       .filter((cell) => steps.get(keyOf(cell)) === count && isFree(cell))
       .sort((a, b) => straight(a) - straight(b))[0]
   const closer = nearest(here - 1)
-  if (here === 1) return { next: closer, leads: closer !== undefined }
-  return { next: closer ?? nearest(here), leads: true }
+  const approaches = closer !== undefined
+  if (here === 1) return { next: closer, leads: approaches, approaches }
+  return { next: closer ?? nearest(here), leads: true, approaches }
 }
 
 /** target まで歩くマスの数。from まで分かったら、それより遠くは調べない。ほかのモンスターは、いないものとする */
@@ -184,7 +195,7 @@ const around = ({ x, y }: Cell): Cell[] =>
 /** 動いた後の、視認と見失い（REQ-75, 78〜80）。before は行動の前 */
 function look(
   before: MonstersView,
-  party: MonstersView,
+  { party, approaches }: Moved,
   sees: boolean,
   game: Game,
   { dice, rules, tables }: Context,
@@ -192,6 +203,8 @@ function look(
   const { position } = placeOf(game)
   if (party.mode === 'Hostile') {
     if (sees) return pursue(party, position)
+    // 最後に見た場所へ近づいている間は数えない。ふさがれている間は、いつまでも待たないように数える
+    if (approaches) return party
     const lostSightTurns = party.lostSightTurns + 1
     return lostSightTurns >= rules.monster.lostSightTurns ? giveUp(party) : { ...party, lostSightTurns }
   }

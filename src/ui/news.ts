@@ -88,6 +88,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${warpName(event.warp, game, tables)}を登録した`
     case 'WokeUp':
       return `${nameOf(event.character)}は目を覚ました`
+    case 'Noticed':
+      return 'モンスターに気づかれた！'
     case 'HiddenDoorFound':
       return '隠しドアを見つけた'
     case 'TrapFound':

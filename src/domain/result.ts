@@ -63,6 +63,8 @@ export type Reason =
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 export type GameEvent =
   | { readonly type: 'WokeUp'; readonly character: number }
+  /** 見えているモンスターに気づかれた（REQ-75） */
+  | { readonly type: 'Noticed' }
   /** 呪われて外せなくなった（REQ-119） */
   | { readonly type: 'CursedItemEquipped'; readonly character: number; readonly item: number }
   /** BISHOP が、確認した者か拾った者（character）の品の呪いを見分けた（REQ-118） */

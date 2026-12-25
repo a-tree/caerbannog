@@ -20,7 +20,7 @@ import { search } from './search.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
-import { recordSeen } from './vision.ts'
+import { recordSeen, visibleMonsters } from './vision.ts'
 import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
 import { sufferPoison, wipeOut } from './wipe.ts'
 
@@ -211,8 +211,21 @@ function monsterTurn(game: Game, context: Context): Accepted {
   })
   const roster = game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' as const } : c))
   const next = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, context)
-  return accept(
-    next.mode === 'Exploration' ? recordSeen(next, tables) : next,
-    woken.map((character) => ({ type: 'WokeUp', character })),
-  )
+  return accept(next.mode === 'Exploration' ? recordSeen(next, tables) : next, [
+    ...woken.map((character) => ({ type: 'WokeUp' as const, character })),
+    ...(isNoticed(game, next, tables) ? [{ type: 'Noticed' as const }] : []),
+  ])
 }
+
+/** 見えているモンスターパーティが、新しくパーティに気づいたか。見えない相手のことは、教えない */
+function isNoticed(before: Game, after: Game, tables: Context['tables']): boolean {
+  const hunting = new Set(huntersIn(before))
+  const started = huntersIn(after).filter((id) => !hunting.has(id))
+  if (started.length === 0) return false
+  const visible = visibleMonsters(after, tables)
+  return started.some((id) => visible.includes(id))
+}
+const huntersIn = (game: Game): number[] =>
+  placeOf(game)
+    .floor.monsters.filter(({ mode }) => mode === 'Hostile')
+    .map(({ id }) => id)
