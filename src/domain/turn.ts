@@ -1,6 +1,7 @@
 import type { Arrival } from './arrival.ts'
 import type { Rules } from '../generated/rules.ts'
 import { placeOf } from './cells.ts'
+import { actMonsters } from './behavior.ts'
 import { executeChest, type ChestCommand } from './chest.ts'
 import { disarmTrap, type DisarmCommand } from './disarm.ts'
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
@@ -10,6 +11,7 @@ import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
 import { enterDungeon, executeMovement, type MovementCommand } from './movement.ts'
 import { deadMembers, hasAbleMember } from './party.ts'
+import { canSee } from './pursuit.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
@@ -18,7 +20,7 @@ import { search } from './search.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
-import { hasLineOfSight, recordSeen } from './vision.ts'
+import { recordSeen } from './vision.ts'
 import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
 import { sufferPoison, wipeOut } from './wipe.ts'
 
@@ -61,7 +63,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'EnterCamp':
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
-      return isWatched(game) ? reject('SeenByHostile') : accept({ ...game, mode: 'Camp' })
+      return isWatched(game, context.rules) ? reject('SeenByHostile') : accept({ ...game, mode: 'Camp' })
     case 'LeaveCamp':
       if (game.mode !== 'Camp') return reject('WrongMode')
       return accept(recordSeen({ ...game, mode: 'Exploration' }, context.tables))
@@ -167,15 +169,10 @@ function settle(before: Game, { game, events, next }: Arrival, context: Context)
   return accept({ ...ended.game, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, told)
 }
 
-/** Hostile のモンスターパーティに見られているか（REQ-126）。距離の制限は、T-09 ができてから Issue #9 で合わせる */
-function isWatched(game: Game): boolean {
+/** Hostile のモンスターパーティに見られているか（REQ-126） */
+function isWatched(game: Game, rules: DeepReadonly<Rules>): boolean {
   const { position, floor } = placeOf(game)
-  return floor.monsters.some(
-    (party) =>
-      party.mode === 'Hostile' &&
-      party.groups.some(({ members }) => members.some(({ status }) => status !== 'Asleep')) &&
-      hasLineOfSight(floor, party, position),
-  )
+  return floor.monsters.some((party) => party.mode === 'Hostile' && canSee(floor, party, position, rules))
 }
 
 /** ターンを使う行動の終わり（REQ-05, 174）。毒で全滅したら街に戻る。効果の期限（REQ-94）は Issue #11 で足す */
@@ -204,18 +201,16 @@ export function advance(game: Game, context: Context): Accepted {
   return monsterTurn(game, context)
 }
 
-/** 眠っている味方の目覚め → モンスターの行動（REQ-172）。モンスターの分は Issue #9 で足す */
-function monsterTurn(game: Game, { dice, rules, tables }: Context): Accepted {
+/** 眠っている味方の目覚め → モンスターの行動（REQ-172） */
+function monsterTurn(game: Game, context: Context): Accepted {
+  const { dice, rules, tables } = context
   const probability = rules.wakePercent.individual / 100
   const woken = game.party.members.filter((id) => {
     const sleeping = game.roster.some((c) => c.id === id && c.status === 'Asleep')
     return sleeping && dice.chance({ kind: 'Wake', character: id }, probability)
   })
-  const next: Game = {
-    ...game,
-    phase: { kind: 'Input' },
-    roster: game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' } : c)),
-  }
+  const roster = game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' as const } : c))
+  const next = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, context)
   return accept(
     next.mode === 'Exploration' ? recordSeen(next, tables) : next,
     woken.map((character) => ({ type: 'WokeUp', character })),

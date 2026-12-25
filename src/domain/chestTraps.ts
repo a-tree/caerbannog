@@ -1,7 +1,8 @@
 import type { AntiCasterTrap, BlastTrap, ChestTrap } from '../generated/t10-traps.ts'
-import { placeOf, withFloor, type FloorView } from './cells.ts'
+import { placeOf, withFloor } from './cells.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { isDead } from './party.ts'
+import { changeMonsters, pursue, wake } from './pursuit.ts'
 import { resistChance } from './resistance.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -101,19 +102,9 @@ function poison(game: Game, characters: readonly number[]): Accepted {
 
 /** 同じ階のモンスターを全て目覚めさせ、Hostile にする（REQ-193）。友好的な相手は変わらない */
 function alert(game: Game): Game {
-  const { dungeon, floor } = placeOf(game)
-  const monsters = floor.monsters.map((party): FloorView['monsters'][number] =>
-    party.friendly
-      ? party
-      : {
-          ...party,
-          mode: 'Hostile',
-          lostSightTurns: 0,
-          groups: party.groups.map((group) => ({
-            ...group,
-            members: group.members.map((m) => (m.status === 'Asleep' ? { ...m, status: 'Ok' } : m)),
-          })),
-        },
+  const { dungeon, position, floor } = placeOf(game)
+  const monsters = floor.monsters.map((party) =>
+    party.friendly ? party : pursue(changeMonsters(party, wake), position),
   )
   return { ...game, dungeon: withFloor(dungeon, { ...floor, monsters }) }
 }

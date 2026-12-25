@@ -453,7 +453,9 @@ describe('T-10: 宝箱の罠', () => {
     const after = accepted(game, OPEN, noDice, {}, [sprung('alarm'), EMPTY])
     const [first, second, third, friend] = floorOf(after).monsters
     for (const party of [first, second, third]) {
-      expect(party).toMatchObject({ mode: 'Hostile', lostSightTurns: 0 })
+      // 音のした所へ集まる（REQ-77）
+      const { x, y } = game.party.position ?? {}
+      expect(party).toMatchObject({ mode: 'Hostile', lostSightTurns: 0, lastSeen: { x, y } })
       expect(party?.groups[0]?.members[0]?.status).toBe('Ok')
     }
     expect(friend).toEqual(floorOf(game).monsters[3])

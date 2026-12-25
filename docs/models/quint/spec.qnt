@@ -458,7 +458,7 @@ module spec {
       else updMonster(g, m, q => { ...q, lostSightTurns: q.lostSightTurns + 1 })
     }
     else if (p.mode == IdleWandering and seen and not(p.friendly) and ch.sights.contains(m)
-        and (hasEffect(g, Masopic) implies m == BOSS))           // MASOPIC はボスに効かない
+        and (hasEffect(g, Masopic) implies m == BOSS))           // ボスには効きにくいだけで、気づかれうる
       updMonster(g, m, q => { ...q, mode: Hostile, lostSightTurns: 0 })
     else g
   }

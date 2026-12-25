@@ -520,6 +520,12 @@ describe('破られた規則を見つける', () => {
         floor(g).oneTimeEvents.push({ x: 3, y: 1, eventId: 'e2' })
       },
     ],
+    ['REQ-77', '追跡していない相手の、最後に見た場所', (g) => (foe(g).lastSeen = { x: 1, y: 1 })],
+    [
+      'REQ-77',
+      '壁の中の、最後に見た場所',
+      (g) => Object.assign(foe(g), { mode: 'Hostile', lastSeen: { x: 0, y: 0 } }),
+    ],
     ['INV-28', '友好的な Hostile', (g) => Object.assign(foe(g), { friendly: true, mode: 'Hostile' })],
     ['INV-13', 'ほかの階にだけ割り当てのある文字の', (g) => scenario(g).letterMap.shift()],
     ['INV-13', '割り当てのない文字のモンスターパーティ', (g) => (foe(g).letter = 'Z')],

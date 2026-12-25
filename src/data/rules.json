@@ -78,6 +78,12 @@
     "individual": 20,
     "idleParty": 0.5
   },
+  "sight": {
+    "distance": 10,
+    "percent": 50,
+    "sopicPercent": 25,
+    "masopicResistedPercent": 25
+  },
   "monster": {
     "lostSightTurns": 20,
     "formations": 8,

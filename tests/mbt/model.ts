@@ -73,6 +73,8 @@ export interface ModelState {
   game: ModelGame
   /** 手元のセーブファイル。Game と同じ項目のうち、phase と combat がない */
   saved: Omit<ModelGame, 'phase' | 'combat'>
+  /** monsterTurn で選ばれたもの。wanders は、モンスターの番号ごとの方向 */
+  picks: { wanders: Map<number, [number, number]>; sights: number[]; wakes: number[]; wakers: number[] }
 }
 
 /** ITF の値を、普通の値に直す。集合は並べ替えた配列、数と文字列のほかを鍵にする Map は JSON を鍵にする */
@@ -110,9 +112,21 @@ export function readTraces(): { file: string; states: ModelState[] }[] {
         result: decode(state.lastResult) as ModelState['result'],
         game: decode(state.game) as ModelGame,
         saved: decode(state.saved) as ModelState['saved'],
+        picks: picksOf(decode(state['mbt::nondetPicks']) as Record<string, Tagged>),
       })),
     }
   })
+}
+
+function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
+  const pick = <T>(name: string, otherwise: T): T =>
+    picks[name]?.tag === 'Some' ? (picks[name].value as T) : otherwise
+  return {
+    wanders: new Map([1, 2, 3, 4, 5].map((id) => [id, pick(`wander${id}`, [0, 0] as [number, number])])),
+    sights: pick('sights', []),
+    wakes: pick('wakes', []),
+    wakers: pick('wakers', []),
+  }
 }
 
 // --- 配置（docs/models/quint/spec.qnt の layoutOf）。1マスは [階, x, y] ---
@@ -411,5 +425,36 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             goalAt: { depth: 2, x: 3, y: 0 },
             markers: dungeon.markerPlacedAt,
           },
+  }
+}
+
+/**
+ * モデルの部屋の仕切り（x が 0 のマスと、1 以上のマスの間）を、壁とドアにした地図に直す。
+ * モンスターの行動だけに使うので、階段や品の位置は直さない
+ */
+export function withWalls(game: Game): Game {
+  if (!game.dungeon) return game
+  const shift = <T extends { readonly x: number }>(cell: T): T => ({
+    ...cell,
+    x: cell.x + (cell.x > 0 ? 1 : 0),
+  })
+  const widen = (rows: readonly string[]) => rows.map((row) => `${row.slice(0, 1)}${row}`)
+  const { position } = game.party
+  return {
+    ...game,
+    party: { ...game.party, position: position && shift(position) },
+    dungeon: {
+      ...game.dungeon,
+      floors: game.dungeon.floors.map((floor) => ({
+        ...floor,
+        width: floor.width + 1,
+        terrain: ['.+...', '.|...'],
+        lighting: widen(floor.lighting),
+        explored: widen(floor.explored),
+        doors: [{ x: 1, y: 0, hidden: false, locked: false, conditionId: null }],
+        repeatableEvents: floor.repeatableEvents.map(shift),
+        monsters: floor.monsters.map(shift),
+      })),
+    },
   }
 }

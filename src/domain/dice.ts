@@ -87,6 +87,8 @@ export type Question =
         'MonsterCount' | 'MonsterCell' | 'MonsterLetter' | 'MonsterAsleep' | 'GroupSize' | 'MonsterHp'
     }
   | { readonly kind: 'Friendly'; readonly monsterParty: number }
+  // モンスターの行動。MonsterWakes は、IdleAsleep ならパーティごとに、ほかは1体ごとに1回
+  | { readonly kind: 'MonsterWakes' | 'MonsterNotices' | 'Wander'; readonly monsterParty: number }
   // マスを選ぶ
   | { readonly kind: `${Purpose}${'Room' | 'Cell'}` }
 

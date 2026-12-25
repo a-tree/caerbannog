@@ -148,7 +148,12 @@ describe('REQ-36: 大文字の移動', () => {
     const place =
       (x: number, y: number) =>
       ({ floor }: Parts) => {
-        floor.monsters.push(monster(1600, x, y))
+        // 目覚めて動くことのない相手にする
+        const members = [{ hp: 3, status: 'Paralyzed' as const, silenced: false }]
+        floor.monsters.push({
+          ...monster(1600, x, y),
+          groups: [{ monsterId: 'm1', identified: false, members }],
+        })
       }
     const hidden = run('Right', place(5, 4), rows, scenario)
     expect(xOf(hidden)).toBeGreaterThan(2)

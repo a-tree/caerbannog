@@ -18,6 +18,7 @@
     "exploration",
     "trap",
     "wakePercent",
+    "sight",
     "monster",
     "combat",
     "experience",
@@ -427,6 +428,37 @@
           "minimum": 0,
           "maximum": 100,
           "description": "IdleAsleep のモンスターパーティ。パーティごとに1回判定し、成功したら全員が目覚める"
+        }
+      }
+    },
+    "sight": {
+      "type": "object",
+      "description": "モンスターの視認",
+      "additionalProperties": false,
+      "required": ["distance", "percent", "sopicPercent", "masopicResistedPercent"],
+      "properties": {
+        "distance": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "見通せるときに、パーティが見える距離。斜めも 1 と数える（REQ-75, 126）"
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "徘徊中のモンスターパーティが、1ターンごとに気づく確率（REQ-75）"
+        },
+        "sopicPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "SOPIC が有効なときに気づく確率（REQ-79）"
+        },
+        "masopicResistedPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "MASOPIC が有効なときに、効きにくい相手が気づく確率（REQ-80）"
         }
       }
     },

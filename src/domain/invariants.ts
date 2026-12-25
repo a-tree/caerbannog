@@ -475,6 +475,10 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
     for (const party of floor.monsters) {
       if (!isPassable(floor, party)) report('INV-15', `モンスターパーティ ${party.id} が通れるマスにいない`)
       if (party.friendly && party.mode === 'Hostile') report('INV-28', `友好的な ${party.id} が Hostile`)
+      const { lastSeen } = party
+      if (lastSeen && (party.mode !== 'Hostile' || !isPassable(floor, lastSeen))) {
+        report('REQ-77', `${party.id} の最後に見た場所が、追跡していないのにあるか、通れないマスにある`)
+      }
       // ボスは編成とは別に置き、編成に使っていない文字で表す
       if (letters.has(letterKey(floor.depth, party.letter)) === party.boss) {
         report('INV-13', `${floor.depth} 階の文字 ${party.letter} が、編成の割り当てと合わない`)

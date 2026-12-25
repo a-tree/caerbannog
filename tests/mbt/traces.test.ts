@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { createSession, type Ports, type SessionResult } from '../../src/application/session.ts'
-import { createDice } from '../../src/domain/dice.ts'
+import { createDice, type Dice, type Question } from '../../src/domain/dice.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
+import { forget } from '../../src/domain/pursuit.ts'
 import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
 import {
   advance,
@@ -24,7 +25,8 @@ import {
   scriptedDice,
   tables as realTables,
 } from '../domain/games.ts'
-import { readTraces, toGame, type ModelState } from './model.ts'
+import { STEPS } from '../../src/domain/cells.ts'
+import { readTraces, toGame, withWalls, type ModelState } from './model.ts'
 
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
 // ステップごとに移すので、まだ作っていない操作がトレースの途中にあっても、残りを確かめられる
@@ -50,6 +52,9 @@ interface Step {
   game: Game
 }
 type Run = (before: ModelState, after: ModelState) => Step | Promise<Step>
+
+/** モデルの、退魔の効くモンスター（docs/models/quint/spec.qnt の UNDEAD） */
+const UNDEAD = 3
 
 const context: Context = { dice: noDice, rules, tables, createDungeon: noDungeon }
 /** モデルでは、どのモンスターも友好的になりうる */
@@ -175,6 +180,12 @@ const ACTIONS: Record<string, Run> = {
     const result = advance(toGame(game), context)
     return { result, game: result.game }
   },
+  // 抽選の答えは、モデルの選んだものに合わせる
+  monsterTurn: ({ game }, { picks }) => {
+    const context = { ...answering(picks), rules, tables, createDungeon: noDungeon }
+    const result = advance(withWalls(toGame(game)), context)
+    return { result, game: result.game }
+  },
   // モデルは、HP が必ず 1 回復する
   rest: ({ game }) => run(toGame(game), { type: 'Rest' }, { ...context, dice: scriptedDice(() => true) }),
   enterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
@@ -209,10 +220,53 @@ const ACTIONS: Record<string, Run> = {
   rejectNewGame: (before) => withSession(before, (session) => session.newGame({ confirmed: false })),
 }
 
+function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { dice: Dice } {
+  const unexpected = (question: Question): never => {
+    throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
+  }
+  const chance: Dice['chance'] = (question) => {
+    if (question.kind === 'Wake') return wakers.includes(question.character)
+    if (question.kind === 'MonsterWakes') return wakes.includes(question.monsterParty - 100)
+    if (question.kind === 'MonsterNotices') return sights.includes(question.monsterParty - 100)
+    return unexpected(question)
+  }
+  const pick: Dice['pick'] = (question, candidates) => {
+    if (question.kind !== 'Wander') return unexpected(question)
+    const [dx, dy] = wanders.get(question.monsterParty - 100) ?? []
+    const index = Object.values(STEPS).findIndex((step) => step.dx === dx && step.dy === dy)
+    return candidates[index] ?? unexpected(question)
+  }
+  return { dice: { chance, pick, roll: unexpected } }
+}
+
+/**
+ * 実装とモデルの違いのため、比べられない monsterTurn か。違いは次のとおり
+ * - 接触による戦闘（Issue #10）と退魔（Issue #9）は、まだ作っていない
+ * - モデルのドアは、マスを占めない。実装では、隣の部屋まで1ターン多くかかる
+ * - 見失った相手は、モデルでは今の居場所へ、実装では最後に見た場所へ向かう（ADR 0002）
+ */
+function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState): boolean {
+  if (game.mode.tag !== next.mode.tag) return true
+  const sideOf = (x: number) => (x === 0 ? 'Left' : 'Right')
+  const hasPriest = game.party.some((id) => {
+    const member = game.roster.get(id)
+    return (
+      member?.class.tag === 'Priest' && [member.status.tag, next.roster.get(id)?.status.tag].includes('Ok')
+    )
+  })
+  return [...game.monsters].some(([id, { position, mode, asleep }]) => {
+    if (position.depth !== game.position.depth || asleep) return false
+    if (id === UNDEAD && hasPriest) return true
+    const side = sideOf(position.x)
+    if (mode.tag === 'Hostile') return side !== sideOf(game.position.x)
+    return sideOf(position.x + (picks.wanders.get(id)?.[0] ?? 0)) !== side
+  })
+}
+
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
   8: ['move', 'passFriendly', 'restAndAmbush'],
-  9: ['castSpellInField', 'monsterTurn', 'rangedAttack'],
+  9: ['castSpellInField', 'rangedAttack'],
   10: ['joinCombat', 'moveIntoMonster', 'reinforcementWaits', 'resolveRound'],
   11: [
     ...['castBuffInCamp', 'castHealInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
@@ -241,11 +295,12 @@ function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
   return { ...expected, roster: expected.roster.map(keep) }
 }
 
-/** モデルは、見た所の記録と、続けて休憩した回数を持たない */
+/** モデルは、見た所の記録、最後に見た場所、続けて休憩した回数を持たない */
 function forgetUnmodeled(game: Game): Game {
   const floors = game.dungeon?.floors.map((floor) => ({
     ...floor,
     explored: floor.explored.map((row) => '0'.repeat(row.length)),
+    monsters: floor.monsters.map(forget),
   }))
   return { ...game, consecutiveRests: 0, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
 }
@@ -296,6 +351,7 @@ test('モデルが通る全ての状態を、不変条件の検査が正しい�
 describe('モデルと同じ結果になる', () => {
   const covered = steps.flatMap((step) => {
     const act = ACTIONS[step.after.action]
+    if (step.after.action === 'monsterTurn' && isIncomparable(step.before, step.after)) return []
     return act ? [{ ...step, act }] : []
   })
   test('実装済みの操作は、どれもトレースに1回は出てくる', () => {
@@ -320,6 +376,8 @@ describe('モデルと同じ結果になる', () => {
       const expected = toGame(after.game)
       expect(game.scenario?.status).toBe(expected.scenario?.status)
       expect({ ...forgetUnmodeled(game), scenario: null }).toEqual({ ...expected, scenario: null })
+    } else if (after.action === 'monsterTurn') {
+      expect(forgetUnmodeled(game)).toEqual(forgetUnmodeled(withWalls(toGame(after.game))))
     } else if (after.action === 'changeClass') {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
     } else if (after.action === 'buyItem') {
