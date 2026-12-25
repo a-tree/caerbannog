@@ -23,7 +23,7 @@ export const COMMANDS: readonly CommandHelp[] = [
   { keys: '.', text: '休憩する。HP が少しずつ回復する' },
   { keys: 'c', text: 'キャンプに入る。セーブもここでできる' },
   { keys: 's', text: '周囲の罠と隠しドアを探す' },
-  { keys: '^', text: '罠を解除する' },
+  { keys: '^', text: '続けて方向を押すと、隣の見つけた罠を解除する。. なら足元の罠' },
   { keys: 't', text: '物を投げるか、矢などを撃つ' },
   { keys: 'z', text: '呪文を唱える' },
   { keys: '?', text: '続けて押した文字の、コマンドを説明する。* なら全てを示す' },

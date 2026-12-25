@@ -1,4 +1,5 @@
 import type { Direction } from '../domain/cells.ts'
+import type { TrapTarget } from '../domain/disarm.ts'
 import type { Command } from '../domain/turn.ts'
 
 /** KeyboardEvent のうち、判定に使う項目 */
@@ -45,13 +46,15 @@ export function readKey(event: KeyInput): KeyReading {
 }
 
 /** 移動画面で、続きの入力を待っているキー。なければ null */
-export type Pending = 'm' | '?' | '/' | null
+export type Pending = 'm' | '^' | '?' | '/' | null
 
 /** Pending と Ignored のほかは、どれも待ちを終える */
 export type FieldAction =
   | { readonly type: 'Command'; readonly command: Command }
   /** 止まる所まで動き続ける（REQ-36） */
   | { readonly type: 'Run'; readonly direction: Direction }
+  /** 解除する罠を選んだ。続けて、担当者を選ぶ（REQ-57） */
+  | { readonly type: 'ChooseTrap'; readonly target: TrapTarget }
   | { readonly type: 'Pending'; readonly pending: Pending }
   /** key の意味を答える（REQ-50, 51） */
   | { readonly type: 'Describe'; readonly what: 'Command' | 'Symbol'; readonly key: string }
@@ -87,8 +90,8 @@ const COMMAND_KEYS = new Map<string, Command>([
   ['c', { type: 'EnterCamp' }],
   ['s', { type: 'Search' }],
 ])
-/** 罠の解除（Issue #8）、投擲（Issue #9）、呪文（Issue #11） */
-export const NOT_YET_KEYS: readonly string[] = ['^', 't', 'z']
+/** 投擲（Issue #9）、呪文（Issue #11） */
+export const NOT_YET_KEYS: readonly string[] = ['t', 'z']
 
 const UNKNOWN = { type: 'Unknown' } as const
 
@@ -111,15 +114,19 @@ export function fieldAction(
 const repeats = (action: FieldAction): boolean =>
   action.type === 'Command' && (action.command.type === 'Move' || action.command.type === 'Rest')
 
-function operate(pending: 'm' | null, key: string): FieldAction {
+function operate(pending: 'm' | '^' | null, key: string): FieldAction {
   if (key === 'Escape') return pending ? { type: 'Pending', pending: null } : { type: 'SystemMenu' }
   const direction = DIRECTIONS.get(key)
+  if (pending === '^') {
+    const target = key === '.' ? 'Here' : direction
+    return target ? { type: 'ChooseTrap', target } : UNKNOWN
+  }
   if (direction) {
     return { type: 'Command', command: { type: 'Move', direction, pickUp: pending !== 'm' } }
   }
   if (pending === 'm') return key === 'Enter' ? { type: 'Command', command: { type: 'Wait' } } : UNKNOWN
 
-  if (key === 'm' || key === '?' || key === '/') return { type: 'Pending', pending: key }
+  if (key === 'm' || key === '^' || key === '?' || key === '/') return { type: 'Pending', pending: key }
   const command = COMMAND_KEYS.get(key)
   if (command) return { type: 'Command', command }
   if (NOT_YET_KEYS.includes(key)) return { type: 'NotYet' }

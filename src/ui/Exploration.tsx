@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
+import { trapToward, type TrapTarget } from '../domain/disarm.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
@@ -15,9 +16,12 @@ import { addLines, homecomingNews, newsOf } from './news.ts'
 import {
   DECLINE_WARP,
   NO_UNLOCKER,
+  disarmerItems,
   hasArrived,
   isAtLockedDoor,
+  isAtTrap,
   type DoorAttempt,
+  type TrapAttempt,
   unlockerItems,
   warpItems,
 } from './onSpot.ts'
@@ -40,6 +44,7 @@ interface Props {
 
 const PROMPTS: Record<NonNullable<Pending>, string> = {
   m: '拾わずに動く方向は？（Enter で動かない、Esc でやめる）',
+  '^': 'どの方向の罠を解除しますか？（. で足元、Esc でやめる）',
   '?': 'どのコマンドを説明しますか？（* で全て、Esc でやめる）',
   '/': 'どの記号の意味を聞きますか？（Esc でやめる）',
 }
@@ -52,7 +57,9 @@ export function Exploration(props: Props) {
   const [arrived, setArrived] = useState(false)
   /** 施錠ドアを通ろうとした場所と方向。その場のメニュー（REQ-177）を閉じるまで */
   const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)
-  /** m の移動に使ったキー。押し続けたまま、拾う移動になるのを防ぐ（REQ-38） */
+  /** 解除しようとした場所と罠。担当者を選ぶメニューを閉じるまで */
+  const [trapAttempt, setTrapAttempt] = useState<TrapAttempt | null>(null)
+  /** m や ^ などの続きに使ったキー。押し続けたまま、次の操作（歩くなど）になるのを防ぐ（REQ-07, 38） */
   const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
   const trail = useContext(TrailContext)
@@ -81,6 +88,8 @@ export function Exploration(props: Props) {
     // 大文字の移動が、条件の揃わない扉などで止まった
     if (result.stoppedBy) lines.push(disabledBy(result.stoppedBy) ?? '')
     if (hasArrived(game, after)) setArrived(true)
+    // 押し間違いで続けて作動させないように、作動したらメニューを閉じる
+    if (events.some(({ type }) => type === 'TrapSprung')) setTrapAttempt(null)
     if (after.mode === 'Town') {
       onLog([])
       onMessage(homecomingNews(events, after, tables).join('。'))
@@ -100,11 +109,16 @@ export function Exploration(props: Props) {
   const isChoosingWarp = game.phase.kind === 'WarpChoice'
   const elevators = arrived ? elevatorsAt(dungeon, position) : []
   const lockedDoor = isAtLockedDoor(game, doorAttempt) ? doorAttempt : null
-  const isMenuOpen = isChoosingWarp || elevators.length > 0 || lockedDoor !== null
+  const trap = isAtTrap(game, trapAttempt) ? trapAttempt : null
+  const isMenuOpen = isChoosingWarp || elevators.length > 0 || lockedDoor !== null || trap !== null
+  const chooseTrap = (target: TrapTarget) => {
+    if (trapToward(game, target)) setTrapAttempt({ position, target })
+    else sayOnce(disabledBy('NoTrap') ?? '')
+  }
   useKeys(
     (key, held) => {
       if (held.repeat && spentKey.current === key) return true
-      if (!held.repeat) spentKey.current = pending === 'm' ? key : null
+      if (!held.repeat) spentKey.current = pending ? key : null
       const action = fieldAction(pending, key, held)
       if (action.type === 'Ignored') return true
       setPending(action.type === 'Pending' ? action.pending : null)
@@ -118,6 +132,9 @@ export function Exploration(props: Props) {
             report(result)
             openIfLocked(result, action.direction)
           }
+          break
+        case 'ChooseTrap':
+          chooseTrap(action.target)
           break
         case 'Describe':
           say(action.what === 'Command' ? describeCommand(action.key) : describeSymbol(action.key))
@@ -172,6 +189,15 @@ export function Exploration(props: Props) {
                 onCommand={perform}
                 onLeave={() => {
                   setDoorAttempt(null)
+                }}
+              />
+            ) : trap !== null ? (
+              <DisarmMenu
+                {...{ game, session, say }}
+                target={trap.target}
+                onCommand={perform}
+                onLeave={() => {
+                  setTrapAttempt(null)
                 }}
               />
             ) : (
@@ -279,6 +305,30 @@ function LockedDoorMenu({
       onChoose={(id) => {
         if (id === 'skill') setChoosingMember(true)
         if (id === 'leave') onLeave()
+      }}
+      onBack={onLeave}
+      onMessage={say}
+    />
+  )
+}
+
+/** 罠を解除する者（REQ-57）。失敗しても作動しなければ、続けて試せるように開いたままにする */
+function DisarmMenu({
+  game,
+  session,
+  say,
+  target,
+  onCommand,
+  onLeave,
+}: MenuProps & { readonly target: TrapTarget; readonly onLeave: () => void }) {
+  const members = disarmerItems(game, target, session.check)
+  return (
+    <Menu
+      title="誰が罠を解除しますか？"
+      items={members}
+      onChoose={(id) => {
+        const chosen = members.find((item) => item.id === id)
+        if (chosen) onCommand(chosen.command)
       }}
       onBack={onLeave}
       onMessage={say}

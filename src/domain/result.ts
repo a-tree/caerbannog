@@ -55,6 +55,7 @@ export type Reason =
   | 'NoSuchStop'
   | 'CannotUnlock'
   | 'NotLocked'
+  | 'NoTrap'
   | 'InvalidOrder'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
@@ -107,12 +108,15 @@ export type GameEvent =
   | { readonly type: 'GoalFulfilled' }
   /** 目的の場所に着いたが、必要なものが揃っていない */
   | { readonly type: 'GoalIncomplete' }
-  // 探索（REQ-53, 59, 60）
+  // 探索（REQ-53, 57〜60）
   | { readonly type: 'HiddenDoorFound' }
   | { readonly type: 'TrapFound'; readonly trapType: string }
   | { readonly type: 'NothingFound' }
   | { readonly type: 'DoorUnlocked'; readonly character: number }
   | { readonly type: 'UnlockFailed'; readonly character: number }
+  | { readonly type: 'TrapDisarmed'; readonly character: number; readonly trapType: string }
+  /** 作動したら、続けて TrapSprung が並ぶ */
+  | { readonly type: 'DisarmFailed'; readonly character: number }
   // ターンの終わりと、街に戻ったとき
   | { readonly type: 'Died'; readonly character: number }
   | { readonly type: 'PartyWiped' }

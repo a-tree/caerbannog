@@ -92,7 +92,7 @@ function spreadGas(game: Game, { dice, tables }: Context): Accepted {
 
 /**
  * テレポーターの行き先（REQ-175）。同じ階の、街に戻れる空きマスから選ぶ。なければ undefined。
- * ドアのマスと、テレポーターのマス（今いるマスを含む）は除く。続けて飛び、終わらなくなるのを防ぐため
+ * ドアのマスと、今いるマスと、テレポーターのマスは除く。テレポーターは、続けて飛び、終わらなくなるのを防ぐため
  */
 export function teleportTarget(game: Game, { dice, tables }: Context): Position | undefined {
   const { dungeon, scenario, position } = placeOf(game)
@@ -108,7 +108,8 @@ export function teleportTarget(game: Game, { dice, tables }: Context): Position 
     )
   const cells = floor.terrain
     .flatMap((row, y) => Array.from(row, (_, x): Position => ({ depth, x, y })))
-    .filter((cell) => isGround(floor, cell) && !monsterAt(floor, cell) && !isTeleporter(cell) && isSafe(cell))
+    .filter((cell) => isGround(floor, cell) && !isSameCell(cell, position) && !monsterAt(floor, cell))
+    .filter((cell) => !isTeleporter(cell) && isSafe(cell))
   return cells.length > 0 ? dice.pick({ kind: 'TeleportCell' }, cells) : undefined
 }
 

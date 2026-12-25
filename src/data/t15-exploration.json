@@ -1,4 +1,16 @@
 {
+  "disarming": {
+    "die": 70,
+    "agilityDie": 20,
+    "sources": [
+      {
+        "fields": ["die", "agilityDie"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  },
   "classes": [
     {
       "id": "Fighter",
@@ -9,6 +21,7 @@
         "levelsPerRange": null
       },
       "unlock": null,
+      "disarm": 0,
       "sources": [
         {
           "fields": ["sight"],
@@ -24,6 +37,12 @@
           "fields": ["unlock"],
           "kind": "new",
           "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
+        },
+        {
+          "fields": ["disarm"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -36,6 +55,7 @@
         "levelsPerRange": null
       },
       "unlock": null,
+      "disarm": 0,
       "sources": [
         {
           "fields": ["sight"],
@@ -51,6 +71,12 @@
           "fields": ["unlock"],
           "kind": "new",
           "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
+        },
+        {
+          "fields": ["disarm"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -63,6 +89,7 @@
         "levelsPerRange": null
       },
       "unlock": null,
+      "disarm": 0,
       "sources": [
         {
           "fields": ["sight"],
@@ -78,6 +105,12 @@
           "fields": ["unlock"],
           "kind": "new",
           "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
+        },
+        {
+          "fields": ["disarm"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -93,6 +126,7 @@
         "percent": 40,
         "perLevel": 3
       },
+      "disarm": 50,
       "sources": [
         {
           "fields": ["sight"],
@@ -103,6 +137,12 @@
           "fields": ["search", "unlock"],
           "kind": "new",
           "note": "REQ-53, 54, 59 の THIEF > NINJA > なし を満たす仮の値。遊んで調整する"
+        },
+        {
+          "fields": ["disarm"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -115,6 +155,7 @@
         "levelsPerRange": null
       },
       "unlock": null,
+      "disarm": 0,
       "sources": [
         {
           "fields": ["sight"],
@@ -130,6 +171,12 @@
           "fields": ["unlock"],
           "kind": "new",
           "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
+        },
+        {
+          "fields": ["disarm"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -142,6 +189,7 @@
         "levelsPerRange": null
       },
       "unlock": null,
+      "disarm": 0,
       "sources": [
         {
           "fields": ["sight"],
@@ -157,6 +205,12 @@
           "fields": ["unlock"],
           "kind": "new",
           "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
+        },
+        {
+          "fields": ["disarm"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -169,6 +223,7 @@
         "levelsPerRange": null
       },
       "unlock": null,
+      "disarm": 0,
       "sources": [
         {
           "fields": ["sight"],
@@ -184,6 +239,12 @@
           "fields": ["unlock"],
           "kind": "new",
           "note": "REQ-59 の、解錠できるのは THIEF と NINJA だけ"
+        },
+        {
+          "fields": ["disarm"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -199,6 +260,7 @@
         "percent": 25,
         "perLevel": 2
       },
+      "disarm": 35,
       "sources": [
         {
           "fields": ["sight"],
@@ -209,6 +271,13 @@
           "fields": ["search", "unlock"],
           "kind": "new",
           "note": "REQ-53, 54, 59 の THIEF > NINJA > なし を満たす仮の値。遊んで調整する"
+        },
+        {
+          "fields": ["disarm"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典は THIEF と同じ 50。REQ-57 の THIEF > NINJA を満たす仮の値"
         }
       ]
     }

@@ -90,12 +90,18 @@ export function travel(game: Game, target: DeepReadonly<Position>, context: Cont
 export function arrive(moved: Game, context: Context): Arrival {
   const game = release(moved)
   const { position, floor } = placeOf(game)
-  const isFloating = game.party.activeEffects.some(({ spell }) => spell === FLOATS)
   const trap = floor.traps.find((t) => t.state !== 'Disarmed' && isSameCell(t, position))
-  if (!trap || isFloating) return visit(game)
-  const sprung = spring(reveal(game, trap), trap, context)
-  return { ...sprung, events: [{ type: 'TrapSprung', trapType: trap.trapType }, ...sprung.events] }
+  if (!trap || isFloating(game)) return visit(game)
+  return spring(reveal(game, trap), trap, context, visit)
 }
+
+/** 床の罠を避けているか（REQ-56） */
+export const isFloating = ({ party }: Game): boolean =>
+  party.activeEffects.some(({ spell }) => spell === FLOATS)
+
+/** 罠のマスに着かずに、罠を作動させる（REQ-58）。ほかへ移らなければ、今いるマスのイベントなどは起きない */
+export const springNearby = (game: Game, trap: Trap, context: Context): Arrival =>
+  spring(game, trap, context, (stayed) => ({ ...accept(stayed), next: 'Stay' }))
 
 /** 罠を見つけた状態にする。入力を待たずに離れることもあるので、立ったマスも地図に残す（REQ-185） */
 function reveal(game: Game, trap: Trap): Game {
@@ -107,8 +113,18 @@ function reveal(game: Game, trap: Trap): Game {
   return { ...game, dungeon: withFloor(dungeon, { ...floor, traps, explored }) }
 }
 
-/** 罠の効果と、その後に続くこと。別のマスへ移ったら、元のマスのイベントは起きない */
-function spring(game: Game, { trapType, dropsTo }: Trap, context: Context): Arrival {
+/** 罠の作動と、その後に続くこと。別のマスへ移らなかったときだけ、続けて stay を行う */
+function spring(game: Game, trap: Trap, context: Context, stay: (game: Game) => Arrival): Arrival {
+  const { events, ...rest } = affect(game, trap, context, stay)
+  return { ...rest, events: [{ type: 'TrapSprung', trapType: trap.trapType }, ...events] }
+}
+
+function affect(
+  game: Game,
+  { trapType, dropsTo }: Trap,
+  context: Context,
+  stay: (game: Game) => Arrival,
+): Arrival {
   const trap = floorTrapOf(trapType, context.tables)
   switch (trap.effect) {
     // 着く先は必ず下の階なので、続けて落ちても終わる
@@ -117,7 +133,7 @@ function spring(game: Game, { trapType, dropsTo }: Trap, context: Context): Arri
       return travel(game, dropsTo, context)
     case 'Teleport': {
       const position = teleportTarget(game, context)
-      return position ? arrive({ ...game, party: { ...game.party, position } }, context) : visit(game)
+      return position ? arrive({ ...game, party: { ...game.party, position } }, context) : stay(game)
     }
     case 'Pit':
     case 'Arrow':
@@ -125,8 +141,8 @@ function spring(game: Game, { trapType, dropsTo }: Trap, context: Context): Arri
     case 'Hold': {
       const harmed = harm(game, trap, context)
       if (isWiped(harmed.game)) return { ...harmed, next: 'Stay' }
-      const visited = visit(harmed.game)
-      return { ...visited, events: [...harmed.events, ...visited.events] }
+      const stayed = stay(harmed.game)
+      return { ...stayed, events: [...harmed.events, ...stayed.events] }
     }
   }
 }

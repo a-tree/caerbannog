@@ -369,7 +369,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100,
-          "description": "見つける確率と解錠の確率の上限（%）"
+          "description": "見つける確率、解錠の確率、罠を解除する確率の上限（%）"
         }
       }
     },

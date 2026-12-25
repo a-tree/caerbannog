@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { hasArrived, isAtLockedDoor, unlockerItems, warpItems } from '../../src/ui/onSpot.ts'
+import {
+  disarmerItems,
+  hasArrived,
+  isAtLockedDoor,
+  isAtTrap,
+  unlockerItems,
+  warpItems,
+} from '../../src/ui/onSpot.ts'
 import { addMember, gameIn, tables } from '../domain/games.ts'
 import { walkIn } from '../domain/walks.ts'
 
@@ -66,4 +73,36 @@ test('REQ-177: 通ろうとした施錠ドアの前にいる間だけ、メニ�
   // 開けて進んだ先で、同じ向きに別の施錠ドアがあっても、通ろうとするまで出さない
   expect(isAtLockedDoor(at(6, [7]), attempt)).toBe(false)
   expect(isAtLockedDoor(at(3, [4, 7]), null)).toBe(false)
+})
+
+test('REQ-57: 解除する者を並び順に並べ、行動可能でない者には理由を付ける', () => {
+  const game = gameIn('Exploration', (save) => {
+    addMember(save, { class: 'Thief' })
+  })
+  const items = disarmerItems(game, 'Here', (command) =>
+    command.type === 'DisarmTrap' && command.character === 2 ? null : 'NotOk',
+  )
+  expect(items).toMatchObject([
+    { key: '1', label: '魔法使いティム', disabled: expect.stringContaining('行動できない') as string },
+    { key: '2', label: '2人目', command: { type: 'DisarmTrap', character: 2, target: 'Here' } },
+  ])
+  expect(items[1]?.disabled).toBeUndefined()
+})
+
+test('REQ-57: 選んだ罠が残っていて、動いていない間だけ、解除のメニューを出す', () => {
+  const at = (x: number, state: 'Discovered' | 'Disarmed') =>
+    walkIn(['-------', '|<>...|', '|@....|', '-------'], ({ save, floor }) => {
+      save.party.position = { depth: 1, x, y: 1 }
+      const trap = { trapType: 'bear-trap', state, dropsTo: null }
+      floor.traps = [
+        { ...trap, x: 4, y: 1 },
+        { ...trap, x: 5, y: 1 },
+      ]
+    }).game
+  const attempt = { position: { depth: 1, x: 3, y: 1 }, target: 'Right' } as const
+  expect(isAtTrap(at(3, 'Discovered'), attempt)).toBe(true)
+  expect(isAtTrap(at(3, 'Disarmed'), attempt)).toBe(false)
+  expect(isAtTrap(at(4, 'Discovered'), attempt)).toBe(false)
+  expect(isAtTrap(at(3, 'Discovered'), null)).toBe(false)
+  expect(isAtTrap(gameIn('Town'), attempt)).toBe(false)
 })

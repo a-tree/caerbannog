@@ -4,6 +4,8 @@ export type Question =
   // 探索。隠しドアや罠1つごとに SearchFinds を1回
   | { readonly kind: 'SearchFinds' }
   | { readonly kind: 'UnlockSucceeds'; readonly character: number }
+  // DisarmSlips は、解除に失敗したとき、作動させてしまうか
+  | { readonly kind: 'DisarmSucceeds' | 'DisarmSlips'; readonly character: number }
   // 床の罠。TrapDamage はダイス1個ごと
   | { readonly kind: 'TrapHits' | 'TrapDamage' | 'Resist'; readonly character: number }
   | { readonly kind: 'TrapTarget' | 'TeleportCell' | 'TrapCount' | 'TrapType' }
