@@ -1,6 +1,7 @@
 import type { Arrival } from './arrival.ts'
 import type { Rules } from '../generated/rules.ts'
 import { placeOf } from './cells.ts'
+import { disarmTrap, type DisarmCommand } from './disarm.ts'
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import { reorder, type FormationCommand } from './formation.ts'
 import type { DeepReadonly, Game } from './game.ts'
@@ -31,6 +32,7 @@ export type Command =
   | { readonly type: 'EnterDungeon' }
   | { readonly type: 'Search' }
   | UnlockCommand
+  | DisarmCommand
   | MovementCommand
   | ScenarioCommand
   | WarpCommand
@@ -84,10 +86,14 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'Move':
     case 'PickUp':
     case 'UseStairs':
-    case 'RideElevator': {
+    case 'RideElevator':
+    case 'DisarmTrap': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
-      const result = executeMovement(game, command, context)
+      const result =
+        command.type === 'DisarmTrap'
+          ? disarmTrap(game, command, context)
+          : executeMovement(game, command, context)
       if (result.type === 'Rejected') return result
       return settle(game, result, context)
     }

@@ -100,6 +100,12 @@ test('REQ-53, 59, 60: 探した結果と、解錠した者を知らせる', () =
   expect(news({ type: 'DoorUnlocked', character: 1 })).toEqual([`${NAME}は鍵を開けた`])
   expect(news({ type: 'UnlockFailed', character: 1 })).toEqual([`${NAME}は鍵を開けられなかった`])
 })
+test('REQ-57, 58: 解除した者と罠、失敗した者を知らせる', () => {
+  expect(news({ type: 'TrapDisarmed', character: 1, trapType: 'bear-trap' })).toEqual([
+    `${NAME}はトラバサミを解除した`,
+  ])
+  expect(news({ type: 'DisarmFailed', character: 1 })).toEqual([`${NAME}は罠の解除に失敗した`])
+})
 test('REQ-108, 174: 死亡した者と全滅を、街に戻った知らせの前に出す', () => {
   expect(homecomingNews([{ type: 'Died', character: 1 }, { type: 'PartyWiped' }], game, tables)).toEqual([
     `${NAME}は死亡した`,

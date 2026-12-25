@@ -42,6 +42,7 @@
 - ピットに落ちる: 0〜24 の乱数 ＋ 階 が、素早さより大きいとき（Wizardry I）
 - 矢が当たる: (AC ＋ 階 ＋ `hitBonus`) ÷ 20 の確率（Rogue の式の、本人のレベルを階に替えたもの）
 - 防ぐ: 0〜19 の乱数が、20 − レベル ÷ 5 − 運 ÷ 6 − クラスと種族の修正 以上のとき（Wizardry I。原典では、モンスターの攻撃の毒や石化だけ「より大きい」とき）。呪文への耐性（REQ-146）は、別の表にする（Issue #10）
+- 床の罠の解除に成功する: (レベル − 階 ＋ クラスの `disarm`) ÷ 70 の確率（Wizardry I。T-15。上限は `exploration.maxPercent`）。失敗したとき、0〜19 の乱数が担当者の素早さ以上なら作動する。式は [disarm.ts](../../src/domain/disarm.ts)
 - ダメージのダイスの個数: 1 ＋ (階 − 1) ÷ `trap.depthPerDie`
 - 床の罠の最多: `placement.maxTraps` ＋ 階 ÷ `placement.depthPerTrap`
 

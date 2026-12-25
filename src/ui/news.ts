@@ -94,6 +94,10 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}は鍵を開けた`
     case 'UnlockFailed':
       return `${nameOf(event.character)}は鍵を開けられなかった`
+    case 'TrapDisarmed':
+      return `${nameOf(event.character)}は${floorTrapOf(event.trapType, tables).name}を解除した`
+    case 'DisarmFailed':
+      return `${nameOf(event.character)}は罠の解除に失敗した`
     case 'Died':
       return `${nameOf(event.character)}は死亡した`
     case 'PartyWiped':

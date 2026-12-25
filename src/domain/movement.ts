@@ -154,6 +154,8 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   NothingFound: false,
   DoorUnlocked: false,
   UnlockFailed: false,
+  TrapDisarmed: false,
+  DisarmFailed: false,
   CursedItemEquipped: false,
   LeveledUp: false,
   SpellLearned: false,

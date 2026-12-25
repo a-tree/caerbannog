@@ -102,6 +102,15 @@ describe('移動画面のキー', () => {
     expect(fieldAction(null, 'm')).toEqual({ type: 'Pending', pending: 'm' })
     expect(fieldAction('m', 'Enter')).toEqual({ type: 'Command', command: { type: 'Wait' } })
   })
+  test('REQ-57: ^ に続けて、方向か、足元を表す . を押すと、罠を選ぶ', () => {
+    expect(fieldAction(null, '^')).toEqual({ type: 'Pending', pending: '^' })
+    expect(fieldAction('^', 'l')).toEqual({ type: 'ChooseTrap', target: 'Right' })
+    expect(fieldAction('^', 'b')).toEqual({ type: 'ChooseTrap', target: 'DownLeft' })
+    expect(fieldAction('^', 'ArrowUp')).toEqual({ type: 'ChooseTrap', target: 'Up' })
+    expect(fieldAction('^', '.')).toEqual({ type: 'ChooseTrap', target: 'Here' })
+    for (const key of ['L', 'Enter', '^', 's']) expect(fieldAction('^', key)).toEqual({ type: 'Unknown' })
+    expect(fieldAction('^', 'l', { repeat: true })).toEqual({ type: 'Ignored' })
+  })
   test('REQ-50: ? と / は、続く文字の説明を求める。?* は全てのヘルプ', () => {
     expect(fieldAction(null, '?')).toEqual({ type: 'Pending', pending: '?' })
     expect(fieldAction(null, '/')).toEqual({ type: 'Pending', pending: '/' })
@@ -115,14 +124,14 @@ describe('移動画面のキー', () => {
     expect(fieldAction('/', 'Tab')).toEqual({ type: 'Unknown' })
     expect(fieldAction('?', 'Enter')).toEqual({ type: 'Unknown' })
   })
-  test.each(['m', '?', '/'] as const)(
+  test.each(['m', '^', '?', '/'] as const)(
     'REQ-178: Esc は、%s の途中なら最初に戻り、最初ならシステムメニューを出す',
     (pending) => {
       expect(fieldAction(pending, 'Escape')).toEqual({ type: 'Pending', pending: null })
       expect(fieldAction(null, 'Escape')).toEqual({ type: 'SystemMenu' })
     },
   )
-  test.each(Array.from('^tz'))('まだ作っていないコマンド %s は、そう知らせる', (key) => {
+  test.each(Array.from('tz'))('まだ作っていないコマンド %s は、そう知らせる', (key) => {
     expect(fieldAction(null, key)).toEqual({ type: 'NotYet' })
   })
   test('REQ-06: 使わないキーは操作にしない。Enter だけでも turn は進まない', () => {
@@ -134,7 +143,7 @@ describe('移動画面のキー', () => {
     const held = { repeat: true }
     expect(fieldAction(null, 'l', held)).toEqual(move('Right'))
     expect(fieldAction(null, '.', held)).toEqual({ type: 'Command', command: { type: 'Rest' } })
-    for (const key of ['L', 'Escape', 'm', '?', 'c', 's', '>', '<', ',']) {
+    for (const key of ['L', 'Escape', 'm', '^', '?', 'c', 's', '>', '<', ',']) {
       expect(fieldAction(null, key, held)).toEqual({ type: 'Ignored' })
     }
     // 続きを待っている間は、待ったままにする
