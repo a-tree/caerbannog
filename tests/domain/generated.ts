@@ -26,8 +26,9 @@ function change(changes: Changes): Rules {
     placement: { ...rules.placement, ...changes.placement },
   }
 }
+/** 宝箱の品の番号は、見本のゲーム（gameIn）の続きから付ける */
 export const create = (scenario: Scenario, seed: readonly number[], changes: Changes = {}): Dungeon =>
-  createDungeon(scenario, { tables, rules: change(changes), dice: createDice(seed) })
+  createDungeon(scenario, { tables, rules: change(changes), dice: createDice(seed), nextId: 2000 })
 /** 1回で合格した形状だけを集める */
 export const passed = (scenario: Scenario, changes: Changes = {}, samples = spread.length): Dungeon[] =>
   spread

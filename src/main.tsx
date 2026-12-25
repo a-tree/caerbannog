@@ -10,6 +10,7 @@ import items from './data/t05-items.json'
 import spellLearning from './data/t07-spell-learning.json'
 import traps from './data/t10-traps.json'
 import townServices from './data/t11-town-services.json'
+import treasures from './data/t13-treasures.json'
 import scenarioParts from './data/t14-scenario-parts.json'
 import exploration from './data/t15-exploration.json'
 import type { Races } from './generated/t01-races.ts'
@@ -20,6 +21,7 @@ import type { Items } from './generated/t05-items.ts'
 import type { SpellLearning } from './generated/t07-spell-learning.ts'
 import type { Traps } from './generated/t10-traps.ts'
 import type { TownServices } from './generated/t11-town-services.ts'
+import type { Treasures } from './generated/t13-treasures.ts'
 import type { ScenarioParts } from './generated/t14-scenario-parts.ts'
 import type { Exploration } from './generated/t15-exploration.ts'
 import { newRngState } from './infrastructure/rng-seed.ts'
@@ -40,6 +42,7 @@ const tables = {
   spellLearning: spellLearning as SpellLearning,
   traps: traps as Traps,
   townServices: townServices as TownServices,
+  treasures: treasures as Treasures,
   scenarioParts: scenarioParts as ScenarioParts,
   exploration: exploration as Exploration,
 }

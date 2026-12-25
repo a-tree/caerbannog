@@ -1,0 +1,602 @@
+{
+  "chests": [
+    {
+      "id": "reward-10",
+      "trapKinds": ["none", "poison-needle", "mechanical"],
+      "gold": {
+        "count": 2,
+        "sides": 5,
+        "multiplierSides": 1,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 10,
+          "group": "common"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-11",
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical"],
+      "gold": {
+        "count": 4,
+        "sides": 5,
+        "multiplierSides": 1,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 20,
+          "group": "common"
+        },
+        {
+          "percent": 10,
+          "group": "fine"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-12",
+      "trapKinds": ["none", "poison-needle", "mechanical", "teleporter"],
+      "gold": {
+        "count": 6,
+        "sides": 5,
+        "multiplierSides": 1,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 30,
+          "group": "common"
+        },
+        {
+          "percent": 15,
+          "group": "fine"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-13",
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical", "teleporter"],
+      "gold": {
+        "count": 8,
+        "sides": 5,
+        "multiplierSides": 1,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 40,
+          "group": "common"
+        },
+        {
+          "percent": 20,
+          "group": "fine"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-14",
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical", "anti-mage"],
+      "gold": {
+        "count": 10,
+        "sides": 5,
+        "multiplierSides": 1,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 50,
+          "group": "common"
+        },
+        {
+          "percent": 30,
+          "group": "fine"
+        },
+        {
+          "percent": 10,
+          "group": "superior"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-15",
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical", "alarm"],
+      "gold": {
+        "count": 12,
+        "sides": 5,
+        "multiplierSides": 1,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 100,
+          "group": "common"
+        },
+        {
+          "percent": 50,
+          "group": "fine"
+        },
+        {
+          "percent": 20,
+          "group": "superior"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-16",
+      "trapKinds": ["none", "mechanical", "teleporter", "anti-mage", "anti-priest"],
+      "gold": {
+        "count": 10,
+        "sides": 10,
+        "multiplierSides": 1,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 75,
+          "group": "fine"
+        },
+        {
+          "percent": 25,
+          "group": "superior"
+        },
+        {
+          "percent": 10,
+          "group": "rare"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-17",
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "teleporter", "alarm"],
+      "gold": {
+        "count": 10,
+        "sides": 10,
+        "multiplierSides": 2,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 100,
+          "group": "fine"
+        },
+        {
+          "percent": 50,
+          "group": "superior"
+        },
+        {
+          "percent": 15,
+          "group": "rare"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-18",
+      "trapKinds": ["poison-needle", "gas-bomb", "anti-mage", "anti-priest"],
+      "gold": {
+        "count": 10,
+        "sides": 10,
+        "multiplierSides": 4,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 70,
+          "group": "superior"
+        },
+        {
+          "percent": 25,
+          "group": "rare"
+        },
+        {
+          "percent": 5,
+          "group": "legendary-guarded"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "reward-19",
+      "trapKinds": [
+        "none",
+        "poison-needle",
+        "gas-bomb",
+        "mechanical",
+        "teleporter",
+        "anti-mage",
+        "anti-priest",
+        "alarm"
+      ],
+      "gold": {
+        "count": 10,
+        "sides": 10,
+        "multiplierSides": 8,
+        "unit": 10
+      },
+      "items": [
+        {
+          "percent": 100,
+          "group": "superior"
+        },
+        {
+          "percent": 50,
+          "group": "rare"
+        },
+        {
+          "percent": 10,
+          "group": "legendary-deepest"
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["trapKinds", "gold", "items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    }
+  ],
+  "trapKinds": [
+    {
+      "id": "none",
+      "traps": [],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "poison-needle",
+      "traps": ["poison-needle"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "gas-bomb",
+      "traps": ["gas-bomb"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "mechanical",
+      "traps": ["crossbow-bolt", "exploding-box", "splinters", "blades", "stunner"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "どれも同じ確率（原典の Type3）"
+        }
+      ]
+    },
+    {
+      "id": "teleporter",
+      "traps": ["teleporting-chest"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "anti-mage",
+      "traps": ["anti-mage"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "anti-priest",
+      "traps": ["anti-priest"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "alarm",
+      "traps": ["alarm"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    }
+  ],
+  "itemGroups": [
+    {
+      "id": "common",
+      "items": [
+        "anointed-mace",
+        "anointed-flail",
+        "staff",
+        "dagger",
+        "small-shield",
+        "large-shield",
+        "robes",
+        "leather-armor",
+        "chain-mail",
+        "breast-plate",
+        "plate-mail",
+        "helm",
+        "dios-potion",
+        "latumofis-potion",
+        "long-sword-plus-1"
+      ],
+      "sources": [
+        {
+          "fields": ["items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の番号 3〜17。原典の不具合で範囲がずれているが、そのままにした"
+        }
+      ]
+    },
+    {
+      "id": "fine",
+      "items": [
+        "short-sword-plus-1",
+        "mace-plus-1",
+        "staff-of-mogref",
+        "katino-scroll",
+        "leather-plus-1",
+        "chain-mail-plus-1",
+        "plate-mail-plus-1",
+        "shield-plus-1",
+        "breast-plate-plus-1",
+        "badios-scroll-reusable",
+        "halito-scroll",
+        "long-sword-minus-1",
+        "short-sword-minus-1",
+        "mace-minus-1",
+        "staff-plus-2",
+        "dragon-slayer"
+      ],
+      "sources": [
+        {
+          "fields": ["items"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の番号 19〜33。原典の不具合で範囲がずれているが、そのままにした。範囲のずれで宝箱から出なくなっていた良い短剣（18番）を加えた"
+        }
+      ]
+    },
+    {
+      "id": "superior",
+      "items": [
+        "helm-plus-1",
+        "leather-minus-1",
+        "chain-minus-1",
+        "breast-plate-minus-1",
+        "shield-minus-1",
+        "jeweled-amulet",
+        "badios-scroll",
+        "sopic-potion",
+        "long-sword-plus-2",
+        "short-sword-plus-2",
+        "mace-plus-2",
+        "lomilwa-scroll",
+        "dilto-scroll",
+        "copper-gloves",
+        "leather-plus-2",
+        "chain-plus-2",
+        "plate-mail-plus-2",
+        "shield-plus-2",
+        "evil-helm-plus-2",
+        "dial-potion"
+      ],
+      "sources": [
+        {
+          "fields": ["items"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の番号 35〜52。原典の不具合で範囲がずれているが、そのままにした。範囲のずれで宝箱から出なくなっていた忍耐の兜（34番）と回復の薬（53番）を加えた"
+        }
+      ]
+    },
+    {
+      "id": "rare",
+      "items": [
+        "ring-of-porfic",
+        "were-slayer",
+        "mage-masher",
+        "mace-pro-poison",
+        "staff-of-montino",
+        "blade-cusinart",
+        "amulet-of-manifo",
+        "rod-of-flame",
+        "evil-chain-plus-2",
+        "neutral-plate-plus-2",
+        "evil-shield-plus-3",
+        "amulet-of-makanito",
+        "diadem-of-malor",
+        "badial-scroll",
+        "short-sword-minus-2",
+        "dagger-plus-2",
+        "mace-minus-2",
+        "staff-minus-2",
+        "dagger-of-speed",
+        "cursed-robe",
+        "leather-minus-2",
+        "chain-minus-2",
+        "breast-plate-minus-2",
+        "shield-minus-2",
+        "cursed-helmet",
+        "breast-plate-plus-2",
+        "silver-gloves"
+      ],
+      "sources": [
+        {
+          "fields": ["items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の番号 54〜80。原典の不具合で範囲がずれているが、そのままにした"
+        }
+      ]
+    },
+    {
+      "id": "legendary-guarded",
+      "items": [
+        "evil-sword-plus-3",
+        "evil-short-sword-plus-3",
+        "thieves-dagger",
+        "breast-plate-plus-3",
+        "lords-garb",
+        "muramasa-blade",
+        "shuriken",
+        "chain-pro-fire",
+        "evil-plate-plus-3",
+        "shield-plus-3",
+        "ring-of-healing",
+        "ring-pro-undead",
+        "deadly-ring"
+      ],
+      "sources": [
+        {
+          "fields": ["items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の番号 81〜93。原典の不具合で範囲がずれているが、そのままにした"
+        }
+      ]
+    },
+    {
+      "id": "legendary-deepest",
+      "items": [
+        "silver-gloves",
+        "evil-sword-plus-3",
+        "evil-short-sword-plus-3",
+        "thieves-dagger",
+        "breast-plate-plus-3",
+        "lords-garb",
+        "muramasa-blade",
+        "shuriken",
+        "chain-pro-fire",
+        "evil-plate-plus-3",
+        "shield-plus-3",
+        "ring-of-healing",
+        "ring-pro-undead"
+      ],
+      "sources": [
+        {
+          "fields": ["items"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の番号 80〜92。原典の不具合で範囲がずれているが、そのままにした"
+        }
+      ]
+    }
+  ]
+}

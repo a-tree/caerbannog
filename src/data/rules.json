@@ -41,7 +41,8 @@
   "placement": {
     "townWarpPercent": 25,
     "maxTraps": 1,
-    "depthPerTrap": 2
+    "depthPerTrap": 2,
+    "maxChests": 2
   },
   "duration": {
     "shortTurns": 20,

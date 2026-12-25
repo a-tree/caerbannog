@@ -238,9 +238,9 @@
     },
     "placement": {
       "type": "object",
-      "description": "シナリオの配置",
+      "description": "シナリオ、床の罠、宝箱の配置",
       "additionalProperties": false,
-      "required": ["townWarpPercent", "maxTraps", "depthPerTrap"],
+      "required": ["townWarpPercent", "maxTraps", "depthPerTrap", "maxChests"],
       "properties": {
         "townWarpPercent": {
           "type": "number",
@@ -258,6 +258,12 @@
           "type": "integer",
           "minimum": 1,
           "description": "この階数だけ深くなるごとに、床の罠の最多を1つ増やす"
+        },
+        "maxChests": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "1つの階に置く宝箱の最多。0 からこの数までのどれかになる"
         }
       }
     },

@@ -148,10 +148,13 @@ export interface Context {
   readonly rules: DeepReadonly<Rules>
   readonly tables: Tables
   /** 形状の生成（generation.ts）。テストでは、決まった形状を返すものに差し替える */
-  readonly createDungeon: (
-    scenario: DeepReadonly<Scenario>,
-    context: { readonly rules: DeepReadonly<Rules>; readonly tables: Tables; readonly dice: Dice },
-  ) => DeepReadonly<Dungeon>
+  readonly createDungeon: (scenario: DeepReadonly<Scenario>, context: DungeonContext) => DeepReadonly<Dungeon>
+}
+
+/** 形状の生成に渡すもの */
+export type DungeonContext = Pick<Context, 'rules' | 'tables' | 'dice'> & {
+  /** 宝箱の中の品に、ここから順に番号を付ける */
+  readonly nextId: number
 }
 
 export const reject = (reason: Reason): Rejected => ({ type: 'Rejected', reason })
