@@ -62,7 +62,11 @@ describe('REQ-128, 195: 弓と射程', () => {
     expect(of()).toMatchObject({ range: NEAR, ammo: null })
     expect(of('long-bow')).toMatchObject({ range: { front: 4, back: 4 }, ammo: 'arrow' })
     expect(of('heavy-crossbow')).toMatchObject({ range: { front: 4, back: 4 }, ammo: 'bolt' })
-    expect(of('evil-sword-plus-3')).toMatchObject({ range: NEAR, ammo: null })
+    const items = tables.items.items.map((row) =>
+      row.id === 'long-bow' ? { ...row, alignment: 'Evil' as const } : row,
+    )
+    const good = member({ alignment: 'Good', ...wearing('long-bow') })
+    expect(attackOf(good, { ...tables, items: { items } })).toMatchObject({ range: NEAR, ammo: null })
   })
   test('弓の命中は SAMURAI > FIGHTER = NINJA >> その他。弓のほかの武器では変わらない', () => {
     const hitOf = (job: Character['class'], id: string) =>
@@ -72,6 +76,7 @@ describe('REQ-128, 195: 弓と射程', () => {
       ...[2, 0, 0],
       ...[-3, -3, -3],
     ])
+    expect(hitOf('Thief', 'light-crossbow') - hitOf('Thief', 'long-sword-plus-1')).toBe(-3)
   })
 })
 

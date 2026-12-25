@@ -250,13 +250,53 @@ describe('REQ-83, 195: 武器の射程', () => {
     expect(reach(facing('long-bow'), 1)).toEqual(none)
     expect(reach(facing('long-bow', 'bolt'), 4)).toEqual(none)
     expect(reach(facing('light-crossbow', 'arrow'), 1)).toEqual(none)
+    const shared = fighting(
+      {},
+      (parts) => {
+        Object.assign(parts.first, carrying('long-bow'))
+        const { inventory } = carrying('staff', 'arrow')
+        addMember(parts, 2, {
+          inventory: inventory.map((e) => ({ ...e, item: { ...e.item, id: e.item.id + 10 } })),
+        })
+      },
+      [],
+      2,
+    )
+    expect(reasonOf(shared, round(strike(1), defend(2)))).toBe('NoAmmo')
+  })
+  /** 1つ目の組は groups、2つ目の組は1グループ。どちらも参加していて、最初のラウンドは動かない */
+  const twoParties = (...groups: MonsterParty['groups']) => {
+    const met = fighting(
+      { mode: 'IdleWandering', groups },
+      (parts) => {
+        addMember(parts, 2)
+      },
+      [foe(4, 1, { groups: [group(30, 'Ok')] }, FOE + 1)],
+      2,
+    )
+    if (!met.combat) throw new Error('戦闘になっていない')
+    return { ...met, combat: { ...met.combat, participants: [FOE, FOE + 1] } }
+  }
+  test('何番目のグループかは、参加している組を通して数える', () => {
+    const game = twoParties(group(30, 'Ok'), group(30, 'Ok'))
+    expect(reasonOf(game, round(strike(1, FOE + 1), defend(2)))).toBe('OutOfReach')
+  })
+  test('前の組がラウンドの途中で全滅しても、当たる確率は初めの番号のまま', () => {
+    const { asked } = perform(twoParties(group(1, 'Ok')), round(strike(1), strike(2, FOE + 1)), {
+      ...{ MemberInitiative: [0, 9], MemberHits: [true, false], MemberDamage: [1, 1], ...unseen(2) },
+    })
+    const [first = 0, second = 0] = asked.flatMap(([kind, chance]) => (kind === 'MemberHits' ? [chance] : []))
+    expect(first - second).toBeCloseTo(0.15)
   })
   test('戦闘では、弾は減らない', () => {
     const before = facing('long-bow', 'arrow')
-    const { game } = perform(before, round(strike(4, FOE, 3), ...others(4)), {
+    const { game, asked } = perform(before, round(strike(4, FOE, 3), ...others(4)), {
       ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [1], ...unseen(4) },
     })
     expect(floorOf(game).monsters[0]?.groups[3]).toEqual(group(28, 'Ok'))
+    // 弓でも、後ろのグループほど当たりにくい。命中は FIGHTER の 2 ＋ 長弓の 4
+    const ac = tables.monsters.monsters.find(({ id }) => id === 'm1')?.ac ?? 0
+    expect(chanceOf(asked, 'MemberHits')).toBeCloseTo((20 - (21 - ac - 6 + 3 * 4 - 6)) / 20)
     expect(game.roster.map(({ inventory }) => inventory)).toEqual(
       before.roster.map(({ inventory }) => inventory),
     )
@@ -451,6 +491,21 @@ describe('REQ-83: ラウンドの解決', () => {
     }
     const game = fighting({}, party, [], 4)
     expect(reasonOf(game, round(defend(1), defend(3), defend(4), strike(5)))).toBe('OutOfReachFromBack')
+    // 麻痺した2人目を飛ばすので、4人目は前列
+    perform(game, round(defend(1), defend(3), strike(4), defend(5)), {
+      ...{ ...quiet, MemberInitiative: [0], MemberHits: [false], ...unseen(4) },
+    })
+    const sleepy = fighting(
+      {},
+      (parts) => {
+        addMember(parts, 2, { status: 'Asleep' })
+        for (const id of [3, 4]) addMember(parts, id)
+      },
+      [],
+      3,
+    )
+    // 眠っている2人目は数えるので、4人目は後列
+    expect(reasonOf(sleepy, round(defend(1), defend(3), strike(4)))).toBe('OutOfReachFromBack')
     const { asked } = perform(game, round(defend(1), defend(3), defend(4), defend(5)), {
       ...{ ...quiet, ...unseen(4) },
     })
