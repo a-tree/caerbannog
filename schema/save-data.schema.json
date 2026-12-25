@@ -827,6 +827,10 @@
           ],
           "description": "罠なしなら null"
         },
+        "foundSafe": {
+          "const": true,
+          "description": "罠がないと見破った（REQ-192）。まだなら、この項目はない"
+        },
         "opened": {
           "type": "boolean"
         },

@@ -1,15 +1,17 @@
 import { isFloating, springNearby, type Arrival } from './arrival.ts'
 import { canStep, isSameCell, placeOf, STEPS, withFloor, type Direction, type FloorView } from './cells.ts'
+import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
 import { reject, type Context, type Rejected } from './result.ts'
 import { rowOf } from './tables.ts'
 
-/** 床の罠を解除する。宝箱の罠は Issue #8 */
+/** 床の罠を解除する。宝箱の罠は chest.ts */
 export interface DisarmCommand {
   readonly type: 'DisarmTrap'
   readonly character: number
   readonly target: TrapTarget
 }
+type Member = Game['roster'][number]
 /** パーティから見た、罠の場所。Here は足元 */
 export type TrapTarget = Direction | 'Here'
 
@@ -28,23 +30,14 @@ export function disarmTrap(
   { character, target }: DisarmCommand,
   context: Context,
 ): Arrival | Rejected {
-  const { dice, rules, tables } = context
-  const member = game.roster.find(({ id }) => id === character)
-  if (!member || !game.party.members.includes(character)) return reject('NotInParty')
+  const member = memberOf(game, character)
+  if (!member) return reject('NotInParty')
   if (member.status !== 'Ok') return reject('NotOk')
   const trap = trapToward(game, target)
   if (!trap) return reject('NoTrap')
 
   const { dungeon, position, floor } = placeOf(game)
-  const { die, agilityDie } = tables.exploration.disarming
-  const skill = rowOf(tables.exploration.classes, member.class).disarm
-  const probability = Math.max(0, member.level - position.depth + skill) / die
-  if (
-    dice.chance(
-      { kind: 'DisarmSucceeds', character },
-      Math.min(rules.exploration.maxPercent / 100, probability),
-    )
-  ) {
+  if (attemptDisarm(member, position.depth, context)) {
     const traps = floor.traps.map((t) => (t === trap ? { ...t, state: 'Disarmed' as const } : t))
     return {
       type: 'Accepted',
@@ -54,10 +47,30 @@ export function disarmTrap(
     }
   }
   const failed = { type: 'DisarmFailed', character } as const
-  const slips =
-    !isFloating(game) &&
-    dice.roll({ kind: 'DisarmSlips', character }, 0, agilityDie - 1) >= member.attributes.agility
-  if (!slips) return { type: 'Accepted', game, events: [failed], next: 'Stay' }
+  if (isFloating(game) || !slips(member, 'DisarmSlips', context))
+    return { type: 'Accepted', game, events: [failed], next: 'Stay' }
   const sprung = springNearby(game, trap, context)
   return { ...sprung, events: [failed, ...sprung.events] }
 }
+
+/** 罠を外せたか（REQ-57, 194）。床と宝箱で同じ */
+export function attemptDisarm(
+  { id, class: chosen, level }: Member,
+  depth: number,
+  { dice, rules, tables }: Context,
+): boolean {
+  const { classes, disarming } = tables.exploration
+  const probability = Math.max(0, level - depth + rowOf(classes, chosen).disarm) / disarming.die
+  return dice.chance(
+    { kind: 'DisarmSucceeds', character: id },
+    Math.min(rules.exploration.maxPercent / 100, probability),
+  )
+}
+
+/** 失敗した者が、罠を作動させてしまうか（REQ-58, 192, 194） */
+export const slips = (
+  { id, attributes }: Member,
+  kind: 'DisarmSlips' | 'InspectSlips',
+  { dice, tables }: Context,
+): boolean =>
+  dice.roll({ kind, character: id }, 0, tables.exploration.disarming.agilityDie - 1) >= attributes.agility

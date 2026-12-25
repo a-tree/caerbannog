@@ -1,16 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Traps",
-  "description": "T-10 罠（REQ-55〜58, 175）。宝箱の罠は Issue #8 で足す",
+  "description": "T-10 罠。床の罠（REQ-55〜58, 175）と宝箱の罠（REQ-61, 175, 193）",
   "type": "object",
   "additionalProperties": false,
-  "required": ["floorTraps", "evasion"],
+  "required": ["floorTraps", "chestTraps", "evasion"],
   "properties": {
     "floorTraps": {
       "type": "array",
       "description": "床の罠",
       "items": {
         "$ref": "#/$defs/FloorTrap"
+      }
+    },
+    "chestTraps": {
+      "type": "array",
+      "description": "宝箱の罠。ID は床の罠とも重複しない",
+      "items": {
+        "$ref": "#/$defs/ChestTrap"
       }
     },
     "evasion": {
@@ -229,7 +236,7 @@
     },
     "TeleportTrap": {
       "type": "object",
-      "description": "同じ階の、安全な空きマスへ移る（REQ-175）",
+      "description": "同じ階の、安全な空きマスへ移る（REQ-175）。床と宝箱の両方で使う",
       "additionalProperties": false,
       "required": ["id", "name", "text", "effect", "sources"],
       "properties": {
@@ -255,6 +262,266 @@
           "$ref": "#/$defs/Sources"
         }
       }
+    },
+    "ChestTrap": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NeedleTrap"
+        },
+        {
+          "$ref": "#/$defs/PoisonGasTrap"
+        },
+        {
+          "$ref": "#/$defs/BoltTrap"
+        },
+        {
+          "$ref": "#/$defs/BlastTrap"
+        },
+        {
+          "$ref": "#/$defs/StunTrap"
+        },
+        {
+          "$ref": "#/$defs/TeleportTrap"
+        },
+        {
+          "$ref": "#/$defs/AntiCasterTrap"
+        },
+        {
+          "$ref": "#/$defs/AlarmTrap"
+        }
+      ]
+    },
+    "NeedleTrap": {
+      "type": "object",
+      "description": "担当者が毒を受ける。防げない",
+      "additionalProperties": false,
+      "required": ["id", "name", "text", "effect", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64,
+          "description": "罠の ID。セーブデータに入るので変えない"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作動したときの知らせ"
+        },
+        "effect": {
+          "const": "Needle"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "PoisonGasTrap": {
+      "type": "object",
+      "description": "死亡していない全員が、それぞれ耐性（Breath）で防げなければ毒を受ける",
+      "additionalProperties": false,
+      "required": ["id", "name", "text", "effect", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64,
+          "description": "罠の ID。セーブデータに入るので変えない"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作動したときの知らせ"
+        },
+        "effect": {
+          "const": "PoisonGas"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "BoltTrap": {
+      "type": "object",
+      "description": "担当者がダメージを受ける。避けられない",
+      "additionalProperties": false,
+      "required": ["id", "name", "text", "effect", "damageSides", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64,
+          "description": "罠の ID。セーブデータに入るので変えない"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作動したときの知らせ"
+        },
+        "effect": {
+          "const": "Bolt"
+        },
+        "damageSides": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "ダメージのダイスの面。個数は階と同じ"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "BlastTrap": {
+      "type": "object",
+      "description": "死亡していない全員が、それぞれ hitPercent の確率でダメージを受ける。外れたら、もう一度同じ確率で、面が半分＋1 のダメージを受ける",
+      "additionalProperties": false,
+      "required": ["id", "name", "text", "effect", "damageSides", "hitPercent", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64,
+          "description": "罠の ID。セーブデータに入るので変えない"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作動したときの知らせ"
+        },
+        "effect": {
+          "const": "Blast"
+        },
+        "damageSides": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "ダメージのダイスの面。個数は階と同じ"
+        },
+        "hitPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "当たる確率（%）"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "StunTrap": {
+      "type": "object",
+      "description": "担当者が麻痺する。防げない",
+      "additionalProperties": false,
+      "required": ["id", "name", "text", "effect", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64,
+          "description": "罠の ID。セーブデータに入るので変えない"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作動したときの知らせ"
+        },
+        "effect": {
+          "const": "Stun"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "AntiCasterTrap": {
+      "type": "object",
+      "description": "呪文を使う者を狙う。耐性（Silence）で軽くなる",
+      "additionalProperties": false,
+      "required": ["id", "name", "text", "effect", "caster", "halfCaster", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64,
+          "description": "罠の ID。セーブデータに入るので変えない"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作動したときの知らせ"
+        },
+        "effect": {
+          "const": "AntiCaster"
+        },
+        "caster": {
+          "$ref": "#/$defs/CharacterClass",
+          "description": "防げば麻痺、防げなければ石化するクラス"
+        },
+        "halfCaster": {
+          "$ref": "#/$defs/CharacterClass",
+          "description": "防げば無事、防げなければ麻痺するクラス"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "AlarmTrap": {
+      "type": "object",
+      "description": "同じ階のモンスターパーティを呼び寄せる（REQ-193）",
+      "additionalProperties": false,
+      "required": ["id", "name", "text", "effect", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64,
+          "description": "罠の ID。セーブデータに入るので変えない"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作動したときの知らせ"
+        },
+        "effect": {
+          "const": "Alarm"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "CharacterClass": {
+      "type": "string",
+      "enum": ["Fighter", "Mage", "Priest", "Thief", "Bishop", "Samurai", "Lord", "Ninja"],
+      "description": "クラス"
     },
     "Source": {
       "type": "object",

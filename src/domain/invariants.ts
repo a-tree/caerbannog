@@ -352,6 +352,14 @@ function checkTraps({ floors }: DungeonView, { traps }: Data['tables'], report: 
       report('SHAPE', `罠の ${trapType} の、落ちる先の有無がおかしい`)
     }
   }
+  for (const { trap, opened, foundSafe } of floors.flatMap((floor) => floor.chests)) {
+    // 解除すると、そのまま開く
+    if (trap?.state === 'Disarmed' && !opened) report('SHAPE', '罠を解除した宝箱が、開いていない')
+    if (trap && foundSafe) report('SHAPE', '罠がないと分かった宝箱に、罠がある')
+    if (trap && !traps.chestTraps.some(({ id }) => id === trap.trapType)) {
+      report('REF', `宝箱の罠の ${trap.trapType} が表にない`)
+    }
+  }
 }
 
 function checkPlacement(dungeon: DungeonView, scenario: ScenarioView, report: Report): void {

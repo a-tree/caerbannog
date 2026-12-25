@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
+import { chestHere, isTrapKnown } from '../domain/chest.ts'
 import { trapToward, type TrapTarget } from '../domain/disarm.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
@@ -14,12 +15,16 @@ import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { addLines, homecomingNews, newsOf } from './news.ts'
 import {
+  CHEST_ACTIONS,
+  chestTitle,
+  chestWorkerItems,
   DECLINE_WARP,
   NO_UNLOCKER,
   disarmerItems,
   hasArrived,
   isAtLockedDoor,
   isAtTrap,
+  type ChestAction,
   type DoorAttempt,
   type TrapAttempt,
   unlockerItems,
@@ -110,7 +115,9 @@ export function Exploration(props: Props) {
   const elevators = arrived ? elevatorsAt(dungeon, position) : []
   const lockedDoor = isAtLockedDoor(game, doorAttempt) ? doorAttempt : null
   const trap = isAtTrap(game, trapAttempt) ? trapAttempt : null
-  const isMenuOpen = isChoosingWarp || elevators.length > 0 || lockedDoor !== null || trap !== null
+  const isAtChest = arrived && chestHere(game) !== undefined
+  const isMenuOpen =
+    isChoosingWarp || elevators.length > 0 || lockedDoor !== null || trap !== null || isAtChest
   const chooseTrap = (target: TrapTarget) => {
     if (trapToward(game, target)) setTrapAttempt({ position, target })
     else sayOnce(disabledBy('NoTrap') ?? '')
@@ -198,6 +205,16 @@ export function Exploration(props: Props) {
                 onCommand={perform}
                 onLeave={() => {
                   setTrapAttempt(null)
+                }}
+              />
+            ) : isAtChest ? (
+              <ChestMenu
+                key={`${position.depth}:${position.x},${position.y}`}
+                place={`${position.depth}:${position.x},${position.y}`}
+                {...{ game, session, say, tables }}
+                onCommand={perform}
+                onLeave={() => {
+                  setArrived(false)
                 }}
               />
             ) : (
@@ -329,6 +346,71 @@ function DisarmMenu({
       onChoose={(id) => {
         const chosen = members.find((item) => item.id === id)
         if (chosen) onCommand(chosen.command)
+      }}
+      onBack={onLeave}
+      onMessage={say}
+    />
+  )
+}
+
+/** 宝箱にすることと、担当者（REQ-61, 176, 192）。開くまで、続けて試せるように開いたままにする */
+function ChestMenu({
+  game,
+  session,
+  tables,
+  place,
+  say,
+  onCommand,
+  onLeave,
+}: MenuProps & Pick<Props, 'tables'> & { readonly place: string; readonly onLeave: () => void }) {
+  const [action, setAction] = useState<ChestAction | null>(null)
+  const trail = useContext(TrailContext)
+  // 入り直したときは、先頭から始める
+  useEffect(
+    () => () => {
+      trail.clear()
+    },
+    [trail],
+  )
+  const chosen = CHEST_ACTIONS.find(({ id }) => id === action)
+  if (chosen) {
+    const members = chestWorkerItems(game, chosen.id, session.check)
+    return (
+      <Menu
+        key={chosen.id}
+        title={chosen.prompt}
+        items={members}
+        onChoose={(id) => {
+          const worker = members.find((item) => item.id === id)
+          if (!worker) return
+          // 調べた結果を見て、次にすることを選ぶ
+          if (chosen.id === 'InspectChest') setAction(null)
+          onCommand(worker.command)
+        }}
+        onBack={() => {
+          setAction(null)
+        }}
+        onMessage={say}
+      />
+    )
+  }
+  const chest = chestHere(game)
+  const isKnown = chest !== undefined && isTrapKnown(chest)
+  return (
+    <Menu
+      key="action"
+      name={`chest/${place}`}
+      title={chestTitle(game, tables)}
+      items={[
+        ...CHEST_ACTIONS.map(({ id, key, label }) => ({
+          ...{ id, key, label },
+          disabled: id === 'InspectChest' && isKnown ? disabledBy('TrapKnown') : undefined,
+        })),
+        { id: 'leave', key: 'q', label: '立ち去る', goesBack: true },
+      ]}
+      onChoose={(id) => {
+        if (id === 'leave') onLeave()
+        else setAction(id)
       }}
       onBack={onLeave}
       onMessage={say}

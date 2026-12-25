@@ -1,0 +1,119 @@
+import type { AntiCasterTrap, BlastTrap, ChestTrap } from '../generated/t10-traps.ts'
+import { placeOf, withFloor, type FloorView } from './cells.ts'
+import type { DeepReadonly, Game } from './game.ts'
+import { isDead } from './party.ts'
+import { resistChance } from './resistance.ts'
+import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
+import { rowOf, type Tables } from './tables.ts'
+import { changeMembers, membersInOrder, rollDamage, wound } from './traps.ts'
+
+// 宝箱の罠の効果（T-10）。作動させるのは chest.ts
+
+export const chestTrapOf = (trapType: string, { traps }: Tables): DeepReadonly<ChestTrap> =>
+  rowOf(traps.chestTraps, trapType)
+
+/** パーティを移す罠（Teleport）のほかの効果。opener は担当者。知らせの順は、起きた順と同じ */
+export function harmFromChest(
+  game: Game,
+  trap: DeepReadonly<Exclude<ChestTrap, { effect: 'Teleport' }>>,
+  opener: number,
+  context: Context,
+): Accepted {
+  const { depth } = placeOf(game).position
+  switch (trap.effect) {
+    case 'Needle':
+      return poison(game, [opener])
+    case 'PoisonGas': {
+      const { dice, tables } = context
+      const exposed = membersInOrder(game).filter((c) => !isDead(c))
+      const failing = exposed.filter(
+        (c) => !dice.chance({ kind: 'Resist', character: c.id }, resistChance(c, 'Breath', tables)),
+      )
+      return poison(
+        game,
+        failing.map(({ id }) => id),
+      )
+    }
+    case 'Bolt':
+      return wound(game, new Map([[opener, rollDamage(opener, depth, trap.damageSides, context)]]))
+    case 'Blast':
+      return blast(game, trap, context)
+    case 'Stun':
+      return paralyze(game, [opener])
+    case 'AntiCaster':
+      return strikeCasters(game, trap, context)
+    case 'Alarm':
+      return accept(alert(game))
+  }
+}
+
+/** 外れたら、もう一度判定して、弱いダメージを受ける */
+function blast(game: Game, { damageSides, hitPercent }: DeepReadonly<BlastTrap>, context: Context): Accepted {
+  const { depth } = placeOf(game).position
+  const amounts = new Map<number, number>()
+  for (const { id } of membersInOrder(game).filter((c) => !isDead(c))) {
+    const hits = () => context.dice.chance({ kind: 'TrapHits', character: id }, hitPercent / 100)
+    const sides = [damageSides, Math.floor(damageSides / 2) + 1].find(hits)
+    if (sides !== undefined) amounts.set(id, rollDamage(id, depth, sides, context))
+  }
+  return wound(game, amounts)
+}
+
+/** すでに石化しているか死亡している者には、判定しない */
+function strikeCasters(
+  game: Game,
+  { caster, halfCaster }: DeepReadonly<AntiCasterTrap>,
+  { dice, tables }: Context,
+): Accepted {
+  const paralyzed: number[] = []
+  const petrified: number[] = []
+  for (const member of membersInOrder(game).filter((c) => !isDead(c) && c.status !== 'Petrified')) {
+    if (member.class !== caster && member.class !== halfCaster) continue
+    const { id } = member
+    const resists = dice.chance({ kind: 'Resist', character: id }, resistChance(member, 'Silence', tables))
+    if (member.class === halfCaster && resists) continue
+    if (member.class === caster && !resists) petrified.push(id)
+    else if (member.status !== 'Paralyzed') paralyzed.push(id)
+  }
+  const stiffened = paralyze(game, paralyzed)
+  if (petrified.length === 0) return stiffened
+  return accept(changeMembers(stiffened.game, new Set(petrified), { status: 'Petrified' }), [
+    ...stiffened.events,
+    { type: 'Petrified', characters: petrified },
+  ])
+}
+
+const paralyze = (game: Game, characters: readonly number[]): Accepted =>
+  characters.length === 0
+    ? accept(game)
+    : accept(changeMembers(game, new Set(characters), { status: 'Paralyzed' }), [
+        { type: 'Paralyzed', characters },
+      ])
+
+/** すでに毒を受けている者は変わらない */
+function poison(game: Game, characters: readonly number[]): Accepted {
+  const affected = game.roster.filter((c) => characters.includes(c.id) && !c.poisoned).map(({ id }) => id)
+  const events: GameEvent[] = characters
+    .filter((id) => affected.includes(id))
+    .map((character) => ({ type: 'Poisoned', character }))
+  return accept(changeMembers(game, new Set(affected), { poisoned: true }), events)
+}
+
+/** 同じ階のモンスターを全て目覚めさせ、Hostile にする（REQ-193）。友好的な相手は変わらない */
+function alert(game: Game): Game {
+  const { dungeon, floor } = placeOf(game)
+  const monsters = floor.monsters.map((party): FloorView['monsters'][number] =>
+    party.friendly
+      ? party
+      : {
+          ...party,
+          mode: 'Hostile',
+          lostSightTurns: 0,
+          groups: party.groups.map((group) => ({
+            ...group,
+            members: group.members.map((m) => (m.status === 'Asleep' ? { ...m, status: 'Ok' } : m)),
+          })),
+        },
+  )
+  return { ...game, dungeon: withFloor(dungeon, { ...floor, monsters }) }
+}

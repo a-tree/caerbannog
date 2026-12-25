@@ -18,6 +18,13 @@ type Member = Game['roster'][number]
 export const floorTrapOf = (trapType: string, { traps }: Tables): DeepReadonly<FloorTrap> =>
   rowOf(traps.floorTraps, trapType)
 
+/** 床か宝箱の罠の、名前と文 */
+export const trapTextOf = (
+  trapType: string,
+  { traps }: Tables,
+): DeepReadonly<Pick<FloorTrap, 'id' | 'name' | 'text'>> =>
+  rowOf([...traps.floorTraps, ...traps.chestTraps], trapType)
+
 /** パーティを移す罠（Fall と Teleport）のほかの効果。知らせの順は、起きた順と同じ */
 export function harm(
   game: Game,
@@ -41,10 +48,10 @@ function openPit(game: Game, { damageSides }: DeepReadonly<PitTrap>, context: Co
   const { agilityDie } = context.tables.traps.evasion
   const { depth } = placeOf(game).position
   const amounts = new Map<number, number>()
-  for (const { id, attributes } of inOrder(game).filter((c) => !isDead(c))) {
+  for (const { id, attributes } of membersInOrder(game).filter((c) => !isDead(c))) {
     const falls = chanceOf(agilityDie - 1 + depth - attributes.agility, agilityDie)
     if (context.dice.chance({ kind: 'TrapHits', character: id }, falls)) {
-      amounts.set(id, rollDamage(game, id, damageSides, context))
+      amounts.set(id, rollDamage(id, diceCount(game, context), damageSides, context))
     }
   }
   return wound(game, amounts)
@@ -59,7 +66,7 @@ function shoot(
   const { dice, tables } = context
   const target = dice.pick(
     { kind: 'TrapTarget' },
-    inOrder(game).filter((c) => !isDown(c)),
+    membersInOrder(game).filter((c) => !isDown(c)),
   )
   const { id } = target
   const { armorDie } = tables.traps.evasion
@@ -67,11 +74,11 @@ function shoot(
   if (!dice.chance({ kind: 'TrapHits', character: id }, hits)) {
     return accept(game, [{ type: 'ArrowMissed', character: id }])
   }
-  const wounded = wound(game, new Map([[id, rollDamage(game, id, damageSides, context)]]))
+  const wounded = wound(game, new Map([[id, rollDamage(id, diceCount(game, context), damageSides, context)]]))
   const survivor = wounded.game.roster.find((c) => c.id === id && !isDead(c) && !c.poisoned)
   if (!poisons || !survivor) return wounded
   if (dice.chance({ kind: 'Resist', character: id }, resistChance(survivor, 'Poison', tables))) return wounded
-  return accept(change(wounded.game, new Set([id]), { poisoned: true }), [
+  return accept(changeMembers(wounded.game, new Set([id]), { poisoned: true }), [
     ...wounded.events,
     { type: 'Poisoned', character: id },
   ])
@@ -80,12 +87,12 @@ function shoot(
 /** 行動可能な全員が、それぞれ耐性で防ぐ */
 function spreadGas(game: Game, { dice, tables }: Context): Accepted {
   const able = new Set(ableMembers(game).map(({ id }) => id))
-  const asleep = inOrder(game)
+  const asleep = membersInOrder(game)
     .filter((c) => able.has(c.id))
     .filter((c) => !dice.chance({ kind: 'Resist', character: c.id }, resistChance(c, 'Breath', tables)))
     .map(({ id }) => id)
   if (asleep.length === 0) return accept(game)
-  return accept(change(game, new Set(asleep), { status: 'Asleep' }), [
+  return accept(changeMembers(game, new Set(asleep), { status: 'Asleep' }), [
     { type: 'FellAsleep', characters: asleep },
   ])
 }
@@ -114,18 +121,20 @@ export function teleportTarget(game: Game, { dice, tables }: Context): Position 
 }
 
 /** パーティの者を、並び順に並べる。判定と知らせの順に使う */
-const inOrder = ({ party, roster }: Game): readonly Member[] =>
+export const membersInOrder = ({ party, roster }: Game): readonly Member[] =>
   party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
 
 const chanceOf = (favorable: number, die: number): number => Math.min(1, Math.max(0, favorable / die))
 
 /** 深い階ほど、ダイスの個数が増える */
-function rollDamage(game: Game, character: number, sides: number, { dice, rules }: Context): number {
-  const count = 1 + Math.floor((placeOf(game).position.depth - 1) / rules.trap.depthPerDie)
-  return rollDice(dice, { kind: 'TrapDamage', character }, { count, sides, bonus: 0 })
-}
+const diceCount = (game: Game, { rules }: Context): number =>
+  1 + Math.floor((placeOf(game).position.depth - 1) / rules.trap.depthPerDie)
 
-function wound(game: Game, amounts: ReadonlyMap<number, number>): Accepted {
+export const rollDamage = (character: number, count: number, sides: number, { dice }: Context): number =>
+  rollDice(dice, { kind: 'TrapDamage', character }, { count, sides, bonus: 0 })
+
+/** 番号ごとのダメージを与える */
+export function wound(game: Game, amounts: ReadonlyMap<number, number>): Accepted {
   if (amounts.size === 0) return accept(game)
   const roster = game.roster.map((c) => loseHp(c, amounts.get(c.id) ?? 0))
   const died = [...amounts.keys()].filter((id) => roster.some((c) => c.id === id && isDead(c)))
@@ -136,7 +145,7 @@ function wound(game: Game, amounts: ReadonlyMap<number, number>): Accepted {
   return accept({ ...game, roster }, events)
 }
 
-const change = (game: Game, ids: ReadonlySet<number>, changes: Partial<Member>): Game => ({
+export const changeMembers = (game: Game, ids: ReadonlySet<number>, changes: Partial<Member>): Game => ({
   ...game,
   roster: game.roster.map((c) => (ids.has(c.id) ? { ...c, ...changes } : c)),
 })

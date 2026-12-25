@@ -329,6 +329,13 @@ test('T-10: 床の罠が7種あり、形状の生成が使う落とし穴は1つ
   ])
 })
 
+test('T-10: 宝箱の罠が11種あり、ID は床の罠とも重複しない', () => {
+  const { floorTraps, chestTraps } = traps
+  expect(chestTraps).toHaveLength(11)
+  const ids = [...floorTraps, ...chestTraps].map(({ id }) => id)
+  expect(new Set(ids).size).toBe(ids.length)
+})
+
 test('T-03: 耐性は、原作の5種類が番号の順に並ぶ', () => {
   const { categories } = abilities.resistance
   expect(categories.map(({ id }) => id)).toEqual(['Poison', 'Petrify', 'Wand', 'Breath', 'Silence'])

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
 import {
+  chestTitle,
+  chestWorkerItems,
   disarmerItems,
   hasArrived,
   isAtLockedDoor,
@@ -105,4 +107,36 @@ test('REQ-57: 選んだ罠が残っていて、動いていない間だけ、解
   expect(isAtTrap(at(4, 'Discovered'), attempt)).toBe(false)
   expect(isAtTrap(at(3, 'Discovered'), null)).toBe(false)
   expect(isAtTrap(gameIn('Town'), attempt)).toBe(false)
+})
+
+test('REQ-176: 宝箱を担当する者を並び順に並べ、行動可能でない者には理由を付ける', () => {
+  const game = gameIn('Exploration', (save) => {
+    addMember(save, { class: 'Thief' })
+  })
+  const items = chestWorkerItems(game, 'OpenChest', (command) =>
+    command.type === 'OpenChest' && command.character === 2 ? null : 'NotOk',
+  )
+  expect(items).toMatchObject([
+    { key: '1', label: '魔法使いティム', disabled: expect.stringContaining('行動できない') as string },
+    { key: '2', label: '2人目', command: { type: 'OpenChest', character: 2 } },
+  ])
+  expect(items[1]?.disabled).toBeUndefined()
+})
+
+test('REQ-192: 見破った罠だけを、宝箱のメニューの見出しに示す', () => {
+  const titleOf = (state: 'Hidden' | 'Discovered' | 'Safe') =>
+    chestTitle(
+      walkIn(['-----', '|<@>|', '-----'], ({ floor }) => {
+        const empty = { x: 2, y: 1, opened: false, gold: 0, items: [] }
+        floor.chests = [
+          state === 'Safe'
+            ? { ...empty, trap: null, foundSafe: true }
+            : { ...empty, trap: { trapType: 'gas-bomb', state } },
+        ]
+      }).game,
+      tables,
+    )
+  expect(titleOf('Discovered')).toContain('ガス爆弾')
+  expect(titleOf('Safe')).toContain('罠: なし')
+  expect(titleOf('Hidden')).toBe('宝箱: どうしますか？')
 })

@@ -56,6 +56,8 @@ export type Reason =
   | 'CannotUnlock'
   | 'NotLocked'
   | 'NoTrap'
+  | 'NoChest'
+  | 'TrapKnown'
   | 'InvalidOrder'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
@@ -88,7 +90,7 @@ export type GameEvent =
   /** 通行条件が達成になった（REQ-167） */
   | { readonly type: 'ConditionAchieved'; readonly condition: string }
   | { readonly type: 'TrapSprung'; readonly trapType: string }
-  // 床の罠の結果
+  // 床と宝箱の罠の結果
   | {
       readonly type: 'Hurt'
       readonly damages: readonly { readonly character: number; readonly amount: number }[]
@@ -96,6 +98,8 @@ export type GameEvent =
   | { readonly type: 'ArrowMissed'; readonly character: number }
   | { readonly type: 'Poisoned'; readonly character: number }
   | { readonly type: 'FellAsleep'; readonly characters: readonly number[] }
+  | { readonly type: 'Paralyzed'; readonly characters: readonly number[] }
+  | { readonly type: 'Petrified'; readonly characters: readonly number[] }
   /** トラバサミで動けなかった（REQ-191） */
   | { readonly type: 'StillHeld' }
   | { readonly type: 'HoldEnded' }
@@ -117,6 +121,12 @@ export type GameEvent =
   | { readonly type: 'TrapDisarmed'; readonly character: number; readonly trapType: string }
   /** 作動したら、続けて TrapSprung が並ぶ */
   | { readonly type: 'DisarmFailed'; readonly character: number }
+  // 宝箱（REQ-61, 192）
+  /** trapType が null なら、罠がないと分かった */
+  | { readonly type: 'ChestInspected'; readonly character: number; readonly trapType: string | null }
+  | { readonly type: 'InspectFailed'; readonly character: number }
+  | { readonly type: 'GoldFound'; readonly amount: number }
+  | { readonly type: 'ChestEmpty' }
   // ターンの終わりと、街に戻ったとき
   | { readonly type: 'Died'; readonly character: number }
   | { readonly type: 'PartyWiped' }

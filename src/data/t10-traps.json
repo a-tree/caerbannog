@@ -170,6 +170,232 @@
       ]
     }
   ],
+  "chestTraps": [
+    {
+      "id": "poison-needle",
+      "name": "毒針",
+      "text": "毒針が飛び出した！",
+      "effect": "Needle",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DOTRAPDM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "gas-bomb",
+      "name": "ガス爆弾",
+      "text": "毒ガスが噴き出した！",
+      "effect": "PoisonGas",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DOTRAPDM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "crossbow-bolt",
+      "name": "石弓の矢",
+      "text": "石弓の矢が放たれた！",
+      "effect": "Bolt",
+      "damageSides": 8,
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "damageSides"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の TYPE3DAM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "exploding-box",
+      "name": "爆発する箱",
+      "text": "宝箱が爆発した！",
+      "effect": "Blast",
+      "damageSides": 8,
+      "hitPercent": 50,
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "damageSides", "hitPercent"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の TYPE3DAM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "splinters",
+      "name": "飛び散る破片",
+      "text": "破片が飛び散った！",
+      "effect": "Blast",
+      "damageSides": 6,
+      "hitPercent": 70,
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "damageSides", "hitPercent"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の TYPE3DAM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "blades",
+      "name": "飛び出す刃",
+      "text": "刃が飛び出した！",
+      "effect": "Blast",
+      "damageSides": 12,
+      "hitPercent": 30,
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "damageSides", "hitPercent"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の TYPE3DAM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "stunner",
+      "name": "スタナー",
+      "text": "しびれが体を走った！",
+      "effect": "Stun",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の TYPE3DAM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        }
+      ]
+    },
+    {
+      "id": "teleporting-chest",
+      "name": "転移の罠",
+      "text": "宝箱から光があふれ、景色が歪んだ！",
+      "effect": "Teleport",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DOTRAPDM）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "行き先を、街に戻れる場所に限る（REQ-175）"
+        }
+      ]
+    },
+    {
+      "id": "anti-mage",
+      "name": "ANTI-MAGE",
+      "text": "魔法使いを狙う光が放たれた！",
+      "effect": "AntiCaster",
+      "caster": "Mage",
+      "halfCaster": "Samurai",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "caster", "halfCaster"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の ANTIPM）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典は判定の向きが逆で、耐性が高いほど重くなる。向きを直した（人間の決定、2026-12-24）"
+        }
+      ]
+    },
+    {
+      "id": "anti-priest",
+      "name": "ANTI-PRIEST",
+      "text": "僧侶を狙う光が放たれた！",
+      "effect": "AntiCaster",
+      "caster": "Priest",
+      "halfCaster": "Bishop",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect", "caster", "halfCaster"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の ANTIPM）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典は判定の向きが逆で、耐性が高いほど重くなる。向きを直した（人間の決定、2026-12-24）"
+        }
+      ]
+    },
+    {
+      "id": "alarm",
+      "name": "警報",
+      "text": "警報が鳴り響いた！",
+      "effect": "Alarm",
+      "sources": [
+        {
+          "fields": ["name", "text"],
+          "kind": "new",
+          "note": "表示する文"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DOTRAPDM）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典はすぐに次の戦闘が始まる。階のモンスターを呼び寄せる形に替えた（人間の決定、2026-12-25）"
+        }
+      ]
+    }
+  ],
   "evasion": {
     "agilityDie": 25,
     "armorDie": 20,

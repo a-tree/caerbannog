@@ -22,6 +22,7 @@
       },
       "unlock": null,
       "disarm": 0,
+      "inspect": 1,
       "sources": [
         {
           "fields": ["sight"],
@@ -42,6 +43,12 @@
           "fields": ["disarm"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["inspect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の INSPCHST）",
           "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
@@ -56,6 +63,7 @@
       },
       "unlock": null,
       "disarm": 0,
+      "inspect": 1,
       "sources": [
         {
           "fields": ["sight"],
@@ -77,6 +85,12 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
           "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["inspect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の INSPCHST）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -90,6 +104,7 @@
       },
       "unlock": null,
       "disarm": 0,
+      "inspect": 1,
       "sources": [
         {
           "fields": ["sight"],
@@ -110,6 +125,12 @@
           "fields": ["disarm"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["inspect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の INSPCHST）",
           "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
@@ -127,6 +148,7 @@
         "perLevel": 3
       },
       "disarm": 50,
+      "inspect": 6,
       "sources": [
         {
           "fields": ["sight"],
@@ -143,6 +165,12 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
           "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["inspect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の INSPCHST）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -156,6 +184,7 @@
       },
       "unlock": null,
       "disarm": 0,
+      "inspect": 1,
       "sources": [
         {
           "fields": ["sight"],
@@ -176,6 +205,12 @@
           "fields": ["disarm"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["inspect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の INSPCHST）",
           "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
@@ -190,6 +225,7 @@
       },
       "unlock": null,
       "disarm": 0,
+      "inspect": 1,
       "sources": [
         {
           "fields": ["sight"],
@@ -211,6 +247,12 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
           "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["inspect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の INSPCHST）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     },
@@ -224,6 +266,7 @@
       },
       "unlock": null,
       "disarm": 0,
+      "inspect": 1,
       "sources": [
         {
           "fields": ["sight"],
@@ -244,6 +287,12 @@
           "fields": ["disarm"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["inspect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の INSPCHST）",
           "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
@@ -261,6 +310,7 @@
         "perLevel": 2
       },
       "disarm": 35,
+      "inspect": 4,
       "sources": [
         {
           "fields": ["sight"],
@@ -278,6 +328,12 @@
           "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の DISARM）",
           "url": "https://github.com/snafaru/Wizardry.Code",
           "note": "原典は THIEF と同じ 50。REQ-57 の THIEF > NINJA を満たす仮の値"
+        },
+        {
+          "fields": ["inspect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、REWARDS の INSPCHST）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
         }
       ]
     }
