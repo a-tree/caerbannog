@@ -11,7 +11,7 @@ import { placeMonsters } from '../../src/domain/monsters.ts'
 import { rowOf } from '../../src/domain/tables.ts'
 import { execute } from '../../src/domain/turn.ts'
 import { visibleMonsters } from '../../src/domain/vision.ts'
-import type { Dungeon, Floor, MonsterParty, Scenario } from '../../src/generated/save-data.ts'
+import type { Dungeon, Floor, MonsterParty, Position, Scenario } from '../../src/generated/save-data.ts'
 import { draw } from './dungeons.ts'
 import { chain, create, passed, scenarios } from './generated.ts'
 import { gameIn, noDice, queuedDice, rules, scriptedDice, tables } from './games.ts'
@@ -83,6 +83,20 @@ describe('REQ-31: モンスターの配置', () => {
       expect(count(dungeon, (floor) => [...teleporters(floor), ...floor.monsters])).toBe(without)
     }
   })
+  test('地下1階の入口の部屋には置かない。下の階の階段の部屋には置く（Issue #65 の決定）', () => {
+    const rooms = spread.slice(0, 100).flatMap((seed) => {
+      const dungeon = create(withLetters(chain, seed), seed)
+      const areas = mapAreas(dungeon)
+      const hasMonster = ({ depth, x, y }: Position) =>
+        dungeon.floors[depth - 1]?.monsters.some(
+          (m) => areas.at({ depth, x: m.x, y: m.y }) === areas.at({ depth, x, y }),
+        ) ?? false
+      const below = dungeon.floors[1]?.stairs.map(({ x, y }) => ({ depth: 2, x, y })) ?? []
+      return [{ entrance: hasMonster(dungeon.entrance), below: below.some(hasMonster) }]
+    })
+    expect(rooms.some(({ entrance }) => entrance)).toBe(false)
+    expect(rooms.some(({ below }) => below)).toBe(true)
+  })
   test('その階の編成のとおりに、体数と HP を決める。休憩で現れる編成は置かない', async () => {
     await fc.assert(
       fc.property(seeds, (seed) => {
@@ -124,14 +138,14 @@ describe('REQ-31: モンスターの配置', () => {
     }
   })
   test('組の数、編成、眠っているか、グループの数を、決めた範囲と確率で抽選する', () => {
-    const { dungeon } = draw(['-------', '|<...>|', '|.....|', '-------'])
+    const { dungeon } = draw(['----', '|<>|', '----'], ['-------', '|<...>|', '|.....|', '-------'])
     const [row] = withLetters(chain, [1, 2, 3, 4]).letterMap
     if (!row) throw new Error('編成がない')
     const formation = (min: number, max: number) => [{ monsterId: 'orc', min, max }]
     const letterMap = [
-      { ...row, letter: 'a', formation: formation(1, 2) },
-      { ...row, letter: 'B', formation: formation(3, 5) },
-      { ...row, letter: 'c', formation: formation(1, 1), fromRest: true },
+      { ...row, depth: 2, letter: 'a', formation: formation(1, 2) },
+      { ...row, depth: 2, letter: 'B', formation: formation(3, 5) },
+      { ...row, depth: 2, letter: 'c', formation: formation(1, 1), fromRest: true },
     ]
     const { dice, asked } = queuedDice({
       MonsterCount: [3],
@@ -143,7 +157,7 @@ describe('REQ-31: モンスターの配置', () => {
     })
     const placed = placeMonsters(dungeon, { ...chain, letterMap }, { rules, tables, dice, nextId: 7 })
     // 部屋が1つしかないので、3組は置けない
-    expect(placed.floors[0]?.monsters).toMatchObject([
+    expect(placed.floors[1]?.monsters).toMatchObject([
       {
         id: 7,
         letter: 'B',

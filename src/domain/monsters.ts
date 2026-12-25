@@ -13,6 +13,7 @@ import { freeCells } from './vacancy.ts'
 /**
  * 合否判定に合格した形状に、モンスターを置く（REQ-31, 121）。1つの部屋に1組までにし、ドアの前と、
  * 落とし穴などの通り抜けられないマスのある部屋を避ける。眠っていて動かない相手が、通り道をふさがないようにするため。
+ * 入った直後に襲われないように、入口の部屋も避ける。
  * 部屋は縦も横も2マス以上あるので、空きマスも残る（REQ-164）
  */
 export function placeMonsters(
@@ -29,11 +30,8 @@ export function placeMonsters(
     const rows = letterMap.filter((row) => row.depth === depth && !row.fromRest)
     if (rows.length === 0) return floor
     const beside = ({ x, y }: Cell) => SIDES.map(({ dx, dy }) => ({ depth, x: x + dx, y: y + dy }))
-    const blocked = new Set(
-      barriersOf(floor, tables)
-        .flatMap(beside)
-        .map((position) => areas.at(position)),
-    )
+    const barriers = barriersOf(floor, tables).flatMap(beside)
+    const blocked = new Set([dungeon.entrance, ...barriers].map((position) => areas.at(position)))
     let free = freeCells(dungeon, floor).filter(
       (cell) =>
         !beside(cell).some((next) => doors.some((door) => isSameCell(door, next))) &&
