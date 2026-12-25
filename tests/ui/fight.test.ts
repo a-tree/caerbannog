@@ -1,7 +1,14 @@
 import { expect, test } from 'vitest'
 import type { Game } from '../../src/domain/game.ts'
 import type { MonsterParty } from '../../src/generated/save-data.ts'
-import { actionItems, commanders, foeGroups, friendlyItems, orderLines } from '../../src/ui/fight.ts'
+import {
+  actionItems,
+  aimItems,
+  commanders,
+  foeGroups,
+  friendlyItems,
+  orderLines,
+} from '../../src/ui/fight.ts'
 import { newsOf } from '../../src/ui/news.ts'
 import { character } from '../schema/sample.ts'
 import { gameIn, tables } from '../domain/games.ts'
@@ -44,6 +51,19 @@ test('REQ-83: 行動可能な者が並び順に選ぶ。4人目からは、戦�
   expect(commanders(sleepy).map(({ id }) => id)).toEqual([1, 3, 4, 5])
   const canFight = commanders(game).map((c) => actionItems(game, c, tables)[0]?.disabled === undefined)
   expect(canFight).toEqual([true, true, true, false, false])
+})
+test('REQ-195: 届かないグループと、弾がなくて使えない弓は、理由を示す', () => {
+  const game = fighting([1, 2, 3].map(() => orcs(true, 'Ok')))
+  const [wielder] = commanders(game)
+  if (!wielder) throw new Error('行動できる者がいない')
+  expect(aimItems(game, wielder, tables).map(({ key, disabled }) => [key, disabled !== undefined])).toEqual([
+    ['1', false],
+    ['2', false],
+    ['3', true],
+  ])
+  const item = { id: 2000, definitionId: 'long-bow', quantity: 1, curseKnown: false }
+  const archer = { ...wielder, inventory: [{ item, equipped: true }] }
+  expect(actionItems(game, archer, tables)[0]?.disabled).toBe('矢を持っていません')
 })
 test('確認の一覧に、狙うグループの番号を示す', () => {
   const orders = [

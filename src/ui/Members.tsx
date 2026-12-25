@@ -1,10 +1,10 @@
 import { useContext, useState } from 'react'
-import { armorClass, itemName } from '../domain/equipment.ts'
+import { armorClass, definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { ATTRIBUTE_NAMES, itemLabel, listKey, peopleOf, summaryOf } from './labels.ts'
+import { ATTRIBUTE_NAMES, itemLabel, listKey, peopleOf, rangeLabel, summaryOf } from './labels.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
@@ -156,8 +156,13 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       if (reasons.length === 0) return '渡せる仲間がいません'
       return reasons.includes(null) ? undefined : disabledBy(reasons[0] ?? null)
     }
+    const definition = definitionOf(entry.item.definitionId, tables)
+    const range = rangeLabel(definition, tables)
+    const { ammo } = definition
+    const lacksAmmo = ammo !== null && !person.inventory.some((e) => e.item.definitionId === ammo)
+    const warning = lacksAmmo ? `。${definitionOf(ammo, tables).name}を持っていないので、まだ使えません` : ''
     return menu(
-      `${person.name}の${name}`,
+      `${person.name}の${name}${range ? `（${range}）` : ''}`,
       [
         { id: 'equip', key: 'e', label: '装備する', disabled: check(equip) },
         { id: 'unequip', key: 'r', label: '外す', disabled: check(unequip) },
@@ -165,7 +170,7 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
         { id: 'discard', key: 'd', label: '捨てる', disabled: check(discard(true)) },
       ],
       (id) => {
-        if (id === 'equip') perform(equip, `${name}を装備しました`)
+        if (id === 'equip') perform(equip, `${name}を装備しました${warning}`)
         else if (id === 'unequip') perform(unequip, `${name}を外しました`)
         else if (id === 'give') go({ at: 'GiveTo', target, item })
         // 足元に落ちるだけで拾い直せるので、確かめない（REQ-184）

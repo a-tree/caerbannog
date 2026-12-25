@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ClassAbilities",
-  "description": "T-03 クラスごとの HP、命中、攻撃回数、初期のお金など（REQ-18, 83, 150）。弓の命中率（REQ-128）と呪文への耐性（REQ-146）は Issue #9 と #10 で足す",
+  "description": "T-03 クラスごとの HP、命中、攻撃回数、初期のお金など（REQ-18, 83, 128, 150）。呪文への耐性（REQ-146）は Issue #10 で足す",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -31,6 +31,7 @@
           "attacksBase",
           "attacksLevelDivisor",
           "acBonus",
+          "bowHit",
           "sources"
         ],
         "properties": {
@@ -83,6 +84,10 @@
             "type": "integer",
             "minimum": 0,
             "description": "AC が良くなる量（REQ-150）"
+          },
+          "bowHit": {
+            "type": "integer",
+            "description": "弓と石弓を使うときの、命中の修正（REQ-128）"
           },
           "sources": {
             "$ref": "#/$defs/Sources"

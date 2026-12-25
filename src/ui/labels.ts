@@ -1,4 +1,4 @@
-import { armorClass, itemName } from '../domain/equipment.ts'
+import { armorClass, itemName, definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Alignment, Attributes, LifeStatus } from '../generated/save-data.ts'
@@ -26,6 +26,7 @@ export const STATUSES: Record<LifeStatus, string> = {
 
 export const KINDS: Record<Items['items'][number]['kind'], string> = {
   Weapon: '武器',
+  Ammo: '弾（矢・太矢）',
   Armor: '防具',
   Potion: '薬',
   Scroll: '巻物',
@@ -48,6 +49,16 @@ export function summaryOf(c: Member, tables: Tables): string {
   const race = rowOf(tables.races.races, c.race).name
   const className = rowOf(tables.classRequirements.classes, c.class).name
   return `${c.name}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  AC ${armorClass(c, tables)}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
+}
+
+/** 武器の射程（前から数えて、いくつ目のグループまで届くか）と、要る弾（REQ-195）。武器でなければ undefined */
+export function rangeLabel(
+  { range, ammo }: Tables['items']['items'][number],
+  tables: Tables,
+): string | undefined {
+  if (!range) return undefined
+  const needs = ammo === null ? '' : ` 要 ${definitionOf(ammo, tables).name}`
+  return `射程 前列${range.front} 後列${range.back || '×'}${needs}`
 }
 
 /** 持ち物の1つ。装備中なら先頭に E を付ける */

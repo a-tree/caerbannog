@@ -10,6 +10,7 @@
       "attacksBase": 1,
       "attacksLevelDivisor": 5,
       "acBonus": 0,
+      "bowHit": 0,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -33,6 +34,11 @@
           "fields": ["acBonus"],
           "kind": "new",
           "note": "LORD 以外は 0（REQ-150）"
+        },
+        {
+          "fields": ["bowHit"],
+          "kind": "new",
+          "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
         }
       ]
     },
@@ -46,6 +52,7 @@
       "attacksBase": 1,
       "attacksLevelDivisor": null,
       "acBonus": 0,
+      "bowHit": -3,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -69,6 +76,11 @@
           "fields": ["acBonus"],
           "kind": "new",
           "note": "LORD 以外は 0（REQ-150）"
+        },
+        {
+          "fields": ["bowHit"],
+          "kind": "new",
+          "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
         }
       ]
     },
@@ -82,6 +94,7 @@
       "attacksBase": 1,
       "attacksLevelDivisor": null,
       "acBonus": 0,
+      "bowHit": -3,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -105,6 +118,11 @@
           "fields": ["acBonus"],
           "kind": "new",
           "note": "LORD 以外は 0（REQ-150）"
+        },
+        {
+          "fields": ["bowHit"],
+          "kind": "new",
+          "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
         }
       ]
     },
@@ -118,6 +136,7 @@
       "attacksBase": 1,
       "attacksLevelDivisor": null,
       "acBonus": 0,
+      "bowHit": -3,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -141,6 +160,11 @@
           "fields": ["acBonus"],
           "kind": "new",
           "note": "LORD 以外は 0（REQ-150）"
+        },
+        {
+          "fields": ["bowHit"],
+          "kind": "new",
+          "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
         }
       ]
     },
@@ -154,6 +178,7 @@
       "attacksBase": 1,
       "attacksLevelDivisor": null,
       "acBonus": 0,
+      "bowHit": -3,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -177,6 +202,11 @@
           "fields": ["acBonus"],
           "kind": "new",
           "note": "LORD 以外は 0（REQ-150）"
+        },
+        {
+          "fields": ["bowHit"],
+          "kind": "new",
+          "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
         }
       ]
     },
@@ -190,6 +220,7 @@
       "attacksBase": 1,
       "attacksLevelDivisor": 5,
       "acBonus": 0,
+      "bowHit": 2,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -213,6 +244,11 @@
           "fields": ["acBonus"],
           "kind": "new",
           "note": "LORD 以外は 0（REQ-150）"
+        },
+        {
+          "fields": ["bowHit"],
+          "kind": "new",
+          "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
         }
       ]
     },
@@ -226,6 +262,7 @@
       "attacksBase": 1,
       "attacksLevelDivisor": 5,
       "acBonus": 2,
+      "bowHit": -3,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -249,6 +286,11 @@
           "fields": ["acBonus"],
           "kind": "new",
           "note": "仮の値。装備が同じでも LORD の AC を良くする（REQ-150）。戦闘（Issue #10）で調整する"
+        },
+        {
+          "fields": ["bowHit"],
+          "kind": "new",
+          "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
         }
       ]
     },
@@ -262,6 +304,7 @@
       "attacksBase": 2,
       "attacksLevelDivisor": 5,
       "acBonus": 0,
+      "bowHit": 0,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -285,6 +328,11 @@
           "fields": ["acBonus"],
           "kind": "new",
           "note": "LORD 以外は 0（REQ-150）"
+        },
+        {
+          "fields": ["bowHit"],
+          "kind": "new",
+          "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
         }
       ]
     }

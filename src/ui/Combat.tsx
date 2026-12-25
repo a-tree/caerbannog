@@ -5,7 +5,7 @@ import { placeOf } from '../domain/cells.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { actionItems, commanders, foeGroups, orderLines, type Orders } from './fight.ts'
+import { actionItems, aimItems, commanders, foeGroups, orderLines, type Orders } from './fight.ts'
 import { Log } from './Log.tsx'
 import { MapView } from './MapView.tsx'
 import { Menu } from './Menu.tsx'
@@ -128,7 +128,7 @@ export function Combat(props: Props) {
           key={`aim/${round}`}
           name={`aim/${round}`}
           title={`${member.name}: どの敵と戦いますか？`}
-          items={groups.map(({ label }, i) => ({ id: String(i), key: String(i + 1), label }))}
+          items={aimItems(game, member, tables)}
           onChoose={(id) => {
             const chosen = groups[Number(id)]
             if (chosen) order({ type: 'Fight', target: chosen.target })

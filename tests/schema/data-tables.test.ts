@@ -166,7 +166,7 @@ test('REQ-120: 呪われた品は、呪われていない同じ部位の品と�
     expect(item.looksLike !== null, item.id).toBe(item.cursed)
     if (!item.cursed) continue
     const normal = byId.get(item.looksLike ?? '')
-    const { name, slot, kind, price, classes, alignment, maxStack } = item
+    const { name, slot, kind, price, classes, alignment, maxStack, range, ammo } = item
     expect(normal, item.id).toMatchObject({
       name,
       slot,
@@ -175,6 +175,8 @@ test('REQ-120: 呪われた品は、呪われていない同じ部位の品と�
       classes,
       alignment,
       maxStack,
+      range,
+      ammo,
       cursed: false,
     })
     expect(item.stock, item.id).toBe(0)
@@ -205,6 +207,37 @@ test('種別と部位、使える者、効果が対応する', () => {
     }
     expect(item.breaks?.becomes, item.id).not.toBe(item.id)
     expect(item.damage !== null, item.id).toBe(item.slot === 'Weapon')
+  }
+})
+
+test('REQ-195: 武器だけに射程があり、弾を使う武器の持ち主は、店でその弾を買える', () => {
+  const byId = new Map(items.items.map((i) => [i.id, i]))
+  for (const { id, slot, range, ammo, classes } of items.items) {
+    expect(range !== null, id).toBe(slot === 'Weapon')
+    if (range) expect(range.back, id).toBeLessThanOrEqual(range.front)
+    if (ammo === null) continue
+    expect(slot, id).toBe('Weapon')
+    const used = byId.get(ammo)
+    expect(used, id).toMatchObject({ kind: 'Ammo', stock: null })
+    expect(used?.maxStack, id).toBeGreaterThan(1)
+    expect(used?.classes, id).toEqual(expect.arrayContaining(classes))
+  }
+  const reaching = (kinds: string[]) => items.items.filter(({ range }) => kinds.includes(String(range?.back)))
+  // どのクラスにも、後列から届く武器がある
+  expect(new Set(reaching(['2', '3', '4']).flatMap(({ classes }) => classes))).toEqual(new Set(CLASSES))
+  const ammo = items.items.filter(({ kind }) => kind === 'Ammo').map(({ id }) => id)
+  expect(new Set(items.items.flatMap((i) => i.ammo ?? []))).toEqual(new Set(ammo))
+})
+
+test('REQ-128: 弓の命中は、同じレベルなら SAMURAI > FIGHTER = NINJA >> その他', () => {
+  for (let level = 1; level <= 50; level++) {
+    const hit = Object.fromEntries(
+      abilities.classes.map((c) => [c.id, c.hitBase + Math.floor(level / c.hitLevelDivisor) + c.bowHit]),
+    )
+    const { Samurai: samurai = 0, Fighter: fighter = 0, Ninja: ninja, ...others } = hit
+    expect(samurai).toBeGreaterThan(fighter)
+    expect(ninja).toBe(fighter)
+    expect(fighter - Math.max(...Object.values(others))).toBeGreaterThan(samurai - fighter)
   }
 })
 

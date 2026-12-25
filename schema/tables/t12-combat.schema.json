@@ -180,12 +180,19 @@
       "type": "object",
       "description": "届く範囲",
       "additionalProperties": false,
-      "required": ["frontRow", "alwaysInFirstGroup", "otherPercent", "otherPercentPerGroup", "sources"],
+      "required": [
+        "frontRow",
+        "alwaysInFirstGroup",
+        "otherPercent",
+        "otherPercentPerGroup",
+        "unarmed",
+        "sources"
+      ],
       "properties": {
         "frontRow": {
           "type": "integer",
           "minimum": 1,
-          "description": "前列の人数。打撃を行うのも、打撃を受けるのも前列だけ"
+          "description": "前列の人数。打撃を受けるのは前列だけで、味方の武器の射程も前列と後列で違う"
         },
         "alwaysInFirstGroup": {
           "type": "integer",
@@ -201,6 +208,26 @@
           "type": "integer",
           "minimum": 0,
           "description": "前から何番目のグループかに掛けて、確率（%）に足す値"
+        },
+        "unarmed": {
+          "type": "object",
+          "description": "素手の射程（REQ-195）",
+          "additionalProperties": false,
+          "required": ["front", "back"],
+          "properties": {
+            "front": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "前列から届くグループの数"
+            },
+            "back": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "後列から届くグループの数。0 は届かない"
+            }
+          }
         },
         "sources": {
           "$ref": "#/$defs/Sources"

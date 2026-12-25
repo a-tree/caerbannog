@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Items",
-  "description": "T-05 アイテム（REQ-11, 102, 118, 136）。射撃武器・弾・投擲物は T-06。ID は T-06 と重複させない",
+  "description": "T-05 アイテム（REQ-11, 102, 118, 136, 195）。射撃武器と弾（T-06）も含む",
   "type": "object",
   "additionalProperties": false,
   "required": ["items"],
@@ -29,6 +29,8 @@
           "hit",
           "damage",
           "attacks",
+          "range",
+          "ammo",
           "spell",
           "invoke",
           "breaks",
@@ -60,7 +62,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["Weapon", "Armor", "Potion", "Scroll", "MagicItem", "Marker"],
+            "enum": ["Weapon", "Ammo", "Armor", "Potion", "Scroll", "MagicItem", "Marker"],
             "description": "種別"
           },
           "slot": {
@@ -155,6 +157,28 @@
             "type": "integer",
             "minimum": 0,
             "description": "攻撃回数。クラスの攻撃回数と比べ、多い方を使う"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Range"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "戦闘での射程（REQ-195）。武器だけ"
+          },
+          "ammo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "使うのに要る弾。あれば弓か石弓で、命中に T-03 の bowHit を足す（REQ-128）。戦闘では減らない"
           },
           "spell": {
             "anyOf": [
@@ -252,7 +276,8 @@
                 "Were",
                 "Undead",
                 "Demon",
-                "Insect"
+                "Insect",
+                "Enchanted"
               ]
             },
             "uniqueItems": true
@@ -274,6 +299,26 @@
     }
   },
   "$defs": {
+    "Range": {
+      "type": "object",
+      "description": "前から数えて、いくつ目のグループまで届くか",
+      "additionalProperties": false,
+      "required": ["front", "back"],
+      "properties": {
+        "front": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "前列から届くグループの数"
+        },
+        "back": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "後列から届くグループの数。0 は届かない"
+        }
+      }
+    },
     "Dice": {
       "type": "object",
       "description": "ダイス。2d8+1 なら count 2, sides 8, bonus 1",

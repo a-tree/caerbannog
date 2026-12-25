@@ -1,5 +1,13 @@
-import { frontRow, groupsOf, type CombatAction, type CombatCommand, type Target } from '../domain/combat.ts'
+import {
+  groupsOf,
+  strikeProblem,
+  type CombatAction,
+  type CombatCommand,
+  type Target,
+} from '../domain/combat.ts'
+import { definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
+import { attackOf } from '../domain/melee.ts'
 import { membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
@@ -48,13 +56,26 @@ export function actionItems(
   member: Member,
   tables: Tables,
 ): MenuItem<'fight' | 'defend' | 'flee'>[] {
-  const canReach = frontRow(game, { tables }).some(({ id }) => id === member.id)
+  // 先頭のグループにも届かなければ、選べない
+  const problem = strikeProblem(game, member, 1, { tables })
+  const { ammo } = attackOf(member, tables)
+  const disabled =
+    problem === 'NoAmmo' && ammo !== null
+      ? `${definitionOf(ammo, tables).name}を持っていません`
+      : disabledBy(problem)
   return [
-    { id: 'fight', key: 'f', label: '戦う', disabled: canReach ? undefined : disabledBy('NotInFrontRow') },
+    { id: 'fight', key: 'f', label: '戦う', disabled },
     { id: 'defend', key: 'd', label: '防御' },
     { id: 'flee', key: 'r', label: '全員で逃げる' },
   ]
 }
+
+/** 狙うグループの選択肢。届かないものは、理由を付ける（REQ-195） */
+export const aimItems = (game: Game, member: Member, tables: Tables): MenuItem[] =>
+  foeGroups(game, tables).map(({ label }, i) => ({
+    ...{ id: String(i), key: String(i + 1), label },
+    disabled: disabledBy(strikeProblem(game, member, i + 1, { tables })),
+  }))
 
 /** 選んだ行動の一覧。最後の確認に出す */
 export function orderLines(game: Game, orders: Orders, tables: Tables): string[] {

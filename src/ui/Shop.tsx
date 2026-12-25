@@ -4,7 +4,7 @@ import { goodsOf, sellPrice, uncursePrice } from '../domain/shop.ts'
 import type { Command } from '../domain/turn.ts'
 import type { Items } from '../generated/t05-items.ts'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
-import { itemLabel, KINDS, listKey, peopleOf } from './labels.ts'
+import { itemLabel, KINDS, listKey, peopleOf, rangeLabel } from './labels.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
@@ -169,9 +169,12 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
             key: listKey(index),
             label: [
               ...[name, `${price} G`],
+              rangeLabel(definitionOf(id, tables), tables) ?? [],
               ...(quantity === null ? [] : [`残り ${quantity}`]),
               ...(usable(id) ? [] : ['（クラスが合わない）']),
-            ].join('  '),
+            ]
+              .flat()
+              .join('  '),
             disabled: check(buy(id, 1)),
           })),
         (id) => {
@@ -219,10 +222,12 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
           },
           { id: 'more', key: '+', label: '増やす' },
           { id: 'less', key: '-', label: '減らす' },
+          { id: 'most', key: 'm', label: `${maxStack} 個にする` },
         ],
         (chosen) => {
           if (chosen === 'more') adjust(1)
           else if (chosen === 'less') adjust(-1)
+          else if (chosen === 'most') adjust(maxStack)
           else if (usable(id)) purchase()
           else go({ ...place, at: 'ConfirmClass' })
         },
@@ -231,7 +236,7 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
           adjust(delta)
         },
       )
-      function adjust(delta: 1 | -1) {
+      function adjust(delta: number) {
         go({
           ...list,
           at: 'Quantity',

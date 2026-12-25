@@ -17,6 +17,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -69,6 +71,11 @@
           "fields": ["kind", "maxStack", "looksLike"],
           "kind": "new",
           "note": "種別は、壊れる前の品に合わせた"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -93,6 +100,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -150,6 +162,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -174,6 +193,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -231,6 +255,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -255,6 +286,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -312,6 +348,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -336,6 +379,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -393,6 +441,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -417,6 +472,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -474,6 +534,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -498,6 +565,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -555,6 +627,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -575,6 +654,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -632,6 +713,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -652,6 +738,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -709,6 +797,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -729,6 +822,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -786,6 +881,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -806,6 +906,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -863,6 +965,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -883,6 +990,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -940,6 +1049,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -960,6 +1074,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1017,6 +1133,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1037,6 +1158,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1094,6 +1217,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1114,6 +1242,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1171,6 +1301,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1191,6 +1326,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "dios",
       "invoke": null,
       "breaks": {
@@ -1251,6 +1388,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1271,6 +1413,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "latumofis",
       "invoke": null,
       "breaks": {
@@ -1331,6 +1475,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1355,6 +1504,11 @@
         "bonus": 1
       },
       "attacks": 2,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1412,6 +1566,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -1436,6 +1597,11 @@
         "bonus": 1
       },
       "attacks": 2,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1493,6 +1659,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -1517,6 +1690,11 @@
         "bonus": 1
       },
       "attacks": 2,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1574,6 +1752,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -1598,6 +1783,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": "mogref",
       "invoke": null,
       "breaks": {
@@ -1658,6 +1848,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -1678,6 +1875,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "katino",
       "invoke": null,
       "breaks": {
@@ -1738,6 +1937,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1758,6 +1962,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1815,6 +2021,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1835,6 +2046,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1892,6 +2105,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1912,6 +2130,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -1969,6 +2189,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -1989,6 +2214,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2046,6 +2273,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -2066,6 +2298,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2123,6 +2357,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -2143,6 +2382,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "badios",
       "invoke": null,
       "breaks": {
@@ -2203,6 +2444,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -2223,6 +2469,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "halito",
       "invoke": null,
       "breaks": {
@@ -2283,6 +2531,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -2307,6 +2560,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2363,6 +2621,13 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_1.html",
           "note": "原典の価格は 1000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -2387,6 +2652,11 @@
         "bonus": 0
       },
       "attacks": 1,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2444,6 +2714,13 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_1.html",
           "note": "原典の価格は 1000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -2468,6 +2745,11 @@
         "bonus": 0
       },
       "attacks": 1,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2524,6 +2806,13 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_1.html",
           "note": "原典の価格は 1000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -2548,6 +2837,11 @@
         "bonus": 2
       },
       "attacks": 1,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2605,6 +2899,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -2629,6 +2930,11 @@
         "bonus": 1
       },
       "attacks": 1,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2686,6 +2992,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -2706,6 +3019,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2763,6 +3078,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -2783,6 +3103,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2839,6 +3161,11 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_2.html",
           "note": "原典のクラスは Fighter・Priest・Thief・Bishop・Samurai・Lord。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -2859,6 +3186,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2909,6 +3238,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -2929,6 +3263,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -2979,6 +3315,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -2999,6 +3340,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -3061,6 +3404,11 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_3.html",
           "note": "原典のクラスは Fighter・Priest・Thief・Samurai・Lord。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3081,6 +3429,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "dumapic",
       "invoke": null,
       "breaks": null,
@@ -3136,6 +3486,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3156,6 +3511,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "badios",
       "invoke": null,
       "breaks": {
@@ -3216,6 +3573,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3236,6 +3598,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "sopic",
       "invoke": null,
       "breaks": {
@@ -3296,6 +3660,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3320,6 +3689,11 @@
         "bonus": 2
       },
       "attacks": 3,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -3377,6 +3751,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -3401,6 +3782,11 @@
         "bonus": 2
       },
       "attacks": 3,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -3458,6 +3844,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -3482,6 +3875,11 @@
         "bonus": 2
       },
       "attacks": 2,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -3539,6 +3937,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -3559,6 +3964,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "lomilwa",
       "invoke": null,
       "breaks": {
@@ -3619,6 +4026,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3639,6 +4051,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "dilto",
       "invoke": null,
       "breaks": {
@@ -3699,6 +4113,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3719,6 +4138,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -3776,6 +4197,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3796,6 +4222,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -3853,6 +4281,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3873,6 +4306,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -3930,6 +4365,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -3950,6 +4390,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -4007,6 +4449,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -4027,6 +4474,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -4084,6 +4533,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -4104,6 +4558,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "badios",
       "invoke": null,
       "breaks": null,
@@ -4161,6 +4617,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -4181,6 +4642,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "dial",
       "invoke": null,
       "breaks": {
@@ -4241,6 +4704,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -4261,6 +4729,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "porfic",
       "invoke": null,
       "breaks": {
@@ -4321,6 +4791,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -4345,6 +4820,11 @@
         "bonus": 1
       },
       "attacks": 2,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -4402,6 +4882,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -4426,6 +4913,11 @@
         "bonus": 1
       },
       "attacks": 2,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -4483,6 +4975,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -4507,6 +5006,11 @@
         "bonus": 0
       },
       "attacks": 2,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -4565,6 +5069,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -4589,6 +5100,11 @@
         "bonus": 1
       },
       "attacks": 1,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": "montino",
       "invoke": null,
       "breaks": {
@@ -4650,6 +5166,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -4674,6 +5197,11 @@
         "bonus": 9
       },
       "attacks": 4,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -4731,6 +5259,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -4751,6 +5286,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "manifo",
       "invoke": null,
       "breaks": {
@@ -4811,6 +5348,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -4831,6 +5373,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "mahalito",
       "invoke": null,
       "breaks": {
@@ -4891,6 +5435,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -4911,6 +5460,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -4968,6 +5519,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -4988,6 +5544,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5045,6 +5603,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -5065,6 +5628,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5122,6 +5687,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -5142,6 +5712,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "makanito",
       "invoke": null,
       "breaks": {
@@ -5202,6 +5774,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -5222,6 +5799,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "malor",
       "invoke": null,
       "breaks": {
@@ -5282,6 +5861,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -5302,6 +5886,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": "badial",
       "invoke": null,
       "breaks": {
@@ -5362,6 +5948,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -5386,6 +5977,11 @@
         "bonus": 0
       },
       "attacks": 1,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5442,6 +6038,13 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_1.html",
           "note": "原典の価格は 8000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -5466,6 +6069,11 @@
         "bonus": 2
       },
       "attacks": 2,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5523,6 +6131,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -5547,6 +6162,11 @@
         "bonus": 0
       },
       "attacks": 0,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5603,6 +6223,13 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_1.html",
           "note": "原典の価格は 8000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -5627,6 +6254,11 @@
         "bonus": 0
       },
       "attacks": 1,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5683,6 +6315,13 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_1.html",
           "note": "原典の価格は 8000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -5707,6 +6346,11 @@
         "bonus": 0
       },
       "attacks": 7,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5764,6 +6408,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -5784,6 +6435,8 @@
       "hit": -2,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5840,6 +6493,11 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_2.html",
           "note": "原典の価格は 8000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -5860,6 +6518,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5916,6 +6576,11 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_2.html",
           "note": "原典の価格は 8000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -5936,6 +6601,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -5992,6 +6659,11 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_2.html",
           "note": "原典の価格は 8000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -6012,6 +6684,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -6068,6 +6742,11 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_2.html",
           "note": "原典の価格は 8000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -6088,6 +6767,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -6144,6 +6825,11 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_3.html",
           "note": "原典の価格は 8000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -6164,6 +6850,8 @@
       "hit": -2,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -6220,6 +6908,11 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_4.html",
           "note": "原典の価格は 50000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -6240,6 +6933,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -6297,6 +6992,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -6317,6 +7017,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -6374,6 +7076,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -6398,6 +7105,11 @@
         "bonus": 3
       },
       "attacks": 4,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -6455,6 +7167,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -6479,6 +7198,11 @@
         "bonus": 0
       },
       "attacks": 4,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -6537,6 +7261,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -6561,6 +7292,11 @@
         "bonus": 0
       },
       "attacks": 4,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": "BecomeNinja",
       "breaks": {
@@ -6621,6 +7357,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -6641,6 +7384,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -6698,6 +7443,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -6718,6 +7468,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": "HealPartyFully",
       "breaks": {
@@ -6783,6 +7535,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -6807,6 +7564,11 @@
         "bonus": 0
       },
       "attacks": 3,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": "GainStrength",
       "breaks": {
@@ -6867,6 +7629,13 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "I の武器はどれも、前列から全てのグループに届く。V の同じ種類の武器に合わせた（Issue #71）"
         }
       ]
     },
@@ -6891,6 +7660,11 @@
         "bonus": 10
       },
       "attacks": 3,
+      "range": {
+        "front": 2,
+        "back": 0
+      },
+      "ammo": null,
       "spell": null,
       "invoke": "GainMaxHp",
       "breaks": {
@@ -6951,6 +7725,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "V にない武器なので、近接と同じにした"
         }
       ]
     },
@@ -6971,6 +7750,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -7028,6 +7809,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -7048,6 +7834,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -7105,6 +7893,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -7125,6 +7918,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -7182,6 +7977,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -7202,6 +8002,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -7259,6 +8061,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -7279,6 +8086,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -7336,6 +8145,11 @@
           "fields": ["kind", "maxStack"],
           "kind": "new",
           "note": "種別は用語集の分類。束にならない品は 1"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     },
@@ -7356,6 +8170,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -7418,6 +8234,1160 @@
           "work": "Wizardry I（Apple II 版 2.1、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/ap1i_6.html",
           "note": "原典の価格は 500000。呪いが判明するまで見分けられないよう、looksLike の品に合わせた（REQ-120。人間が決定、2026-12-23）"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
+        }
+      ]
+    },
+    {
+      "id": "pike",
+      "name": "パイク",
+      "originalName": "PIKE",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 250,
+      "stock": 2,
+      "maxStack": 1,
+      "classes": ["Fighter", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 4,
+      "damage": {
+        "count": 1,
+        "sides": 5,
+        "bonus": 1
+      },
+      "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "price",
+            "stock",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（0）に 4 を足した"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo"],
+          "kind": "new",
+          "note": "名前は英語名から付けた"
+        }
+      ]
+    },
+    {
+      "id": "war-hammer",
+      "name": "戦鎚",
+      "originalName": "WAR HAMMER",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 400,
+      "stock": 1,
+      "maxStack": 1,
+      "classes": ["Fighter", "Lord"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 4,
+      "damage": {
+        "count": 1,
+        "sides": 6,
+        "bonus": 3
+      },
+      "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "price",
+            "stock",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（0）に 4 を足した"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo"],
+          "kind": "new",
+          "note": "名前は英語名から付けた"
+        }
+      ]
+    },
+    {
+      "id": "holy-basher",
+      "name": "ホーリーバッシャー",
+      "originalName": "HOLY BASHER",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 400,
+      "stock": 1,
+      "maxStack": 1,
+      "classes": ["Priest", "Bishop"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 4,
+      "damage": {
+        "count": 1,
+        "sides": 5,
+        "bonus": 2
+      },
+      "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "price",
+            "stock",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（0）に 4 を足した"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo"],
+          "kind": "new",
+          "note": "名前は英語名から付けた"
+        }
+      ]
+    },
+    {
+      "id": "long-bow",
+      "name": "長弓",
+      "originalName": "LONG BOW",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 325,
+      "stock": 2,
+      "maxStack": 1,
+      "classes": ["Fighter", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 4,
+      "damage": {
+        "count": 1,
+        "sides": 6,
+        "bonus": 1
+      },
+      "attacks": 0,
+      "range": {
+        "front": 4,
+        "back": 4
+      },
+      "ammo": "arrow",
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "price",
+            "stock",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（0）に 4 を足した"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。弾の種類は 2026-12-25 に人間が決めた"
+        }
+      ]
+    },
+    {
+      "id": "thieves-bow",
+      "name": "盗賊の弓",
+      "originalName": "THIEVES BOW",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 600,
+      "stock": 1,
+      "maxStack": 1,
+      "classes": ["Fighter", "Thief", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 5,
+      "damage": {
+        "count": 1,
+        "sides": 5,
+        "bonus": 1
+      },
+      "attacks": 0,
+      "range": {
+        "front": 4,
+        "back": 3
+      },
+      "ammo": "arrow",
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "price",
+            "stock",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（1）に 4 を足した"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。弾の種類は 2026-12-25 に人間が決めた"
+        }
+      ]
+    },
+    {
+      "id": "morningstar",
+      "name": "モーニングスター",
+      "originalName": "MORNINGSTAR",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 10000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Fighter", "Priest", "Bishop", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 5,
+      "damage": {
+        "count": 2,
+        "sides": 4,
+        "bonus": 2
+      },
+      "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit", "price"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（1）に 4 を足した。価格は 2000 から、同じ区分の宝箱に入る I の品に合わせた"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "halberd",
+      "name": "ハルバード",
+      "originalName": "HALBERD",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 10000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Fighter", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 5,
+      "damage": {
+        "count": 2,
+        "sides": 4,
+        "bonus": 5
+      },
+      "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit", "price"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（1）に 4 を足した。価格は 2500 から、同じ区分の宝箱に入る I の品に合わせた"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "light-crossbow",
+      "name": "軽い石弓",
+      "originalName": "LT. CROSSBOW",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 10000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Fighter", "Thief", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 5,
+      "damage": {
+        "count": 1,
+        "sides": 6,
+        "bonus": 4
+      },
+      "attacks": 0,
+      "range": {
+        "front": 4,
+        "back": 4
+      },
+      "ammo": "bolt",
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit", "price"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（1）に 4 を足した。価格は 2500 から、同じ区分の宝箱に入る I の品に合わせた"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。弾の種類は 2026-12-25 に人間が決めた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "sacred-basher",
+      "name": "セイクリッドバッシャー",
+      "originalName": "SACRED BASHER",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 4000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Priest", "Bishop"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 6,
+      "damage": {
+        "count": 1,
+        "sides": 7,
+        "bonus": 7
+      },
+      "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": ["Undead"],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit", "price"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（2）に 4 を足した。価格は 7500 から、同じ区分の宝箱に入る I の品に合わせた"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "heavy-crossbow",
+      "name": "重い石弓",
+      "originalName": "HV. CROSSBOW",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 12000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Fighter", "Thief", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 6,
+      "damage": {
+        "count": 1,
+        "sides": 8,
+        "bonus": 7
+      },
+      "attacks": 0,
+      "range": {
+        "front": 4,
+        "back": 4
+      },
+      "ammo": "bolt",
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "invoke",
+            "breaks",
+            "doubleDamageTo",
+            "spell",
+            "price"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（2）に 4 を足した"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。弾の種類は 2026-12-25 に人間が決めた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "mages-yew-bow",
+      "name": "イチイの弓",
+      "originalName": "MAGES YEW BOW",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 4000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Mage"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 5,
+      "damage": {
+        "count": 1,
+        "sides": 7,
+        "bonus": 5
+      },
+      "attacks": 0,
+      "range": {
+        "front": 4,
+        "back": 4
+      },
+      "ammo": "arrow",
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": ["Mage"],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit", "price", "invoke", "breaks"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（1）に 4 を足した。価格は 12000 から、同じ区分の宝箱に入る I の品に合わせた。生命力と HP の上限が変わる力は入れない"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。弾の種類は 2026-12-25 に人間が決めた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "faust-halberd",
+      "name": "ファウストハルバード",
+      "originalName": "FAUST HALBERD",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 10000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Fighter", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 6,
+      "damage": {
+        "count": 4,
+        "sides": 4,
+        "bonus": 4
+      },
+      "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": ["Demon"],
+      "doubleDamageTo": ["Demon"],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "price",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit", "invoke", "breaks"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（2）に 4 を足した。生命力が下がる力は入れない"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "silver-hammer",
+      "name": "銀の戦鎚",
+      "originalName": "SILVER HAMMER",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 10000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Fighter", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 6,
+      "damage": {
+        "count": 2,
+        "sides": 6,
+        "bonus": 8
+      },
+      "attacks": 0,
+      "range": {
+        "front": 3,
+        "back": 2
+      },
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": ["Giant"],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "price",
+            "doubleDamageTo",
+            "spell"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit", "invoke", "breaks"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（2）に 4 を足した。力が上がり運が下がる力は入れない"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "sylvan-bow",
+      "name": "シルヴァンボウ",
+      "originalName": "SYLVAN BOW",
+      "kind": "Weapon",
+      "slot": "Weapon",
+      "price": 50000,
+      "stock": 0,
+      "maxStack": 1,
+      "classes": ["Fighter", "Thief", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 8,
+      "damage": {
+        "count": 4,
+        "sides": 4,
+        "bonus": 10
+      },
+      "attacks": 3,
+      "range": {
+        "front": 4,
+        "back": 4
+      },
+      "ammo": "arrow",
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": ["Enchanted"],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "originalName",
+            "slot",
+            "classes",
+            "alignment",
+            "cursed",
+            "ac",
+            "damage",
+            "attacks",
+            "range",
+            "protectsFrom",
+            "regeneration",
+            "criticalHit",
+            "resists",
+            "spell",
+            "doubleDamageTo"
+          ],
+          "kind": "original",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html"
+        },
+        {
+          "fields": ["hit", "price", "invoke", "breaks"],
+          "kind": "adjusted",
+          "work": "Wizardry V（PS 版の値。得物屋24時間の Apple II 版の表）",
+          "url": "https://emonoya.net/item/5/ap5i_1.html",
+          "note": "命中は、I の LONG SWORD が +4、V が 0 なので、V の値（4）に 4 を足した。価格は 100000 から、同じ区分の宝箱に入る I の品に合わせた。素早さが上がる力は入れない"
+        },
+        {
+          "fields": ["name", "kind", "maxStack", "looksLike", "ammo", "stock"],
+          "kind": "new",
+          "note": "名前は英語名から付けた。弾の種類は 2026-12-25 に人間が決めた。店には置かず、宝箱から出す"
+        }
+      ]
+    },
+    {
+      "id": "arrow",
+      "name": "矢",
+      "originalName": null,
+      "kind": "Ammo",
+      "slot": null,
+      "price": 1,
+      "stock": null,
+      "maxStack": 20,
+      "classes": ["Fighter", "Mage", "Thief", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 0,
+      "damage": null,
+      "attacks": 0,
+      "range": null,
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "originalName",
+            "kind",
+            "slot",
+            "price",
+            "stock",
+            "maxStack",
+            "classes",
+            "alignment",
+            "cursed",
+            "looksLike",
+            "ac",
+            "hit",
+            "damage",
+            "attacks",
+            "range",
+            "ammo",
+            "spell",
+            "invoke",
+            "breaks",
+            "regeneration",
+            "criticalHit",
+            "protectsFrom",
+            "doubleDamageTo",
+            "resists"
+          ],
+          "kind": "new",
+          "note": "弓の弾。種類・価格・束の最大数は 2026-12-25 に人間が決めた。クラスは、弓を使える者"
+        }
+      ]
+    },
+    {
+      "id": "bolt",
+      "name": "太矢",
+      "originalName": null,
+      "kind": "Ammo",
+      "slot": null,
+      "price": 1,
+      "stock": null,
+      "maxStack": 20,
+      "classes": ["Fighter", "Thief", "Samurai", "Lord", "Ninja"],
+      "alignment": null,
+      "cursed": false,
+      "looksLike": null,
+      "ac": 0,
+      "hit": 0,
+      "damage": null,
+      "attacks": 0,
+      "range": null,
+      "ammo": null,
+      "spell": null,
+      "invoke": null,
+      "breaks": null,
+      "regeneration": 0,
+      "criticalHit": false,
+      "protectsFrom": [],
+      "doubleDamageTo": [],
+      "resists": [],
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "originalName",
+            "kind",
+            "slot",
+            "price",
+            "stock",
+            "maxStack",
+            "classes",
+            "alignment",
+            "cursed",
+            "looksLike",
+            "ac",
+            "hit",
+            "damage",
+            "attacks",
+            "range",
+            "ammo",
+            "spell",
+            "invoke",
+            "breaks",
+            "regeneration",
+            "criticalHit",
+            "protectsFrom",
+            "doubleDamageTo",
+            "resists"
+          ],
+          "kind": "new",
+          "note": "石弓の弾。種類・価格・束の最大数は 2026-12-25 に人間が決めた。クラスは、石弓を使える者"
         }
       ]
     },
@@ -7438,6 +9408,8 @@
       "hit": 0,
       "damage": null,
       "attacks": 0,
+      "range": null,
+      "ammo": null,
       "spell": null,
       "invoke": null,
       "breaks": null,
@@ -7475,6 +9447,11 @@
           ],
           "kind": "new",
           "note": "本作独自の品（REQ-136）。価格 10 は「安い消費アイテム」から決めた仮の値。束の最大数は、置ける数の上限 8 に合わせた"
+        },
+        {
+          "fields": ["range", "ammo"],
+          "kind": "new",
+          "note": "武器だけが持つ"
         }
       ]
     }

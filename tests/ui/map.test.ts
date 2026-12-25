@@ -37,6 +37,7 @@ describe('REQ-34: 今いる階を、用語集の記号で表示する', () => {
   const here = { x: 4, y: 1 }
   const things: [string, string, (parts: Parts) => void][] = [
     ['武器', ')', ({ floor }) => floor.items.push({ ...here, item: item('staff') })],
+    ['弾', ')', ({ floor }) => floor.items.push({ ...here, item: item('arrow') })],
     ['鎧', ']', ({ floor }) => floor.items.push({ ...here, item: item('robes') })],
     ['その他のアイテム', '%', ({ floor }) => floor.items.push({ ...here, item: item('marker') })],
     ['キーアイテム', '"', ({ floor }) => floor.keyItems.push({ ...here, keyItemId: 'k1' })],

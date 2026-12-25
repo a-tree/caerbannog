@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
-import { conditionOf, shortClass } from '../../src/ui/labels.ts'
+import { definitionOf } from '../../src/domain/equipment.ts'
+import { conditionOf, rangeLabel, shortClass } from '../../src/ui/labels.ts'
 import { tables } from '../domain/games.ts'
 import { character } from '../schema/sample.ts'
 
@@ -26,4 +27,12 @@ test('短縮名は、全てのクラスで違う', () => {
 test('毒と沈黙は、状態に続けて示す', () => {
   expect(conditionOf(member({}))).toBe('OK')
   expect(conditionOf(member({ poisoned: true, silenced: true }))).toBe('OK 毒 沈黙')
+})
+
+test('REQ-195: 武器の射程を、前列と後列に分けて示す', () => {
+  const textOf = (id: string) => rangeLabel(definitionOf(id, tables), tables)
+  expect(textOf('long-sword')).toBe('射程 前列2 後列×')
+  expect(textOf('pike')).toBe('射程 前列3 後列2')
+  expect(textOf('heavy-crossbow')).toBe('射程 前列4 後列4 要 太矢')
+  expect(textOf('robes')).toBeUndefined()
 })
