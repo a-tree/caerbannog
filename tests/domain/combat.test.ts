@@ -318,7 +318,7 @@ describe('REQ-83: ラウンドの解決', () => {
     })
     expect(typesOf(events)).toEqual(['MemberAttacked'])
   })
-  test('REQ-91: 狙ったグループが順番の前に全滅していたら、何もしない', () => {
+  test('REQ-91: 狙ったグループが順番の前に全滅していたら、何もせず、そのことを知らせる', () => {
     const two = (parts: Parts) => {
       addMember(parts, 2)
     }
@@ -330,7 +330,7 @@ describe('REQ-83: ラウンドの解決', () => {
         ...{ MonsterTarget: [0], MonsterInitiative: [9], ...unseen(2) },
       },
     )
-    expect(typesOf(events)).toEqual(['MemberAttacked'])
+    expect(typesOf(events)).toEqual(['MemberAttacked', 'TargetGone'])
   })
   test('REQ-91: 順番の前に死亡した者は行動せず、死亡した相手への攻撃も無効になる', () => {
     const party = (parts: Parts) => {
@@ -578,14 +578,14 @@ describe('REQ-87, 88: 逃走', () => {
         ...unseen(),
       },
     })
-    expect(events[0]).toEqual({ type: 'FleeFailed' })
+    expect(events[0]).toEqual({ type: 'FleeFailed', cause: 'NoCell' })
   })
   test('トラバサミに挟まれていれば、逃げられない', () => {
     const game = fighting({}, ({ save }) => (save.party.heldTurns = 2))
     const { events } = perform(game, FLEE, {
       ...{ MonsterTarget: [0], MonsterInitiative: [2], MonsterHits: [false], ...unseen() },
     })
-    expect(events[0]).toEqual({ type: 'FleeFailed' })
+    expect(events[0]).toEqual({ type: 'FleeFailed', cause: 'Held' })
   })
   test('鍵のかかったドアへは逃げられない', () => {
     // 右の敵から逃げる先は、左のドアだけ
@@ -612,6 +612,48 @@ describe('REQ-87, 88: 逃走', () => {
     }
     expect(flees(true)).toBe('FleeFailed')
     expect(flees(false)).toBe('Fled')
+  })
+  test('REQ-87, 167: 条件つきのドアへは、必要なものが揃っていれば逃げられ、達成になる', () => {
+    const flee = (state: 'Held' | 'NotFound') => {
+      const { game } = walkIn(
+        ['----------', '|<>..@+..|', '----------'],
+        (parts) => {
+          setFirst()(parts)
+          parts.floor.monsters = [foe(4, 1)]
+          parts.floor.doors.forEach((door) => (door.conditionId = 'c1'))
+          parts.scenario.keyItems.forEach((item) => (item.state = state))
+          if (state === 'NotFound') parts.floor.keyItems = [{ x: 3, y: 1, keyItemId: 'k1' }]
+        },
+        { scenario: scenarioWithMonsters({ c1: ['k1'] }) },
+      )
+      const missed = { MonsterTarget: [0], MonsterInitiative: [2], MonsterHits: [false], ...unseen() }
+      return perform(
+        perform(game, { ...RIGHT, direction: 'Left' }, unseen()).game,
+        FLEE,
+        state === 'Held' ? { ...ok, FleeCell: [0] } : missed,
+      )
+    }
+    const fled = flee('Held')
+    expect(typesOf(fled.events)).toEqual(['Fled', 'ConditionAchieved'])
+    expect(fled.game.scenario?.conditions[0]?.achieved).toBe(true)
+    expect(flee('NotFound').events[0]).toEqual({ type: 'FleeFailed', cause: 'NoCell' })
+  })
+  test('REQ-87: 全滅した組は、ほかの敵との戦闘が続いていても、逃げ道をふさがない', () => {
+    const passage = ['-------', '|<.@.>|', '-------']
+    const met = start([foe(4, 1), foe(2, 1, {}, FOE + 1)], undefined, passage)
+    const begun = perform(met, RIGHT, unseen()).game
+    const both = { ...begun, combat: begun.combat && { ...begun.combat, participants: [FOE, FOE + 1] } }
+    const { game } = perform(both, round(strike(1)), {
+      ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [2, 2] },
+      ...{ MonsterTarget: [0, 0], MonsterInitiative: [9, 9], MonsterHits: [false], ...unseen() },
+    })
+    expect(floorOf(game).monsters.map(({ id }) => id)).toEqual([FOE + 1])
+    expect(game.combat?.participants).toEqual([FOE + 1])
+    const { game: fled, asked } = perform(step(game, {}).game, FLEE, { ...ok, FleeCell: [0] })
+    expect(asked).toContainEqual(['FleeCell', 1])
+    expect(fled.party.position).toMatchObject({ x: 4, y: 1 })
+    // 倒した分の経験値は、抜けるときに入る（REQ-170）
+    expect(fled.roster[0]?.xp).toBe(XP)
   })
   test('REQ-166, 173: 着いたマスの罠は作動し、床の物は拾わない', () => {
     const game = fighting({}, ({ floor }) => {

@@ -1,4 +1,4 @@
-import { canStep, doorAt, STEPS, type Cell, type FloorView } from './cells.ts'
+import { canStep, doorAt, isSameCell, STEPS, type Cell, type FloorView } from './cells.ts'
 
 // モンスターの歩ける道
 
@@ -8,6 +8,10 @@ export function canPass(floor: FloorView, from: Cell, to: Cell): boolean {
   const door = doorAt(floor, to)
   return !door || (!door.locked && door.conditionId === null)
 }
+
+/** モンスターが、1歩で歩いて入れるか（REQ-82, 85, 87）。角とドアは、斜めに越えられない */
+export const canStepInto = (floor: FloorView, from: Cell, to: Cell): boolean =>
+  around(from).some((cell) => isSameCell(cell, to)) && canPass(floor, from, to)
 
 /**
  * target まで歩くマスの数。1マスずつ遠くへ調べ、isEnough になったらやめる。steps は、そこまでに調べた遠さ。

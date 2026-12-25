@@ -1,29 +1,30 @@
 import { arrive, type Arrival } from './arrival.ts'
 import { canStep, monsterAt, placeOf, STEPS } from './cells.ts'
+import { openDoor } from './conditions.ts'
 import { rollDice } from './dice.ts'
-import { changeParties, engaged, identify, leaveCombat, startCombat } from './engagement.ts'
+import { changeParties, combatOf, engaged, identify, leaveCombat, startCombat } from './engagement.ts'
 import { armorClass, memberOf } from './equipment.ts'
 import { fleeCells, fleePercent, oddsOf } from './flee.ts'
-import type { CombatState, Game } from './game.ts'
+import type { Game } from './game.ts'
 import { attackOf, delayOf, memberHitChance, monsterHitChance, reachChance } from './melee.ts'
 import type { MovementCommand } from './movement.ts'
-import { ableMembers, isDead, isDown } from './party.ts'
+import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
 import {
   accept,
   reject,
   type Accepted,
   type Context,
+  type FleeFailure,
   type Foe,
   type GameEvent,
   type Rejected,
 } from './result.ts'
 import { defeatBoss } from './scenario.ts'
 import { rowOf } from './tables.ts'
-import { membersInOrder } from './traps.ts'
 import { loseHp } from './wipe.ts'
 
-// 戦闘のラウンド（契約の ResolveRound、Flee、EndCombat）。入ることと抜けることは engagement.ts、打撃の計算は melee.ts
+// 戦闘のラウンド（契約の ResolveRound、Flee、EndCombat）。接触したかどうかも、ここで調べる。入ることと抜けることは engagement.ts、打撃の計算は melee.ts
 
 /** 狙うグループ。group は、そのモンスターパーティの中の順番（0 から） */
 export interface Target {
@@ -40,12 +41,6 @@ export type CombatCommand =
   /** パーティ全体で逃げる（REQ-87） */
   | { readonly type: 'Flee' }
 type Actions = Extract<CombatCommand, { type: 'ResolveRound' }>['actions']
-
-/** 戦闘中の Game から、戦闘の状態を取り出す */
-export function combatOf({ combat }: Game): CombatState {
-  if (!combat) throw new Error('戦闘中でない')
-  return combat
-}
 
 /**
  * パーティが、モンスターのいるマスへ入ろうとしたか（REQ-82, 131）。いなければ undefined。
@@ -133,9 +128,13 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
   })
 }
 
-/** 参加している敵のグループ。前から順に並ぶ */
-export const groupsOf = (game: Game): readonly Target[] =>
-  engaged(game).flatMap(({ id, groups }) => groups.map((_, group) => ({ monsterParty: id, group })))
+/** 参加している敵のグループ。前から順に並ぶ。画面の番号と、命中や届く確率の「何番目」は、この順による */
+export const groupsOf = (
+  game: Game,
+): readonly (Target & { readonly found: MonstersView['groups'][number] })[] =>
+  engaged(game).flatMap(({ id, groups }) =>
+    groups.map((found, group) => ({ monsterParty: id, group, found })),
+  )
 
 /** 味方の打撃。狙うのは、グループの生きている者のうち、並び順の番号で決まる1体 */
 function strike(
@@ -147,14 +146,13 @@ function strike(
   { dice, tables }: Context,
 ): Accepted {
   const member = memberOf(game, id)
+  // 順番が来る前に、行動できなくなった（REQ-91）
+  if (member?.status !== 'Ok') return accept(game)
   const party = engaged(game).find((other) => other.id === monsterParty)
-  const members = party?.groups[group]?.members ?? []
-  const alive = members.flatMap(({ hp }, i) => (hp > 0 ? [i] : []))
-  const index = alive[place % alive.length]
-  const target = index === undefined ? undefined : members[index]
   const found = party?.groups[group]
-  // 順番が来る前に、行動できなくなったか、狙ったグループが全滅した（REQ-91）
-  if (member?.status !== 'Ok' || !party || !found || !target) return accept(game)
+  const alive = found?.members.flatMap((other, index) => (other.hp > 0 ? [{ ...other, index }] : [])) ?? []
+  const target = alive[place % alive.length]
+  if (!party || !found || !target) return accept(game, [{ type: 'TargetGone', character: id }])
 
   const { asleepMultiplier, slayMultiplier } = tables.combat.damage
   const row = rowOf(tables.monsters.monsters, found.monsterId)
@@ -174,13 +172,13 @@ function strike(
   const hp = Math.max(0, target.hp - damage)
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
   const struck = accept(
-    changeParties(game, (other) => (other === party ? withHp(party, group, index, hp) : other)),
+    changeParties(game, (other) => (other === party ? withHp(party, group, target.index, hp) : other)),
     [{ type: 'MemberAttacked', character: id, foe, hits, damage, killed: hp === 0 }],
   )
   return hp === 0 ? afterKill(struck, party, row.xp) : struck
 }
 
-const withHp = (party: MonstersView, group: number, index: number | undefined, hp: number): MonstersView => ({
+const withHp = (party: MonstersView, group: number, index: number, hp: number): MonstersView => ({
   ...party,
   groups: party.groups.map((g, i) =>
     i === group ? { ...g, members: g.members.map((m, j) => (j === index ? { ...m, hp } : m)) } : g,
@@ -201,9 +199,8 @@ function monsterTurns(game: Game, defending: ReadonlySet<number>, context: Conte
   const { dice, tables } = context
   const { monsterMin, monsterMax } = tables.combat.initiative
   const front = frontRow(game, context).map(({ id }) => id)
-  return groupsOf(game).flatMap(({ monsterParty, group }, i) => {
-    const members = engaged(game).find(({ id }) => id === monsterParty)?.groups[group]?.members ?? []
-    return members.flatMap(({ status }, index) => {
+  return groupsOf(game).flatMap(({ monsterParty, group, found }, i) => {
+    return found.members.flatMap(({ status }, index) => {
       if (status !== 'Ok') return []
       const chance = reachChance(i + 1, index, tables)
       if (chance < 1 && !dice.chance({ kind: 'MonsterReaches', monsterParty }, chance)) return []
@@ -269,42 +266,48 @@ export function closeRound(game: Game, context: Context): Accepted {
   return accept(left.game, [{ type: 'CombatWon' }, ...left.events])
 }
 
-/** 倒した者と、全員を倒したグループを除く。グループのなくなった組は、戦闘を抜けるまで残す（モデルと同じ） */
+/** 倒した者と、全員を倒したグループを除く。全滅した組は、逃げ道や増援の通り道をふさがないように、階からも除く */
 function sweep(game: Game): Game {
-  const participants = new Set(combatOf(game).participants)
-  return changeParties(game, (party) => {
+  const combat = combatOf(game)
+  const participants = new Set(combat.participants)
+  const swept = changeParties(game, (party) => {
     if (!participants.has(party.id)) return party
     const groups = party.groups
       .map((group) => ({ ...group, members: group.members.filter(({ hp }) => hp > 0) }))
       .filter(({ members }) => members.length > 0)
-    return { ...party, groups }
+    return groups.length > 0 ? { ...party, groups } : undefined
   })
+  const left = engaged(swept).map(({ id }) => id)
+  return { ...swept, combat: { ...combat, participants: left } }
 }
 
 // --- 逃走 ----------------------------------------------------------------------
 
-/** 逃げようとする。逃げられなければ undefined（REQ-87, 88） */
-export function tryFlee(game: Game, context: Context): Arrival | undefined {
+/** 逃げようとする。逃げられなければ、その理由（REQ-87, 88） */
+export function tryFlee(game: Game, context: Context): Arrival | FleeFailure {
+  if (game.party.heldTurns !== undefined) return 'Held'
   const cells = fleeCells(game)
-  if (cells.length === 0) return undefined
+  if (cells.length === 0) return 'NoCell'
   const percent = fleePercent(oddsOf(game, context), context)
-  if (!context.dice.chance({ kind: 'FleeSucceeds' }, percent / 100)) return undefined
+  if (!context.dice.chance({ kind: 'FleeSucceeds' }, percent / 100)) return 'Unlucky'
   const to = context.dice.pick({ kind: 'FleeCell' }, cells)
 
   const participants = new Set(combatOf(game).participants)
   const left = leaveCombat(
     changeParties(game, (party) => (participants.has(party.id) ? { ...party, dazed: true } : party)),
   )
+  const opened = openDoor(left.game, to)
+  if (opened.type === 'Rejected') throw new Error('通れないドアへ逃げようとした')
   const { depth } = placeOf(game).position
   const arrived = arrive(
-    { ...left.game, party: { ...left.game.party, position: { depth, x: to.x, y: to.y } } },
+    { ...opened.game, party: { ...opened.game.party, position: { depth, x: to.x, y: to.y } } },
     context,
   )
-  return { ...arrived, events: [{ type: 'Fled' }, ...left.events, ...arrived.events] }
+  return { ...arrived, events: [{ type: 'Fled' }, ...left.events, ...opened.events, ...arrived.events] }
 }
 
 /** 逃げられなかったラウンド。味方は行動できない */
-export function failToFlee(game: Game, context: Context): Accepted {
+export function failToFlee(game: Game, cause: FleeFailure, context: Context): Accepted {
   const { game: after, events } = resolve(game, [], context)
-  return accept(after, [{ type: 'FleeFailed' }, ...events])
+  return accept(after, [{ type: 'FleeFailed', cause }, ...events])
 }

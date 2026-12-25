@@ -16,6 +16,7 @@ import { canEngage, startCombat } from './engagement.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { around, canPass, keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
+import { vacanciesAt } from './vacancy.ts'
 
 // 1ターンごとのモンスターの行動（REQ-74〜80, 164, 172）。順序は docs/adr/0002-game-state-transitions.md。
 // 退魔（REQ-149）は Issue #9 で足す
@@ -29,15 +30,9 @@ export function actMonsters(game: Game, context: Context): Accepted {
   if (floor.monsters.length === 0) return accept(game)
   const areas = mapAreas(dungeon)
   const areaOf = (cell: Cell) => areas.at({ depth: floor.depth, ...cell })
-  /** 区画の最後の空きマスに入らないか（REQ-164）。ドアなど、1マスだけの場所は数えない */
-  const leavesRoom = (current: FloorView, from: Cell, to: Cell): boolean => {
-    const area = areaOf(to)
-    if (area === undefined || area === areaOf(from) || areas.kindOf[area] !== 'Area') return true
-    const isVacant = (cell: Cell) => areaOf(cell) === area && !monsterAt(current, cell)
-    return (
-      current.terrain.flatMap((row, y) => Array.from(row, (_, x) => ({ x, y }))).filter(isVacant).length > 1
-    )
-  }
+  /** 区画の最後の空きマスに入らないか（REQ-164） */
+  const leavesRoom = (current: FloorView, from: Cell, to: Cell): boolean =>
+    areaOf(to) === areaOf(from) || (vacanciesAt(areas, current, to) ?? 2) > 1
   let current = game
   const events: GameEvent[] = []
   for (const { id } of floor.monsters) {

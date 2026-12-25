@@ -122,7 +122,8 @@ type Question = { kind: 'Wake'; monsterParty: number } | { kind: 'Hit'; attacker
 | action（`move` など） | `execute` に渡す `Command` |
 | `moveIntoMonster`、`passFriendly` | 友好的な相手なら2つの `Command`: `Move` と、`FriendlyChoice` への答え |
 | action の引数 `layout` | `context.createDungeon` が返す形状 |
-| `monsterTurn`、`joinCombat`、`registerWarp` | `advance` |
+| `monsterTurn`、`joinCombat`、`reinforcementWaits`、`registerWarp` | `advance` |
+| `fleeFails` | `Flee`。モデルでは拒否（`NoFleeCell`）だが、実装では受理して `FleeFailed` を知らせる |
 | `nondetPicks` の `wander1`〜、`sights`、`wakes`、`hit` など | `Question` の種類ごとの `Dice` の答え |
 | `MAX_PARTY` などの縮めた定数 | `context.rules` |
 | 2階・各8マスの配置、3クラス、HP 2 | テスト用の `Dungeon` とデータ表 |

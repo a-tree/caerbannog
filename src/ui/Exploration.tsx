@@ -15,7 +15,7 @@ import { MapView } from './MapView.tsx'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
-import { addLines, homecomingNews, newsOf } from './news.ts'
+import { addLines, addOnce, homecomingNews, newsOf } from './news.ts'
 import {
   CHEST_ACTIONS,
   chestTitle,
@@ -63,8 +63,11 @@ const PROMPTS: Record<NonNullable<Pending>, string> = {
 export function Exploration(props: Props) {
   const { game, session, tables, log, onLog, afterCombat, onResume, onMessage, onSystem, onHelp } = props
   const [pending, setPending] = useState<Pending>(null)
-  /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで */
-  const [arrived, setArrived] = useState(afterCombat)
+  /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで。戦闘を抜けたところなら Fought */
+  const [arrival, setArrival] = useState<'Walked' | 'Fought' | null>(afterCombat ? 'Fought' : null)
+  const arrived = arrival !== null
+  // 戦闘の続きの Enter で、乗ったり開けたりしないようにする
+  const initial = arrival === 'Fought' ? ('leave' as const) : undefined
   /** 施錠ドアを通ろうとした場所と方向。その場のメニュー（REQ-177）を閉じるまで */
   const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)
   /** 解除しようとした場所と罠。担当者を選ぶメニューを閉じるまで */
@@ -82,10 +85,8 @@ export function Exploration(props: Props) {
   const say = (...lines: readonly string[]) => {
     onLog(addLines(log, lines))
   }
-  /** 最後の行と同じなら、行は増やさない。新しい配列を渡し、遡って読んでいても最新の行に戻す */
   const sayOnce = (line: string) => {
-    if (log.at(-1) === line) onLog([...log])
-    else say(line)
+    onLog(addOnce(log, line))
   }
   const report = (result: SessionResult) => {
     if (result.type === 'Rejected') {
@@ -98,7 +99,7 @@ export function Exploration(props: Props) {
     const lines = newsOf(events, after, tables)
     // 大文字の移動が、条件の揃わない扉などで止まった
     if (result.stoppedBy) lines.push(disabledBy(result.stoppedBy) ?? '')
-    if (hasArrived(game, after)) setArrived(true)
+    if (hasArrived(game, after)) setArrival('Walked')
     // 押し間違いで続けて作動させないように、作動したらメニューを閉じる
     if (events.some(({ type }) => type === 'TrapSprung')) setTrapAttempt(null)
     if (after.mode === 'Town') {
@@ -190,12 +191,12 @@ export function Exploration(props: Props) {
         {isMenuOpen && (
           <div className="dialog">
             {isMeetingFriend ? (
-              <FriendlyMenu {...{ session, say }} onCommand={perform} />
+              <FriendlyMenu {...{ session, say: sayOnce }} onCommand={perform} />
             ) : isChoosingWarp ? (
-              <WarpMenu {...{ game, say, tables }} onCommand={perform} />
+              <WarpMenu {...{ game, say: sayOnce, tables }} onCommand={perform} />
             ) : lockedDoor !== null ? (
               <LockedDoorMenu
-                {...{ game, session, say }}
+                {...{ game, session, say: sayOnce }}
                 direction={lockedDoor.direction}
                 onCommand={perform}
                 onLeave={() => {
@@ -204,7 +205,7 @@ export function Exploration(props: Props) {
               />
             ) : trap !== null ? (
               <DisarmMenu
-                {...{ game, session, say }}
+                {...{ game, session, say: sayOnce }}
                 target={trap.target}
                 onCommand={perform}
                 onLeave={() => {
@@ -215,20 +216,20 @@ export function Exploration(props: Props) {
               <ChestMenu
                 key={`${position.depth}:${position.x},${position.y}`}
                 place={`${position.depth}:${position.x},${position.y}`}
-                {...{ game, session, say, tables }}
+                {...{ game, session, say: sayOnce, tables, initial }}
                 onCommand={perform}
                 onLeave={() => {
-                  setArrived(false)
+                  setArrival(null)
                 }}
               />
             ) : (
               <ElevatorMenu
                 key={`${position.depth}:${position.x},${position.y}`}
-                {...{ game, session, say }}
+                {...{ game, session, say: sayOnce, initial }}
                 depths={elevators.flatMap(({ stops }) => stops.map((stop) => stop.position.depth))}
                 onCommand={perform}
                 onLeave={() => {
-                  setArrived(false)
+                  setArrival(null)
                 }}
               />
             )}
@@ -248,6 +249,10 @@ export function Exploration(props: Props) {
 interface MenuProps extends Pick<Props, 'game' | 'session'> {
   readonly say: (line: string) => void
   readonly onCommand: (command: Command) => void
+}
+
+interface Initial {
+  readonly initial: 'leave' | undefined
 }
 
 /** 友好的なモンスターへの答え（REQ-131） */
@@ -276,9 +281,10 @@ function ElevatorMenu({
   session,
   say,
   depths,
+  initial,
   onCommand,
   onLeave,
-}: MenuProps & { readonly depths: readonly number[]; readonly onLeave: () => void }) {
+}: MenuProps & Initial & { readonly depths: readonly number[]; readonly onLeave: () => void }) {
   const ride = (depth: number): Command => ({ type: 'RideElevator', depth })
   const here = game.party.position?.depth
   const items: MenuItem[] = depths
@@ -292,6 +298,7 @@ function ElevatorMenu({
     }))
   return (
     <Menu
+      initial={initial}
       title="エレベーター: どの階へ行きますか？"
       items={[...items, { id: 'leave', key: 'q', label: '立ち去る', goesBack: true }]}
       onChoose={(id) => {
@@ -383,10 +390,11 @@ function ChestMenu({
   session,
   tables,
   place,
+  initial,
   say,
   onCommand,
   onLeave,
-}: MenuProps & Pick<Props, 'tables'> & { readonly place: string; readonly onLeave: () => void }) {
+}: MenuProps & Initial & Pick<Props, 'tables'> & { readonly place: string; readonly onLeave: () => void }) {
   const [action, setAction] = useState<ChestAction | null>(null)
   const trail = useContext(TrailContext)
   // 入り直したときは、先頭から始める
@@ -424,6 +432,7 @@ function ChestMenu({
     <Menu
       key="action"
       name={`chest/${place}`}
+      initial={initial}
       title={chestTitle(game, tables)}
       items={[
         ...CHEST_ACTIONS.map(({ id, key, label }) => ({

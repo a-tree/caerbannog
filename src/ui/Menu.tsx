@@ -6,6 +6,8 @@ import { useKeys } from './useKeys.ts'
 interface Props<Id extends string> {
   /** 戻ったときに前の位置から始めるための、画面ごとに違う名前。省くと、いつも先頭から始める */
   readonly name?: string
+  /** 初めて開いたときに合わせておく項目。省くと先頭 */
+  readonly initial?: Id | undefined
   readonly title: string
   readonly items: readonly MenuItem<Id>[]
   readonly onChoose: (id: Id) => void
@@ -19,13 +21,20 @@ interface Props<Id extends string> {
 
 /** 縦に並んだメニュー。キー、上下キーと Enter、クリックで選ぶ（docs/design/ui.md） */
 export function Menu<Id extends string>(props: Props<Id>) {
-  const { name, title, onChoose, onAdjust, onBack, onMessage } = props
+  const { name, initial, title, onChoose, onAdjust, onBack, onMessage } = props
   const items = withBack(props.items, onBack !== undefined)
   const trail = useContext(TrailContext)
-  const [selected, setCursor] = useState(() => (name === undefined ? 0 : trail.cursorOf(name)))
+  const [start] = useState(() => {
+    const first = Math.max(
+      0,
+      items.findIndex(({ id }) => id === initial),
+    )
+    return name === undefined ? first : (trail.cursorOf(name) ?? first)
+  })
+  const [selected, setCursor] = useState(start)
   useEffect(() => {
-    if (name !== undefined) trail.enter(name)
-  }, [trail, name])
+    if (name !== undefined) trail.enter(name, start)
+  }, [trail, name, start])
   const remember = (index: number) => {
     if (name !== undefined) trail.point(name, index)
   }

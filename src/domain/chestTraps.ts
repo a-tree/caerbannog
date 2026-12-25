@@ -1,13 +1,13 @@
 import type { AntiCasterTrap, BlastTrap, ChestTrap } from '../generated/t10-traps.ts'
 import { placeOf, withFloor } from './cells.ts'
 import type { DeepReadonly, Game } from './game.ts'
-import { isDead } from './party.ts'
+import { isDead, membersInOrder } from './party.ts'
 import { changeMonsters, pursue, wake } from './pursuit.ts'
 import { resistChance } from './resistance.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
-import { changeMembers, membersInOrder, rollDamage, wound } from './traps.ts'
+import { changeMembers, rollDamage, wound } from './traps.ts'
 
 // 宝箱の罠の効果（T-10）。作動させるのは chest.ts
 

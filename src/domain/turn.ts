@@ -2,10 +2,10 @@ import type { Arrival } from './arrival.ts'
 import type { Rules } from '../generated/rules.ts'
 import { placeOf } from './cells.ts'
 import { actMonsters } from './behavior.ts'
-import { closeRound, combatOf, failToFlee, fightRound, meet, tryFlee, type CombatCommand } from './combat.ts'
+import { closeRound, failToFlee, fightRound, meet, tryFlee, type CombatCommand } from './combat.ts'
 import { executeChest, type ChestCommand } from './chest.ts'
 import { disarmTrap, type DisarmCommand } from './disarm.ts'
-import { besieging, joinCombat, startCombat } from './engagement.ts'
+import { besieging, combatOf, joinCombat, startCombat } from './engagement.ts'
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import { reorder, type FormationCommand } from './formation.ts'
 import type { DeepReadonly, Game, Phase } from './game.ts'
@@ -128,7 +128,9 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Combat') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       const fled = tryFlee(game, context)
-      return fled ? settle(game, fled, context) : endRound(failToFlee(game, context), context)
+      return typeof fled === 'string'
+        ? endRound(failToFlee(game, fled, context), context)
+        : settle(game, fled, context)
     }
     case 'StartCreation':
     case 'ChangeClass':

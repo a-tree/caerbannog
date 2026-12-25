@@ -1,14 +1,20 @@
-import { isSameCell, placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
-import type { Game } from './game.ts'
+import { placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
+import type { CombatState, Game } from './game.ts'
 import { ableMembers, deadMembers, isDown, membersOf } from './party.ts'
 import { forget, hasMember, pursue, type MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
-import { around, canPass } from './route.ts'
+import { canStepInto } from './route.ts'
 
 // 戦闘に入る、加わる、抜ける（契約の StartCombat、JoinCombat、LeaveCombat）。ラウンドの中は combat.ts
 
 /** 戦闘に入ると消える呪文（REQ-130） */
 const BROKEN_BY_COMBAT = 'masopic'
+
+/** 戦闘中の Game から、戦闘の状態を取り出す */
+export function combatOf({ combat }: Game): CombatState {
+  if (!combat) throw new Error('戦闘中でない')
+  return combat
+}
 
 export const changeParties = (
   game: Game,
@@ -30,12 +36,11 @@ export function engaged(game: Game): readonly MonstersView[] {
   })
 }
 
-/** Hostile で、パーティのマスへ歩いて入ろうとできる者がいるか（REQ-82, 85）。角とドアは、斜めに越えられない */
+/** Hostile で、パーティのマスへ歩いて入ろうとできる者がいるか（REQ-82, 85） */
 export const canEngage = (floor: FloorView, party: MonstersView, position: Cell): boolean =>
   party.mode === 'Hostile' &&
   hasMember(party, ({ status }) => status === 'Ok') &&
-  around(party).some((cell) => isSameCell(cell, position)) &&
-  canPass(floor, party, position)
+  canStepInto(floor, party, position)
 
 /** 戦闘に入る。turn は進まない。surprised なら、最初のラウンドは敵が行動しない */
 export function startCombat(game: Game, id: number, surprised: boolean, context: Context): Accepted {
@@ -86,8 +91,7 @@ export function identify(game: Game, { dice, tables }: Context): Game {
 
 /** 隣まで来た組を1つ加える。4グループを超える組は待たせ、加わる組がなければ入力を待つ（REQ-85, 90） */
 export function joinCombat(game: Game, { rules }: Context): Accepted {
-  const { combat } = game
-  if (!combat) throw new Error('戦闘中でないのに、増援が来た')
+  const combat = combatOf(game)
   const groupCount = engaged(game).flatMap(({ groups }) => groups).length
   const joining = besieging(game).find(
     (party) => groupCount + party.groups.length <= rules.limits.enemyGroups,
@@ -108,8 +112,7 @@ export function besieging(game: Game): readonly MonstersView[] {
 
 /** 戦闘を抜ける。倒した組を階から除き、経験値を分ける（REQ-89, 159, 160, 170, 171） */
 export function leaveCombat(game: Game): Accepted {
-  const { combat } = game
-  if (!combat) throw new Error('戦闘中でないのに、戦闘を抜けようとした')
+  const combat = combatOf(game)
   const left = changeParties(game, (party) => {
     if (!combat.participants.includes(party.id)) return party
     if (!isAlive(party)) return undefined

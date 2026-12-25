@@ -10,7 +10,7 @@ import { Log } from './Log.tsx'
 import { MapView } from './MapView.tsx'
 import { Menu } from './Menu.tsx'
 import { messageOf } from './messages.ts'
-import { addLines, homecomingNews, newsOf } from './news.ts'
+import { addLines, addOnce, homecomingNews, newsOf } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { TrailContext } from './trail.ts'
 
@@ -37,17 +37,24 @@ export function Combat(props: Props) {
   /** 「戦う」を選び、相手を選んでいる途中か */
   const [isAiming, setAiming] = useState(false)
   const trail = useContext(TrailContext)
-  useEffect(() => {
-    trail.clear()
-  }, [trail])
+  // 開くときに消すと、先に登録した最初のメニューまで忘れる
+  useEffect(
+    () => () => {
+      trail.clear()
+    },
+    [trail],
+  )
 
   const say = (...lines: readonly string[]) => {
     onLog(addLines(log, lines))
   }
+  const sayOnce = (line: string) => {
+    onLog(addOnce(log, line))
+  }
   const perform = (command: Command) => {
     const result = session.dispatch(command)
     if (result.type === 'Rejected') {
-      say(messageOf(result))
+      sayOnce(messageOf(result))
       return
     }
     setOrders([])
@@ -93,7 +100,7 @@ export function Combat(props: Props) {
             else perform({ type: 'ResolveRound', actions: [] })
           }}
           onBack={onSystem}
-          onMessage={say}
+          onMessage={sayOnce}
         />
       )
     }
@@ -111,7 +118,7 @@ export function Combat(props: Props) {
             else perform({ type: 'ResolveRound', actions: orders })
           }}
           onBack={goBack}
-          onMessage={say}
+          onMessage={sayOnce}
         />
       )
     }
@@ -119,6 +126,7 @@ export function Combat(props: Props) {
       return (
         <Menu
           key={`aim/${round}`}
+          name={`aim/${round}`}
           title={`${member.name}: どの敵と戦いますか？`}
           items={groups.map(({ label }, i) => ({ id: String(i), key: String(i + 1), label }))}
           onChoose={(id) => {
@@ -126,17 +134,20 @@ export function Combat(props: Props) {
             if (chosen) order({ type: 'Fight', target: chosen.target })
           }}
           onBack={goBack}
-          onMessage={say}
+          onMessage={sayOnce}
         />
       )
     }
     const [only, ...others] = groups
+    const actions = actionItems(game, member, tables)
     return (
       <Menu
         key={`action/${round}`}
+        name={`action/${round}`}
+        initial={actions.find(({ disabled }) => disabled === undefined)?.id}
         title={`${member.name}: どうしますか？`}
         items={[
-          ...actionItems(game, member, tables),
+          ...actions,
           orders.length > 0
             ? { id: 'back' as const, key: 'q', label: '前の者に戻る', goesBack: true }
             : { id: 'back' as const, key: 'q', label: 'システムメニュー', goesBack: true },
@@ -150,7 +161,7 @@ export function Combat(props: Props) {
           else setAiming(true)
         }}
         onBack={goBack}
-        onMessage={say}
+        onMessage={sayOnce}
       />
     )
   }
@@ -170,11 +181,13 @@ export function Combat(props: Props) {
         </ol>
       </div>
       <PartyStatus game={game} tables={tables} />
-      <div>
+      <div className="orders">
         {menu()}
-        {orderLines(game, orders, tables).map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+        <ul>
+          {orderLines(game, orders, tables).map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
       </div>
       <Log lines={log} />
     </section>

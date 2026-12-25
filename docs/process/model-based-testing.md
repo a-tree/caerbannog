@@ -17,7 +17,8 @@ flowchart LR
 
 - `task quint:traces` は `quint run --mbt` で正常系のトレースを `N` 本（既定 10）生成する
 - `SEED` を固定しているので、同じモデルからは同じトレースが再生成される。モデルを変えたら再生成してコミットする
-- `task quint:traces:files` は、セーブ・読み込みと拒否に絞ったトレースを `traces-files/` に生成する。既定のトレースには、これらがほとんど現れないため。`task quint:traces:goal` は、ボスを倒して目的を果たす場面に絞り、`traces-goal/` に生成する
+- `task quint:traces:files` は、セーブ・読み込みと拒否に絞ったトレースを `traces-files/` に生成する。既定のトレースには、これらがほとんど現れないため。`task quint:traces:goal` は、ボスを倒して目的を果たす場面に絞り、`traces-goal/` に生成する。`task quint:traces:combat` は、打撃・増援・逃走・全滅に絞り、`traces-combat/` に生成する
+- 互いに独立なので、モデルを変えたら4つを同時に実行してよい
 - モデルに違反があると生成は失敗し、既存の `traces/` は置き換わらない
 
 ## トレース（ITF 形式）の読み方

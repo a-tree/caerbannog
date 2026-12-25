@@ -189,8 +189,18 @@ main:has(.exploration) > [role='status']:empty {
   margin: 0;
   padding-left: 2rem;
 }
-.combat .menu ul {
+/* 選んだ行動は横に並べる。1人選ぶごとにメッセージ欄が動かないようにするため */
+.combat .orders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.combat .orders ul {
   margin: 0;
+}
+.combat .orders > ul {
+  padding: 0;
+  list-style: none;
 }
 /* 1ラウンドの結果が、できるだけ収まるようにする */
 .combat .log .lines {

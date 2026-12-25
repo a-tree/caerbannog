@@ -4,11 +4,11 @@ import { chestTrapOf, harmFromChest } from './chestTraps.ts'
 import { attemptDisarm, slips } from './disarm.ts'
 import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
-import { isDown, isWiped } from './party.ts'
+import { isDown, isWiped, membersInOrder } from './party.ts'
 import { giveItems } from './pickup.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { rowOf } from './tables.ts'
-import { membersInOrder, teleportTarget } from './traps.ts'
+import { teleportTarget } from './traps.ts'
 
 /** 足元の宝箱を、調べる・開ける・罠を外す（REQ-61, 62, 192） */
 export interface ChestCommand {

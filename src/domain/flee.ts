@@ -1,10 +1,10 @@
-import { canStep, doorAt, isSameCell, monsterAt, placeOf, type Cell } from './cells.ts'
-import { isAchieved } from './conditions.ts'
+import { canStep, monsterAt, placeOf, type Cell } from './cells.ts'
+import { openDoor } from './conditions.ts'
 import { engaged } from './engagement.ts'
 import type { Game } from './game.ts'
 import { membersOf } from './party.ts'
 import type { Context } from './result.ts'
-import { around, canPass } from './route.ts'
+import { around, canStepInto } from './route.ts'
 import { rowOf } from './tables.ts'
 
 // 逃走の確率と、逃げる先（REQ-87, 88）
@@ -57,17 +57,13 @@ export function oddsOf(game: Game, { tables }: Pick<Context, 'tables'>): Odds {
   }
 }
 
-/** 逃げられる隣のマス。参加しているどの敵も、歩いて隣に来ていないマス。トラバサミに挟まれていれば、ない */
+/** 逃げられる隣のマス。パーティが歩いて入れて、参加しているどの敵も1歩では入れないマス */
 export function fleeCells(game: Game): Cell[] {
-  if (game.party.heldTurns !== undefined) return []
   const { position, floor } = placeOf(game)
   const foes = engaged(game)
-  const isBeside = (foe: Cell, cell: Cell) =>
-    around(foe).some((next) => isSameCell(next, cell)) && canPass(floor, foe, cell)
   return around(position).filter((cell) => {
     if (!canStep(floor, position, cell) || monsterAt(floor, cell)) return false
-    const door = doorAt(floor, cell)
-    if (door && (door.locked || !isAchieved(game, door.conditionId))) return false
-    return !foes.some((foe) => isBeside(foe, cell))
+    if (openDoor(game, cell).type === 'Rejected') return false
+    return !foes.some((foe) => canStepInto(floor, foe, cell))
   })
 }

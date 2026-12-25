@@ -83,6 +83,14 @@ module spec {
     pure def key(c: Cell): int = dist(c, goal) * 1000 + code(c)
     cs.fold(TOWN_CELL, (best, c) => if (best == TOWN_CELL or key(c) < key(best)) c else best)
   }
+  /** 追跡で動くマス。同じ距離なら、まっすぐ向かう方 */
+  pure def straightest(cs: Set[Cell], goal: Cell): Cell = {
+    pure val best = dist(nearest(cs, goal), goal)
+    pure def gap(c: Cell): int = (c.x - goal.x) * (c.x - goal.x) + (c.y - goal.y) * (c.y - goal.y)
+    pure def key(c: Cell): int = gap(c) * 1000 + code(c)
+    cs.filter(c => dist(c, goal) == best)
+      .fold(TOWN_CELL, (chosen, c) => if (chosen == TOWN_CELL or key(c) < key(chosen)) c else chosen)
+  }
 
   // 配置。形状を作り直すたびに、このどれかになる [REQ-26][REQ-121][REQ-155][REQ-156]
   pure val LAYOUTS = Set(1, 2, 3, 4)
@@ -170,10 +178,11 @@ module spec {
     { ...g, monsters: g.monsters.setBy(m, f) }
   pure def hereOf(g: Game): Set[int] =
     g.monsters.keys().filter(m => g.monsters.get(m).position.depth == g.position.depth)
-  pure def monsterCells(g: Game): Set[Cell] = g.monsters.keys().map(m => g.monsters.get(m).position)
-  pure def monsterFree(g: Game): Set[Cell] = CELLS.exclude(monsterCells(g))
+  /** 戦闘で全滅した組は、抜けるまで残すが（経験値を数えるため）、マスはふさがない */
   pure def monsterOn(g: Game, c: Cell): Set[int] =
-    g.monsters.keys().filter(m => g.monsters.get(m).position == c)
+    living(g, g.monsters.keys()).filter(m => g.monsters.get(m).position == c)
+  pure def monsterCells(g: Game): Set[Cell] = living(g, g.monsters.keys()).map(m => g.monsters.get(m).position)
+  pure def monsterFree(g: Game): Set[Cell] = CELLS.exclude(monsterCells(g))
   pure def living(g: Game, ms: Set[int]): Set[int] =
     ms.filter(m => g.monsters.keys().contains(m) and g.monsters.get(m).hp > 0)
   pure def groupCount(g: Game, ms: Set[int]): int = ms.fold(0, (n, m) => n + g.monsters.get(m).hp)
@@ -440,7 +449,7 @@ module spec {
       else {
         pure val closer = free.filter(c => dist(c, g.position) < dist(p.position, g.position))
         if (closer == Set()) g
-        else updMonster(g, m, q => { ...q, position: nearest(closer, g.position) })
+        else updMonster(g, m, q => { ...q, position: straightest(closer, g.position) })
       }
     } else {
       pure val dest = stepTo(p.position, ch.wander.get(m))
@@ -1132,11 +1141,13 @@ module spec {
       markers: if (c == 1) 1 else 0, ammo: 1, abrielUnlocked: false }),
     party: [1, 2], activeEffects: Set(), monsters: Map(), combat: NO_COMBAT
   }
-  action startWith(g: Game): bool = {
+  action startWith(g: Game): bool = startFrom(g, g)
+  /** file は、手元のセーブファイルの状態。街かキャンプのもの [INV-21] */
+  action startFrom(g: Game, file: Game): bool = {
     val h = { eventACount: 0, deadAtCombatStart: Set(), wipeRef: Set(), end: Ongoing, before: g }
     all {
       game' = g, prev' = g, lastAction' = "init", lastResult' = Accepted,
-      saved' = toSaveData(g), savedGame' = g, hist' = h, savedHist' = h,
+      saved' = toSaveData(file), savedGame' = file, hist' = h, savedHist' = { ...h, before: file },
     }
   }
   pure val PARTIES = Set([1, 2], [1, 3], [2, 3])
@@ -1404,6 +1415,48 @@ module spec {
     }
   }
 
+  /** 戦闘（打撃、増援、逃走、全滅）を重点的に調べるための初期状態: 地下1階で、何組かに追われている。
+   *  --init=initSkirmish のときだけ使う。実装の退魔（Issue #9）ができるまで、PRIEST のいないパーティにする */
+  action initSkirmish = {
+    nondet layout = LAYOUTS.oneOf()
+    nondet hunters = Set(1, 2, 3).powerset().oneOf()
+    nondet hp = Set(1, 2).oneOf()
+    nondet start = monsterFree(regenerate(START, layout)).filter(c => c.depth == 1 and c.x > 0).oneOf()
+    val g = regenerate({ ...START, party: [1, 3] }, layout)
+    startFrom({ ...g, mode: Exploration, position: start,
+      roster: g.roster.keys().mapBy(c => { ...g.roster.get(c), hp: hp }),
+      monsters: g.monsters.keys().mapBy(m =>
+        if (hunters.contains(m)) { ...g.monsters.get(m), mode: Hostile, friendly: false, asleep: false }
+        else g.monsters.get(m)) }, g)
+  }
+  /** 毒や麻痺などの特殊攻撃（Issue #10）は、実装ができるまで選ばない */
+  action skirmishStep = {
+    nondet layout = LAYOUTS.oneOf()
+    any {
+      turnStep, warpStep,
+      all { exploring, any {
+        { nondet m = hereOf(game).oneOf()
+          moveIntoMonster(m) },
+        rest(layout),
+      } },
+      all { fighting, {
+        nondet c = members.oneOf()
+        nondet victim = CHARACTERS.filter(x => livingMembers.contains(x)).oneOf()
+        nondet harm = Set(NoHarm, Wound).oneOf()
+        nondet target = game.combat.participants.oneOf()
+        nondet works = Set(true, false).oneOf()
+        nondet enemyFirst = Set(true, false).oneOf()
+        any {
+          resolveRound(c, Strike, target, works, false, enemyFirst, victim, harm, layout),
+          resolveRound(c, Strike, target, true, false, enemyFirst, victim, harm, layout),
+          { nondet dest = fleeCells(game).oneOf()
+            flee(dest, victim, NoHarm, layout) },
+          fleeFails(victim, harm, layout),
+        }
+      } },
+    }
+  }
+
   // 正常系を多めに選ばせるため、同じ分岐を2回並べている
   action step = any {
     any { townStep, exploreStep, campStep, combatStep, turnStep, warpStep },
@@ -1458,7 +1511,7 @@ module spec {
   invariant inv12 = hist.eventACount <= 1                                  // [INV-12][REQ-104]
   invariant inv14 = (game.position == TOWN_CELL) == (game.mode == Town)    // [INV-14]
   invariant inv15 = and {                                                  // [INV-15][REQ-158][REQ-164]
-    monsterCells(game).size() == game.monsters.keys().size(),
+    monsterCells(game).size() == living(game, game.monsters.keys()).size(),
     monsterCells(game).subseteq(CELLS),
     game.mode != Town implies CELLS.contains(game.position),
     not(monsterCells(game).contains(game.position)),

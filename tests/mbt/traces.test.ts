@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { createSession, type Ports, type SessionResult } from '../../src/application/session.ts'
 import { createDice, type Dice, type Question } from '../../src/domain/dice.ts'
@@ -192,7 +193,6 @@ const ACTIONS: Record<string, Run> = {
   enterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
   rejectEnterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
-  // 処理の途中には、どの操作も効かない（REQ-07）
   // 抽選（正体の見破り）は、必ず外れる
   moveIntoMonster: ({ game }, after) => {
     const id = only(after.game.combat.participants)
@@ -206,6 +206,47 @@ const ACTIONS: Record<string, Run> = {
     return run(met.game, { type: 'PassFriendly' })
   },
   resolveRound: fight,
+  flee: ({ game }, after) => {
+    const { dest } = after.picks
+    if (!dest) throw new Error('逃げた先が分からない')
+    const dice: Dice = {
+      ...noDice,
+      chance: ({ kind }) => kind === 'FleeSucceeds',
+      pick: (_, candidates) => {
+        const cell = candidates.find((c) => JSON.stringify(c) === JSON.stringify({ x: dest.x, y: dest.y }))
+        if (cell === undefined) throw new Error(`逃げた先が、候補にない: ${JSON.stringify(candidates)}`)
+        return cell
+      },
+    }
+    return run(toGame(game), { type: 'Flee' }, { ...context, dice, createDungeon: shapeOf(after) })
+  },
+  // モデルでは拒否（NoFleeCell）だが、実装では受理して、逃げられなかったことを知らせる
+  fleeFails: ({ game }, after) =>
+    run(
+      toGame(game),
+      { type: 'Flee' },
+      { ...context, dice: roundDice(game, after), createDungeon: shapeOf(after) },
+    ),
+  // 加われる組がいくつかあれば、実装は並び順の先の組にする。モデルの選んだ組を先頭に置く
+  joinCombat: ({ game }, after) => {
+    const before = toGame(game)
+    const first = (monsters: Dungeon['floors'][number]['monsters']) =>
+      monsters.toSorted((a, b) => Number(b.id === 100 + after.picks.m) - Number(a.id === 100 + after.picks.m))
+    const dungeon = before.dungeon && {
+      ...before.dungeon,
+      floors: before.dungeon.floors.map((floor) => ({
+        ...floor,
+        monsters: first([...floor.monsters] as never),
+      })),
+    }
+    const result = advance({ ...before, dungeon }, smallLimit)
+    return { result, game: result.game }
+  },
+  reinforcementWaits: ({ game }) => {
+    const result = advance(toGame(game), smallLimit)
+    return { result, game: result.game }
+  },
+  // 処理の途中には、どの操作も効かない（REQ-07）
   rejectBusyInput: ({ game }) => run(toGame(game), { type: 'Wait' }),
   rejectWrongMode: ({ game }) =>
     run(toGame(game), { type: game.mode.tag === 'Exploration' ? 'LeaveCamp' : 'Wait' }),
@@ -234,6 +275,8 @@ const ACTIONS: Record<string, Run> = {
   rejectNewGame: (before) => withSession(before, (session) => session.newGame({ confirmed: false })),
 }
 
+/** モデルの、敵のグループの上限（spec.qnt の MAX_ENEMY_GROUPS） */
+const smallLimit: Context = { ...context, rules: { ...rules, limits: { ...rules.limits, enemyGroups: 2 } } }
 const unlucky: Context = { ...context, dice: scriptedDice(() => false) }
 const isAt = (a: Position, b: Position) => a.depth === b.depth && a.x === b.x && a.y === b.y
 /** モデルの、隣にいるモンスターの方向 */
@@ -253,57 +296,108 @@ const struckIn = (before: ModelState['game'], after: ModelState) =>
 /** 敵から受けたダメージ。毒の分を除く */
 const woundOf = (before: ModelState['game'], after: ModelState, id: number) => {
   const [old, now] = [before.roster.get(id), after.game.roster.get(id)]
-  return old && now ? old.hp - now.hp - (old.poisoned && old.hp > 0 ? 1 : 0) : 0
+  if (!old || !now) return 0
+  // 全滅すると、街で HP が 1 に戻る
+  const hp = after.game.mode.tag === 'Town' ? 0 : now.hp
+  return old.hp - hp - (old.poisoned && old.hp > 0 ? 1 : 0)
 }
 
-/** モデルの1ラウンドは、味方1人の1打と、敵の1打だけ。ほかの者は、防御するか外す */
-function fight({ game }: ModelState, after: ModelState): Step {
-  const start = toGame(game)
-  const [target] = struckIn(game, after)
+const shapeOf = (after: ModelState) => () => structuredClone(toGame(after.game).dungeon) as Dungeon
+
+/** モデルの結果に合わせる抽選。当たるのは、味方の1打と敵の1打だけで、ダメージは最小 */
+function roundDice(game: ModelState['game'], after: ModelState): Dice {
   const victim = game.party.find((id) => woundOf(game, after, id) > 0)
-  const actions = ableMembers(start).map(({ id }, i) => ({
-    character: id,
-    action:
-      i === 0 && target !== undefined
-        ? { type: 'Fight' as const, target: { monsterParty: 100 + target, group: 0 } }
-        : { type: 'Defend' as const },
-  }))
   const left = { MemberHits: 1, MonsterHits: victim === undefined ? 0 : 1 }
-  const dice: Dice = {
+  const { enemyFirst } = after.picks
+  return {
     chance: ({ kind }) => (kind === 'MemberHits' || kind === 'MonsterHits') && left[kind]-- > 0,
     pick: (question, candidates) => {
       const chosen = candidates.find((id) => id === victim) ?? candidates[0]
       if (question.kind !== 'MonsterTarget' || chosen === undefined) throw new Error('想定していない抽選')
       return chosen
     },
-    // 味方が先に行動し、ダメージは最小にする
-    roll: ({ kind }, min, max) => (kind === 'MonsterInitiative' ? max : min),
+    roll: ({ kind }, min, max) => {
+      if (kind === 'MonsterInitiative') return enemyFirst ? min : max
+      return kind === 'MemberInitiative' && enemyFirst ? max : min
+    },
   }
-  const createDungeon = () => structuredClone(toGame(after.game).dungeon) as Dungeon
-  return run(start, { type: 'ResolveRound', actions }, { ...context, dice, createDungeon })
 }
 
-/** まだ作っていないもののある、resolveRound か。敵の毒や麻痺、隠れる（Issue #10）、呪文と効果の期限（Issue #11） */
-function isUnfinishedRound({ game }: ModelState, after: ModelState): boolean {
-  const next = after.game
+/** モデルの1ラウンドは、味方1人の1打と、敵の1打だけ。ほかの者は防御する */
+function fight({ game }: ModelState, after: ModelState): Step {
+  const start = toGame(game)
+  const [target] = struckIn(game, after)
+  const actions = ableMembers(start).map(({ id }) => ({
+    character: id,
+    action:
+      id === (after.picks.c ?? game.party[0]) && target !== undefined
+        ? { type: 'Fight' as const, target: { monsterParty: 100 + target, group: 0 } }
+        : { type: 'Defend' as const },
+  }))
+  const using = { ...context, dice: roundDice(game, after), createDungeon: shapeOf(after) }
+  return run(start, { type: 'ResolveRound', actions }, using)
+}
+
+/** まだ作っていないもののあるラウンドか。敵の毒や麻痺と、隠れる（Issue #10）、呪文（Issue #11） */
+function isUnfinishedRound({ game }: ModelState, { game: next }: ModelState): boolean {
   const hides = JSON.stringify(next.combat.hiddenCharacters) !== JSON.stringify(game.combat.hiddenCharacters)
   return (
     (next.mode.tag === 'Combat' && hides) ||
-    game.activeEffects.some(({ duration }) => duration.tag === 'ShortTurns') ||
     game.party.some((id) => {
       const [old, now] = [game.roster.get(id), next.roster.get(id)]
       if (!old || !now) return true
-      const changed = old.status.tag !== now.status.tag && now.status.tag !== 'Dead'
-      return changed || old.mp !== now.mp || (!old.poisoned && now.poisoned)
+      const isStricken = ['Asleep', 'Paralyzed', 'Petrified'].includes(now.status.tag)
+      const changed = old.status.tag !== now.status.tag
+      return (changed && isStricken) || old.mp !== now.mp || (!old.poisoned && now.poisoned)
     })
   )
 }
 
-/** モデルは、奇襲と、倒した分の合計を持たない。経験値は、増えたかどうかだけを比べる */
+/** モデルの部屋の仕切りは、toGame の地図にない。仕切りをまたぐと、隣かどうかが変わる */
+function hasFoeBeyondWall({ game }: ModelState, { picks: { dest } }: ModelState): boolean {
+  const isLeft = ({ x }: { x: number }) => x === 0
+  const { position } = game
+  return (
+    (dest !== undefined && isLeft(dest) !== isLeft(position)) ||
+    [...game.monsters.values()].some(
+      (m) => m.position.depth === position.depth && m.hp > 0 && isLeft(m.position) !== isLeft(position),
+    )
+  )
+}
+
+/** 戦闘の操作と、比べられない場合。ほかの操作とは、比べ方が違う */
+const COMBAT_ACTIONS: Record<string, (before: ModelState, after: ModelState) => boolean> = {
+  moveIntoMonster: () => false,
+  resolveRound: isUnfinishedRound,
+  fleeFails: isUnfinishedRound,
+  flee: hasFoeBeyondWall,
+  joinCombat: hasFoeBeyondWall,
+  reinforcementWaits: hasFoeBeyondWall,
+}
+
+/**
+ * モデルは、奇襲と、倒した分の合計を持たない。経験値は、増えたかどうかだけを比べる。
+ * 効果の期限（Issue #11）は、まだ作っていない。参加者と組の並び順は、意味を持たない
+ */
 function simplifyCombat(game: Game, before: Game): Game {
+  const byId = (a: { id: number }, b: { id: number }) => a.id - b.id
+  const { dungeon, combat } = game
   return {
     ...game,
-    combat: game.combat && { ...game.combat, surprised: false, xp: 0 },
+    party: {
+      ...game.party,
+      activeEffects: game.party.activeEffects.filter(({ duration }) => duration !== 'ShortTurns'),
+    },
+    dungeon: dungeon && {
+      ...dungeon,
+      floors: dungeon.floors.map((floor) => ({ ...floor, monsters: floor.monsters.toSorted(byId) })),
+    },
+    combat: combat && {
+      ...combat,
+      participants: combat.participants.toSorted((a, b) => a - b),
+      surprised: false,
+      xp: 0,
+    },
     roster: game.roster.map((c) => ({
       ...c,
       xp: c.xp > (before.roster.find(({ id }) => id === c.id)?.xp ?? 0) ? 1 : 0,
@@ -311,9 +405,9 @@ function simplifyCombat(game: Game, before: Game): Game {
   }
 }
 /** モデルでは、勝つと先頭の者がお金を 1 得る。報酬は、まだ作っていない（Issue #10） */
-function withoutReward(after: ModelState, before: ModelState): Game {
-  const game = toGame(after.game)
-  if (before.game.mode.tag !== 'Combat' || after.game.mode.tag !== 'Exploration') return game
+function withoutReward({ action, game: next }: ModelState): Game {
+  const game = toGame(next)
+  if (action !== 'resolveRound' || next.mode.tag !== 'Exploration') return game
   const [first] = game.party.members
   return { ...game, roster: game.roster.map((c) => (c.id === first ? { ...c, gold: c.gold - 1 } : c)) }
 }
@@ -429,13 +523,39 @@ const steps = readTraces().flatMap(({ file, states }) =>
 )
 
 test('トレースの全ての操作が、実装済みか、作る Issue が決まっている', () => {
-  const known = new Set(['init', 'initNearBoss', ...Object.keys(ACTIONS), ...Object.values(PLANNED).flat()])
+  const known = new Set([...Object.keys(ACTIONS), ...Object.values(PLANNED).flat()])
   expect(steps.map(({ after }) => after.action).filter((action) => !known.has(action))).toEqual([])
   expect(
     Object.values(PLANNED)
       .flat()
       .filter((action) => action in ACTIONS),
   ).toEqual([])
+})
+
+/** モデルにあるが、トレースに出てこない操作。tests/domain などの、ふつうのテストで確かめる */
+const UNTRACED = [
+  ...['rejectAddToParty', 'rejectBuyItem', 'rejectRestAtInn', 'rejectEnterDungeon', 'rejectStartScenario'],
+  ...['healAtTemple', 'restAtInn', 'rejectPassFriendly', 'rejectUseStairs', 'rejectWithoutAble'],
+  ...['pickUpItem', 'rejectPickUp', 'registerWarpOverMarker', 'registerWarpOverWarp', 'declineWarp'],
+  ...['roundWithoutCommand', 'rejectTactic'],
+  // まだ作っていない（Issue #9、#11）
+  ...['rejectRangedAttack', 'rejectCastSpell', 'rejectPlaceMarker', 'removeMarker', 'removeWarp'],
+  ...['rejectRemoveWarp', 'castMalorInCamp', 'rejectCastMalor', 'cancelEffect', 'castAbriel'],
+  ...['rejectCastAbriel', 'castLoktofeitInCombat'],
+]
+/** 操作でない action。ほかの action を組み合わせるものと、開始の状態 */
+const isHelper = (action: string) =>
+  /(Step|^step)$|^init|^start(With|From)$/.test(action) ||
+  ['commit', 'done', 'reject', 'monstersAct'].includes(action)
+
+test('モデルの全ての操作が、比べているか、作る Issue か、トレースに出ないことが分かっている', () => {
+  const source = readFileSync('docs/models/quint/spec.qnt', 'utf8')
+  const all = [...source.matchAll(/^ {2}action (\w+)/gm)].flatMap(([, name]) => name ?? [])
+  const known = new Set([...Object.keys(ACTIONS), ...Object.values(PLANNED).flat(), ...UNTRACED])
+  expect(all.length).toBeGreaterThan(50)
+  expect(all.filter((action) => !isHelper(action) && !known.has(action))).toEqual([])
+  const traced = new Set(steps.map(({ after }) => after.action))
+  expect(UNTRACED.filter((action) => traced.has(action))).toEqual([])
 })
 
 test('モデルが通る全ての状態を、不変条件の検査が正しいと認める', () => {
@@ -449,7 +569,7 @@ describe('モデルと同じ結果になる', () => {
   const covered = steps.flatMap((step) => {
     const act = ACTIONS[step.after.action]
     if (step.after.action === 'monsterTurn' && isIncomparable(step.before, step.after)) return []
-    if (step.after.action === 'resolveRound' && isUnfinishedRound(step.before, step.after)) return []
+    if (COMBAT_ACTIONS[step.after.action]?.(step.before, step.after)) return []
     return act ? [{ ...step, act }] : []
   })
   test('実装済みの操作は、どれもトレースに1回は出てくる', () => {
@@ -458,8 +578,25 @@ describe('モデルと同じ結果になる', () => {
   })
 
   // 退魔（#9）を作ったら、isIncomparable の対応する条件を外す
-  test('戦闘のラウンドを、十分な回数だけ比べている', () => {
-    expect(covered.filter(({ after }) => after.action === 'resolveRound').length).toBeGreaterThanOrEqual(14)
+  test('戦闘の、主な結果のどれも比べている', () => {
+    const rounds = covered.filter(({ after }) => ['resolveRound', 'fleeFails'].includes(after.action))
+    const count = (matches: (before: ModelState['game'], after: ModelState) => boolean) =>
+      rounds.filter(({ before, after }) => matches(before.game, after)).length
+    const isWounded = (before: ModelState['game'], after: ModelState) =>
+      before.party.some((id) => woundOf(before, after, id) > 0)
+    expect({
+      strikes: count((before, after) => struckIn(before, after).length > 0),
+      wounds: count(isWounded),
+      victories: count((_, { game }) => game.mode.tag === 'Exploration'),
+      wipes: count((_, { game }) => game.mode.tag === 'Town'),
+      crowds: count(({ combat }) => combat.participants.length > 1),
+    }).toEqual({
+      strikes: expect.toSatisfy((n: number) => n >= 20) as number,
+      wounds: expect.toSatisfy((n: number) => n >= 10) as number,
+      victories: expect.toSatisfy((n: number) => n >= 5) as number,
+      wipes: expect.toSatisfy((n: number) => n >= 5) as number,
+      crowds: expect.toSatisfy((n: number) => n >= 5) as number,
+    })
   })
   test('monsterTurn を、十分な回数だけ比べている', () => {
     expect(covered.filter(({ after }) => after.action === 'monsterTurn').length).toBeGreaterThanOrEqual(40)
@@ -467,7 +604,9 @@ describe('モデルと同じ結果になる', () => {
 
   test.each(covered)('$name', async ({ before, after, act }) => {
     const { result, game } = await act(before, after)
-    const reason = reasonOf(after)
+    // 逃げられないことと、増援を待たせることは、実装では拒否にしない
+    const isAccepted = after.action === 'fleeFails' || after.action === 'reinforcementWaits'
+    const reason = isAccepted ? undefined : reasonOf(after)
     expect(result).toMatchObject(reason ? { type: 'Rejected', reason } : { type: 'Accepted' })
     if (after.action === 'newGame') {
       // モデルは名簿の人数を変えられないので、作りたての3人がいる。実装の名簿は空（REQ-165）
@@ -484,11 +623,9 @@ describe('モデルと同じ結果になる', () => {
       expect({ ...forgetUnmodeled(game), scenario: null }).toEqual({ ...expected, scenario: null })
     } else if (after.action === 'monsterTurn') {
       expect(forgetUnmodeled(game)).toEqual(forgetUnmodeled(withWalls(toGame(after.game))))
-    } else if (after.action === 'resolveRound' || after.action === 'moveIntoMonster') {
+    } else if (after.action in COMBAT_ACTIONS) {
       const old = toGame(before.game)
-      expect(simplifyCombat(forgetUnmodeled(game), old)).toEqual(
-        simplifyCombat(withoutReward(after, before), old),
-      )
+      expect(simplifyCombat(forgetUnmodeled(game), old)).toEqual(simplifyCombat(withoutReward(after), old))
     } else if (after.action === 'changeClass') {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
     } else if (after.action === 'buyItem') {

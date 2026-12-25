@@ -64,6 +64,9 @@ export type Reason =
   | 'NoTarget'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
+/** 逃げられなかった理由。抽選に外れた、逃げるマスがない、トラバサミに挟まれている（REQ-87, 88） */
+export type FleeFailure = 'Unlucky' | 'NoCell' | 'Held'
+
 export type GameEvent =
   | { readonly type: 'WokeUp'; readonly character: number }
   /** 見えているモンスターに気づかれた（REQ-75） */
@@ -152,7 +155,9 @@ export type GameEvent =
     }
   | { readonly type: 'Reinforced' }
   | { readonly type: 'Fled' }
-  | { readonly type: 'FleeFailed' }
+  /** 狙ったグループが、順番の来る前に全滅していた（REQ-91） */
+  | { readonly type: 'TargetGone'; readonly character: number }
+  | { readonly type: 'FleeFailed'; readonly cause: FleeFailure }
   | { readonly type: 'CombatWon' }
   /** 1人あたりの経験値（REQ-89, 170） */
   | { readonly type: 'XpGained'; readonly amount: number }

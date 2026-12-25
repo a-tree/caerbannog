@@ -4,8 +4,10 @@ import type { Game } from '../../src/domain/game.ts'
 import type { Character, Floor, LifeStatus, MonsterMode, Position } from '../../src/generated/save-data.ts'
 import { character } from '../schema/sample.ts'
 
-// traces-files は、セーブ・読み込み・拒否に絞ったもの（task quint:traces:files）
-const DIRS = ['docs/models/quint/traces', 'docs/models/quint/traces-files', 'docs/models/quint/traces-goal']
+// traces のほかは、場面を絞ったもの（task quint:traces:files など）
+const DIRS = ['traces', 'traces-files', 'traces-goal', 'traces-combat'].map(
+  (dir) => `docs/models/quint/${dir}`,
+)
 
 // --- モデルの型（docs/models/quint/types.qnt のうち、使うものだけ） ---
 type Tagged<T extends string = string> = { tag: T; value: unknown }
@@ -80,6 +82,11 @@ export interface ModelState {
     wakes: number[]
     wakers: number[]
     pickUp: boolean
+    /** 戦闘で選ばれたもの。c は行動する味方、m は加わる組 */
+    c: number | undefined
+    m: number
+    enemyFirst: boolean
+    dest: Position | undefined
   }
 }
 
@@ -133,6 +140,10 @@ function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
     wakes: pick('wakes', []),
     wakers: pick('wakers', []),
     pickUp: pick('pickUp', false),
+    c: pick<number | undefined>('c', undefined),
+    m: pick('m', 0),
+    enemyFirst: pick('enemyFirst', false),
+    dest: pick<Position | undefined>('dest', undefined),
   }
 }
 
@@ -265,7 +276,8 @@ function toFloor(model: ModelState['saved'], depth: number): Floor {
       ),
     ],
     monsters: [...model.monsters]
-      .filter(([, m]) => m.position.depth === depth)
+      // 全滅した組は、モデルでは戦闘を抜けるまで残る。実装では、ラウンドの終わりに除く
+      .filter(([, m]) => m.position.depth === depth && m.hp > 0)
       .map(([id, m]) => ({
         id: 100 + id,
         x: m.position.x,
@@ -339,7 +351,9 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
       mode === 'Combat' && combat
         ? {
             round: combat.round,
-            participants: combat.participants.map((id) => 100 + id),
+            participants: combat.participants
+              .filter((id) => (model.monsters.get(id)?.hp ?? 0) > 0)
+              .map((id) => 100 + id),
             wasFriendly: combat.wasFriendly.map((id) => 100 + id),
             summoned: [],
             hiddenCharacters: combat.hiddenCharacters,
@@ -348,7 +362,8 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
               .filter((e) => e.duration.tag === 'CombatOnly')
               .map((e) => SPELLS[e.spell.tag] ?? ''),
             surprised: false,
-            xp: 0,
+            // モデルでは、全滅した組の数だけ経験値を得る。1人あたり 1 以上になるように、多めにする
+            xp: 10 * combat.participants.filter((id) => (model.monsters.get(id)?.hp ?? 0) === 0).length,
           }
         : null,
     turn: model.turn,

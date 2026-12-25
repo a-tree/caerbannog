@@ -5,7 +5,7 @@ import { rollDice } from './dice.ts'
 import { armorClass } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { safePlaces } from './judgement.ts'
-import { ableMembers, isDead, isDown } from './party.ts'
+import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import { resistChance } from './resistance.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -119,10 +119,6 @@ export function teleportTarget(game: Game, { dice, tables }: Context): Position 
     .filter((cell) => !isTeleporter(cell) && isSafe(cell))
   return cells.length > 0 ? dice.pick({ kind: 'TeleportCell' }, cells) : undefined
 }
-
-/** パーティの者を、並び順に並べる。判定と知らせの順に使う */
-export const membersInOrder = ({ party, roster }: Game): readonly Member[] =>
-  party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
 
 const chanceOf = (favorable: number, die: number): number => Math.min(1, Math.max(0, favorable / die))
 

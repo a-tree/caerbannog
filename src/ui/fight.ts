@@ -1,9 +1,8 @@
-import { frontRow, type CombatAction, type CombatCommand, type Target } from '../domain/combat.ts'
-import { engaged } from '../domain/engagement.ts'
+import { frontRow, groupsOf, type CombatAction, type CombatCommand, type Target } from '../domain/combat.ts'
 import type { Game } from '../domain/game.ts'
+import { membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import { membersInOrder } from '../domain/traps.ts'
 import type { Command } from '../domain/turn.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
@@ -28,15 +27,13 @@ export interface FoeGroup {
 }
 /** 参加している敵のグループ。前から順に並ぶ */
 export const foeGroups = (game: Game, tables: Tables): FoeGroup[] =>
-  engaged(game).flatMap((party) =>
-    party.groups.map((group, index) => {
-      const able = group.members.filter(({ status }) => status === 'Ok').length
-      return {
-        target: { monsterParty: party.id, group: index },
-        label: `${group.members.length} ${foeName(group, game, tables)} (${able})`,
-      }
-    }),
-  )
+  groupsOf(game).map(({ monsterParty, group, found }) => {
+    const able = found.members.filter(({ status }) => status === 'Ok').length
+    return {
+      target: { monsterParty, group },
+      label: `${found.members.length} ${foeName(found, game, tables)} (${able})`,
+    }
+  })
 
 export type Orders = Extract<CombatCommand, { type: 'ResolveRound' }>['actions']
 type Member = Game['roster'][number]

@@ -3,7 +3,6 @@ import { mapAreas } from './areas.ts'
 import { arrive, landingAt, travel, type Arrival } from './arrival.ts'
 import {
   canStep,
-  doorAt,
   elevatorsAt,
   floorAt,
   isSameCell,
@@ -15,13 +14,14 @@ import {
   type Direction,
   type DungeonView,
 } from './cells.ts'
-import { achieve, achieveHere, isAchieved } from './conditions.ts'
+import { achieveHere, isAchieved, openDoor } from './conditions.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { decideFriendly } from './monsters.ts'
 import { hasAbleMember, release } from './party.ts'
 import { pickUp, takeItems } from './pickup.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import type { Tables } from './tables.ts'
+import { vacanciesAt } from './vacancy.ts'
 import { recordSeen, visibleMonsters } from './vision.ts'
 
 // ダンジョンに入る、歩く、階を移る。着いたマスで起きることは arrival.ts。
@@ -83,10 +83,8 @@ function move(
   const to = { depth: position.depth, x: position.x + dx, y: position.y + dy }
   if (!canStep(floor, position, to)) return reject('Blocked')
   if (monsterAt(floor, to)) return reject('Blocked')
-  const door = doorAt(floor, to)
-  if (door?.locked) return reject('DoorLocked')
-  const opened = achieve(game, door ? [door.conditionId] : [])
-  if (door && !isAchieved(opened.game, door.conditionId)) return reject('ConditionUnmet')
+  const opened = openDoor(game, to)
+  if (opened.type === 'Rejected') return opened
   // 通れる方向のときだけ、turn を使う（REQ-40）。扉の条件は、入れないので達成しない
   if (game.party.heldTurns !== undefined) return struggle(game, game.party.heldTurns)
 
@@ -110,24 +108,13 @@ export function swapWith(game: Game, id: number, picksUp: boolean, context: Cont
   const { x, y } = position
   const monsters = floor.monsters.map((party) => (party === other ? { ...party, x, y } : party))
   const swapped = withFloor(dungeon, { ...floor, monsters })
-  if (!hasVacancy(swapped, position)) return reject('NoRoom')
+  if (vacanciesAt(mapAreas(swapped), floorAt(swapped, position.depth), position) === 0)
+    return reject('NoRoom')
   return walkTo(
     { ...game, dungeon: swapped },
     { depth: position.depth, x: other.x, y: other.y },
     picksUp,
     context,
-  )
-}
-
-/** そのマスの区画に、モンスターのいないマスがあるか（REQ-164）。ドアなど、1マスだけの場所は数えない */
-function hasVacancy(dungeon: DungeonView, position: Position): boolean {
-  const areas = mapAreas(dungeon)
-  const area = areas.at(position)
-  if (area === undefined || areas.kindOf[area] !== 'Area') return true
-  const { depth } = position
-  const floor = floorAt(dungeon, depth)
-  return floor.terrain.some((row, y) =>
-    Array.from(row).some((_, x) => areas.at({ depth, x, y }) === area && !monsterAt(floor, { x, y })),
   )
 }
 
@@ -201,6 +188,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   // 移動中には起きない
   MemberAttacked: false,
   MonsterAttacked: false,
+  TargetGone: false,
   Reinforced: false,
   Fled: false,
   FleeFailed: false,

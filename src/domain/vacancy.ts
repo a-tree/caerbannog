@@ -1,4 +1,7 @@
-import type { Cell, DungeonView, FloorView } from './cells.ts'
+import type { AreaMap } from './areas.ts'
+import { monsterAt, type Cell, type DungeonView, type FloorView } from './cells.ts'
+
+// 空いているマス
 
 /** 部屋の床で、ほかに何もなく、どこからも着かないマス。1マスに2つの物が重ならないようにする（REQ-176） */
 export function freeCells({ floors, elevators, warpPoints, goalAt }: DungeonView, floor: FloorView): Cell[] {
@@ -17,4 +20,17 @@ export function freeCells({ floors, elevators, warpPoints, goalAt }: DungeonView
   return terrain.flatMap((row, y) =>
     Array.from(row).flatMap((cell, x) => (cell === '.' && !used.has(`${x},${y}`) ? [{ x, y }] : [])),
   )
+}
+
+/**
+ * そのマスの区画にある、モンスターのいないマスの数（REQ-164）。
+ * ドアなど、1マスだけの場所は数えないので undefined
+ */
+export function vacanciesAt(areas: AreaMap, floor: FloorView, cell: Cell): number | undefined {
+  const areaOf = ({ x, y }: Cell) => areas.at({ depth: floor.depth, x, y })
+  const area = areaOf(cell)
+  if (area === undefined || areas.kindOf[area] !== 'Area') return undefined
+  return floor.terrain
+    .flatMap((row, y) => Array.from(row, (_, x) => ({ x, y })))
+    .filter((other) => areaOf(other) === area && !monsterAt(floor, other)).length
 }
