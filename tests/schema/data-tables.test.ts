@@ -379,3 +379,11 @@ test('T-13: 段階ごとの、お金・罠の区分・品の確率が、原典�
     'reward-19: 10d10*1d8*10 | none poison-needle gas-bomb mechanical teleporter anti-mage anti-priest alarm | 100% superior, 50% rare, 10% legendary-deepest',
   ])
 })
+
+test('T-05, T-13: 壊れたアイテムのほかは、どの品も店か宝箱で手に入る', () => {
+  const found = new Set(treasures.itemGroups.flatMap((group) => group.items))
+  const missing = items.items.filter(({ id, stock }) => stock === 0 && !found.has(id)).map(({ id }) => id)
+  expect(missing).toEqual(['broken-item'])
+  // 原典の不具合で、宝箱から出なくなっていた品
+  for (const id of ['short-sword-plus-1', 'helm-plus-1', 'dial-potion']) expect(found.has(id), id).toBe(true)
+})
