@@ -15,6 +15,7 @@ import {
 import { achieveHere } from './conditions.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { isWiped, release } from './party.ts'
+import { giveUp } from './pursuit.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { reachGoal } from './scenario.ts'
 import { floorTrapOf, harm, teleportTarget } from './traps.ts'
@@ -70,9 +71,7 @@ export function travel(game: Game, target: DeepReadonly<Position>, context: Cont
   const left = withFloor(dungeon, {
     ...floor,
     monsters: floor.monsters.map((party) => ({
-      ...party,
-      mode: party.mode === 'Hostile' ? 'IdleWandering' : party.mode,
-      lostSightTurns: 0,
+      ...giveUp(party),
       dazed: false,
     })),
   })

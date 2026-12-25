@@ -1,0 +1,216 @@
+import { mapAreas } from './areas.ts'
+import { isSameCell, monsterAt, placeOf, STEPS, withFloor, type Cell, type FloorView } from './cells.ts'
+import type { Game } from './game.ts'
+import {
+  canSee,
+  changeMonsters,
+  forget,
+  giveUp,
+  hasMember,
+  isAwake,
+  pursue,
+  wake,
+  type MonstersView,
+} from './pursuit.ts'
+import { canEngage, startCombat } from './engagement.ts'
+import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
+import { around, canPass, keyOf, stepsTo } from './route.ts'
+import { rowOf, type Tables } from './tables.ts'
+import { vacanciesAt } from './vacancy.ts'
+
+// 1ターンごとのモンスターの行動（REQ-74〜80, 164, 172）。順序は docs/adr/0002-game-state-transitions.md。
+// 退魔（REQ-149）は Issue #9 で足す
+
+/** MASOPIC の効きにくい種類（REQ-80）。ほかに、ボスと透明な者 */
+const KEEN_KINDS: ReadonlySet<string> = new Set(['Demon', 'Dragon'])
+
+/** 今いる階のモンスターパーティを、並び順に1組ずつ行動させる。戦闘が始まっても、残りの組は行動を続ける */
+export function actMonsters(game: Game, context: Context): Accepted {
+  const { dungeon, floor } = placeOf(game)
+  if (floor.monsters.length === 0) return accept(game)
+  const areas = mapAreas(dungeon)
+  const areaOf = (cell: Cell) => areas.at({ depth: floor.depth, ...cell })
+  /** 区画の最後の空きマスに入らないか（REQ-164） */
+  const leavesRoom = (current: FloorView, from: Cell, to: Cell): boolean =>
+    areaOf(to) === areaOf(from) || (vacanciesAt(areas, current, to) ?? 2) > 1
+  let current = game
+  const events: GameEvent[] = []
+  for (const { id } of floor.monsters) {
+    const place = placeOf(current)
+    const before = place.floor.monsters.find((party) => party.id === id)
+    if (!before) continue
+    const after = actOne(current, place.floor, before, leavesRoom, context)
+    const monsters = place.floor.monsters.map((party) => (party === before ? after.party : party))
+    current = { ...current, dungeon: withFloor(place.dungeon, { ...place.floor, monsters }) }
+    if (!after.attacks) continue
+    const started = startCombat(current, id, false, context)
+    current = started.game
+    events.push(...started.events)
+  }
+  return accept(current, events)
+}
+
+type LeavesRoom = (floor: FloorView, from: Cell, to: Cell) => boolean
+
+interface Acted {
+  readonly party: MonstersView
+  /** パーティのマスへ入ろうとしたか（REQ-82） */
+  readonly attacks: boolean
+}
+
+function actOne(
+  game: Game,
+  floor: FloorView,
+  before: MonstersView,
+  leavesRoom: LeavesRoom,
+  context: Context,
+): Acted {
+  const { dazed } = before
+  const rested = { ...stir(before, context), dazed: false }
+  // 目覚めた者は、次の turn から行動する（REQ-172）
+  const isFighting = game.combat?.participants.includes(before.id)
+  if (isFighting || dazed || before.mode === 'IdleAsleep' || !hasMember(before, isAwake)) {
+    return { party: rested, attacks: false }
+  }
+  const { position } = placeOf(game)
+  if (game.mode === 'Exploration' && canEngage(floor, before, position))
+    return { party: rested, attacks: true }
+  const isFree = (to: Cell) =>
+    !isSameCell(to, position) &&
+    !monsterAt(floor, to) &&
+    canPass(floor, rested, to) &&
+    leavesRoom(floor, rested, to)
+  const canMove = hasMember(before, ({ status }) => status === 'Ok')
+  const moved = canMove
+    ? move(rested, floor, position, isFree, context)
+    : { party: rested, approaches: false }
+  const sees = canSee(floor, moved.party, position, context.rules)
+  return { party: look(before, moved, sees, game, context), attacks: false }
+}
+
+/** 眠っている者の目覚め（REQ-172） */
+function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): MonstersView {
+  const question = { kind: 'MonsterWakes', monsterParty: party.id } as const
+  if (party.mode === 'IdleAsleep') {
+    if (!dice.chance(question, wakePercent.idleParty / 100)) return party
+    return { ...changeMonsters(party, wake), mode: 'IdleWandering' }
+  }
+  if (!hasMember(party, (member) => !isAwake(member))) return party
+  return changeMonsters(party, (member) =>
+    !isAwake(member) && dice.chance(question, wakePercent.individual / 100) ? wake(member) : member,
+  )
+}
+
+// --- 動く ----------------------------------------------------------------------
+
+interface Moved {
+  readonly party: MonstersView
+  /** 最後に見た場所へ、1歩近づいたか */
+  readonly approaches: boolean
+}
+
+function move(
+  before: MonstersView,
+  floor: FloorView,
+  position: Cell,
+  isFree: (to: Cell) => boolean,
+  { dice, rules }: Context,
+): Moved {
+  const sees = before.mode === 'Hostile' && canSee(floor, before, position, rules)
+  // 動いて見えなくなっても、ここで見た場所へ向かえるように、先に覚える
+  const party = sees ? pursue(before, position) : before
+  const { lastSeen } = party
+  const route = lastSeen && findRoute(floor, party, lastSeen, isFree)
+  if (route && (sees || route.leads)) {
+    const moved = { ...party, ...route.next }
+    const { approaches } = route
+    return { party: isSameCell(moved, lastSeen) ? forget(moved) : moved, approaches }
+  }
+  if (sees) return { party, approaches: false }
+  // 徘徊する。最後に見た場所に、着いたか、もう着けないなら、忘れる（REQ-77）
+  const question = { kind: 'Wander', monsterParty: party.id } as const
+  const { dx, dy } = dice.pick(question, Object.values(STEPS))
+  const to = { x: party.x + dx, y: party.y + dy }
+  return { party: { ...forget(party), ...(isFree(to) && to) }, approaches: false }
+}
+
+interface Route {
+  /** 次に動く隣のマス。ふさがれていれば undefined */
+  readonly next: Cell | undefined
+  /** target に着けるか。隣まで来て、そこに入れないなら false */
+  readonly leads: boolean
+  readonly approaches: boolean
+}
+
+/**
+ * 歩いて target へ向かう道。なければ undefined。最短の道が複数あれば、まっすぐ向かう方を選ぶ。
+ * ほかのモンスターにふさがれていたら、遠ざからない隣のマスへ回り込む
+ */
+function findRoute(
+  floor: FloorView,
+  from: Cell,
+  target: Cell,
+  isFree: (to: Cell) => boolean,
+): Route | undefined {
+  const steps = stepsTo(floor, target, (_, found) => found.has(keyOf(from)))
+  const here = steps.get(keyOf(from))
+  if (here === undefined || here === 0) return undefined
+  const straight = ({ x, y }: Cell) => (x - target.x) ** 2 + (y - target.y) ** 2
+  const nearest = (count: number) =>
+    around(from)
+      .filter((cell) => steps.get(keyOf(cell)) === count && isFree(cell))
+      .sort((a, b) => straight(a) - straight(b))[0]
+  const closer = nearest(here - 1)
+  const approaches = closer !== undefined
+  if (here === 1) return { next: closer, leads: approaches, approaches }
+  return { next: closer ?? nearest(here), leads: true, approaches }
+}
+
+// --- 見る ----------------------------------------------------------------------
+
+/** 動いた後の、視認と見失い（REQ-75, 78〜80）。before は行動の前 */
+function look(
+  before: MonstersView,
+  { party, approaches }: Moved,
+  sees: boolean,
+  game: Game,
+  { dice, rules, tables }: Context,
+): MonstersView {
+  const { position } = placeOf(game)
+  if (party.mode === 'Hostile') {
+    if (sees) return pursue(party, position)
+    // 最後に見た場所へ近づいている間は数えない。ふさがれている間は、いつまでも待たないように数える
+    if (approaches) return party
+    const lostSightTurns = party.lostSightTurns + 1
+    return lostSightTurns >= rules.monster.lostSightTurns ? giveUp(party) : { ...party, lostSightTurns }
+  }
+  if (!sees || party.friendly) return party
+  const percent = noticePercent(game, before, rules, tables)
+  const notices =
+    percent > 0 && dice.chance({ kind: 'MonsterNotices', monsterParty: party.id }, percent / 100)
+  return notices ? pursue(party, position) : party
+}
+
+/** 気づく確率。SOPIC と MASOPIC で下がる */
+function noticePercent(
+  { party }: Game,
+  monsters: MonstersView,
+  { sight }: Context['rules'],
+  tables: Tables,
+): number {
+  const has = (spell: string) => party.activeEffects.some((effect) => effect.spell === spell)
+  const masopic = isKeen(monsters, tables) ? sight.masopicResistedPercent : 0
+  return Math.min(
+    sight.percent,
+    has('sopic') ? sight.sopicPercent : sight.percent,
+    has('masopic') ? masopic : sight.percent,
+  )
+}
+
+/** MASOPIC が効きにくいか。ボスのいる組は常に、ほかは起きている者で決まる（REQ-80） */
+const isKeen = ({ boss, groups }: MonstersView, { monsters }: Tables): boolean =>
+  boss ||
+  groups.some(({ monsterId, members }) => {
+    const { invisible, kind } = rowOf(monsters.monsters, monsterId)
+    return (invisible || KEEN_KINDS.has(kind)) && members.some(isAwake)
+  })

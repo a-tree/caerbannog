@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Combat",
+  "description": "T-12 戦闘の計算（REQ-83, 91, 132）。式は docs/design/combat.md。逃走の確率は rules.json の combat",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["initiative", "hit", "damage", "reach", "identification"],
+  "properties": {
+    "initiative": {
+      "type": "object",
+      "description": "行動の順番。小さいほど先",
+      "additionalProperties": false,
+      "required": ["memberSides", "agility", "memberMin", "memberMax", "monsterMin", "monsterMax", "sources"],
+      "properties": {
+        "memberSides": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "味方は 0〜この値−1 の乱数に、素早さの修正を足す"
+        },
+        "agility": {
+          "type": "array",
+          "minItems": 1,
+          "description": "素早さの修正。0〜18 を1回ずつ含む",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "delay"],
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "素早さの範囲の初め"
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "素早さの範囲の終わり"
+              },
+              "delay": {
+                "type": "integer",
+                "description": "足す値"
+              }
+            }
+          }
+        },
+        "memberMin": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "味方の最小"
+        },
+        "memberMax": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "味方の最大"
+        },
+        "monsterMin": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "敵の最小"
+        },
+        "monsterMax": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "敵の最大"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "hit": {
+      "type": "object",
+      "description": "命中。0〜die−1 の乱数が、必要な値以上なら当たる",
+      "additionalProperties": false,
+      "required": [
+        "die",
+        "memberBase",
+        "monsterBase",
+        "firstGroupBonus",
+        "groupStep",
+        "defendBonus",
+        "minimum",
+        "maximum",
+        "sources"
+      ],
+      "properties": {
+        "die": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "乱数の種類の数"
+        },
+        "memberBase": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "味方が当てるのに必要な値の、初めの値。敵の AC と自分の命中を引く"
+        },
+        "monsterBase": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "敵が当てるのに必要な値の、初めの値。相手の AC と自分のレベルを引く"
+        },
+        "firstGroupBonus": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "先頭のグループを狙うときに、必要な値から引く値"
+        },
+        "groupStep": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "後ろのグループになるごとに、必要な値に足す値"
+        },
+        "defendBonus": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "防御している相手を狙うときに、必要な値に足す値"
+        },
+        "minimum": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "必要な値の最小"
+        },
+        "maximum": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "必要な値の最大"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "damage": {
+      "type": "object",
+      "description": "ダメージ",
+      "additionalProperties": false,
+      "required": [
+        "unarmed",
+        "unarmedNinja",
+        "strengthAbove",
+        "strengthBelow",
+        "asleepMultiplier",
+        "slayMultiplier",
+        "sources"
+      ],
+      "properties": {
+        "unarmed": {
+          "$ref": "#/$defs/Dice",
+          "description": "武器のないとき"
+        },
+        "unarmedNinja": {
+          "$ref": "#/$defs/Dice",
+          "description": "武器のない NINJA"
+        },
+        "strengthAbove": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "力がこれを超えた分だけ、命中とダメージに足す"
+        },
+        "strengthBelow": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "力がこれに足りない分だけ、命中から引く"
+        },
+        "asleepMultiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "眠っている相手への倍率"
+        },
+        "slayMultiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "武器が苦手とさせる種類（T-05 の doubleDamageTo）への倍率"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "reach": {
+      "type": "object",
+      "description": "届く範囲",
+      "additionalProperties": false,
+      "required": ["frontRow", "alwaysInFirstGroup", "otherPercent", "otherPercentPerGroup", "sources"],
+      "properties": {
+        "frontRow": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "前列の人数。打撃を行うのも、打撃を受けるのも前列だけ"
+        },
+        "alwaysInFirstGroup": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "先頭のグループで、必ず打撃を行える数。後ろのグループになるごとに1減る"
+        },
+        "otherPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "残りの者が打撃を行える確率（%）の、初めの値"
+        },
+        "otherPercentPerGroup": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "前から何番目のグループかに掛けて、確率（%）に足す値"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "identification": {
+      "type": "object",
+      "description": "正体の見破り。戦闘に入ったときと、続くラウンドの終わりに、行動可能な者が1人ずつ、(知恵 ＋ 信仰心 ＋ レベル) ÷ die の確率で成功する",
+      "additionalProperties": false,
+      "required": ["die", "groups", "sources"],
+      "properties": {
+        "die": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "確率の分母"
+        },
+        "groups": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "成功したら、前から何番目かを、この数の中から無作為に選ぶ。そこにグループがなければ何も分からない"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    },
+    "Dice": {
+      "type": "object",
+      "description": "ダイス。2d8+1 なら count 2, sides 8, bonus 1",
+      "additionalProperties": false,
+      "required": ["count", "sides", "bonus"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "個数"
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "面の数"
+        },
+        "bonus": {
+          "type": "integer",
+          "description": "足す数"
+        }
+      }
+    }
+  }
+}

@@ -1019,6 +1019,24 @@
           "minimum": 0,
           "maximum": 1000000000
         },
+        "lastSeen": {
+          "type": "object",
+          "description": "パーティを最後に見たマス（REQ-77）。Hostile でないか、そこに着いても見つからなかったら、この項目はない",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          }
+        },
         "dazed": {
           "type": "boolean",
           "description": "逃げられた直後で、1ターン動けない（REQ-87）"

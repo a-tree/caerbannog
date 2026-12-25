@@ -1,9 +1,11 @@
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
+import type { FleeFailure } from '../domain/result.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
 import type { GameEvent } from '../domain/turn.ts'
+import { foeName } from './fight.ts'
 import { partName, warpName } from './scenarioText.ts'
 
 // ダンジョンで起きたことの知らせ。game は起きた後の状態
@@ -15,15 +17,24 @@ export function newsOf(events: readonly GameEvent[], game: Game, tables: Tables)
 /** 街に戻ったときの知らせ。戻るきっかけになったことを先に、達成を後に並べる */
 export function homecomingNews(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
   const isResult = ({ type }: GameEvent) => type === 'ScenarioCompleted' || type === 'AbrielUnlocked'
+  // 1つの文につなげて出すので、最後のラウンドの一打ずつは省く
+  const isBlow = ({ type }: GameEvent) =>
+    type === 'MemberAttacked' || type === 'MonsterAttacked' || type === 'TargetGone'
   return [
     ...newsOf(
-      events.filter((event) => !isResult(event)),
+      events.filter((event) => !isResult(event) && !isBlow(event)),
       game,
       tables,
     ),
     '街に戻りました',
     ...newsOf(events.filter(isResult), game, tables),
   ]
+}
+
+const FLEE_FAILURES: Record<FleeFailure, string> = {
+  Unlucky: '逃げられなかった！',
+  NoCell: '囲まれていて、逃げ場がない！',
+  Held: 'トラバサミに挟まれていて、逃げられない！',
 }
 
 function textOf(event: GameEvent, game: Game, tables: Tables): string | string[] | undefined {
@@ -88,6 +99,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${warpName(event.warp, game, tables)}を登録した`
     case 'WokeUp':
       return `${nameOf(event.character)}は目を覚ました`
+    case 'Noticed':
+      return 'モンスターに気づかれた！'
     case 'HiddenDoorFound':
       return '隠しドアを見つけた'
     case 'TrapFound':
@@ -112,6 +125,31 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `お金を ${event.amount} 手に入れ、分け合った`
     case 'ChestEmpty':
       return '宝箱は空だった'
+    case 'CombatStarted':
+      return event.surprised ? 'モンスターの不意を突いた！' : 'モンスターとの戦闘になった！'
+    case 'MemberAttacked': {
+      const attack = `${nameOf(event.character)}は${foeName(event.foe, game, tables)}を攻撃した`
+      if (event.hits === 0) return `${attack}が、当たらなかった`
+      return `${attack}。${event.hits}回当たって ${event.damage} のダメージ${event.killed ? '。倒した！' : ''}`
+    }
+    case 'MonsterAttacked': {
+      const attack = `${foeName(event.foe, game, tables)}は${nameOf(event.character)}を攻撃した`
+      return event.hits === 0
+        ? `${attack}が、当たらなかった`
+        : `${attack}。${event.hits}回当たって ${event.damage} のダメージ`
+    }
+    case 'TargetGone':
+      return `${nameOf(event.character)}の狙った敵は、もう倒れていた`
+    case 'Reinforced':
+      return '別のモンスターが戦闘に加わった！'
+    case 'Fled':
+      return 'うまく逃げた'
+    case 'FleeFailed':
+      return FLEE_FAILURES[event.cause]
+    case 'CombatWon':
+      return '戦闘に勝利した！'
+    case 'XpGained':
+      return `1人あたり ${event.amount} の経験値を得た`
     case 'Died':
       return `${nameOf(event.character)}は死亡した`
     case 'PartyWiped':
@@ -134,3 +172,6 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
 export const LOG_LINES = 1000
 export const addLines = (log: readonly string[], lines: readonly string[]): readonly string[] =>
   [...log, ...lines].slice(-LOG_LINES)
+/** 最後の行と同じなら、行は増やさない。新しい配列を返すので、遡って読んでいても最新の行に戻る */
+export const addOnce = (log: readonly string[], line: string): readonly string[] =>
+  log.at(-1) === line ? [...log] : addLines(log, [line])

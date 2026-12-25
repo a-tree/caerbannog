@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { GameEvent } from '../../src/domain/turn.ts'
-import { addLines, homecomingNews, LOG_LINES, newsOf } from '../../src/ui/news.ts'
+import { addLines, addOnce, homecomingNews, LOG_LINES, newsOf } from '../../src/ui/news.ts'
 import { addMember, gameIn, tables } from '../domain/games.ts'
 
 const game = gameIn('Exploration')
@@ -31,11 +31,13 @@ test('起きた順に、1つずつ知らせる。登録したワープ先と、�
     { type: 'RepeatableEventOccurred', definitionId: 'warp-registration' },
     { type: 'WarpRegistered', warp: 'w1' },
     { type: 'WokeUp', character: 1 },
+    { type: 'Noticed' },
   )
-  expect(lines).toHaveLength(4)
+  expect(lines).toHaveLength(5)
   expect(lines[0]).toBe('落とし穴に落ちた！')
   expect(lines[2]).toContain('月の祭壇（地下2階）')
   expect(lines[3]).toContain(NAME)
+  expect(lines[4]).toBe('モンスターに気づかれた！')
 })
 test('REQ-104, 187: 品、イベント、目的を、T-14 の文で知らせる', () => {
   const row = tables.scenarioParts.events.find(({ id }) => id === 'old-hermit')
@@ -153,4 +155,28 @@ test('REQ-55, 191: 罠の結果を、起きたことごとに1行で知らせる
   expect(lines({ type: 'FellAsleep', characters: [1, 2] })).toEqual([`${NAME}、2人目は眠ってしまった`])
   expect(lines({ type: 'StillHeld' })).toEqual(['トラバサミに挟まれていて動けない'])
   expect(lines({ type: 'HoldEnded' })).toEqual(['トラバサミから抜け出した'])
+})
+
+test('戦闘で全滅したら、一打ずつの結果は省き、死亡と全滅だけを街で知らせる', () => {
+  const foe = { monsterId: 'orc', identified: true }
+  const blow = { type: 'MonsterAttacked', foe, character: 1, hits: 1, damage: 9 } as const
+  const lines = homecomingNews([blow, { type: 'Died', character: 1 }, { type: 'PartyWiped' }], game, tables)
+  expect(lines).toEqual([`${NAME}は死亡した`, expect.stringContaining('全滅'), '街に戻りました'])
+})
+test('REQ-88, 91: 逃げられなかった理由と、狙った敵がもういないことを知らせる', () => {
+  const causes = (['Unlucky', 'NoCell', 'Held'] as const).map(
+    (cause) => ({ type: 'FleeFailed', cause }) as const,
+  )
+  expect(newsOf([...causes, { type: 'TargetGone', character: 1 }], game, tables)).toEqual([
+    '逃げられなかった！',
+    '囲まれていて、逃げ場がない！',
+    'トラバサミに挟まれていて、逃げられない！',
+    `${NAME}の狙った敵は、もう倒れていた`,
+  ])
+})
+test('同じ知らせが続くときは、行を増やさず、新しい配列にして最新の行に戻す', () => {
+  const log = ['あ', 'い']
+  expect(addOnce(log, 'い')).toEqual(log)
+  expect(addOnce(log, 'い')).not.toBe(log)
+  expect(addOnce(log, 'あ')).toEqual(['あ', 'い', 'あ'])
 })

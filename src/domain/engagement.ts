@@ -1,0 +1,132 @@
+import { placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
+import type { CombatState, Game } from './game.ts'
+import { ableMembers, deadMembers, isDown, membersOf } from './party.ts'
+import { forget, hasMember, pursue, type MonstersView } from './pursuit.ts'
+import { accept, type Accepted, type Context } from './result.ts'
+import { canStepInto } from './route.ts'
+
+// 戦闘に入る、加わる、抜ける（契約の StartCombat、JoinCombat、LeaveCombat）。ラウンドの中は combat.ts
+
+/** 戦闘に入ると消える呪文（REQ-130） */
+const BROKEN_BY_COMBAT = 'masopic'
+
+/** 戦闘中の Game から、戦闘の状態を取り出す */
+export function combatOf({ combat }: Game): CombatState {
+  if (!combat) throw new Error('戦闘中でない')
+  return combat
+}
+
+export const changeParties = (
+  game: Game,
+  change: (party: MonstersView) => MonstersView | undefined,
+): Game => {
+  const { dungeon, floor } = placeOf(game)
+  const monsters = floor.monsters.flatMap((party) => change(party) ?? [])
+  return { ...game, dungeon: withFloor(dungeon, { ...floor, monsters }) }
+}
+
+const isAlive = (party: MonstersView): boolean => hasMember(party, ({ hp }) => hp > 0)
+
+/** 参加しているモンスターパーティのうち、生きている者のいるもの。加わった順 */
+export function engaged(game: Game): readonly MonstersView[] {
+  const { monsters } = placeOf(game).floor
+  return (game.combat?.participants ?? []).flatMap((id) => {
+    const party = monsters.find((other) => other.id === id)
+    return party && isAlive(party) ? [party] : []
+  })
+}
+
+/** Hostile で、パーティのマスへ歩いて入ろうとできる者がいるか（REQ-82, 85） */
+export const canEngage = (floor: FloorView, party: MonstersView, position: Cell): boolean =>
+  party.mode === 'Hostile' &&
+  hasMember(party, ({ status }) => status === 'Ok') &&
+  canStepInto(floor, party, position)
+
+/** 戦闘に入る。turn は進まない。surprised なら、最初のラウンドは敵が行動しない */
+export function startCombat(game: Game, id: number, surprised: boolean, context: Context): Accepted {
+  const { position, floor } = placeOf(game)
+  const wasFriendly = floor.monsters.some((party) => party.id === id && party.friendly)
+  const met = changeParties(game, (party) =>
+    party.id === id ? { ...pursue(party, position), friendly: false } : party,
+  )
+  const started: Game = {
+    ...met,
+    mode: 'Combat',
+    phase: { kind: 'Input' },
+    consecutiveRests: 0,
+    party: {
+      ...met.party,
+      activeEffects: met.party.activeEffects.filter(({ spell }) => spell !== BROKEN_BY_COMBAT),
+    },
+    combat: {
+      round: 0,
+      participants: [id],
+      wasFriendly: wasFriendly ? [id] : [],
+      summoned: [],
+      hiddenCharacters: [],
+      deadAtStart: deadMembers(game),
+      effects: [],
+      surprised,
+      xp: 0,
+    },
+  }
+  return accept(identify(started, context), [{ type: 'CombatStarted', surprised }])
+}
+
+/** 行動可能な者が1人ずつ、敵の正体を見破ろうとする（T-12） */
+export function identify(game: Game, { dice, tables }: Context): Game {
+  const { die, groups } = tables.combat.identification
+  const places = Array.from({ length: groups }, (_, i) => i)
+  return ableMembers(game).reduce((current, { id, level, attributes: { iq, piety } }) => {
+    const probability = Math.min(1, (iq + piety + level) / die)
+    if (!dice.chance({ kind: 'Identifies', character: id }, probability)) return current
+    const number = dice.pick({ kind: 'IdentifiedGroup', character: id }, places)
+    const target = engaged(current).flatMap((party) => party.groups)[number]
+    return changeParties(current, (party) => ({
+      ...party,
+      groups: party.groups.map((group) => (group === target ? { ...group, identified: true } : group)),
+    }))
+  }, game)
+}
+
+/** 隣まで来た組を1つ加える。4グループを超える組は待たせ、加わる組がなければ入力を待つ（REQ-85, 90） */
+export function joinCombat(game: Game, { rules }: Context): Accepted {
+  const combat = combatOf(game)
+  const groupCount = engaged(game).flatMap(({ groups }) => groups).length
+  const joining = besieging(game).find(
+    (party) => groupCount + party.groups.length <= rules.limits.enemyGroups,
+  )
+  if (!joining) return accept({ ...game, phase: { kind: 'Input' } })
+  const joined: Game = { ...game, combat: { ...combat, participants: [...combat.participants, joining.id] } }
+  const kind = besieging(joined).length > 0 ? 'JoinPhase' : 'Input'
+  return accept({ ...joined, phase: { kind } }, [{ type: 'Reinforced' }])
+}
+
+/** 加われる所にいる、まだ参加していない組 */
+export function besieging(game: Game): readonly MonstersView[] {
+  const { position, floor } = placeOf(game)
+  return floor.monsters.filter(
+    (party) => !game.combat?.participants.includes(party.id) && canEngage(floor, party, position),
+  )
+}
+
+/** 戦闘を抜ける。倒した組を階から除き、経験値を分ける（REQ-89, 159, 160, 170, 171） */
+export function leaveCombat(game: Game): Accepted {
+  const combat = combatOf(game)
+  const left = changeParties(game, (party) => {
+    if (!combat.participants.includes(party.id)) return party
+    if (!isAlive(party)) return undefined
+    const isAsleep = !hasMember(party, ({ status }) => status !== 'Asleep')
+    const friendly = combat.wasFriendly.includes(party.id)
+    if (!isAsleep && !friendly) return party
+    const mode = isAsleep ? ('IdleAsleep' as const) : ('IdleWandering' as const)
+    return { ...forget(party), mode, friendly, lostSightTurns: 0 }
+  })
+  const out: Game = { ...left, mode: 'Exploration', combat: null }
+  const survivors = membersOf(out).filter((c) => !isDown(c))
+  // 端数は捨てる
+  const share = survivors.length > 0 ? Math.floor(combat.xp / survivors.length) : 0
+  if (share === 0) return accept(out)
+  const roster = out.roster.map((c) => (survivors.includes(c) ? { ...c, xp: c.xp + share } : c))
+  return accept({ ...out, roster }, [{ type: 'XpGained', amount: share }])
+}

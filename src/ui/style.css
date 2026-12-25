@@ -164,3 +164,48 @@ main:has(.exploration) > [role='status']:empty {
 .help dd {
   margin: 0;
 }
+
+/* 戦闘画面。左に周辺の地図とパーティ、右に敵と行動 */
+.combat {
+  display: grid;
+  grid-template-columns: minmax(22rem, 2fr) 3fr;
+  gap: 0.25rem 2rem;
+}
+.combat p {
+  margin: 0;
+}
+.combat > p,
+.combat > .log {
+  grid-column: 1 / -1;
+}
+.combat .map {
+  font-size: clamp(12px, 1.5vw, 20px);
+}
+.combat h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.combat .foes ol {
+  margin: 0;
+  padding-left: 2rem;
+}
+/* 選んだ行動は横に並べる。1人選ぶごとにメッセージ欄が動かないようにするため */
+.combat .orders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.combat .orders ul {
+  margin: 0;
+}
+.combat .orders > ul {
+  padding: 0;
+  list-style: none;
+}
+/* 1ラウンドの結果が、できるだけ収まるようにする */
+.combat .log .lines {
+  height: 12em;
+}
+main:has(.combat) > [role='status']:empty {
+  display: none;
+}

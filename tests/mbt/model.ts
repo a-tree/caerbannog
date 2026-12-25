@@ -4,8 +4,10 @@ import type { Game } from '../../src/domain/game.ts'
 import type { Character, Floor, LifeStatus, MonsterMode, Position } from '../../src/generated/save-data.ts'
 import { character } from '../schema/sample.ts'
 
-// traces-files は、セーブ・読み込み・拒否に絞ったもの（task quint:traces:files）
-const DIRS = ['docs/models/quint/traces', 'docs/models/quint/traces-files', 'docs/models/quint/traces-goal']
+// traces のほかは、場面を絞ったもの（task quint:traces:files など）
+const DIRS = ['traces', 'traces-files', 'traces-goal', 'traces-combat'].map(
+  (dir) => `docs/models/quint/${dir}`,
+)
 
 // --- モデルの型（docs/models/quint/types.qnt のうち、使うものだけ） ---
 type Tagged<T extends string = string> = { tag: T; value: unknown }
@@ -73,6 +75,19 @@ export interface ModelState {
   game: ModelGame
   /** 手元のセーブファイル。Game と同じ項目のうち、phase と combat がない */
   saved: Omit<ModelGame, 'phase' | 'combat'>
+  /** monsterTurn で選ばれたもの。wanders は、モンスターの番号ごとの方向 */
+  picks: {
+    wanders: Map<number, [number, number]>
+    sights: number[]
+    wakes: number[]
+    wakers: number[]
+    pickUp: boolean
+    /** 戦闘で選ばれたもの。c は行動する味方、m は加わる組 */
+    c: number | undefined
+    m: number
+    enemyFirst: boolean
+    dest: Position | undefined
+  }
 }
 
 /** ITF の値を、普通の値に直す。集合は並べ替えた配列、数と文字列のほかを鍵にする Map は JSON を鍵にする */
@@ -110,9 +125,26 @@ export function readTraces(): { file: string; states: ModelState[] }[] {
         result: decode(state.lastResult) as ModelState['result'],
         game: decode(state.game) as ModelGame,
         saved: decode(state.saved) as ModelState['saved'],
+        picks: picksOf(decode(state['mbt::nondetPicks']) as Record<string, Tagged>),
       })),
     }
   })
+}
+
+function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
+  const pick = <T>(name: string, otherwise: T): T =>
+    picks[name]?.tag === 'Some' ? (picks[name].value as T) : otherwise
+  return {
+    wanders: new Map([1, 2, 3, 4, 5].map((id) => [id, pick(`wander${id}`, [0, 0] as [number, number])])),
+    sights: pick('sights', []),
+    wakes: pick('wakes', []),
+    wakers: pick('wakers', []),
+    pickUp: pick('pickUp', false),
+    c: pick<number | undefined>('c', undefined),
+    m: pick('m', 0),
+    enemyFirst: pick('enemyFirst', false),
+    dest: pick<Position | undefined>('dest', undefined),
+  }
 }
 
 // --- 配置（docs/models/quint/spec.qnt の layoutOf）。1マスは [階, x, y] ---
@@ -244,7 +276,8 @@ function toFloor(model: ModelState['saved'], depth: number): Floor {
       ),
     ],
     monsters: [...model.monsters]
-      .filter(([, m]) => m.position.depth === depth)
+      // 全滅した組は、モデルでは戦闘を抜けるまで残る。実装では、ラウンドの終わりに除く
+      .filter(([, m]) => m.position.depth === depth && m.hp > 0)
       .map(([id, m]) => ({
         id: 100 + id,
         x: m.position.x,
@@ -318,7 +351,9 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
       mode === 'Combat' && combat
         ? {
             round: combat.round,
-            participants: combat.participants.map((id) => 100 + id),
+            participants: combat.participants
+              .filter((id) => (model.monsters.get(id)?.hp ?? 0) > 0)
+              .map((id) => 100 + id),
             wasFriendly: combat.wasFriendly.map((id) => 100 + id),
             summoned: [],
             hiddenCharacters: combat.hiddenCharacters,
@@ -326,6 +361,9 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             effects: model.activeEffects
               .filter((e) => e.duration.tag === 'CombatOnly')
               .map((e) => SPELLS[e.spell.tag] ?? ''),
+            surprised: false,
+            // モデルでは、全滅した組の数だけ経験値を得る。1人あたり 1 以上になるように、多めにする
+            xp: 10 * combat.participants.filter((id) => (model.monsters.get(id)?.hp ?? 0) === 0).length,
           }
         : null,
     turn: model.turn,
@@ -411,5 +449,36 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             goalAt: { depth: 2, x: 3, y: 0 },
             markers: dungeon.markerPlacedAt,
           },
+  }
+}
+
+/**
+ * モデルの部屋の仕切り（x が 0 のマスと、1 以上のマスの間）を、壁とドアにした地図に直す。
+ * モンスターの行動だけに使うので、階段や品の位置は直さない
+ */
+export function withWalls(game: Game): Game {
+  if (!game.dungeon) return game
+  const shift = <T extends { readonly x: number }>(cell: T): T => ({
+    ...cell,
+    x: cell.x + (cell.x > 0 ? 1 : 0),
+  })
+  const widen = (rows: readonly string[]) => rows.map((row) => `${row.slice(0, 1)}${row}`)
+  const { position } = game.party
+  return {
+    ...game,
+    party: { ...game.party, position: position && shift(position) },
+    dungeon: {
+      ...game.dungeon,
+      floors: game.dungeon.floors.map((floor) => ({
+        ...floor,
+        width: floor.width + 1,
+        terrain: ['.+...', '.|...'],
+        lighting: widen(floor.lighting),
+        explored: widen(floor.explored),
+        doors: [{ x: 1, y: 0, hidden: false, locked: false, conditionId: null }],
+        repeatableEvents: floor.repeatableEvents.map(shift),
+        monsters: floor.monsters.map(shift),
+      })),
+    },
   }
 }

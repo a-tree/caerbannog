@@ -66,14 +66,15 @@ describe('REQ-31: モンスターの配置', () => {
     /** 挙げたマスを壁に変えたときの、区画の数 */
     const count = (dungeon: Dungeon, walls: (floor: Floor) => readonly { x: number; y: number }[]) =>
       mapAreas({
-        floors: dungeon.floors.map((floor) => ({
-          ...floor,
-          terrain: floor.terrain.map((row, y) =>
-            Array.from(row, (cell, x) =>
-              walls(floor).some((w) => w.x === x && w.y === y) ? ' ' : cell,
-            ).join(''),
-          ),
-        })),
+        floors: dungeon.floors.map((floor) => {
+          const added = walls(floor)
+          return {
+            ...floor,
+            terrain: floor.terrain.map((row, y) =>
+              Array.from(row, (cell, x) => (added.some((w) => w.x === x && w.y === y) ? ' ' : cell)).join(''),
+            ),
+          }
+        }),
       }).count
     const teleporters = ({ traps }: Floor) =>
       traps.filter(({ trapType }) => rowOf(tables.traps.floorTraps, trapType).effect === 'Teleport')

@@ -1,0 +1,88 @@
+import type { Game } from './game.ts'
+import { definitionOf, isMisaligned } from './equipment.ts'
+import { rowOf, type Tables } from './tables.ts'
+
+// 打撃の計算（T-12）。式は docs/design/combat.md
+
+type Member = Game['roster'][number]
+interface DiceCount {
+  readonly count: number
+  readonly sides: number
+  readonly bonus: number
+}
+
+/** 味方1人の打撃 */
+export interface MemberAttack {
+  /** 命中。大きいほど当たる */
+  readonly hit: number
+  /** 1ラウンドに打撃を行う回数 */
+  readonly attacks: number
+  /** 1回当たるごとのダメージ */
+  readonly dice: DiceCount
+  /** ダメージが増える、モンスターの種類 */
+  readonly slays: readonly string[]
+}
+
+export function attackOf(member: Member, tables: Tables): MemberAttack {
+  const { classes, limits, misaligned } = tables.classAbilities
+  const { damage } = tables.combat
+  const { hitBase, hitLevelDivisor, attacksBase, attacksLevelDivisor } = rowOf(classes, member.class)
+  const { strength } = member.attributes
+  const above = Math.max(0, strength - damage.strengthAbove)
+  const below = Math.max(0, damage.strengthBelow - strength)
+
+  const worn = member.inventory
+    .filter(({ equipped }) => equipped)
+    .map(({ item }) => definitionOf(item.definitionId, tables))
+  // 属性の合わない品は、命中を下げるだけで、ほかの力を出さない
+  const fitting = worn.filter((definition) => !isMisaligned(definition, member))
+  const hit =
+    hitBase +
+    Math.floor(member.level / hitLevelDivisor) +
+    above -
+    below +
+    fitting.reduce((sum, definition) => sum + definition.hit, 0) -
+    (worn.length - fitting.length) * misaligned.hitPenalty
+  const byClass =
+    attacksBase + (attacksLevelDivisor === null ? 0 : Math.floor(member.level / attacksLevelDivisor))
+  const attacks = Math.min(limits.maxAttacks, Math.max(byClass, ...fitting.map((item) => item.attacks)))
+
+  const unarmed = member.class === 'Ninja' ? damage.unarmedNinja : damage.unarmed
+  const weapon = fitting.find(({ slot }) => slot === 'Weapon')?.damage ?? unarmed
+  return {
+    hit,
+    attacks,
+    dice: { ...weapon, bonus: weapon.bonus + above },
+    slays: fitting.flatMap(({ doubleDamageTo }) => doubleDamageTo),
+  }
+}
+
+/** 味方の打撃が当たる確率。groupNumber は、敵の前から何番目のグループか（1 から） */
+export function memberHitChance(hit: number, ac: number, groupNumber: number, tables: Tables): number {
+  const { memberBase, firstGroupBonus, groupStep } = tables.combat.hit
+  return chanceFor(memberBase - ac - hit - firstGroupBonus + groupStep * (groupNumber - 1), tables)
+}
+
+/** 敵の打撃が当たる確率 */
+export function monsterHitChance(level: number, ac: number, defending: boolean, tables: Tables): number {
+  const { monsterBase, defendBonus } = tables.combat.hit
+  return chanceFor(monsterBase - ac - level + (defending ? defendBonus : 0), tables)
+}
+
+/** 0〜die−1 の乱数が needed 以上になる確率 */
+function chanceFor(needed: number, { combat: { hit } }: Tables): number {
+  return (hit.die - Math.min(hit.maximum, Math.max(hit.minimum, needed))) / hit.die
+}
+
+/** 行動の順番の、素早さによる修正 */
+export function delayOf(agility: number, { combat }: Tables): number {
+  const row = combat.initiative.agility.find(({ from, to }) => from <= agility && agility <= to)
+  if (!row) throw new Error(`素早さ ${agility} の修正が T-12 にない`)
+  return row.delay
+}
+
+/** 前から groupNumber 番目のグループの、index 番目（0 から）の者が、前列に打撃を行える確率 */
+export function reachChance(groupNumber: number, index: number, { combat: { reach } }: Tables): number {
+  if (index < reach.alwaysInFirstGroup - (groupNumber - 1)) return 1
+  return Math.min(1, (reach.otherPercent + reach.otherPercentPerGroup * groupNumber) / 100)
+}

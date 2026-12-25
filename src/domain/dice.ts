@@ -87,6 +87,19 @@ export type Question =
         'MonsterCount' | 'MonsterCell' | 'MonsterLetter' | 'MonsterAsleep' | 'GroupSize' | 'MonsterHp'
     }
   | { readonly kind: 'Friendly'; readonly monsterParty: number }
+  // モンスターの行動。MonsterWakes は、IdleAsleep ならパーティごとに、ほかは1体ごとに1回
+  | { readonly kind: 'MonsterWakes' | 'MonsterNotices' | 'Wander'; readonly monsterParty: number }
+  // 戦闘。MemberHits と MonsterHits は打撃1回ごと、ダメージはダイス1個ごと
+  | {
+      readonly kind: 'MemberInitiative' | 'MemberHits' | 'MemberDamage' | 'Identifies' | 'IdentifiedGroup'
+      readonly character: number
+    }
+  | {
+      readonly kind:
+        'MonsterReaches' | 'MonsterTarget' | 'MonsterInitiative' | 'MonsterHits' | 'MonsterDamage'
+      readonly monsterParty: number
+    }
+  | { readonly kind: 'FleeSucceeds' }
   // マスを選ぶ
   | { readonly kind: `${Purpose}${'Room' | 'Cell'}` }
 
@@ -103,6 +116,7 @@ export type Purpose =
   | 'WarpRegistration'
   | 'TownWarp'
   | 'Trap'
+  | 'Flee'
 
 export interface Dice {
   /** probability は 0〜1 */

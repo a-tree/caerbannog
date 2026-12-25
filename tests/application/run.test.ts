@@ -148,13 +148,34 @@ describe('REQ-36: 大文字の移動', () => {
     const place =
       (x: number, y: number) =>
       ({ floor }: Parts) => {
-        floor.monsters.push(monster(1600, x, y))
+        // 目覚めても、動かず、気づかない相手にする
+        const members = [{ hp: 3, status: 'Paralyzed' as const, silenced: false }]
+        floor.monsters.push({
+          ...monster(1600, x, y),
+          friendly: true,
+          groups: [{ monsterId: 'm1', identified: false, members }],
+        })
       }
     const hidden = run('Right', place(5, 4), rows, scenario)
     expect(xOf(hidden)).toBeGreaterThan(2)
     expect(xOf(hidden)).toBeLessThanOrEqual(5)
     // 見えているモンスターの手前まで進む
     expect(xOf(run('Right', place(8, 1), rows, scenario))).toBe(7)
+  })
+
+  test('見えているモンスターに気づかれたら止まる', () => {
+    const rows = ['------------', '|<@.......>|', '|..........|', '------------']
+    // 動けないが、見ることはできる相手
+    const watcher = ({ floor }: Parts) => {
+      const members = [{ hp: 3, status: 'Paralyzed' as const, silenced: false }]
+      floor.monsters.push({
+        ...{ ...monster(1600, 10, 2), mode: 'IdleWandering' },
+        groups: [{ monsterId: 'm1', identified: false, members }],
+      })
+    }
+    const ran = run('Right', watcher, rows, scenarioWithMonsters())
+    expect(ran.events.at(-1)).toEqual({ type: 'Noticed' })
+    expect(xOf(ran)).toBeLessThan(9)
   })
 
   test('REQ-172: 眠っている仲間が目覚めても止まらない', () => {
@@ -216,4 +237,17 @@ describe('REQ-36: 罠やイベントが起きたら、先に進めても止ま�
     }
     expect(xOf(run('Right', place, HALL, scenario))).toBe(5)
   })
+})
+
+test('REQ-36: 見えているモンスターの手前で止まり、攻撃しない。1歩目からなら戦闘になる', () => {
+  const at = (x: number) => (parts: Parts) => {
+    // 動けない敵なので、近づいてこない
+    const members = [{ hp: 3, status: 'Paralyzed' as const, silenced: false }]
+    const groups = [{ monsterId: 'm1', identified: false, members }]
+    parts.floor.monsters = [{ ...monster(1600, x, 1), mode: 'Hostile', groups }]
+  }
+  const ran = run('Right', at(7), HALL, scenarioWithMonsters())
+  expect(ran.after?.mode).toBe('Exploration')
+  expect(ran.after?.party.position?.x).toBe(6)
+  expect(run('Right', at(3), HALL, scenarioWithMonsters()).after?.mode).toBe('Combat')
 })

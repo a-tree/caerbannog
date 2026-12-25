@@ -38,7 +38,8 @@ project-root/
 │           ├── spec.qnt        # state / action / invariant / observation
 │           ├── traces/         # task quint:traces が生成する ITF トレース
 │           ├── traces-files/   # 同 quint:traces:files。セーブと拒否に絞ったもの
-│           └── traces-goal/    # 同 quint:traces:goal。目的を果たす場面に絞ったもの
+│           ├── traces-goal/    # 同 quint:traces:goal。目的を果たす場面に絞ったもの
+│           └── traces-combat/  # 同 quint:traces:combat。戦闘に絞ったもの
 ├── schema/                     # データのスキーマ（JSON Schema）。task gen の入力。tables/ はデータ表用
 ├── src/                        # 実装。層の分け方は docs/design/architecture.md
 │   ├── domain/                 # ゲームの規則

@@ -1,15 +1,19 @@
 import type { Arrival } from './arrival.ts'
 import type { Rules } from '../generated/rules.ts'
 import { placeOf } from './cells.ts'
+import { actMonsters } from './behavior.ts'
+import { closeRound, failToFlee, fightRound, meet, tryFlee, type CombatCommand } from './combat.ts'
 import { executeChest, type ChestCommand } from './chest.ts'
 import { disarmTrap, type DisarmCommand } from './disarm.ts'
+import { besieging, combatOf, joinCombat, startCombat } from './engagement.ts'
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import { reorder, type FormationCommand } from './formation.ts'
-import type { DeepReadonly, Game } from './game.ts'
+import type { DeepReadonly, Game, Phase } from './game.ts'
 import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
-import { enterDungeon, executeMovement, type MovementCommand } from './movement.ts'
+import { enterDungeon, executeMovement, swapWith, type MovementCommand } from './movement.ts'
 import { deadMembers, hasAbleMember } from './party.ts'
+import { canSee } from './pursuit.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
@@ -18,7 +22,7 @@ import { search } from './search.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
-import { hasLineOfSight, recordSeen } from './vision.ts'
+import { recordSeen, visibleMonsters } from './vision.ts'
 import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
 import { sufferPoison, wipeOut } from './wipe.ts'
 
@@ -32,6 +36,8 @@ export type Command =
   | { readonly type: 'Rest' }
   | { readonly type: 'EnterDungeon' }
   | { readonly type: 'Search' }
+  | FriendlyCommand
+  | CombatCommand
   | UnlockCommand
   | DisarmCommand
   | ChestCommand
@@ -46,6 +52,11 @@ export type Command =
   | InnCommand
   | TempleCommand
 
+/** 友好的なモンスターパーティに出会ったときの答え（REQ-131）。LeaveFriendly は、何もせずにやめる */
+export interface FriendlyCommand {
+  readonly type: 'FightFriendly' | 'PassFriendly' | 'LeaveFriendly'
+}
+
 /** 操作を1つ行う。拒否なら状態も turn も変えない（REQ-06） */
 export function execute(game: Game, command: Command, context: Context): Accepted | Rejected {
   if (command.type === 'CreateCharacter' || command.type === 'CancelCreation') {
@@ -56,12 +67,20 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     if (game.phase.kind === 'WarpChoice') return answerWarpChoice(game, game.phase, command, context.rules)
     return reject(game.phase.kind === 'Input' ? 'WrongMode' : 'Busy')
   }
+  if (
+    command.type === 'FightFriendly' ||
+    command.type === 'PassFriendly' ||
+    command.type === 'LeaveFriendly'
+  ) {
+    if (game.phase.kind === 'FriendlyChoice') return answerFriendly(game, game.phase, command, context)
+    return reject(game.phase.kind === 'Input' ? 'WrongMode' : 'Busy')
+  }
   if (game.phase.kind !== 'Input') return reject('Busy')
   switch (command.type) {
     case 'EnterCamp':
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
-      return isWatched(game) ? reject('SeenByHostile') : accept({ ...game, mode: 'Camp' })
+      return isWatched(game, context.rules) ? reject('SeenByHostile') : accept({ ...game, mode: 'Camp' })
     case 'LeaveCamp':
       if (game.mode !== 'Camp') return reject('WrongMode')
       return accept(recordSeen({ ...game, mode: 'Exploration' }, context.tables))
@@ -95,8 +114,23 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'DisarmChest': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
+      const met = command.type === 'Move' ? meet(game, command, context) : undefined
+      if (met) return met
       const result = act(game, command, context)
       return result.type === 'Rejected' ? result : settle(game, result, context)
+    }
+    case 'ResolveRound': {
+      if (game.mode !== 'Combat') return reject('WrongMode')
+      const result = fightRound(game, command.actions, context)
+      return result.type === 'Rejected' ? result : endRound(result, context)
+    }
+    case 'Flee': {
+      if (game.mode !== 'Combat') return reject('WrongMode')
+      if (!hasAbleMember(game)) return reject('NoAbleMember')
+      const fled = tryFlee(game, context)
+      return typeof fled === 'string'
+        ? endRound(failToFlee(game, fled, context), context)
+        : settle(game, fled, context)
     }
     case 'StartCreation':
     case 'ChangeClass':
@@ -126,6 +160,35 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return reorder(game, command)
   }
+}
+
+function answerFriendly(
+  game: Game,
+  { monsterParty, pickUp }: Extract<Phase, { kind: 'FriendlyChoice' }>,
+  { type }: FriendlyCommand,
+  context: Context,
+): Accepted | Rejected {
+  const asked: Game = { ...game, phase: { kind: 'Input' } }
+  switch (type) {
+    case 'LeaveFriendly':
+      return accept(asked)
+    // 選んでいる間に、相手も気づいているので、奇襲にはならない
+    case 'FightFriendly':
+      return startCombat(asked, monsterParty, false, context)
+    case 'PassFriendly': {
+      const result = swapWith(asked, monsterParty, pickUp, context)
+      return result.type === 'Rejected' ? result : settle(asked, result, context)
+    }
+  }
+}
+
+/** ラウンドの終わり。毒のダメージを、勝敗の判定より先に与える。相打ちなら全滅になる（REQ-174） */
+function endRound({ game, events }: Accepted, context: Context): Accepted {
+  const ended = endTurn(game, combatOf(game).deadAtStart, context)
+  const told = [...events, ...ended.events]
+  if (ended.game.mode !== 'Combat') return accept(ended.game, told)
+  const closed = closeRound(ended.game, context)
+  return accept(closed.game, [...told, ...closed.events])
 }
 
 /** パーティが別のマスへ移ることのある操作 */
@@ -167,15 +230,10 @@ function settle(before: Game, { game, events, next }: Arrival, context: Context)
   return accept({ ...ended.game, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, told)
 }
 
-/** Hostile のモンスターパーティに見られているか（REQ-126）。距離の制限は、T-09 ができてから Issue #9 で合わせる */
-function isWatched(game: Game): boolean {
+/** Hostile のモンスターパーティに見られているか（REQ-126） */
+function isWatched(game: Game, rules: DeepReadonly<Rules>): boolean {
   const { position, floor } = placeOf(game)
-  return floor.monsters.some(
-    (party) =>
-      party.mode === 'Hostile' &&
-      party.groups.some(({ members }) => members.some(({ status }) => status !== 'Asleep')) &&
-      hasLineOfSight(floor, party, position),
-  )
+  return floor.monsters.some((party) => party.mode === 'Hostile' && canSee(floor, party, position, rules))
 }
 
 /** ターンを使う行動の終わり（REQ-05, 174）。毒で全滅したら街に戻る。効果の期限（REQ-94）は Issue #11 で足す */
@@ -200,24 +258,41 @@ export function advance(game: Game, context: Context): Accepted {
   if (game.phase.kind === 'WarpChoice' && hasFreeSlot(game, context.rules)) {
     return registerWarp(game, game.phase)
   }
+  if (game.phase.kind === 'JoinPhase') return joinCombat(game, context)
   if (game.phase.kind !== 'MonsterPhase') throw new Error(`進める処理がない: ${game.phase.kind}`)
   return monsterTurn(game, context)
 }
 
-/** 眠っている味方の目覚め → モンスターの行動（REQ-172）。モンスターの分は Issue #9 で足す */
-function monsterTurn(game: Game, { dice, rules, tables }: Context): Accepted {
+/** 眠っている味方の目覚め → モンスターの行動（REQ-172） */
+function monsterTurn(game: Game, context: Context): Accepted {
+  const { dice, rules, tables } = context
   const probability = rules.wakePercent.individual / 100
   const woken = game.party.members.filter((id) => {
     const sleeping = game.roster.some((c) => c.id === id && c.status === 'Asleep')
     return sleeping && dice.chance({ kind: 'Wake', character: id }, probability)
   })
-  const next: Game = {
-    ...game,
-    phase: { kind: 'Input' },
-    roster: game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' } : c)),
-  }
-  return accept(
-    next.mode === 'Exploration' ? recordSeen(next, tables) : next,
-    woken.map((character) => ({ type: 'WokeUp', character })),
-  )
+  const roster = game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' as const } : c))
+  const acted = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, context)
+  // 戦闘に入っても、入力を待つ状態になったので、見えている所を記録する
+  const seen = game.mode === 'Exploration' ? recordSeen(acted.game, tables) : acted.game
+  const next: Game =
+    seen.mode === 'Combat' && besieging(seen).length > 0 ? { ...seen, phase: { kind: 'JoinPhase' } } : seen
+  return accept(next, [
+    ...woken.map((character) => ({ type: 'WokeUp' as const, character })),
+    ...acted.events,
+    ...(isNoticed(game, next, tables) ? [{ type: 'Noticed' as const }] : []),
+  ])
 }
+
+/** 見えているモンスターパーティが、新しくパーティに気づいたか。見えない相手のことは、教えない */
+function isNoticed(before: Game, after: Game, tables: Context['tables']): boolean {
+  const hunting = new Set(huntersIn(before))
+  const started = huntersIn(after).filter((id) => !hunting.has(id))
+  if (started.length === 0) return false
+  const visible = visibleMonsters(after, tables)
+  return started.some((id) => visible.includes(id))
+}
+const huntersIn = (game: Game): number[] =>
+  placeOf(game)
+    .floor.monsters.filter(({ mode }) => mode === 'Hostile')
+    .map(({ id }) => id)

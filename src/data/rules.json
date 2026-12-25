@@ -72,11 +72,18 @@
     "maxPercent": 95
   },
   "trap": {
-    "depthPerDie": 3
+    "depthPerDie": 3,
+    "alarmDistance": 25
   },
   "wakePercent": {
     "individual": 20,
     "idleParty": 0.5
+  },
+  "sight": {
+    "distance": 10,
+    "percent": 50,
+    "sopicPercent": 10,
+    "masopicResistedPercent": 10
   },
   "monster": {
     "lostSightTurns": 20,
@@ -85,7 +92,13 @@
   },
   "combat": {
     "poisonDamage": 1,
-    "coverDamageMultiplier": 1
+    "coverDamageMultiplier": 1,
+    "fleePercent": 60,
+    "fleePercentPerFloor": 3,
+    "fleeFewMembersPercent": 5,
+    "fleeStrongerPercent": 20,
+    "fleeMinPercent": 5,
+    "fleeMaxPercent": 95
   },
   "experience": {
     "multiplier": 1

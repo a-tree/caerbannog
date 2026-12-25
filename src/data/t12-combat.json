@@ -1,0 +1,166 @@
+{
+  "initiative": {
+    "memberSides": 10,
+    "agility": [
+      {
+        "from": 0,
+        "to": 3,
+        "delay": 3
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "delay": 2
+      },
+      {
+        "from": 6,
+        "to": 7,
+        "delay": 1
+      },
+      {
+        "from": 8,
+        "to": 14,
+        "delay": 0
+      },
+      {
+        "from": 15,
+        "to": 15,
+        "delay": -1
+      },
+      {
+        "from": 16,
+        "to": 16,
+        "delay": -2
+      },
+      {
+        "from": 17,
+        "to": 17,
+        "delay": -3
+      },
+      {
+        "from": 18,
+        "to": 18,
+        "delay": -4
+      }
+    ],
+    "memberMin": 1,
+    "memberMax": 10,
+    "monsterMin": 2,
+    "monsterMax": 9,
+    "sources": [
+      {
+        "fields": ["memberSides", "memberMin", "memberMax"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の CACTION）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["monsterMin", "monsterMax"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の ENATTACK）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["agility"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の CACTION）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "原典では、素早さ 0〜2 の修正がない。レベルの上昇で 2 以下になりうるので、3 と同じにした"
+      }
+    ]
+  },
+  "hit": {
+    "die": 20,
+    "memberBase": 21,
+    "monsterBase": 20,
+    "firstGroupBonus": 3,
+    "groupStep": 3,
+    "defendBonus": 2,
+    "minimum": 1,
+    "maximum": 19,
+    "sources": [
+      {
+        "fields": ["die", "memberBase", "minimum", "maximum"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の DAM2ENMY）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["monsterBase"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の DAM2ME）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["firstGroupBonus", "groupStep"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の DAM2ENMY）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "元の版は、不具合で後ろのグループほど当たりやすい。逆コンパイルの修正（WC015）に従い、後ろほど当たりにくくした"
+      },
+      {
+        "fields": ["defendBonus"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の DAM2ME）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "元の版は、狙われた者ではないところの防御を見ている。狙われた者が防御しているときに効くようにした"
+      }
+    ]
+  },
+  "damage": {
+    "unarmed": {
+      "count": 2,
+      "sides": 2,
+      "bonus": 0
+    },
+    "unarmedNinja": {
+      "count": 2,
+      "sides": 4,
+      "bonus": 0
+    },
+    "strengthAbove": 15,
+    "strengthBelow": 6,
+    "asleepMultiplier": 2,
+    "slayMultiplier": 2,
+    "sources": [
+      {
+        "fields": ["unarmed", "unarmedNinja", "strengthAbove", "strengthBelow"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、UTILITIE2 の EQUIPCHR。NINJA は、逆コンパイルの拡張で変えられる前の値）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["asleepMultiplier", "slayMultiplier"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の DAM2ENMY と DAM2ME）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  },
+  "reach": {
+    "frontRow": 3,
+    "alwaysInFirstGroup": 4,
+    "otherPercent": 40,
+    "otherPercentPerGroup": 10,
+    "sources": [
+      {
+        "fields": ["frontRow", "alwaysInFirstGroup", "otherPercent", "otherPercentPerGroup"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の CACTION と ENATTACK）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  },
+  "identification": {
+    "die": 99,
+    "groups": 4,
+    "sources": [
+      {
+        "fields": ["die", "groups"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT3 の DSPPARTY）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  }
+}

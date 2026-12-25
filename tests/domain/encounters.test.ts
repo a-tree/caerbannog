@@ -79,13 +79,14 @@ describe('REQ-30: 文字の割り当て', () => {
         for (const row of map.filter(({ fromRest }) => fromRest)) {
           const from = [2, 3].map((deeper) => Math.min(row.depth + deeper, floorCount))
           const sources = map.filter(({ depth, fromRest }) => !fromRest && from.includes(depth))
-          const same = sources.find(
+          // 同じ編成が、ある階では小文字、別の階では大文字のことがある
+          const same = sources.filter(
             (source) => JSON.stringify(source.formation) === JSON.stringify(row.formation),
           )
-          expect(same).toBeDefined()
-          expect(same && isSmall(same)).toBe(isSmall(row))
+          expect(same.map(isSmall)).toContain(isSmall(row))
         }
       }),
+      { examples: [[9, [2160103965, 1928250317, 4294967277, 947156004]]] },
     )
   })
   test('REQ-47: 休憩で現れる編成は、2階深い階のことも3階深い階のこともある', () => {

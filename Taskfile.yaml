@@ -186,3 +186,9 @@ tasks:
     cmds:
       - task: quint:traces
         vars: { TRACES_DIR: docs/models/quint/traces-goal, N: '6', STEPS: '30', STEP: goalStep, INIT: initNearBoss }
+
+  quint:traces:combat:
+    desc: 戦闘（打撃、増援、逃走、全滅）に絞ったトレースを traces-combat/ に生成する
+    cmds:
+      - task: quint:traces
+        vars: { TRACES_DIR: docs/models/quint/traces-combat, N: '16', STEPS: '20', STEP: skirmishStep, INIT: initSkirmish }

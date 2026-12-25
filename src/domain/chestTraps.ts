@@ -1,11 +1,13 @@
 import type { AntiCasterTrap, BlastTrap, ChestTrap } from '../generated/t10-traps.ts'
-import { placeOf, withFloor, type FloorView } from './cells.ts'
+import { placeOf, withFloor } from './cells.ts'
 import type { DeepReadonly, Game } from './game.ts'
-import { isDead } from './party.ts'
+import { isDead, membersInOrder } from './party.ts'
+import { changeMonsters, pursue, wake } from './pursuit.ts'
 import { resistChance } from './resistance.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
+import { keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
-import { changeMembers, membersInOrder, rollDamage, wound } from './traps.ts'
+import { changeMembers, rollDamage, wound } from './traps.ts'
 
 // 宝箱の罠の効果（T-10）。作動させるのは chest.ts
 
@@ -43,7 +45,7 @@ export function harmFromChest(
     case 'AntiCaster':
       return strikeCasters(game, trap, context)
     case 'Alarm':
-      return accept(alert(game))
+      return accept(alert(game, context.rules.trap))
   }
 }
 
@@ -99,21 +101,12 @@ function poison(game: Game, characters: readonly number[]): Accepted {
   return accept(changeMembers(game, new Set(affected), { poisoned: true }), events)
 }
 
-/** 同じ階のモンスターを全て目覚めさせ、Hostile にする（REQ-193）。友好的な相手は変わらない */
-function alert(game: Game): Game {
-  const { dungeon, floor } = placeOf(game)
-  const monsters = floor.monsters.map((party): FloorView['monsters'][number] =>
-    party.friendly
-      ? party
-      : {
-          ...party,
-          mode: 'Hostile',
-          lostSightTurns: 0,
-          groups: party.groups.map((group) => ({
-            ...group,
-            members: group.members.map((m) => (m.status === 'Asleep' ? { ...m, status: 'Ok' } : m)),
-          })),
-        },
+/** 警報の聞こえる所にいるモンスターを目覚めさせ、Hostile にする（REQ-193）。友好的な相手は変わらない */
+function alert(game: Game, { alarmDistance }: Context['rules']['trap']): Game {
+  const { dungeon, position, floor } = placeOf(game)
+  const hearing = stepsTo(floor, position, (steps) => steps >= alarmDistance)
+  const monsters = floor.monsters.map((party) =>
+    party.friendly || !hearing.has(keyOf(party)) ? party : pursue(changeMonsters(party, wake), position),
   )
   return { ...game, dungeon: withFloor(dungeon, { ...floor, monsters }) }
 }

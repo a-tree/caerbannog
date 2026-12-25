@@ -18,6 +18,7 @@
     "exploration",
     "trap",
     "wakePercent",
+    "sight",
     "monster",
     "combat",
     "experience",
@@ -401,12 +402,17 @@
       "type": "object",
       "description": "罠（T-10）",
       "additionalProperties": false,
-      "required": ["depthPerDie"],
+      "required": ["depthPerDie", "alarmDistance"],
       "properties": {
         "depthPerDie": {
           "type": "integer",
           "minimum": 1,
           "description": "この階数だけ深くなるごとに、ダメージのダイスを1個増やす"
+        },
+        "alarmDistance": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "警報の聞こえる範囲。モンスターが歩いて来るマスの数（REQ-193）"
         }
       }
     },
@@ -427,6 +433,37 @@
           "minimum": 0,
           "maximum": 100,
           "description": "IdleAsleep のモンスターパーティ。パーティごとに1回判定し、成功したら全員が目覚める"
+        }
+      }
+    },
+    "sight": {
+      "type": "object",
+      "description": "モンスターの視認",
+      "additionalProperties": false,
+      "required": ["distance", "percent", "sopicPercent", "masopicResistedPercent"],
+      "properties": {
+        "distance": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "見通せるときに、パーティが見える距離。斜めも 1 と数える（REQ-75, 126）"
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "徘徊中のモンスターパーティが、1ターンごとに気づく確率（REQ-75）"
+        },
+        "sopicPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "SOPIC が有効なときに気づく確率（REQ-79）"
+        },
+        "masopicResistedPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "MASOPIC が有効なときに、効きにくい相手が気づく確率（REQ-80）"
         }
       }
     },
@@ -459,7 +496,16 @@
       "type": "object",
       "description": "戦闘",
       "additionalProperties": false,
-      "required": ["poisonDamage", "coverDamageMultiplier"],
+      "required": [
+        "poisonDamage",
+        "coverDamageMultiplier",
+        "fleePercent",
+        "fleePercentPerFloor",
+        "fleeFewMembersPercent",
+        "fleeStrongerPercent",
+        "fleeMinPercent",
+        "fleeMaxPercent"
+      ],
       "properties": {
         "poisonDamage": {
           "type": "integer",
@@ -470,6 +516,42 @@
           "type": "number",
           "minimum": 0,
           "description": "かばったときのダメージの倍率（REQ-151）"
+        },
+        "fleePercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "最上階で逃走に成功する基本の確率（REQ-87）"
+        },
+        "fleePercentPerFloor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "原典の10階に合わせて伸縮した深さが、1階深くなるごとに下がる %"
+        },
+        "fleeFewMembersPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "パーティが4人より1人少ないごとに増える %"
+        },
+        "fleeStrongerPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "味方のレベルの合計が、敵のレベルの合計を上回るときに増える %"
+        },
+        "fleeMinPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "逃走の確率の下限"
+        },
+        "fleeMaxPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "逃走の確率の上限"
         }
       }
     },

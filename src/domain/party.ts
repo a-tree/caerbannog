@@ -4,6 +4,10 @@ import type { Game } from './game.ts'
 export const membersOf = ({ party, roster }: Pick<Game, 'party' | 'roster'>): Game['roster'] =>
   roster.filter((c) => party.members.includes(c.id))
 
+/** パーティの者を、並び順に並べる。判定と知らせの順に使う */
+export const membersInOrder = ({ party, roster }: Game): Game['roster'] =>
+  party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
+
 /** パーティの、行動可能な者 */
 export const ableMembers = (game: Game): Game['roster'] => membersOf(game).filter((c) => c.status === 'Ok')
 

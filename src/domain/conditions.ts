@@ -1,8 +1,8 @@
 import type { Position } from '../generated/save-data.ts'
-import { elevatorsAt, isSameCell, placeOf } from './cells.ts'
+import { doorAt, elevatorsAt, isSameCell, placeOf, type Cell } from './cells.ts'
 import { ownedParts } from './elements.ts'
 import type { DeepReadonly, Game } from './game.ts'
-import { accept, type Accepted } from './result.ts'
+import { accept, reject, type Accepted, type Rejected } from './result.ts'
 
 // 通行条件（REQ-167）
 
@@ -32,6 +32,15 @@ export function achieve(game: Game, conditionIds: readonly (string | null)[]): A
     },
     met.map(({ id }) => ({ type: 'ConditionAchieved', condition: id })),
   )
+}
+
+/** パーティが、今いる階のそのマスにあるドアを通ろうとする。条件が揃っていれば達成する。ドアがなければ、そのまま通れる */
+export function openDoor(game: Game, cell: Cell): Accepted | Rejected {
+  const door = doorAt(placeOf(game).floor, cell)
+  if (!door) return accept(game)
+  if (door.locked) return reject('DoorLocked')
+  const opened = achieve(game, [door.conditionId])
+  return isAchieved(opened.game, door.conditionId) ? opened : reject('ConditionUnmet')
 }
 
 /** 今いるマスの階段とエレベーターの条件。エレベーターでは、止まるどの階の条件も達成できる */
