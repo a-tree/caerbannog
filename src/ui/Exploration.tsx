@@ -34,8 +34,8 @@ import {
   warpItems,
 } from './onSpot.ts'
 import { PartyStatus } from './PartyStatus.tsx'
-import { pageOf } from './spellMenu.ts'
-import { SpellPicker, type SpellChoice, type SpellStep } from './SpellPicker.tsx'
+import { pageOf, type SpellStep } from './spellMenu.ts'
+import { SpellPicker, type SpellChoice } from './SpellPicker.tsx'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
 
@@ -213,6 +213,7 @@ export function Exploration(props: Props) {
     !isMenuOpen,
   )
 
+  const caster = game.roster.find(({ id }) => id === spellChoice?.caster)
   const underfoot = thingsAt(game, tables, position).flatMap((symbol) => symbolText(symbol) ?? [])
   return (
     <section className="exploration">
@@ -302,9 +303,9 @@ export function Exploration(props: Props) {
       <Log lines={log} />
       <p className="prompt" aria-live="polite">
         {pending === 't' && `${game.roster.find(({ id }) => id === shooter)?.name ?? ''}: `}
-        {pending === 'z' &&
-          spellChoice &&
-          `${game.roster.find(({ id }) => id === spellChoice.caster)?.name ?? ''}の ${rowOf(tables.spellLearning.spells, spellChoice.spell).name}: `}
+        {pending === 'z' && caster && spellChoice
+          ? `${caster.name}の ${rowOf(tables.spellLearning.spells, spellChoice.spell).name}（射程 ${session.spellRange(caster)} マス）: `
+          : ''}
         {pending ? PROMPTS[pending] : ''}
       </p>
       <p className="hint">?: コマンドの説明、/: 記号の説明、?*: 全てのヘルプ、Esc: システムメニュー</p>

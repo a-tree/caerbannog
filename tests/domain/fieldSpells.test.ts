@@ -3,9 +3,11 @@ import type { Direction } from '../../src/domain/cells.ts'
 import type { Dice } from '../../src/domain/dice.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
+import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
 import type { Tables } from '../../src/domain/tables.ts'
 import { advance, execute, type Command } from '../../src/domain/turn.ts'
-import type { Character, MonsterParty } from '../../src/generated/save-data.ts'
+import type { Character, MonsterParty, SaveData } from '../../src/generated/save-data.ts'
+import validate from '../../src/generated/validate-save-data.js'
 import {
   askedFor,
   FIGHT,
@@ -195,6 +197,38 @@ describe('REQ-67: 「範囲あり」', () => {
   })
 })
 
+describe('REQ-67: 「範囲あり」の、壁と広さとボス', () => {
+  test('広さを増やしても、壁の向こうの組には効かない', () => {
+    const rows = ['----------', '|<>......|', '|@....|..|', '|........|', '----------']
+    const modes = (x: number, y: number) => {
+      const edit = ({ floor }: Parts) =>
+        floor.monsters.push({ ...party(x, y, FOE + 1, [group(8)]), mode: 'IdleWandering' })
+      const wide = { ...rules, range: { ...rules.range, areaRadius: 2 } }
+      const context = {
+        dice: { ...least, chance: () => true },
+        rules: wide,
+        tables: using,
+        createDungeon: noDungeon,
+      }
+      const result = execute(aiming({}, { rows, edit }), cast('lakanito'), context)
+      if (result.type === 'Rejected') throw new Error(result.reason)
+      return floorOf(result.game).monsters.map(({ mode }) => mode)
+    }
+    expect(modes(7, 2)).toEqual(['Hostile', 'IdleWandering'])
+    expect(modes(7, 3)).toEqual(['Hostile', 'Hostile'])
+  })
+  test('REQ-143: 巻き込んだボスの組を全滅させても、目的を果たす', () => {
+    const edit = ({ save, floor }: Parts) => {
+      const boss = { boss: true, letter: rules.boss.letter }
+      floor.monsters.push({ ...party(6, 3, FOE + 1, [group(1)]), ...boss })
+      if (save.scenario) save.scenario.goal.boss = { monsterId: 'm1', defeated: false }
+    }
+    const { game } = finish(aiming({ groups: [group(90)] }, { edit }), cast('tiltowait'))
+    expect(floorOf(game).monsters).toHaveLength(1)
+    expect(game.scenario?.goal.boss?.defeated).toBe(true)
+  })
+})
+
 describe('REQ-63, 71: 射程と道筋', () => {
   const { spellBase, spellLevelDivisor } = rules.range
   test.each([
@@ -260,7 +294,8 @@ describe('REQ-129: KATINO', () => {
     const { game: after, events } = perform(game, cast('katino'), open(false, false, false), weakBoth)
     expect(floorOf(after).monsters[0]).toMatchObject({ mode: 'IdleAsleep', friendly, lostSightTurns: 0 })
     expect(statuses(after)).toEqual([['Asleep', 'Asleep'], ['Asleep']])
-    expect(typesOf(events)).toEqual(['SpellCast', 'FoesAfflicted', 'FoesAfflicted'])
+    expect(typesOf(events)).toEqual(['SpellCast', 'FoesAfflicted', 'FoesAfflicted', 'Lulled'])
+    expect(events.at(-1)).toEqual({ type: 'Lulled', all: true })
   })
   test('追ってきている組も、全員が眠れば追跡をやめ、最後に見た場所を忘れる', () => {
     const chasing = aiming({ mode: 'Hostile', lastSeen: { x: 1, y: 2 }, lostSightTurns: 3 })
@@ -273,11 +308,32 @@ describe('REQ-129: KATINO', () => {
     const { game: after, events } = perform(game, cast('katino'), open(false, false, true), weakBoth)
     expect(floorOf(after).monsters[0]).toMatchObject({ mode: 'Hostile', friendly: false })
     expect(statuses(after)).toEqual([['Asleep', 'Asleep'], ['Ok']])
+    expect(events).toContainEqual({ type: 'Lulled', all: false })
     expect(typesOf(events)).toContain('Noticed')
   })
-  test('もう眠っている組に唱えても、起こさない', () => {
-    const asleep = aiming({ mode: 'IdleAsleep', groups: [group(8, ['Asleep'])] })
-    const { game } = perform(asleep, cast('katino'), {}, using)
+  test('麻痺した者は意識があるとみなし、残りが眠っても追跡が続く', () => {
+    const game = aiming({ mode: 'Hostile', groups: [group(8, ['Paralyzed', 'Ok'])] })
+    const { game: after, events } = perform(game, cast('katino'), open(false), using)
+    expect(statuses(after)).toEqual([['Paralyzed', 'Asleep']])
+    expect(floorOf(after).monsters[0]?.mode).toBe('Hostile')
+    expect(events).toContainEqual({ type: 'Lulled', all: false })
+  })
+  test('REQ-126: 追ってくる組の全員を眠らせれば、近づいてこず、キャンプも開ける', () => {
+    const context = { dice: least, rules, tables: using, createDungeon: noDungeon }
+    const chasing = aiming({ mode: 'Hostile' })
+    expect(execute(chasing, { type: 'EnterCamp' }, context)).toMatchObject({ reason: 'SeenByHostile' })
+    const { game: lulled } = perform(chasing, cast('katino'), open(false, false), using)
+    const after = advance(lulled, context).game
+    expect(floorOf(after).monsters[0]).toMatchObject({ x: 5, y: 2, mode: 'IdleAsleep' })
+    expect(execute(after, { type: 'EnterCamp' }, context)).toMatchObject({ game: { mode: 'Camp' } })
+  })
+  test('もう眠っている組に唱えても、起こさない。編成も教えない', () => {
+    const asleep = aiming({
+      mode: 'IdleAsleep',
+      groups: [group(8, ['Asleep']), group(8, ['Asleep'], 'm2')],
+    })
+    const { game, events } = perform(asleep, cast('katino'), {}, using)
+    expect(events).toEqual([told('katino'), { type: 'AlreadyAsleep', seen: true }])
     expect(floorOf(game).monsters).toEqual(floorOf(asleep).monsters)
   })
 })
@@ -366,6 +422,48 @@ describe('REQ-209: 移動画面でかけた弱体化', () => {
     for (let i = 1; i < shortTurns; i++) game = pass(game)
     expect(weakened(game)?.[0]).toEqual({ change: 3, remainingTurns: 1 })
     expect(floorOf(pass(game)).monsters[0]?.groups[0]).not.toHaveProperty('weakened')
+  })
+  test('唱えたターンも1と数える。切れたら、見えている組なら知らせる', () => {
+    const context = { dice: least, rules, tables: using, createDungeon: noDungeon }
+    const after = advance(perform(frozen(), cast('morlis'), {}, using).game, context).game
+    expect(weakened(after)?.[0]).toEqual({ change: 3, remainingTurns: shortTurns - 1 })
+    const ending = (lit: boolean) => {
+      const groups = [{ ...group(8, ['Paralyzed']), weakened: { change: 3, remainingTurns: 1 } }]
+      const edit = ({ floor }: Parts) => {
+        if (!lit) floor.lighting = floor.lighting.map((row) => 'D'.repeat(row.length))
+      }
+      return advance(withPhase(aiming({ groups }, { edit }), { kind: 'MonsterPhase' }), context).events
+    }
+    expect(ending(true)).toEqual([{ type: 'FoesRecovered' }])
+    expect(ending(false)).toEqual([])
+  })
+  test('REQ-85: 後から加わる組も、弱体化を引き継ぐ。戦闘の中でかけた分も足される', () => {
+    const rows = ['--------', '|<>....|', '|..@...|', '|......|', '--------']
+    const edit = ({ floor }: Parts) => {
+      const weak = { ...group(90), weakened: { change: 3, remainingTurns: 1 } }
+      floor.monsters.push(party(4, 1, FOE + 1, [weak]))
+    }
+    const game = aiming({ mode: 'Hostile', groups: [group(90)] }, { rows, distance: 1, edit })
+    const move: Command = { type: 'Move', direction: 'Right', pickUp: true }
+    const met = perform(game, move, { Identifies: [false] }, using).game
+    const context = { dice: least, rules, tables: using, createDungeon: noDungeon }
+    const { game: joined } = advance(withPhase(met, { kind: 'JoinPhase' }), context)
+    expect(joined.combat?.line).toEqual([
+      { monsterParty: FOE, group: 0 },
+      { monsterParty: FOE + 1, group: 0, acChange: 3 },
+    ])
+    expect(floorOf(joined).monsters[1]?.groups[0]).not.toHaveProperty('weakened')
+    const morlis = { type: 'Cast', spell: 'morlis', target: { monsterParty: FOE + 1, group: 0 } } as const
+    const started = { ...joined, combat: joined.combat && { ...joined.combat, surprised: false } }
+    const { game: after } = finish(started, round(morlis))
+    expect(after.combat?.line[1]?.acChange).toBe(6)
+  })
+  test('REQ-111: 保存して読み込んでも残る', () => {
+    const { game } = perform(frozen(), cast('morlis'), {}, using)
+    const camp: Game = { ...game, mode: 'Camp', phase: { kind: 'Input' } }
+    const save = JSON.parse(JSON.stringify(toSaveData(camp))) as SaveData
+    expect(validate(save), JSON.stringify(validate.errors)).toBe(true)
+    expect(weakened(fromSaveData(save))).toEqual(weakened(game))
   })
   test('射撃が当たりやすくなる', () => {
     const bow = [

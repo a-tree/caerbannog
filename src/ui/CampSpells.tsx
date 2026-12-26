@@ -4,8 +4,8 @@ import type { Command } from '../domain/turn.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import { disabledBy, messageOf } from './messages.ts'
 import { newsOf } from './news.ts'
-import { effectItems, pageOf, patientItems } from './spellMenu.ts'
-import { SpellPicker, type SpellStep } from './SpellPicker.tsx'
+import { effectItems, pageOf, patientItems, type SpellStep } from './spellMenu.ts'
+import { SpellPicker } from './SpellPicker.tsx'
 import type { TownProps } from './Town.tsx'
 
 interface Props extends TownProps {

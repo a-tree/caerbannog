@@ -19,6 +19,21 @@ interface SpellPage {
   readonly level: number
   readonly spells: ReturnType<typeof spellsFor>
 }
+/** 呪文を選ぶ途中。page は、系統とレベル */
+export type SpellStep =
+  | { readonly at: 'Who' }
+  | { readonly at: 'Level'; readonly caster: number }
+  | { readonly at: 'Spell'; readonly caster: number; readonly page: string }
+
+/** 移動画面では、奥の段階から開き直すことがある。前の位置を、別の者やレベルのメニューに持ち込まないように、名前を分ける */
+export const menuName = (step: SpellStep): string =>
+  [
+    'spells',
+    step.at,
+    ...('caster' in step ? [step.caster] : []),
+    ...('page' in step ? [step.page] : []),
+  ].join('/')
+
 /** 呪文の、系統とレベル */
 export function pageOf(spell: string, { spellLearning }: Tables): string {
   const { school, level } = rowOf(spellLearning.spells, spell)

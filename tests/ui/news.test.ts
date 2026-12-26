@@ -40,12 +40,22 @@ test('REQ-63, 81: 射撃の結果を知らせる。見えない相手の名前�
 test('REQ-64, 81: 移動画面の呪文。見えない相手は、名前を伏せる', () => {
   const lines = news(
     { type: 'SpellMissed' },
+    { type: 'AlreadyAsleep', seen: true },
+    { type: 'AlreadyAsleep', seen: false },
+    { type: 'Lulled', all: true },
+    { type: 'Lulled', all: false },
+    { type: 'FoesRecovered' },
     { type: 'FoesHurt', foe: null, amounts: [3, 4], killed: 1 },
     { type: 'FoesAfflicted', foe: null, status: 'Asleep', count: 2 },
     { type: 'FoesExposed', foe: null, change: 3 },
   )
   expect(lines).toEqual([
     '呪文は、何にも当たらなかった',
+    'モンスターは、もう眠っている',
+    '見えない何かには効かなかった',
+    'モンスターは全員眠っている',
+    'まだ眠っていないモンスターがいる',
+    '弱まっていたモンスターの守りが、元に戻った',
     '見えない何かに 3、4 のダメージ。1体を倒した！',
     '見えない何か 2体を眠らせた',
     '見えない何かの守りが 3 弱まった',

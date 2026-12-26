@@ -215,6 +215,12 @@ export type GameEvent =
   // 呪文（REQ-93）。唱えた知らせの後に、起きたことが並ぶ
   | { readonly type: 'SpellCast'; readonly character: number; readonly spell: string }
   | { readonly type: 'FoeSpellCast'; readonly foe: Foe; readonly spell: string }
+  /** 眠らせる呪文を、もう全員が眠っている組に唱えた */
+  | { readonly type: 'AlreadyAsleep'; readonly seen: boolean }
+  /** 移動画面で眠らせる呪文を唱えた結果。all なら全員が眠り、追ってこない（REQ-129） */
+  | { readonly type: 'Lulled'; readonly all: boolean }
+  /** 移動画面でかけた弱体化が切れた（REQ-209） */
+  | { readonly type: 'FoesRecovered' }
   /** 移動画面で、射程の中に相手がいなかった */
   | { readonly type: 'SpellMissed' }
   /** 沈黙していて、声にならなかった */

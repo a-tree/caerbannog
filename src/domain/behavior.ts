@@ -19,6 +19,7 @@ import { accept, type Accepted, type Context, type GameEvent } from './result.ts
 import { around, canPass, keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { vacanciesAt } from './vacancy.ts'
+import { visibleMonsters } from './vision.ts'
 
 // 1ターンごとのモンスターの行動（REQ-74〜80, 164, 172）。順序は docs/adr/0002-game-state-transitions.md。
 // 退魔（REQ-149）は Issue #9 で足す
@@ -44,6 +45,8 @@ export function actMonsters(game: Game, context: Context): Accepted {
     const after = actOne(current, place.floor, before, leavesRoom, context)
     const monsters = place.floor.monsters.map((party) => (party === before ? after.party : party))
     current = { ...current, dungeon: withFloor(place.dungeon, { ...place.floor, monsters }) }
+    if (hasRecovered(before, after.party) && visibleMonsters(current, context.tables).includes(id))
+      events.push({ type: 'FoesRecovered' })
     if (!after.attacks) continue
     const started = startCombat(current, id, false, context)
     current = started.game
@@ -115,6 +118,9 @@ function recover(party: MonstersView): MonstersView {
   )
   return { ...party, groups }
 }
+
+const hasRecovered = (before: MonstersView, after: MonstersView): boolean =>
+  before.groups.some(({ weakened }, i) => weakened && !after.groups[i]?.weakened)
 
 /** 麻痺が、レベルに応じた確率で解ける（REQ-208） */
 function unfreeze(party: MonstersView, { dice, rules: { wakePercent }, tables }: Context): MonstersView {

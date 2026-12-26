@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
-import { casterItems, effectItems, spellItems, spellLevelItems } from '../../src/ui/spellMenu.ts'
+import { casterItems, effectItems, menuName, spellItems, spellLevelItems } from '../../src/ui/spellMenu.ts'
+import { createTrail } from '../../src/ui/trail.ts'
 import { addMember, gameIn, tables } from '../domain/games.ts'
 
 // キャンプで唱える呪文の選択肢（戦闘のものは fight.test.ts）
@@ -61,4 +62,17 @@ test('REQ-64: 移動画面では、離れた敵にかける呪文だけを出す
 })
 test('REQ-49: 有効な効果を、名前で選ぶ', () => {
   expect(effectItems(gameIn('Camp'), tables)).toEqual([{ id: 'milwa', key: 'a', label: 'MILWA' }])
+})
+test('REQ-64: 方向の入力から呪文の一覧に戻り、別のレベルへ進んでも、前のカーソルの位置を持ち込まない', () => {
+  const trail = createTrail()
+  const spells = (page: string) => menuName({ at: 'Spell', caster: 1, page })
+  const levels = menuName({ at: 'Level', caster: 1 })
+  // 奥の一覧から開き直して、レベルの一覧に戻る
+  trail.enter(spells('Mage/3'), 1)
+  trail.enter(levels, 2)
+  trail.point(levels, 0)
+  expect(trail.cursorOf(spells('Mage/1'))).toBeUndefined()
+  trail.enter(spells('Mage/1'))
+  expect(trail.cursorOf(levels)).toBe(0)
+  expect(trail.cursorOf(menuName({ at: 'Level', caster: 2 }))).toBeUndefined()
 })

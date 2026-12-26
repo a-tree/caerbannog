@@ -22,6 +22,10 @@ export interface FieldSpellCommand {
 
 type Field = NonNullable<SpellRow['field']>
 
+/** 呪文の届くマスの数（REQ-71） */
+export const spellRange = ({ level }: { readonly level: number }, { range }: Context['rules']): number =>
+  range.spellBase + Math.floor(level / range.spellLevelDivisor)
+
 /** 唱える（REQ-64, 66, 67, 72）。turn は呼ぶ側が進める */
 export function castInField(
   game: Game,
@@ -39,16 +43,14 @@ export function castInField(
   if (!field) throw new Error(`${spell} の、移動画面での対象がない`)
 
   const { position, floor } = placeOf(game)
-  const { spellBase, spellLevelDivisor, areaRadius } = rules.range
-  const range = spellBase + Math.floor(member.level / spellLevelDivisor)
-  const { landsAt, target } = fly(floor, position, direction, range)
+  const { landsAt, target } = fly(floor, position, direction, spellRange(member, rules))
   // 当たらなくても、MASOPIC の効果は消える（REQ-130）
   const spent = dropMasopic(spendPoint(game, member, spell, tables))
   const told: GameEvent = { type: 'SpellCast', character, spell }
   if (!target) return accept(spent, [told, { type: 'SpellMissed' }])
 
   const isNear = (party: MonstersView) =>
-    distance(landsAt, party) <= areaRadius && hasLineOfSight(floor, landsAt, party)
+    distance(landsAt, party) <= rules.range.areaRadius && hasLineOfSight(floor, landsAt, party)
   const others = field.area ? floor.monsters.filter((party) => party !== target && isNear(party)) : []
   const place = game.party.members.indexOf(character)
   // 見えない相手のことは、教えない（REQ-81）。MASOPIC の消える前の見え方による
@@ -103,6 +105,11 @@ function strike(
 ): Struck {
   const { rules, tables } = context
   const { effect } = row
+  const lulls = effect.type === 'Inflict' && effect.status === 'Asleep'
+  // 気づかれずに編成を調べられないように、名前もグループの数も教えない
+  if (lulls && isAllAsleep(party)) {
+    return { left: react(party, lulls, position), xp: 0, events: [{ type: 'AlreadyAsleep', seen: isSeen }] }
+  }
   const events: GameEvent[] = []
   let xp = 0
   const groups = party.groups.map((group, i) => {
@@ -122,13 +129,17 @@ function strike(
     return result.group
   })
   const left = survivorsOf({ ...party, groups })
-  const lulls = effect.type === 'Inflict' && effect.status === 'Asleep'
+  // やり過ごせるかを知らせる。見えない相手のことは、教えない（REQ-81）
+  if (lulls && left && isSeen) events.push({ type: 'Lulled', all: isAllAsleep(left) })
   return { left: left && react(left, lulls, position), xp, events }
 }
+
+/** 全員が眠っているか。麻痺した者は、意識があるとみなす */
+const isAllAsleep = (party: MonstersView): boolean => !hasMember(party, ({ status }) => status !== 'Asleep')
 
 /** 受けた相手は、全員が目覚めて追ってくる（REQ-76）。眠らせる呪文なら起こさず、全員が眠れば追わせない（REQ-129） */
 function react(party: MonstersView, lulls: boolean, position: Cell): MonstersView {
   if (!lulls) return chase(changeMonsters(party, wake), position)
-  if (hasMember(party, ({ status }) => status !== 'Asleep')) return chase(party, position)
+  if (!isAllAsleep(party)) return chase(party, position)
   return { ...forget(party), mode: 'IdleAsleep', lostSightTurns: 0 }
 }

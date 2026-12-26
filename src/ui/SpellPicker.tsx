@@ -3,13 +3,7 @@ import type { SpellPlace } from '../domain/spells.ts'
 import type { Tables } from '../domain/tables.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
-import { casterItems, pageOf, spellItems, spellLevelItems } from './spellMenu.ts'
-
-/** 呪文を選ぶ途中。page は、系統とレベル */
-export type SpellStep =
-  | { readonly at: 'Who' }
-  | { readonly at: 'Level'; readonly caster: number }
-  | { readonly at: 'Spell'; readonly caster: number; readonly page: string }
+import { casterItems, menuName, pageOf, spellItems, spellLevelItems, type SpellStep } from './spellMenu.ts'
 
 /** 選んだ呪文 */
 export interface SpellChoice {
@@ -45,7 +39,7 @@ export function SpellPicker(props: Props) {
   ) => (
     <Menu
       key={`${step.at}/${casts}`}
-      name={`spells/${step.at}`}
+      name={menuName(step)}
       initial={
         (items.find(({ id }) => id === preferred) ?? items.find(({ disabled }) => disabled === undefined))?.id
       }

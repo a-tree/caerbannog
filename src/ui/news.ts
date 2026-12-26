@@ -50,6 +50,9 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   FoeSpellCast: true,
   SpellInaudible: true,
   SpellMissed: true,
+  AlreadyAsleep: true,
+  Lulled: true,
+  FoesRecovered: true,
   AllyGone: true,
   FoesHurt: true,
   FoesAfflicted: true,
@@ -309,6 +312,12 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}は ${spellName(event.spell)} を唱えた`
     case 'FoeSpellCast':
       return `${foeName(event.foe, game, tables)}は ${spellName(event.spell)} を唱えた`
+    case 'AlreadyAsleep':
+      return event.seen ? 'モンスターは、もう眠っている' : '見えない何かには効かなかった'
+    case 'Lulled':
+      return event.all ? 'モンスターは全員眠っている' : 'まだ眠っていないモンスターがいる'
+    case 'FoesRecovered':
+      return '弱まっていたモンスターの守りが、元に戻った'
     case 'SpellMissed':
       return '呪文は、何にも当たらなかった'
     case 'SpellInaudible':

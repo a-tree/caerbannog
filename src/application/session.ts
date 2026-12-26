@@ -1,3 +1,4 @@
+import { spellRange } from '../domain/fieldSpells.ts'
 import { createDice } from '../domain/dice.ts'
 import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
 import { findViolations, type Violation } from '../domain/invariants.ts'
@@ -60,6 +61,8 @@ export interface Session {
   readonly run: (direction: Direction) => SessionResult
   /** 操作を試し、拒否される理由を返す。できるなら null。状態も乱数も変えない（選べない項目の表示に使う） */
   readonly check: (command: Command) => Reason | null
+  /** 移動画面で唱える呪文の、届くマスの数（REQ-71） */
+  readonly spellRange: (caster: { readonly level: number }) => number
   readonly newGame: (options: { readonly confirmed: boolean }) => SessionResult
   /** 受理は「ダウンロードを始めた」の意味。その後の取り消しは、ブラウザから分からない（REQ-115） */
   readonly save: () => SessionResult
@@ -117,6 +120,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
         game = step.game
       }
     },
+    spellRange: (caster) => spellRange(caster, data.rules),
     check: (command) => {
       if (loading) return 'Busy'
       if (!state.game) return 'WrongMode'
