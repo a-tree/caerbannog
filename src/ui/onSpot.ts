@@ -66,6 +66,15 @@ export function unlockerItems(
   return memberItems(game, check, (character) => ({ type: 'UnlockDoor', character, direction }))
 }
 
+export const NO_DESTO = 'DESTO を唱えられる者がいません'
+/** 施錠ドアを DESTO で開ける者の選択肢（REQ-177） */
+export const destoItems = (
+  game: Game,
+  direction: Direction,
+  check: (command: Command) => Reason | null,
+): CommandItem[] =>
+  memberItems(game, check, (character) => ({ type: 'CastInField', character, spell: 'desto', direction }))
+
 /** 解除しようとした場所と、罠の場所 */
 export interface TrapAttempt {
   readonly position: DeepReadonly<Position>

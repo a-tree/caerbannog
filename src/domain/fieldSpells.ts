@@ -8,9 +8,10 @@ import { accept, reject, type Accepted, type Context, type GameEvent, type Rejec
 import { affectGroup, type SpellRow } from './spellEffects.ts'
 import { castProblem, spendPoint } from './spells.ts'
 import { rowOf } from './tables.ts'
+import { unlockFrom } from './unlock.ts'
 import { distance, hasLineOfSight, seesInvisible, visibleMonsters } from './vision.ts'
 
-// 移動画面で唱える呪文（契約の CastSpellInField）と、品の呪文（itemUse.ts）の効果。今あるのは、敵にかけるものだけ。効果は戦闘と同じ
+// 移動画面で唱える呪文（契約の CastSpellInField）と、品の呪文（itemUse.ts）の効果。敵にかけるものは、効果が戦闘と同じ。ほかに、施錠ドアを開ける DESTO がある
 
 /** 方向を決めて唱える。戦闘には入らない（REQ-68） */
 export interface FieldSpellCommand {
@@ -39,7 +40,12 @@ export function castInField(
   const problem = castProblem(member, spell, 'Exploration', context)
   if (problem) return reject(problem)
   const paid = accept(spendPoint(game, member, spell, tables), [{ type: 'SpellCast', character, spell }])
-  return hurl(game, paid, { member, row: rowOf(tables.spells.spells, spell), direction }, context)
+  const row = rowOf(tables.spells.spells, spell)
+  if (row.effect.type === 'Unlock') {
+    const opened = unlockFrom(paid.game, character, direction, spellRange(member, context.rules))
+    return accept(opened.game, [...paid.events, ...opened.events])
+  }
+  return hurl(game, paid, { member, row, direction }, context)
 }
 
 interface Throw {

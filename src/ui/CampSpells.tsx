@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import type { Game } from '../domain/game.ts'
+import { revivalOf } from '../domain/spells.ts'
 import { rowOf } from '../domain/tables.ts'
 import type { Command, GameEvent } from '../domain/turn.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import { disabledBy, messageOf } from './messages.ts'
 import { newsOf } from './news.ts'
-import { effectItems, pageOf, patientItems, type SpellStep } from './spellMenu.ts'
+import { confirmRevival, effectItems, pageOf, patientItems, type SpellStep } from './spellMenu.ts'
 import { SpellPicker } from './SpellPicker.tsx'
 import type { TownProps } from './Town.tsx'
 
@@ -17,10 +18,18 @@ interface SpellProps extends Props {
   readonly onDepart: (events: readonly GameEvent[], after: Game) => void
 }
 
+interface OnAlly {
+  readonly caster: number
+  readonly page: string
+  readonly spell: string
+}
 type Place =
-  SpellStep | { readonly at: 'Ally'; readonly caster: number; readonly page: string; readonly spell: string }
+  | SpellStep
+  | ({ readonly at: 'Ally' } & OnAlly)
+  /** 蘇生は、失敗すると元に戻せないので確かめる */
+  | ({ readonly at: 'Confirm'; readonly ally: number } & OnAlly)
 
-/** キャンプで呪文を唱える（REQ-49）。唱える者 → レベル → 呪文 → 相手 の順に選ぶ */
+/** キャンプで呪文を唱える（REQ-49）。唱える者 → レベル → 呪文 → 相手 の順に選ぶ。蘇生なら、続けて確認する */
 export function CampSpells({ game, session, tables, onMessage, onClose, onDepart }: SpellProps) {
   const [place, setPlace] = useState<Place>({ at: 'Who' })
   const go = (next: Place) => {
@@ -35,7 +44,7 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
     else if (after && after.mode !== 'Camp') onDepart(events, after)
     else if (after) onMessage(newsOf(events, after, tables).join('。'))
   }
-  if (place.at !== 'Ally') {
+  if (place.at !== 'Ally' && place.at !== 'Confirm') {
     return (
       <SpellPicker
         place="Camp"
@@ -57,6 +66,25 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
     ally: Number(ally),
   })
   const { name, school, level } = rowOf(tables.spellLearning.spells, spell)
+  if (place.at === 'Confirm') {
+    const patient = rosterOf(game, place.ally)
+    const back = () => {
+      go({ at: 'Ally', caster, page, spell })
+    }
+    return (
+      <Menu
+        key="confirm"
+        title={confirmRevival(patient, spell, tables)}
+        items={CONFIRM_ITEMS}
+        onChoose={(answer) => {
+          back()
+          if (answer === 'yes') cast(castOn(String(patient.id)))
+        }}
+        onBack={back}
+        onMessage={onMessage}
+      />
+    )
+  }
   const items = patientItems(game).map((item) => ({
     ...item,
     disabled: disabledBy(session.check(castOn(item.id))),
@@ -70,7 +98,9 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
       title={`${person.name}: 誰に ${name} を唱えますか？（残り ${person.mp[school][level - 1] ?? 0}）`}
       items={items}
       onChoose={(id) => {
-        cast(castOn(id))
+        if (revivalOf(rosterOf(game, Number(id)), spell, tables))
+          go({ at: 'Confirm', caster, page, spell, ally: Number(id) })
+        else cast(castOn(id))
       }}
       onBack={() => {
         go({ at: 'Spell', caster, page })

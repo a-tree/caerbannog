@@ -9,7 +9,7 @@ import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import { FieldItems } from './FieldItems.tsx'
 import { friendlyItems } from './fight.ts'
-import { describeCommand, describeSymbol, NOT_YET, symbolText } from './help.ts'
+import { describeCommand, describeSymbol, symbolText } from './help.ts'
 import type { ItemChoice, ItemStep } from './itemMenu.ts'
 import { fieldAction, type Pending } from './keys.ts'
 import { Log } from './Log.tsx'
@@ -24,6 +24,8 @@ import {
   chestTitle,
   chestWorkerItems,
   DECLINE_WARP,
+  destoItems,
+  NO_DESTO,
   NO_UNLOCKER,
   disarmerItems,
   hasArrived,
@@ -427,38 +429,46 @@ function LockedDoorMenu({
   onCommand,
   onLeave,
 }: MenuProps & { readonly direction: Direction; readonly onLeave: () => void }) {
-  const [isChoosingMember, setChoosingMember] = useState(false)
-  const members = unlockerItems(game, direction, session.check)
-  if (isChoosingMember) {
+  const [means, setMeans] = useState<'Skill' | 'Desto' | null>(null)
+  const unlockers = unlockerItems(game, direction, session.check)
+  const casters = destoItems(game, direction, session.check)
+  if (means) {
+    const members = means === 'Skill' ? unlockers : casters
     return (
       <Menu
         key="member"
-        title="誰が鍵を開けますか？"
+        title={means === 'Skill' ? '誰が鍵を開けますか？' : '誰が DESTO を唱えますか？'}
         items={members}
         onChoose={(id) => {
           const chosen = members.find((item) => item.id === id)
           if (chosen) onCommand(chosen.command)
         }}
         onBack={() => {
-          setChoosingMember(false)
+          setMeans(null)
         }}
         onMessage={say}
       />
     )
   }
-  const canUnlock = members.some(({ disabled }) => disabled === undefined)
+  const isAnyoneAble = (items: readonly MenuItem[]) => items.some(({ disabled }) => disabled === undefined)
   return (
     <Menu
       key="means"
       title="鍵のかかったドア: どうしますか？"
       items={[
-        { id: 'skill', key: 't', label: '技能で開ける', disabled: canUnlock ? undefined : NO_UNLOCKER },
-        // Issue #11 で作る
-        { id: 'desto', key: 'd', label: 'DESTO を唱える', disabled: NOT_YET },
+        {
+          ...{ id: 'skill', key: 't', label: '技能で開ける' },
+          disabled: isAnyoneAble(unlockers) ? undefined : NO_UNLOCKER,
+        },
+        {
+          ...{ id: 'desto', key: 'd', label: 'DESTO を唱える' },
+          disabled: isAnyoneAble(casters) ? undefined : NO_DESTO,
+        },
         { id: 'leave', key: 'q', label: '立ち去る', goesBack: true },
       ]}
       onChoose={(id) => {
-        if (id === 'skill') setChoosingMember(true)
+        if (id === 'skill') setMeans('Skill')
+        if (id === 'desto') setMeans('Desto')
         if (id === 'leave') onLeave()
       }}
       onBack={onLeave}

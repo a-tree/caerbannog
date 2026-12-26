@@ -89,6 +89,8 @@ function affectFoe(
     case 'Lasting':
     case 'MapFloor':
     case 'Relocate':
+    case 'Unlock':
+    case 'Revive':
       throw new Error(`${effect.type} は、敵にかけられない`)
   }
 }

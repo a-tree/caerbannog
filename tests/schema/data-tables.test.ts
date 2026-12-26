@@ -580,6 +580,16 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       expect({ target, usableIn }, id).toEqual({ target: 'Floor', usableIn: ['Camp'] })
       continue
     }
+    // 施錠ドアを開ける呪文は、移動画面だけで使う（REQ-59）
+    if (effect.type === 'Unlock') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Door', usableIn: ['Exploration'] })
+      continue
+    }
+    // 蘇生は、キャンプだけで使う（REQ-14）
+    if (effect.type === 'Revive') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Ally', usableIn: ['Camp'] })
+      continue
+    }
     // 抜ける呪文は、パーティを移す（REQ-98, 138）
     if (effect.type === 'Relocate') {
       expect(target, id).toBe('Party')
@@ -626,7 +636,7 @@ test('T-08: 移動画面で使える敵への呪文は、要求で「射程あ�
   })
   for (const { id, target, usableIn } of effects.spells) {
     const isAtFoes = ['Foe', 'FoeGroup', 'AllFoes'].includes(target)
-    if (isAtFoes) expect(usableIn.includes('Exploration'), id).toBe(ranged.includes(id))
+    if (isAtFoes || target === 'Door') expect(usableIn.includes('Exploration'), id).toBe(ranged.includes(id))
   }
 })
 
@@ -637,7 +647,8 @@ test('REQ-66, 67: T-08 の移動画面での対象は、KATINO のほかは戦�
   )
   expect(areas).toContain('makanito')
   for (const { id, target, usableIn, field } of effects.spells) {
-    expect(field !== null, id).toBe(usableIn.includes('Exploration'))
+    // ドアを開ける呪文は、敵にかけない
+    expect(field !== null, id).toBe(usableIn.includes('Exploration') && target !== 'Door')
     if (!field) continue
     // 眠らせてやり過ごせるように、組の全体に効く（Issue #88 の決定）
     expect(field.target, id).toBe(id === 'katino' ? 'AllFoes' : target)

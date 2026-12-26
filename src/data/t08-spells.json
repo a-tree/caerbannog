@@ -274,6 +274,34 @@
       ]
     },
     {
+      "id": "desto",
+      "usableIn": ["Exploration"],
+      "target": "Door",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Unlock"
+      },
+      "summary": "鍵のかかったドアを1つ、離れた所からでも必ず開ける",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」（docs/request.md）と、REQ-59, 177"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "Wizardry V の早見表には「Unlock door」とだけある。必ず成功し、罠には効かないことにした（人間が決定、2026-12-27）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "morlis",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
@@ -1527,6 +1555,44 @@
       ]
     },
     {
+      "id": "di",
+      "usableIn": ["Camp"],
+      "target": "Ally",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Revive",
+        "from": ["Dead"],
+        "full": false,
+        "success": {
+          "base": 1,
+          "perVitality": 4
+        }
+      },
+      "summary": "死亡した味方1人を HP 1 で生き返らせる（失敗すると灰になる）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CAMP の DIKADORT）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "キャンプだけで使える"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CAMP の DIKADORT）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "解説に多い「生命力 × 4%」は、コードの比較（乱数 0〜99 がこの値以下なら成功）では 1 大きくなる"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "badi",
       "usableIn": ["Combat"],
       "target": "Foe",
@@ -1811,6 +1877,44 @@
           "fields": ["effect"],
           "kind": "new",
           "note": "REQ-98。原典では、持ち物を失って街に戻り、失敗することもある。本作では、何も失わず、必ず成功する"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "kadorto",
+      "usableIn": ["Camp"],
+      "target": "Ally",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Revive",
+        "from": ["Dead", "Ashes"],
+        "full": true,
+        "success": {
+          "base": 1,
+          "perVitality": 4
+        }
+      },
+      "summary": "死亡したか灰になった味方1人を、HP を全て戻して生き返らせる（失敗することがある）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CAMP の DIKADORT）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "キャンプだけで使える"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、CAMP の DIKADORT）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "解説に多い「生命力 × 4%」は、コードの比較（乱数 0〜99 がこの値以下なら成功）では 1 大きくなる"
         },
         {
           "fields": ["summary"],
