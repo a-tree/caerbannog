@@ -20,6 +20,10 @@ export interface Odds {
   readonly foeLevels: number
 }
 
+/** 味方が強いか。敵が逃げ出す条件（REQ-205）にも使う */
+export const outmatches = ({ ownLevels, foeLevels }: Pick<Odds, 'ownLevels' | 'foeLevels'>): boolean =>
+  ownLevels > foeLevels
+
 /** これより少ない人数のパーティは、逃げやすい */
 const FULL_ENOUGH = 4
 
@@ -32,7 +36,7 @@ export function fleePercent(odds: Odds, { rules, tables }: Pick<Context, 'rules'
     combat.fleePercent -
     combat.fleePercentPerFloor * Math.round(deeper) +
     combat.fleeFewMembersPercent * Math.max(0, FULL_ENOUGH - odds.members) +
-    (odds.ownLevels > odds.foeLevels ? combat.fleeStrongerPercent : 0)
+    (outmatches(odds) ? combat.fleeStrongerPercent : 0)
   return Math.min(combat.fleeMaxPercent, Math.max(combat.fleeMinPercent, percent))
 }
 

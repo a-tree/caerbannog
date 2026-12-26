@@ -195,7 +195,7 @@ test('REQ-88, 91: 逃げられなかった理由と、狙った敵がもうい�
     '逃げられなかった！',
     '囲まれていて、逃げ場がない！',
     'トラバサミに挟まれていて、逃げられない！',
-    `${NAME}の狙った敵は、もう倒れていた`,
+    `${NAME}の狙った敵は、もういなかった`,
   ])
 })
 test('同じ知らせが続くときは、行を増やさず、新しい配列にして最新の行に戻す', () => {
@@ -203,4 +203,32 @@ test('同じ知らせが続くときは、行を増やさず、新しい配列�
   expect(addOnce(log, 'い')).toEqual(log)
   expect(addOnce(log, 'い')).not.toBe(log)
   expect(addOnce(log, 'あ')).toEqual(['あ', 'い', 'あ'])
+})
+
+test('REQ-203〜206: 敵のブレス、仲間を呼ぶこと、逃げ出すこと、前進を知らせる', () => {
+  const foe = { monsterId: 'orc', identified: true }
+  expect(
+    news(
+      { type: 'Breathed', foe, element: 'Fire', damages: [{ character: 1, amount: 7 }] },
+      { type: 'Breathed', foe, element: 'LevelDrain', damages: [] },
+      { type: 'CalledHelp', foe, came: true },
+      { type: 'CalledHelp', foe, came: false },
+      { type: 'FoeRanAway', foe },
+      { type: 'GroupAdvanced', foe, groupNumber: 2 },
+      { type: 'AllFoesFled' },
+    ),
+  ).toEqual([
+    `オークは炎の息を吐いた！ ${NAME}は7のダメージを受けた`,
+    'オークは死の息を吐いたが、誰も傷つかなかった',
+    'オークは仲間を呼んだ。1体が加わった！',
+    'オークは仲間を呼んだが、何も来なかった',
+    'オークは逃げ出した',
+    'オークが前から 2 番目に出てきた',
+    '敵は全て逃げ去った',
+  ])
+})
+test('誰も傷つけないブレスが続いたら、1行にまとめる', () => {
+  const harmless = (monsterId: string) =>
+    ({ type: 'Breathed', foe: { monsterId, identified: true }, element: 'LevelDrain', damages: [] }) as const
+  expect(news(harmless('orc'), harmless('orc'), harmless('kobold'))).toHaveLength(2)
 })

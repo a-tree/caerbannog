@@ -1,5 +1,13 @@
-import type { Target } from './combat.ts'
-import { changeParties, combatOf, engaged, frontRow, withHp } from './engagement.ts'
+import {
+  changeParties,
+  combatOf,
+  engaged,
+  frontRow,
+  isBossKind,
+  markBeaten,
+  withHp,
+  type Target,
+} from './engagement.ts'
 import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
 import { isDead, isDown, membersInOrder } from './party.ts'
@@ -175,7 +183,7 @@ export function dispel(
   const penalty = classes.find((row) => row.id === member.class)?.penaltyPercent ?? 0
   const percent = basePercent + percentPerLevel * member.level - percentPerFoeLevel * hp.count - penalty
   const probability = Math.min(100, Math.max(0, percent)) / 100
-  const isBoss = party.boss && found.monsterId === game.scenario?.goal.boss?.monsterId
+  const isBoss = isBossKind(game, party.id, found.monsterId)
   const gone =
     kind === 'Undead' && !isBoss
       ? found.members.flatMap((other, index) =>
@@ -184,7 +192,9 @@ export function dispel(
       : []
   const after = gone.reduce((current, index) => withHp(current, group, index, 0), party)
   return accept(
-    changeParties(game, (other) => (other === party ? after : other)),
+    changeParties(gone.length > 0 ? markBeaten(game, party.id) : game, (other) =>
+      other === party ? after : other,
+    ),
     [{ type: 'Dispelled', character: id, foe, count: gone.length }],
   )
 }

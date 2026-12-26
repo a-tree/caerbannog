@@ -103,6 +103,11 @@ export type Question =
         'MonsterReaches' | 'MonsterTarget' | 'MonsterInitiative' | 'MonsterHits' | 'MonsterDamage'
       readonly monsterParty: number
     }
+  // 打撃のほかの、敵の行動（1体ごと）と、グループの前進
+  | {
+      readonly kind: 'MonsterBreathes' | 'MonsterCalls' | 'HelpComes' | 'MonsterRunsAway' | 'GroupAdvances'
+      readonly monsterParty: number
+    }
   | { readonly kind: 'FleeSucceeds' }
   // マスを選ぶ
   | { readonly kind: `${Purpose}${'Room' | 'Cell'}` }

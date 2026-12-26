@@ -4,7 +4,17 @@ import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { advance, execute } from '../../src/domain/turn.ts'
 import type { MonsterParty } from '../../src/generated/save-data.ts'
-import { data, freeze, gameIn, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
+import {
+  data,
+  freeze,
+  gameIn,
+  noDungeon,
+  queuedDice,
+  rules,
+  tables,
+  withPhase,
+  withParticipants,
+} from './games.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 // モンスターの行動（REQ-74〜80, 164, 172）。遠隔攻撃は Issue #9、接触と戦闘は combat.test.ts
@@ -585,11 +595,7 @@ describe('REQ-172: モンスターの目覚め', () => {
     const fighter = hunter(8, 2, { groups: [group('m1', 'Ok', 'Asleep')] })
     const { combat } = gameIn('Combat')
     if (!combat) throw new Error('見本に戦闘がない')
-    const game: Game = {
-      ...waiting(HALL, [fighter]),
-      mode: 'Combat',
-      combat: { ...combat, participants: [FOE] },
-    }
+    const game = withParticipants({ ...waiting(HALL, [fighter]), mode: 'Combat', combat }, [FOE])
     expect(act(game, { MonsterWakes: [true] }).foes).toEqual([
       { ...fighter, groups: [group('m1', 'Ok', 'Ok')] },
     ])

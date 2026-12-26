@@ -53,6 +53,7 @@ export const data = { rules, tables, createDungeon: noDungeon }
 const combat: CombatState = {
   round: 1,
   participants: [101],
+  line: [{ monsterParty: 101, group: 0 }],
   wasFriendly: [],
   summoned: [],
   hiddenCharacters: [],
@@ -62,6 +63,7 @@ const combat: CombatState = {
   drained: [],
   surprised: false,
   xp: 0,
+  beaten: [],
   fallen: [],
 }
 
@@ -79,7 +81,18 @@ export function gameIn(mode: GameMode, edit: (save: SaveData['game']) => void = 
     if (foe) foe.mode = 'Hostile'
   }
   edit(game)
-  return { ...game, mode, phase: { kind: 'Input' }, combat: mode === 'Combat' ? combat : null }
+  const played: Game = { ...game, mode, phase: { kind: 'Input' }, combat: null }
+  return mode === 'Combat' ? withParticipants({ ...played, combat }, combat.participants) : played
+}
+
+/** 参加者を入れ替える。グループは、加わった順に並べる */
+export function withParticipants(game: Game, participants: readonly number[]): Game {
+  if (!game.combat) throw new Error('戦闘中でない')
+  const parties = game.dungeon?.floors.flatMap(({ monsters }) => monsters) ?? []
+  const line = participants.flatMap((id) =>
+    (parties.find((party) => party.id === id)?.groups ?? []).map((_, group) => ({ monsterParty: id, group })),
+  )
+  return { ...game, combat: { ...game.combat, participants, line } }
 }
 
 export const withPhase = (game: Game, phase: Phase): Game => ({ ...game, phase })
@@ -129,6 +142,8 @@ export function queuedDice(answers: Partial<Record<Question['kind'], (boolean | 
   }
   const dice: Dice = {
     chance: (question, probability) => {
+      // 前進は、答えを用意したテストだけで調べる
+      if (question.kind === 'GroupAdvances' && !answers.GroupAdvances) return false
       const answer = take(question, probability)
       if (typeof answer !== 'boolean') throw new Error(`${question.kind} の答えが真偽値でない`)
       return answer

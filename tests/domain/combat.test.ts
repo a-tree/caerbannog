@@ -4,7 +4,7 @@ import { findViolations } from '../../src/domain/invariants.ts'
 import { advance, canAdvance, execute, type Command, type GameEvent } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty } from '../../src/generated/save-data.ts'
 import { character } from '../schema/sample.ts'
-import { data, freeze, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
+import { data, freeze, noDungeon, queuedDice, rules, tables, withParticipants, withPhase } from './games.ts'
 import { floorOf, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 // 戦闘に入る・戦う・抜ける（REQ-82〜91, 130, 131, 159, 160, 170〜174）。計算の式は melee.test.ts と flee.test.ts
@@ -275,7 +275,7 @@ describe('REQ-83, 195: 武器の射程', () => {
       2,
     )
     if (!met.combat) throw new Error('戦闘になっていない')
-    return { ...met, combat: { ...met.combat, participants: [FOE, FOE + 1] } }
+    return withParticipants(met, [FOE, FOE + 1])
   }
   test('何番目のグループかは、参加している組を通して数える', () => {
     const game = twoParties(group(30, 'Ok'), group(30, 'Ok'))
@@ -605,6 +605,9 @@ describe('REQ-84, 85, 90: ラウンドの後の移動画面と増援', () => {
     expect(game.phase.kind).toBe('JoinPhase')
     const joined = step(game).game
     expect(joined.combat?.participants).toEqual([FOE, FOE + 2])
+    // 加わった組は、並びの最後になる
+    expect(joined.combat?.line.at(0)?.monsterParty).toBe(FOE)
+    expect(joined.combat?.line.at(-1)?.monsterParty).toBe(FOE + 2)
     const waited = canAdvance(joined, rules) ? step(joined).game : joined
     expect(waited).toMatchObject({ phase: { kind: 'Input' }, combat: { participants: [FOE, FOE + 2] } })
   })
@@ -742,10 +745,7 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
   })
   test('続くラウンドで倒した組の分も、勝ったときに1組ずつ残る', () => {
     const base = fighting({}, undefined, [foe(3, 1, {}, FOE + 1)])
-    const both: Game = {
-      ...base,
-      combat: base.combat && { ...base.combat, participants: [FOE, FOE + 1] },
-    }
+    const both: Game = withParticipants(base, [FOE, FOE + 1])
     const first = perform(both, round(strike()), {
       ...{ ...kill, MonsterTarget: [0, 0], MonsterInitiative: [9, 9], MonsterHits: [false], ...unseen() },
     })
@@ -776,7 +776,7 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
       [foe(3, 1, second, FOE + 1)],
       2,
     )
-    const both: Game = { ...base, combat: base.combat && { ...base.combat, participants: [FOE, FOE + 1] } }
+    const both: Game = withParticipants(base, [FOE, FOE + 1])
     return perform(both, round(strike(1), strike(2, FOE + 1)), {
       ...{ MemberInitiative: [0, 0], MemberHits: [true, true], MemberDamage: [2, 2, 2, 2] },
       ...{ MonsterTarget: [0, 0], MonsterInitiative: [9, 9], ...answers },
@@ -815,10 +815,7 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
   })
   test('倒しきらずに逃げたら、報酬はない', () => {
     const base = fighting({}, undefined, [foe(4, 1, {}, FOE + 1)])
-    const both: Game = {
-      ...base,
-      combat: base.combat && { ...base.combat, participants: [FOE, FOE + 1] },
-    }
+    const both: Game = withParticipants(base, [FOE, FOE + 1])
     const first = perform(both, round(strike()), {
       ...{ ...kill, MonsterTarget: [0, 0], MonsterInitiative: [9, 9], MonsterHits: [false], ...unseen() },
     })
@@ -868,10 +865,7 @@ describe('REQ-87, 88: 逃走', () => {
     const surrounded = {
       ...fighting({}, undefined, around),
     }
-    const joined = {
-      ...surrounded,
-      combat: surrounded.combat && { ...surrounded.combat, participants: [FOE, FOE + 1, FOE + 2] },
-    }
+    const joined = withParticipants(surrounded, [FOE, FOE + 1, FOE + 2])
     const three = [0, 0, 0]
     const { events } = perform(joined, FLEE, {
       ...{
@@ -945,7 +939,7 @@ describe('REQ-87, 88: 逃走', () => {
     const passage = ['-------', '|<.@.>|', '-------']
     const met = start([foe(4, 1), foe(2, 1, {}, FOE + 1)], undefined, passage)
     const begun = perform(met, RIGHT, unseen()).game
-    const both = { ...begun, combat: begun.combat && { ...begun.combat, participants: [FOE, FOE + 1] } }
+    const both = withParticipants(begun, [FOE, FOE + 1])
     const { game } = perform(both, round(strike(1)), {
       ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [2, 2] },
       ...{ MonsterTarget: [0, 0], MonsterInitiative: [9, 9], MonsterHits: [false], ...unseen() },
@@ -1061,7 +1055,7 @@ describe('打撃の計算とのつながり', () => {
   test('REQ-85: 加わった組は、先の組より後ろのグループとして数える', () => {
     const second = foe(3, 1, { groups: [group(3, 'Paralyzed')] }, FOE + 1)
     const base = fighting({ groups: [group(3, 'Paralyzed')] }, undefined, [second])
-    const both = { ...base, combat: base.combat && { ...base.combat, participants: [FOE, FOE + 1] } }
+    const both = withParticipants(base, [FOE, FOE + 1])
     const { game, asked } = perform(both, round(strike(1, FOE + 1)), {
       ...{ ...alone, MemberHits: [true], MemberDamage: [1, 1] },
     })

@@ -1,12 +1,5 @@
-import {
-  backstabProblem,
-  groupsOf,
-  strikeProblem,
-  type CombatAction,
-  type CombatCommand,
-  type Target,
-} from '../domain/combat.ts'
-import { frontRow } from '../domain/engagement.ts'
+import { backstabProblem, strikeProblem, type CombatAction, type CombatCommand } from '../domain/combat.ts'
+import { frontRow, groupsOf, type Target } from '../domain/engagement.ts'
 import { definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { attackOf } from '../domain/melee.ts'

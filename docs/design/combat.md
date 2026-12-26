@@ -2,16 +2,16 @@
 
 何が起きるかの正は [requirements.md](../requirements/requirements.md) の「戦闘」、値の正は T-12（[t12-combat.json](../../src/data/t12-combat.json)）、T-03、T-05、T-09。ここには式と、行動を決める順を書く。式は、断りがなければ Wizardry I（Apple II 版の逆コンパイル）のもの。
 
-実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)。
+実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)。
 
 ## ラウンドの順
 
 1. 味方の行動の順番を、並び順に決める
-2. 敵の行動を、前のグループから順に決める。打撃が届くか、誰を狙うか、行動の順番
+2. 敵の行動を、前のグループから順に決める。ブレスなどを行うか、打撃が届くか、誰を狙うか、行動の順番
 3. 順番の小さい者から行動する。同じなら、味方（並び順）、敵（グループの順）の順
 4. ラウンドの初めから隠れていた者が、見つかるかの判定
 5. 毒と、持っている品による HP の増減 → 全滅の判定 → 倒した敵を除く（全滅した組は階からも消え、そのマスは空く）→ 勝利の判定
-6. 続くなら、敵の HP の回復 → 正体を見破る判定
+6. 続くなら、敵の HP の回復 → グループの前進 → 正体を見破る判定
 7. `MonsterTurn` → `JoinCombat`（[ADR 0002](../adr/0002-game-state-transitions.md)）
 
 - 奇襲したときの最初のラウンドと、逃走に成功したラウンドでは、2 を行わない
@@ -54,6 +54,19 @@
 - 味方の首切りは、ダメージを与えて、まだ倒していないときに、1ラウンドに1回だけ判定する。レベル × 2%（50% まで）×（24 − 敵のレベル）÷ 35。レベル 24 以上の敵には効かない
 - HP の増減する品は、毒の分と足し合わせてから、1回で増減させる
 - 敵の回復は、T-09 の `regeneration` ずつ。HP のダイスの最大（個数 × 面 ＋ 加算）を超えない
+
+## 敵の行動
+
+値は T-12 の `breath`、`callHelp`、`runAway`、`advance`。1体ごとに上から順に判定し、どれもしなければ打撃を行う。
+
+| 行動 | 行う確率 | 結果 |
+| --- | --- | --- |
+| ブレス | 60% | 全員に、吐いた者の今の HP ÷ 2（端数切り捨て）のダメージ。耐性（T-03 の `Breath`）と、属性を防ぐ品で、それぞれ半分（端数切り上げ） |
+| 仲間を呼ぶ | 75%。グループの生きている者が4体以下のときだけ | レベル × 5% の確率で1体が来る。すでに9体なら来ない。沈黙は、呼んだ者と同じ |
+| 逃げ出す | 65%。味方のレベルの合計が敵を上回るとき（下の逃走と同じ比べ方。ラウンドの初めに比べる）だけ | 倒した者と同じく `hp` を 0 にし、ラウンドの終わりに除く。`combat.beaten` には覚えない |
+
+- 前進の確率は、30% ＋ 20% × 後ろの強さ ÷ 前の強さ（後の項の端数は切り捨て）。強さは、行動可能な者ごとの（HP − 3 × 唱える呪文のレベルの合計）の和で、1〜1000 に収める。いちばん後ろから順に判定するので、続けて前へ出ることがある
+- 並びは `combat.line` に持つ。組の中のグループの順（移動画面で先頭になるグループと、友好的になる確率を決める）は変えない
 
 ## クラスごとの行動
 
@@ -98,10 +111,11 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 出す条件と場所は REQ-89 と [補った判断](../requirements/requirements.md#7-補った判断)。
 
+- 1体でも倒すか解呪で消した組（`combat.beaten`）だけが、報酬を残す（REQ-205）
 - 倒した組は、ラウンドの終わりに階から除くときに、`combat.fallen` に覚える（いたマスと、休憩で現れた組か）。勝ったときにまとめて報酬にし、ほかの抜け方なら捨てる
 - 休憩で現れた組かは、`letterMap` の `fromRest` で見分ける。割り当てにない文字（ボス）は、宝箱を残す
 - お金だけの報酬の額は、同じ段階の宝箱に入るお金と同じ式（T-13 の `gold`）
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文、使う、召喚、敵の行動（ブレス、呪文、仲間を呼ぶ、逃げ出す、グループの前進）。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文（敵が唱えるものも）、使う、召喚。

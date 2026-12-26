@@ -669,4 +669,13 @@ describe('破られた規則を見つける', () => {
     expect(rulesOf(groups(4))).toEqual([])
     expect(rulesOf(groups(5))).toEqual(['INV-29'])
   })
+  test('INV-29: 参加する敵のグループは、並びにちょうど1回ずつ現れる', () => {
+    const game = gameIn('Combat')
+    const combat = must(game.combat)
+    const lined = (line: typeof combat.line) =>
+      findViolations({ ...game, combat: { ...combat, line } }, data).map((v) => v.rule)
+    expect(lined(combat.line)).toEqual([])
+    expect(lined([])).toEqual(['INV-29'])
+    expect(lined([...combat.line, ...combat.line])).toEqual(['INV-29'])
+  })
 })

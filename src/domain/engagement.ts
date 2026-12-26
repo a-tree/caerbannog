@@ -36,6 +36,38 @@ export function engaged(game: Game): readonly MonstersView[] {
   })
 }
 
+/** 狙うグループ。group は、そのモンスターパーティの中の順番（0 から） */
+export interface Target {
+  readonly monsterParty: number
+  readonly group: number
+}
+export type FoeGroupView = Target & { readonly found: MonstersView['groups'][number] }
+
+/** 参加している敵のグループ。前から順に並ぶ。画面の番号と、命中や届く確率の「何番目」は、この順による */
+export function groupsOf(game: Game): readonly FoeGroupView[] {
+  const parties = engaged(game)
+  return (game.combat?.line ?? []).flatMap(({ monsterParty, group }) => {
+    const found = parties.find(({ id }) => id === monsterParty)?.groups[group]
+    return found ? [{ monsterParty, group, found }] : []
+  })
+}
+
+/** 組の全てのグループを、並びの形にする */
+const lineOf = ({ id, groups }: MonstersView): Target[] =>
+  groups.map((_, group) => ({ monsterParty: id, group }))
+
+/** ボス自身か。ボスは種類で見分けるので、同じ種類の手下も含む */
+export const isBossKind = (game: Game, monsterParty: number, monsterId: string): boolean =>
+  engaged(game).some(({ id, boss }) => id === monsterParty && boss) &&
+  monsterId === game.scenario?.goal.boss?.monsterId
+
+/** 1体でも倒したことを、この戦闘の間だけ覚える */
+export function markBeaten(game: Game, monsterParty: number): Game {
+  const combat = combatOf(game)
+  if (combat.beaten.includes(monsterParty)) return game
+  return { ...game, combat: { ...combat, beaten: [...combat.beaten, monsterParty] } }
+}
+
 /** 前列。武器が遠くまで届き、隠れていなければ敵に狙われる者。並び順で、戦闘不能でない先頭の3人 */
 export const frontRow = (game: Game, { tables }: Pick<Context, 'tables'>): Game['roster'] =>
   membersInOrder(game)
@@ -75,6 +107,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
     combat: {
       round: 0,
       participants: [id],
+      line: floor.monsters.filter((party) => party.id === id).flatMap(lineOf),
       wasFriendly: wasFriendly ? [id] : [],
       summoned: [],
       hiddenCharacters: [],
@@ -84,6 +117,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       drained: [],
       surprised,
       xp: 0,
+      beaten: [],
       fallen: [],
     },
   }
@@ -98,7 +132,7 @@ export function identify(game: Game, { dice, tables }: Context): Game {
     const probability = Math.min(1, (iq + piety + level) / die)
     if (!dice.chance({ kind: 'Identifies', character: id }, probability)) return current
     const number = dice.pick({ kind: 'IdentifiedGroup', character: id }, places)
-    const target = engaged(current).flatMap((party) => party.groups)[number]
+    const target = groupsOf(current)[number]?.found
     return changeParties(current, (party) => ({
       ...party,
       groups: party.groups.map((group) => (group === target ? { ...group, identified: true } : group)),
@@ -109,12 +143,19 @@ export function identify(game: Game, { dice, tables }: Context): Game {
 /** 隣まで来た組を1つ加える。4グループを超える組は待たせ、加わる組がなければ入力を待つ（REQ-85, 90） */
 export function joinCombat(game: Game, { rules }: Context): Accepted {
   const combat = combatOf(game)
-  const groupCount = engaged(game).flatMap(({ groups }) => groups).length
+  const groupCount = groupsOf(game).length
   const joining = besieging(game).find(
     (party) => groupCount + party.groups.length <= rules.limits.enemyGroups,
   )
   if (!joining) return accept({ ...game, phase: { kind: 'Input' } })
-  const joined: Game = { ...game, combat: { ...combat, participants: [...combat.participants, joining.id] } }
+  const joined: Game = {
+    ...game,
+    combat: {
+      ...combat,
+      participants: [...combat.participants, joining.id],
+      line: [...combat.line, ...lineOf(joining)],
+    },
+  }
   const kind = besieging(joined).length > 0 ? 'JoinPhase' : 'Input'
   return accept({ ...joined, phase: { kind } }, [{ type: 'Reinforced' }])
 }

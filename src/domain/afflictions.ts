@@ -1,4 +1,5 @@
 import type { ResistanceCategory } from '../generated/t03-class-abilities.ts'
+import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf } from './equipment.ts'
 import type { Game } from './game.ts'
 import { xpToReach } from './level.ts'
@@ -17,9 +18,9 @@ type Item = Tables['items']['items'][number]
 const carried = ({ inventory }: Member, tables: Tables): readonly Item[] =>
   inventory.map(({ item }) => definitionOf(item.definitionId, tables))
 
-/** その攻撃を防ぐ品を持っているか。敵の打撃にも、罠の毒にも効く */
-export const resists = (member: Member, attack: Item['resists'][number], tables: Tables): boolean =>
-  carried(member, tables).some((item) => item.resists.includes(attack))
+/** その攻撃を防ぐ品を持っているか。敵の打撃にも、罠の毒にも、ブレスにも効く。石化を防ぐ品はない */
+export const resists = (member: Member, attack: Element, tables: Tables): boolean =>
+  carried(member, tables).some((item) => item.resists.some((element) => element === attack))
 
 /** その種類の敵の打撃を防ぐ確率（REQ-199）。防ぐ品がなければ 0 */
 export const wardChance = (member: Member, kind: MonsterRow['kind'], tables: Tables): number =>

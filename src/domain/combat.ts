@@ -8,13 +8,17 @@ import {
   combatOf,
   engaged,
   frontRow,
+  groupsOf,
   identify,
   leaveCombat,
+  markBeaten,
   startCombat,
   withHp,
+  type Target,
 } from './engagement.ts'
 import { armorClass, memberOf } from './equipment.ts'
-import { fleeCells, fleePercent, oddsOf } from './flee.ts'
+import { fleeCells, fleePercent, oddsOf, outmatches } from './flee.ts'
+import { advanceGroups, chooseFoeAction, performFoeAction } from './foes.ts'
 import type { Game } from './game.ts'
 import { attackOf, delayOf, memberHitChance, monsterHitChance, reachChance } from './melee.ts'
 import type { MovementCommand } from './movement.ts'
@@ -50,11 +54,6 @@ import { loseHp } from './wipe.ts'
 
 // 戦闘のラウンド（契約の ResolveRound、Flee、EndCombat）。接触したかどうかも、ここで調べる。入ることと抜けることは engagement.ts、打撃の計算は melee.ts
 
-/** 狙うグループ。group は、そのモンスターパーティの中の順番（0 から） */
-export interface Target {
-  readonly monsterParty: number
-  readonly group: number
-}
 export type CombatAction =
   /** Dispel は解呪（REQ-148） */
   | { readonly type: 'Fight' | 'Backstab' | 'Dispel'; readonly target: Target }
@@ -233,14 +232,6 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
   })
 }
 
-/** 参加している敵のグループ。前から順に並ぶ。画面の番号と、命中や届く確率の「何番目」は、この順による */
-export const groupsOf = (
-  game: Game,
-): readonly (Target & { readonly found: MonstersView['groups'][number] })[] =>
-  engaged(game).flatMap(({ id, groups }) =>
-    groups.map((found, group) => ({ monsterParty: id, group, found })),
-  )
-
 /** 前から何番目のグループか（1 から）。いなければ 0 */
 const numberOf = (groups: readonly Target[], { monsterParty, group }: Target): number =>
   1 + groups.findIndex((g) => g.monsterParty === monsterParty && g.group === group)
@@ -306,8 +297,9 @@ function strike(
 
 /** 倒した者は、ラウンドの終わりまで hp 0 で残す */
 function afterKill({ game, events }: Accepted, party: MonstersView, xp: number): Accepted {
-  const combat = combatOf(game)
-  const counted: Game = { ...game, combat: { ...combat, xp: combat.xp + xp } }
+  const beaten = markBeaten(game, party.id)
+  const combat = combatOf(beaten)
+  const counted: Game = { ...beaten, combat: { ...combat, xp: combat.xp + xp } }
   return settleBoss(accept(counted, events), party)
 }
 
@@ -318,7 +310,7 @@ function settleBoss(result: Accepted, party: MonstersView | undefined): Accepted
   return accept(defeated.game, [...result.events, ...defeated.events])
 }
 
-/** 狙う相手と順番を、ラウンドの初めに決める。狙うのは、隠れていない前列と、姿を現した者（REQ-202） */
+/** 敵の行動と、狙う相手と順番を、ラウンドの初めに決める。打撃で狙うのは、隠れていない前列と、姿を現した者（REQ-202） */
 function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
   const { dice, tables } = context
   const { monsterMin, monsterMax } = tables.combat.initiative
@@ -328,17 +320,27 @@ function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
     .filter((c) => front.includes(c) || (exposedCharacters.includes(c.id) && !isDown(c)))
     .map(({ id }) => id)
     .filter((id) => !isHidden(game, id))
-  if (targets.length === 0) return []
-  return groupsOf(game).flatMap(({ monsterParty, group, found }, i) => {
+  const outmatched = outmatches(oddsOf(game, context))
+  return groupsOf(game).flatMap((entry, i) => {
+    const { monsterParty, group, found } = entry
+    const rollOrder = () => dice.roll({ kind: 'MonsterInitiative', monsterParty }, monsterMin, monsterMax)
     return found.members.flatMap(({ status }, index) => {
       if (status !== 'Ok') return []
+      const action = chooseFoeAction(game, entry, outmatched, context)
+      if (action) {
+        const act = (now: Game): Accepted => {
+          const actor = engaged(now).find((party) => party.id === monsterParty)
+          return settleBoss(performFoeAction(now, { monsterParty, group }, index, action, context), actor)
+        }
+        return [{ order: rollOrder(), act }]
+      }
+      if (targets.length === 0) return []
       const chance = reachChance(i + 1, index, tables)
       if (chance < 1 && !dice.chance({ kind: 'MonsterReaches', monsterParty }, chance)) return []
       const target = dice.pick({ kind: 'MonsterTarget', monsterParty }, targets)
-      const order = dice.roll({ kind: 'MonsterInitiative', monsterParty }, monsterMin, monsterMax)
       return [
         {
-          order,
+          order: rollOrder(),
           act: (now: Game) => bite(now, { monsterParty, group }, index, target, stances, context),
         },
       ]
@@ -414,14 +416,23 @@ function bite(
   ])
 }
 
-/** 倒した者を除き、敵が残っていなければ勝利に、残っていれば敵の HP を回復する（REQ-89, 201）。全滅していないことを、呼ぶ側が確かめておく */
+/** 倒した者を除き、敵が残っていなければ勝利に、残っていれば敵の HP を回復し、グループを前進させる（REQ-89, 201, 206）。全滅していないことを、呼ぶ側が確かめておく */
 export function closeRound(game: Game, context: Context): Accepted {
   // 毒で倒れた者も、姿を現す（REQ-160）
   const swept = sweep(revealDown(game))
-  if (engaged(swept).length > 0) return accept(identify(regenerate(swept, context), context))
+  if (engaged(swept).length > 0) {
+    const advanced = advanceGroups(regenerate(swept, context), context)
+    return accept(identify(advanced.game, context), advanced.events)
+  }
   const left = leaveCombat(swept)
-  const rewarded = giveRewards(left.game, combatOf(swept).fallen, context)
-  return accept(rewarded.game, [{ type: 'CombatWon' }, ...left.events, ...rewarded.events])
+  const { fallen } = combatOf(swept)
+  const rewarded = giveRewards(left.game, fallen, context)
+  const isBeaten = fallen.length > 0
+  return accept(rewarded.game, [
+    { type: isBeaten ? 'CombatWon' : 'AllFoesFled' },
+    ...left.events,
+    ...rewarded.events,
+  ])
 }
 
 /** 参加している敵の HP の回復。T-09 のダイスの最大を超えない */
@@ -443,22 +454,30 @@ function regenerate(game: Game, { tables }: Context): Game {
   })
 }
 
+const hasAlive = ({ members }: MonstersView['groups'][number]): boolean => members.some(({ hp }) => hp > 0)
+
 /** 倒した者と、全員を倒したグループを除く。全滅した組は、逃げ道や増援の通り道をふさがないように、階からも除く */
 function sweep(game: Game): Game {
   const combat = combatOf(game)
   const participants = new Set(combat.participants)
   const fallen = [...combat.fallen]
+  // グループが減ると、組の中の順番が変わる
+  const line = groupsOf(game).flatMap(({ monsterParty, group, found }) => {
+    if (!hasAlive(found)) return []
+    const groups = engaged(game).find(({ id }) => id === monsterParty)?.groups ?? []
+    return [{ monsterParty, group: groups.slice(0, group).filter(hasAlive).length }]
+  })
   const swept = changeParties(game, (party) => {
     if (!participants.has(party.id)) return party
     const groups = party.groups
       .map((group) => ({ ...group, members: group.members.filter(({ hp }) => hp > 0) }))
       .filter(({ members }) => members.length > 0)
     if (groups.length > 0) return { ...party, groups }
-    fallen.push(recordFallen(game, party))
+    if (combat.beaten.includes(party.id)) fallen.push(recordFallen(game, party))
     return undefined
   })
   const left = engaged(swept).map(({ id }) => id)
-  return { ...swept, combat: { ...combat, participants: left, fallen } }
+  return { ...swept, combat: { ...combat, participants: left, line, fallen } }
 }
 
 // --- 逃走 ----------------------------------------------------------------------
