@@ -12,7 +12,8 @@
     "limits",
     "misaligned",
     "initialGold",
-    "resistance"
+    "resistance",
+    "spellResistance"
   ],
   "properties": {
     "classes": {
@@ -308,6 +309,46 @@
               }
             }
           }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "spellResistance": {
+      "type": "object",
+      "description": "敵の呪文への耐性（REQ-146）。防ぐと、ダメージは半分、状態は受けない",
+      "additionalProperties": false,
+      "required": ["classes", "percentPerLevel", "maxPercent", "sources"],
+      "properties": {
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "クラスごとの確率",
+            "additionalProperties": false,
+            "required": ["id", "basePercent"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/CharacterClass"
+              },
+              "basePercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "percentPerLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
         },
         "sources": {
           "$ref": "#/$defs/Sources"

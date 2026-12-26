@@ -1,0 +1,1521 @@
+{
+  "spells": [
+    {
+      "id": "katino",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Asleep",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 20
+        },
+        "memberResist": {
+          "type": "Level",
+          "percentPerLevel": 20
+        },
+        "immuneKinds": [],
+        "needsSleepable": true
+      },
+      "summary": "敵1グループを眠らせる（レベル5以上には効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "halito",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "Foe",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 1,
+          "sides": 8,
+          "bonus": 0
+        },
+        "element": "Fire",
+        "onlyKind": null
+      },
+      "summary": "敵1体に 1〜8 のダメージ（炎）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性に強い相手にも同じダメージ。ほかの炎の呪文に揃える"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "mogref",
+      "usableIn": ["Combat"],
+      "target": "Caster",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": -2
+      },
+      "summary": "唱えた者の AC を 2 良くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "dilto",
+      "usableIn": ["Combat"],
+      "target": "FoeGroup",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": 2
+      },
+      "summary": "敵1グループの AC を 2 悪くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "melito",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 1,
+          "sides": 8,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 1〜8 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "morlis",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": 3
+      },
+      "summary": "敵1グループの AC を 3 悪くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "mahalito",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 4,
+          "sides": 6,
+          "bonus": 0
+        },
+        "element": "Fire",
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 4〜24 のダメージ（炎）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "molito",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 3,
+          "sides": 6,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 3〜18 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "mamorlis",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "AllFoes",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": 3
+      },
+      "summary": "全ての敵の AC を 3 悪くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "lahalito",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 6,
+          "sides": 6,
+          "bonus": 0
+        },
+        "element": "Fire",
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 6〜36 のダメージ（炎）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "dalto",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 6,
+          "sides": 6,
+          "bonus": 0
+        },
+        "element": "Cold",
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 6〜36 のダメージ（冷気）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "tzalik",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "Foe",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 2,
+          "sides": 18,
+          "bonus": 22
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "敵1体に 24〜58 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
+          "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "madalto",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 8,
+          "sides": 8,
+          "bonus": 0
+        },
+        "element": "Cold",
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 8〜64 のダメージ（冷気）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "makanito",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "AllFoes",
+      "duration": "Instant",
+      "effect": {
+        "type": "Perish",
+        "maxLevel": 7,
+        "immuneKinds": ["Undead"]
+      },
+      "summary": "レベル7以下の敵を全て窒息させる（アンデッドには効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "lakanito",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Dead",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 6
+        },
+        "memberResist": null,
+        "immuneKinds": ["Undead"],
+        "needsSleepable": false
+      },
+      "summary": "敵1グループを窒息させる（アンデッドには効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典のこの版は、アンデッドにも効く。ほかの資料と MAKANITO に合わせ、効かないことにする"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "ladalto",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 2,
+          "sides": 33,
+          "bonus": 32
+        },
+        "element": "Cold",
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 34〜98 のダメージ（冷気）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
+          "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "mamogref",
+      "usableIn": ["Combat"],
+      "target": "Ally",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": -10
+      },
+      "summary": "味方1人の AC を 10 良くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "zilwan",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "Foe",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 10,
+          "sides": 200,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": "Undead"
+      },
+      "summary": "アンデッド1体に 10〜2000 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "tiltowait",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "AllFoes",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 10,
+          "sides": 15,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "全ての敵に 10〜150 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "dios",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Ally",
+      "duration": "Instant",
+      "effect": {
+        "type": "Heal",
+        "dice": {
+          "count": 1,
+          "sides": 8,
+          "bonus": 0
+        },
+        "full": false,
+        "cures": []
+      },
+      "summary": "味方1人の HP を 1〜8 回復する",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "badios",
+      "usableIn": ["Combat"],
+      "target": "Foe",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 1,
+          "sides": 8,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "敵1体に 1〜8 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "kalki",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": -1
+      },
+      "summary": "全員の AC を 1 良くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "porfic",
+      "usableIn": ["Combat"],
+      "target": "Caster",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": -4
+      },
+      "summary": "唱えた者の AC を 4 良くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "montino",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Silenced",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 10
+        },
+        "memberResist": {
+          "type": "Category",
+          "category": "Silence"
+        },
+        "immuneKinds": [],
+        "needsSleepable": false
+      },
+      "summary": "敵1グループを黙らせ、呪文を封じる（レベル10以上には効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "manifo",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Paralyzed",
+        "foeResist": {
+          "basePercent": 50,
+          "percentPerLevel": 5
+        },
+        "memberResist": null,
+        "immuneKinds": [],
+        "needsSleepable": false
+      },
+      "summary": "敵1グループを麻痺させる（レベル10以上には効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "資料の改造 WC014 の値（50% ＋ 5% × レベルで防ぐ）。元の版では、効いても何も起きない"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "matu",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": -2
+      },
+      "summary": "全員の AC を 2 良くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "lomilwa",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Party",
+      "duration": "WholeExpedition",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": 0
+      },
+      "summary": "冒険の間、暗闇を照らす",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "latumapic",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Party",
+      "duration": "WholeExpedition",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": 0
+      },
+      "summary": "冒険の間、敵の正体が分かる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "dialko",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Ally",
+      "duration": "Instant",
+      "effect": {
+        "type": "Heal",
+        "dice": null,
+        "full": false,
+        "cures": ["Asleep", "Paralyzed"]
+      },
+      "summary": "味方1人の眠りと麻痺を治す",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "bamatu",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "ArmorClass",
+        "change": -4
+      },
+      "summary": "全員の AC を 4 良くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "bariko",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 1,
+          "sides": 10,
+          "bonus": 5
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 6〜15 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
+          "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "dial",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Ally",
+      "duration": "Instant",
+      "effect": {
+        "type": "Heal",
+        "dice": {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        "full": false,
+        "cures": []
+      },
+      "summary": "味方1人の HP を 2〜16 回復する",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "latumofis",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Ally",
+      "duration": "Instant",
+      "effect": {
+        "type": "Heal",
+        "dice": null,
+        "full": false,
+        "cures": ["Poisoned"]
+      },
+      "summary": "味方1人の毒を消す",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "maporfic",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Party",
+      "duration": "WholeExpedition",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": -2
+      },
+      "summary": "冒険の間、全員の AC を 2 良くする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "badial",
+      "usableIn": ["Combat"],
+      "target": "Foe",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "敵1体に 2〜16 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "dialma",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Ally",
+      "duration": "Instant",
+      "effect": {
+        "type": "Heal",
+        "dice": {
+          "count": 3,
+          "sides": 8,
+          "bonus": 0
+        },
+        "full": false,
+        "cures": []
+      },
+      "summary": "味方1人の HP を 3〜24 回復する",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "badi",
+      "usableIn": ["Combat"],
+      "target": "Foe",
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Dead",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 10
+        },
+        "memberResist": {
+          "type": "Level",
+          "percentPerLevel": 10
+        },
+        "immuneKinds": ["Undead"],
+        "needsSleepable": false
+      },
+      "summary": "敵1体の心臓を止める（アンデッドとレベル10以上には効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "V のマニュアルに合わせ、心臓のないアンデッドには効かないことにする"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "badialma",
+      "usableIn": ["Combat"],
+      "target": "Foe",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 3,
+          "sides": 8,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "敵1体に 3〜24 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "litokan",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 3,
+          "sides": 8,
+          "bonus": 0
+        },
+        "element": "Fire",
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 3〜24 のダメージ（炎）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "madi",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Ally",
+      "duration": "Instant",
+      "effect": {
+        "type": "Heal",
+        "dice": null,
+        "full": true,
+        "cures": ["Asleep", "Paralyzed", "Petrified", "Poisoned"]
+      },
+      "summary": "味方1人の HP を全て回復し、沈黙と死のほかを治す",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "original",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "mabadi",
+      "usableIn": ["Combat"],
+      "target": "Foe",
+      "duration": "Instant",
+      "effect": {
+        "type": "LeaveHp",
+        "dice": {
+          "count": 1,
+          "sides": 8,
+          "bonus": 0
+        }
+      },
+      "summary": "敵1体の HP を 1〜8 にする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、HP が増えることもある。減るだけにする"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "lorto",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 6,
+          "sides": 6,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 6〜36 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "kakamen",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 2,
+          "sides": 11,
+          "bonus": 16
+        },
+        "element": "Fire",
+        "onlyKind": null
+      },
+      "summary": "敵1グループに 18〜38 のダメージ（炎）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
+          "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた。炎なのは、V の別名（FIRE WIND）からの推定"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "malikto",
+      "usableIn": ["Combat"],
+      "target": "AllFoes",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 12,
+          "sides": 6,
+          "bonus": 0
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "全ての敵に 12〜72 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "mabariko",
+      "usableIn": ["Combat"],
+      "target": "AllFoes",
+      "duration": "Instant",
+      "effect": {
+        "type": "Damage",
+        "dice": {
+          "count": 2,
+          "sides": 21,
+          "bonus": 16
+        },
+        "element": null,
+        "onlyKind": null
+      },
+      "summary": "全ての敵に 18〜58 のダメージ",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
+          "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import type { Alignment, MonsterGroup, Race, SavedGame } from '../generated/save-data.ts'
+import type { School } from '../generated/t07-spell-learning.ts'
 import { initialStock } from './shop.ts'
 import type { Tables } from './tables.ts'
 
@@ -22,12 +23,22 @@ export type Phase =
       readonly bonus: number
     }
 
+/** 参加しているグループ。戦闘の間だけの変化も持つ */
+export interface LinedGroup {
+  readonly monsterParty: number
+  readonly group: number
+  /** 呪文による AC の増減。なければ 0 */
+  readonly acChange?: number
+  /** 唱え続けて下がった、呪文のレベル。なければ 0 */
+  readonly tired?: Readonly<Record<School, number>>
+}
+
 /** 戦闘の間だけある状態。ID はキャラクターかモンスターパーティの番号 */
 export interface CombatState {
   readonly round: number
   readonly participants: readonly number[]
   /** 参加しているグループの並び。前から順に、組をまたいで並ぶ（REQ-206）。group は、その組の中の順番（0 から） */
-  readonly line: readonly { readonly monsterParty: number; readonly group: number }[]
+  readonly line: readonly LinedGroup[]
   /** 友好的だった参加者。抜けたときに戻す（REQ-159） */
   readonly wasFriendly: readonly number[]
   readonly summoned: DeepReadonly<MonsterGroup[]>
@@ -37,8 +48,10 @@ export interface CombatState {
   readonly exposedCharacters: readonly number[]
   /** 開始時に死亡していた者（REQ-109） */
   readonly deadAtStart: readonly number[]
-  /** CombatOnly の呪文の ID */
+  /** 効いている、戦闘の間だけの呪文の ID。味方と敵の、どちらにかけたものも入る */
   readonly effects: readonly string[]
+  /** 呪文による、味方の AC の増減。唱えるたびに足す */
+  readonly acChanges: readonly { readonly character: number; readonly change: number }[]
   /** この戦闘で、レベルを下げられた者（REQ-197） */
   readonly drained: readonly number[]
   /** 奇襲したか。最初のラウンドが終わると false になる */

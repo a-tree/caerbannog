@@ -232,3 +232,40 @@ test('誰も傷つけないブレスが続いたら、1行にまとめる', () =
     ({ type: 'Breathed', foe: { monsterId, identified: true }, element: 'LevelDrain', damages: [] }) as const
   expect(news(harmless('orc'), harmless('orc'), harmless('kobold'))).toHaveLength(2)
 })
+
+test('REQ-93: 呪文の知らせ。良くなったか、効いたか、誰に起きたかが分かる', () => {
+  const orc = { monsterId: 'orc', identified: true }
+  const name = tables.monsters.monsters.find(({ id }) => id === 'orc')?.name ?? ''
+  expect(
+    news(
+      { type: 'SpellCast', character: 1, spell: 'halito' },
+      { type: 'FoesHurt', foe: orc, amounts: [3, 0], killed: 1 },
+      { type: 'FoesHurt', foe: orc, amounts: [0], killed: 0 },
+      { type: 'FoesAfflicted', foe: orc, status: 'Silenced', count: 2 },
+      { type: 'FoesAfflicted', foe: orc, status: 'Asleep', count: 0 },
+      { type: 'MembersAcChanged', characters: [1], change: -4 },
+      { type: 'MembersAcChanged', characters: [1], change: 2 },
+    ),
+  ).toEqual([
+    `${NAME}は HALITO を唱えた`,
+    `${name}に 3、0 のダメージ。1体を倒した！`,
+    `${name}には効かなかった`,
+    `${name} 2体を黙らせた`,
+    `${name}には効かなかった`,
+    `${NAME}の守りが 4 強まった`,
+    `${NAME}の守りが 2 弱まった`,
+  ])
+})
+test('REQ-109: 街に戻ったときの知らせに、最後のラウンドの呪文を並べない', () => {
+  const lines = homecomingNews(
+    [
+      { type: 'FoeSpellCast', foe: { monsterId: 'orc', identified: true }, spell: 'halito' },
+      { type: 'SpellHurt', damages: [{ character: 1, amount: 3 }] },
+      { type: 'VoiceReturned', character: 1 },
+      { type: 'PartyWiped' },
+    ],
+    game,
+    tables,
+  )
+  expect(lines).toEqual([...news({ type: 'PartyWiped' }), '街に戻りました'])
+})

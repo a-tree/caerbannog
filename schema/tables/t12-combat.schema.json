@@ -18,7 +18,8 @@
     "breath",
     "callHelp",
     "runAway",
-    "advance"
+    "advance",
+    "foeSpells"
   ],
   "properties": {
     "initiative": {
@@ -617,6 +618,80 @@
           "$ref": "#/$defs/Sources"
         }
       }
+    },
+    "foeSpells": {
+      "type": "object",
+      "description": "敵の呪文（T-09 の mageSpells と priestSpells）。ブレスなどより先に、MAGE、PRIEST の順に判定する",
+      "additionalProperties": false,
+      "required": ["percent", "mageLowerPercent", "favoredPercent", "restDie", "mage", "priest", "sources"],
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "唱える確率"
+        },
+        "mageLowerPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "MAGE の呪文のレベルを、続けて1つずつ下げる確率"
+        },
+        "favoredPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "favored を選ぶ確率"
+        },
+        "restDie": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "唱えるたびに、1 ÷（グループの生きている数 ＋ この値）の確率で、そのグループの系統のレベルが1下がる"
+        },
+        "mage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "そのレベルで唱える呪文（T-08 の ID）",
+            "additionalProperties": false,
+            "required": ["favored", "other"],
+            "properties": {
+              "favored": {
+                "$ref": "#/$defs/Id"
+              },
+              "other": {
+                "$ref": "#/$defs/Id"
+              }
+            }
+          },
+          "minItems": 7,
+          "maxItems": 7,
+          "description": "レベル1〜7の MAGE の呪文"
+        },
+        "priest": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "そのレベルで唱える呪文（T-08 の ID）",
+            "additionalProperties": false,
+            "required": ["favored", "other"],
+            "properties": {
+              "favored": {
+                "$ref": "#/$defs/Id"
+              },
+              "other": {
+                "$ref": "#/$defs/Id"
+              }
+            }
+          },
+          "minItems": 7,
+          "maxItems": 7,
+          "description": "レベル1〜7の PRIEST の呪文"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
     }
   },
   "$defs": {
@@ -720,6 +795,12 @@
           "description": "足す数"
         }
       }
+    },
+    "Id": {
+      "type": "string",
+      "description": "ID",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 64
     }
   }
 }

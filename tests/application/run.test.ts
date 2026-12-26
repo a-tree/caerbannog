@@ -10,6 +10,7 @@ import { monster, scenarioWithMonsters, walkIn, type Parts } from '../domain/wal
 
 const HALL = ['------------', '|<@.......>|', '|..........|', '------------']
 
+/** 動かない敵を置けるように、麻痺が解けない規則で歩く */
 function run(direction: Direction, edit?: (parts: Parts) => void, rows = HALL, scenario = scenarioWith({})) {
   const { game } = walkIn(rows, edit, { scenario })
   const session = createSession(
@@ -18,7 +19,7 @@ function run(direction: Direction, edit?: (parts: Parts) => void, rows = HALL, s
       download: () => undefined,
       parse: () => Promise.reject(new Error('使わない')),
     },
-    { rules, tables },
+    { rules: { ...rules, wakePercent: { ...rules.wakePercent, paralyzedPerLevel: 0 } }, tables },
     game,
   )
   let updates = 0
@@ -165,9 +166,8 @@ describe('REQ-36: 大文字の移動', () => {
 
   test('見えているモンスターに気づかれたら止まる', () => {
     const rows = ['------------', '|<@.......>|', '|..........|', '------------']
-    // 動けないが、見ることはできる相手
     const watcher = ({ floor }: Parts) => {
-      const members = [{ hp: 3, status: 'Paralyzed' as const, silenced: false }]
+      const members = [{ hp: 3, status: 'Ok' as const, silenced: false }]
       floor.monsters.push({
         ...{ ...monster(1600, 10, 2), mode: 'IdleWandering' },
         groups: [{ monsterId: 'm1', identified: false, members }],

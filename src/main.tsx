@@ -8,6 +8,7 @@ import classAbilities from './data/t03-class-abilities.json'
 import experience from './data/t04-experience.json'
 import items from './data/t05-items.json'
 import spellLearning from './data/t07-spell-learning.json'
+import spells from './data/t08-spells.json'
 import monsters from './data/t09-monsters.json'
 import traps from './data/t10-traps.json'
 import townServices from './data/t11-town-services.json'
@@ -21,6 +22,7 @@ import type { ClassAbilities } from './generated/t03-class-abilities.ts'
 import type { Experience } from './generated/t04-experience.ts'
 import type { Items } from './generated/t05-items.ts'
 import type { SpellLearning } from './generated/t07-spell-learning.ts'
+import type { Spells } from './generated/t08-spells.ts'
 import type { Monsters } from './generated/t09-monsters.ts'
 import type { Traps } from './generated/t10-traps.ts'
 import type { TownServices } from './generated/t11-town-services.ts'
@@ -44,6 +46,7 @@ const tables = {
   experience: experience as Experience,
   items: items as Items,
   spellLearning: spellLearning as SpellLearning,
+  spells: spells as Spells,
   monsters: monsters as Monsters,
   traps: traps as Traps,
   townServices: townServices as TownServices,

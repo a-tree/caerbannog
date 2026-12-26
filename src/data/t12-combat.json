@@ -360,5 +360,80 @@
         "note": "原典は、比べ方の違いで確率が 1% 高い。30% ちょうどにした"
       }
     ]
+  },
+  "foeSpells": {
+    "percent": 75,
+    "mageLowerPercent": 29,
+    "favoredPercent": 66,
+    "restDie": 2,
+    "mage": [
+      {
+        "favored": "katino",
+        "other": "halito"
+      },
+      {
+        "favored": "dilto",
+        "other": "halito"
+      },
+      {
+        "favored": "molito",
+        "other": "mahalito"
+      },
+      {
+        "favored": "dalto",
+        "other": "lahalito"
+      },
+      {
+        "favored": "lahalito",
+        "other": "madalto"
+      },
+      {
+        "favored": "madalto",
+        "other": "madalto"
+      },
+      {
+        "favored": "tiltowait",
+        "other": "tiltowait"
+      }
+    ],
+    "priest": [
+      {
+        "favored": "badios",
+        "other": "badios"
+      },
+      {
+        "favored": "montino",
+        "other": "montino"
+      },
+      {
+        "favored": "badios",
+        "other": "badial"
+      },
+      {
+        "favored": "badial",
+        "other": "badial"
+      },
+      {
+        "favored": "badialma",
+        "other": "badi"
+      },
+      {
+        "favored": "lorto",
+        "other": "mabadi"
+      },
+      {
+        "favored": "mabadi",
+        "other": "mabadi"
+      }
+    ],
+    "sources": [
+      {
+        "fields": ["percent", "mageLowerPercent", "favoredPercent", "restDie", "mage", "priest"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の ENEMYSPL）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "MAGE のレベル6の other は、資料の改造 WC021 の値（元の版は ZILWAN）。レベルが下がるのは、選んだときでなく唱えたとき"
+      }
+    ]
   }
 }

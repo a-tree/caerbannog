@@ -12,7 +12,7 @@ import type { DeepReadonly, Game, Phase } from './game.ts'
 import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
 import { enterDungeon, executeMovement, swapWith, type MovementCommand } from './movement.ts'
-import { deadMembers, hasAbleMember } from './party.ts'
+import { deadMembers, hasAbleMember, isDead } from './party.ts'
 import { canSee } from './pursuit.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
@@ -122,14 +122,14 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'ResolveRound': {
       if (game.mode !== 'Combat') return reject('WrongMode')
       const result = fightRound(game, command.actions, context)
-      return result.type === 'Rejected' ? result : endRound(result, context)
+      return result.type === 'Rejected' ? result : endRound(game, result, context)
     }
     case 'Flee': {
       if (game.mode !== 'Combat') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       const fled = tryFlee(game, context)
       return typeof fled === 'string'
-        ? endRound(failToFlee(game, fled, context), context)
+        ? endRound(game, failToFlee(game, fled, context), context)
         : settle(game, fled, context)
     }
     case 'StartCreation':
@@ -182,12 +182,12 @@ function answerFriendly(
   }
 }
 
-/** ラウンドの終わり。毒と品による HP の増減を、勝敗の判定より先に行う。相打ちなら全滅になる（REQ-174） */
-function endRound({ game, events }: Accepted, context: Context): Accepted {
+/** ラウンドの終わり。before は、ラウンドの初めの状態。毒と品による HP の増減を、勝敗の判定より先に行う。相打ちなら全滅になる（REQ-174） */
+function endRound(before: Game, { game, events }: Accepted, context: Context): Accepted {
   const ended = endTurn(game, combatOf(game).deadAtStart, context)
   const told = [...events, ...ended.events]
   if (ended.game.mode !== 'Combat') return accept(ended.game, told)
-  const closed = closeRound(ended.game, context)
+  const closed = closeRound(ended.game, before, context)
   return accept(closed.game, [...told, ...closed.events])
 }
 
@@ -263,7 +263,7 @@ export function advance(game: Game, context: Context): Accepted {
   return monsterTurn(game, context)
 }
 
-/** 眠っている味方の目覚め → モンスターの行動（REQ-172） */
+/** 眠っている味方の目覚めと、沈黙の回復 → モンスターの行動（REQ-172, 207） */
 function monsterTurn(game: Game, context: Context): Accepted {
   const { dice, rules, tables } = context
   const probability = rules.wakePercent.individual / 100
@@ -271,7 +271,17 @@ function monsterTurn(game: Game, context: Context): Accepted {
     const sleeping = game.roster.some((c) => c.id === id && c.status === 'Asleep')
     return sleeping && dice.chance({ kind: 'Wake', character: id }, probability)
   })
-  const roster = game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' as const } : c))
+  // 戦闘が続いていれば、ラウンドの終わりに判定してある
+  const voiced = game.party.members.filter((id) => {
+    const isSilenced =
+      game.mode !== 'Combat' && game.roster.some((c) => c.id === id && c.silenced && !isDead(c))
+    return isSilenced && dice.chance({ kind: 'VoiceReturns', character: id }, rules.wakePercent.voice / 100)
+  })
+  const roster = game.roster.map((c) => ({
+    ...c,
+    status: woken.includes(c.id) ? ('Ok' as const) : c.status,
+    silenced: c.silenced && !voiced.includes(c.id),
+  }))
   const acted = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, context)
   // 戦闘に入っても、入力を待つ状態になったので、見えている所を記録する
   const seen = game.mode === 'Exploration' ? recordSeen(acted.game, tables) : acted.game
@@ -279,6 +289,7 @@ function monsterTurn(game: Game, context: Context): Accepted {
     seen.mode === 'Combat' && besieging(seen).length > 0 ? { ...seen, phase: { kind: 'JoinPhase' } } : seen
   return accept(next, [
     ...woken.map((character) => ({ type: 'WokeUp' as const, character })),
+    ...voiced.map((character) => ({ type: 'VoiceReturned' as const, character })),
     ...acted.events,
     ...(isNoticed(game, next, tables) ? [{ type: 'Noticed' as const }] : []),
   ])

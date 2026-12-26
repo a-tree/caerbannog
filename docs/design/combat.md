@@ -2,16 +2,16 @@
 
 何が起きるかの正は [requirements.md](../requirements/requirements.md) の「戦闘」、値の正は T-12（[t12-combat.json](../../src/data/t12-combat.json)）、T-03、T-05、T-09。ここには式と、行動を決める順を書く。式は、断りがなければ Wizardry I（Apple II 版の逆コンパイル）のもの。
 
-実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)。
+実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)、呪文が [spells.ts](../../src/domain/spells.ts)。
 
 ## ラウンドの順
 
 1. 味方の行動の順番を、並び順に決める
-2. 敵の行動を、前のグループから順に決める。ブレスなどを行うか、打撃が届くか、誰を狙うか、行動の順番
+2. 敵の行動を、前のグループから順に決める。呪文を唱えるか（1人を狙うものは、狙う者も）、ブレスなどを行うか、打撃が届くか、誰を狙うか、行動の順番
 3. 順番の小さい者から行動する。同じなら、味方（並び順）、敵（グループの順）の順
 4. ラウンドの初めから隠れていた者が、見つかるかの判定
 5. 毒と、持っている品による HP の増減 → 全滅の判定 → 倒した敵を除く（全滅した組は階からも消え、そのマスは空く）→ 勝利の判定
-6. 続くなら、敵の HP の回復 → グループの前進 → 正体を見破る判定
+6. 続くなら、ラウンドの初めから沈黙していた者の声が戻るかの判定 → 敵の HP の回復 → グループの前進 → 正体を見破る判定
 7. `MonsterTurn` → `JoinCombat`（[ADR 0002](../adr/0002-game-state-transitions.md)）
 
 - 奇襲したときの最初のラウンドと、逃走に成功したラウンドでは、2 を行わない
@@ -61,6 +61,7 @@
 
 | 行動 | 行う確率 | 結果 |
 | --- | --- | --- |
+| 呪文 | 下の「敵が唱える」 | 下の「呪文」 |
 | ブレス | 60% | 全員に、吐いた者の今の HP ÷ 2（端数切り捨て）のダメージ。耐性（T-03 の `Breath`）と、属性を防ぐ品で、それぞれ半分（端数切り上げ） |
 | 仲間を呼ぶ | 75%。グループの生きている者が4体以下のときだけ | レベル × 5% の確率で1体が来る。すでに9体なら来ない。沈黙は、呼んだ者と同じ |
 | 逃げ出す | 65%。味方のレベルの合計が敵を上回るとき（下の逃走と同じ比べ方。ラウンドの初めに比べる）だけ | 倒した者と同じく `hp` を 0 にし、ラウンドの終わりに除く。`combat.beaten` には覚えない |
@@ -82,6 +83,30 @@
 - 敵が狙うのは「隠れていない前列」と「前のラウンドで姿を現した者」。誰もいなければ、敵は打撃をしない
 - 敵の打撃は、狙った者が隠れていれば無効 → かばう者がいれば、その者に替える → 種類への防御、の順に処理する
 - かばう者は行動の順番を持たず、ラウンドの初めから、行動できる間だけ効く。受けるダメージの倍率は [rules.json](../../src/data/rules.json) の `coverDamageMultiplier`
+
+## 呪文
+
+効果の正は T-08（[t08-spells.json](../../src/data/t08-spells.json)）。
+
+味方が唱える:
+
+- 敵1体の呪文は、打撃と同じ決め方で、グループの中の1体に当たる
+- ダメージは1体ごとに、無効化（T-09 の `spellImmunity`）→ ダイス → 属性に強い敵（`resists`）なら半分、の順に決める
+- 奇襲したラウンドには、唱えられない
+- 状態は、敵が (`basePercent` ＋ `percentPerLevel` × 敵のレベル)% で防ぐ
+
+敵が唱える（値は T-12 の `foeSpells`）:
+
+1. MAGE の呪文を持てば 75% で唱える。唱えないか持たなければ、PRIEST の呪文も同じように判定する
+2. MAGE なら、29% の確率で続く限り、使うレベルを1つずつ下げる
+3. そのレベルの2つの呪文から、66% で `favored`、残りで `other` を選ぶ
+4. 唱えるたびに、1 ÷（グループの生きている数 ＋ 2）の確率で、そのグループのその系統のレベルが 1 下がる（戦闘の間だけ。0 になれば唱えない）。原典では、選んだときに下がる
+
+- 沈黙している敵も唱えようとして、失敗する
+- 味方のダメージは、耐性（T-03 の `spellResistance`）で半分、属性を防ぐ品でさらに半分。状態は、耐性か、T-08 の `memberResist` の確率のどちらかで防ぐ
+- 半分にするときの端数は、どれも切り上げる
+
+戦闘の間だけの変化は、敵のグループの分（AC と、下がった呪文のレベル）を `combat.line`、味方の AC を `combat.acChanges` に持つ。
 
 ## 武器の射程
 
@@ -118,4 +143,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文（敵が唱えるものも）、使う、召喚。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。使う、召喚、T-08 にまだない呪文（PONTI、V 独自の仕組みの呪文、願いの呪文、MALOR、LOKTOFEIT など）、キャンプと移動画面での呪文。

@@ -3,12 +3,12 @@ import type { ArrowTrap, FloorTrap, PitTrap } from '../generated/t10-traps.ts'
 import { resists } from './afflictions.ts'
 import { floorAt, isGround, isSameCell, monsterAt, placeOf } from './cells.ts'
 import { rollDice } from './dice.ts'
-import { armorClass } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { safePlaces } from './judgement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import { resistChance } from './resistance.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
+import { currentArmorClass } from './spells.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { loseHp } from './wipe.ts'
 
@@ -71,7 +71,10 @@ function shoot(
   )
   const { id } = target
   const { armorDie } = tables.traps.evasion
-  const hits = chanceOf(armorClass(target, tables) + placeOf(game).position.depth + hitBonus, armorDie)
+  const hits = chanceOf(
+    currentArmorClass(game, target, tables) + placeOf(game).position.depth + hitBonus,
+    armorDie,
+  )
   if (!dice.chance({ kind: 'TrapHits', character: id }, hits)) {
     return accept(game, [{ type: 'ArrowMissed', character: id }])
   }

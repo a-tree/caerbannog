@@ -18,3 +18,12 @@ export function resistChance(
   const value = Math.max(minimum, base - grown - classBonus - raceBonus)
   return Math.max(0, die - value) / die
 }
+
+/** 敵の呪文を防ぐ確率（REQ-146）。防ぐと、ダメージは半分、状態は受けない */
+export function spellResistChance(
+  { class: chosen, level }: Pick<Member, 'class' | 'level'>,
+  { classAbilities: { spellResistance } }: Tables,
+): number {
+  const { classes, percentPerLevel, maxPercent } = spellResistance
+  return Math.min(maxPercent, rowOf(classes, chosen).basePercent + percentPerLevel * level) / 100
+}

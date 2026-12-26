@@ -1,5 +1,5 @@
-import { armorClass } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
+import { currentArmorClass } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { conditionOf, shortClass, stealthOf } from './labels.ts'
 
@@ -25,7 +25,7 @@ export function PartyStatus({ game, tables }: { readonly game: Game; readonly ta
             <tr key={c.id}>
               <td className="name">{c.name}</td>
               <td>{shortClass(c)}</td>
-              <td>{armorClass(c, tables)}</td>
+              <td>{currentArmorClass(game, c, tables)}</td>
               <td>
                 {c.hp}/{c.maxHp}
               </td>

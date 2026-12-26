@@ -1,7 +1,7 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import type { FleeFailure } from '../domain/result.ts'
+import type { FleeFailure, SpellStatus } from '../domain/result.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
@@ -25,30 +25,100 @@ const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent):
   event.foe.monsterId === before.foe.monsterId &&
   event.foe.identified === before.foe.identified
 
+/** 街に戻った知らせは1つの文につなげて出すので、省くもの。最後のラウンドの、一打や呪文ずつ */
+const IS_BLOW: Record<GameEvent['type'], boolean> = {
+  VoiceReturned: true,
+  MemberAttacked: true,
+  MonsterAttacked: true,
+  TargetGone: true,
+  Breathed: true,
+  CalledHelp: true,
+  FoeRanAway: true,
+  GroupAdvanced: true,
+  AttackWarded: true,
+  FoeBeheaded: true,
+  Hid: true,
+  HideFailed: true,
+  TargetLost: true,
+  HiderSpotted: true,
+  Backstabbed: true,
+  Covered: true,
+  Dispelled: true,
+  SpellCast: true,
+  FoeSpellCast: true,
+  SpellInaudible: true,
+  AllyGone: true,
+  FoesHurt: true,
+  FoesAfflicted: true,
+  FoesExposed: true,
+  MembersAcChanged: true,
+  Healed: true,
+  Cured: true,
+  SpellLasts: true,
+  SpellHurt: true,
+  Silenced: true,
+  HeartStopped: true,
+  SpellFailed: true,
+  ItemPickedUp: false,
+  ItemLeft: false,
+  KeyItemFound: false,
+  ConditionAchieved: false,
+  CurseDetected: false,
+  TrapSprung: false,
+  Hurt: false,
+  ArrowMissed: false,
+  Poisoned: false,
+  FellAsleep: false,
+  Paralyzed: false,
+  Petrified: false,
+  StillHeld: false,
+  HoldEnded: false,
+  OneTimeEventOccurred: false,
+  RepeatableEventOccurred: false,
+  WarpRegistered: false,
+  GoalFulfilled: false,
+  GoalIncomplete: false,
+  ScenarioCompleted: false,
+  AbrielUnlocked: false,
+  Died: false,
+  PartyWiped: false,
+  Noticed: false,
+  WokeUp: false,
+  CombatStarted: false,
+  LevelDrained: false,
+  LifeDrained: false,
+  Beheaded: false,
+  Reinforced: false,
+  Fled: false,
+  FleeFailed: false,
+  CombatWon: false,
+  AllFoesFled: false,
+  ChestLeft: false,
+  XpGained: false,
+  HiddenDoorFound: false,
+  TrapFound: false,
+  NothingFound: false,
+  DoorUnlocked: false,
+  UnlockFailed: false,
+  TrapDisarmed: false,
+  DisarmFailed: false,
+  ChestInspected: false,
+  InspectFailed: false,
+  GoldFound: false,
+  ChestEmpty: false,
+  CursedItemEquipped: false,
+  LeveledUp: false,
+  SpellLearned: false,
+  AttributeChanged: false,
+  DiedOfOldAge: false,
+}
+
 /** 街に戻ったときの知らせ。戻るきっかけになったことを先に、達成を後に並べる */
 export function homecomingNews(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
   const isResult = ({ type }: GameEvent) => type === 'ScenarioCompleted' || type === 'AbrielUnlocked'
-  // 1つの文につなげて出すので、最後のラウンドの一打ずつは省く
-  const isBlow = ({ type }: GameEvent) =>
-    type === 'MemberAttacked' ||
-    type === 'MonsterAttacked' ||
-    type === 'TargetGone' ||
-    type === 'AttackWarded' ||
-    type === 'FoeBeheaded' ||
-    type === 'Hid' ||
-    type === 'HideFailed' ||
-    type === 'TargetLost' ||
-    type === 'HiderSpotted' ||
-    type === 'Backstabbed' ||
-    type === 'Covered' ||
-    type === 'Dispelled' ||
-    type === 'Breathed' ||
-    type === 'CalledHelp' ||
-    type === 'FoeRanAway' ||
-    type === 'GroupAdvanced'
   return [
     ...newsOf(
-      events.filter((event) => !isResult(event) && !isBlow(event)),
+      events.filter((event) => !isResult(event) && !IS_BLOW[event.type]),
       game,
       tables,
     ),
@@ -72,8 +142,16 @@ const BREATHS: Record<Element, string> = {
   Petrify: '石の息',
 }
 
+const AFFLICTIONS: Record<SpellStatus, string> = {
+  Asleep: 'を眠らせた',
+  Silenced: 'を黙らせた',
+  Paralyzed: 'を麻痺させた',
+  Dead: 'を倒した！',
+}
+
 function textOf(event: GameEvent, game: Game, tables: Tables): string | string[] | undefined {
   const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
+  const spellName = (spell: string) => rowOf(tables.spellLearning.spells, spell).name
   const itemOf = (definitionId: string) => definitionOf(definitionId, tables).name
   switch (event.type) {
     case 'ItemPickedUp': {
@@ -215,6 +293,50 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       const attempt = `${nameOf(event.character)}は${foeName(event.foe, game, tables)}に解呪を試みた`
       return event.count === 0 ? `${attempt}が、効かなかった` : `${attempt}。${event.count}体を消し去った！`
     }
+    case 'SpellCast':
+      return `${nameOf(event.character)}は ${spellName(event.spell)} を唱えた`
+    case 'FoeSpellCast':
+      return `${foeName(event.foe, game, tables)}は ${spellName(event.spell)} を唱えた`
+    case 'SpellInaudible':
+      return '呪文は声にならなかった'
+    case 'SpellFailed':
+      return '何も起きなかった'
+    case 'SpellLasts':
+      return '呪文の力がパーティを包んだ'
+    case 'AllyGone':
+      return `${nameOf(event.character)}の呪文は、間に合わなかった`
+    case 'FoesHurt': {
+      const name = foeName(event.foe, game, tables)
+      if (event.amounts.every((amount) => amount === 0)) return `${name}には効かなかった`
+      const killed = event.killed === 0 ? '' : `。${event.killed}体を倒した！`
+      return `${name}に ${event.amounts.join('、')} のダメージ${killed}`
+    }
+    case 'FoesAfflicted': {
+      const name = foeName(event.foe, game, tables)
+      return event.count === 0
+        ? `${name}には効かなかった`
+        : `${name} ${event.count}体${AFFLICTIONS[event.status]}`
+    }
+    case 'FoesExposed':
+      return `${foeName(event.foe, game, tables)}の守りが ${event.change} 弱まった`
+    case 'MembersAcChanged': {
+      const names = event.characters.map(nameOf).join('、')
+      return `${names}の守りが ${Math.abs(event.change)} ${event.change < 0 ? '強まった' : '弱まった'}`
+    }
+    case 'Healed':
+      return `${nameOf(event.character)}の HP が ${event.amount} 回復した`
+    case 'Cured':
+      return `${nameOf(event.character)}は治った`
+    case 'SpellHurt': {
+      const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
+      return `${damages.join('、')}のダメージを受けた`
+    }
+    case 'Silenced':
+      return `${event.characters.map(nameOf).join('、')}は声が出なくなった`
+    case 'HeartStopped':
+      return `${event.characters.map(nameOf).join('、')}の心臓が止まった！`
+    case 'VoiceReturned':
+      return `${nameOf(event.character)}は声が出るようになった`
     case 'Reinforced':
       return '別のモンスターが戦闘に加わった！'
     case 'Fled':

@@ -77,7 +77,10 @@
   },
   "wakePercent": {
     "individual": 20,
-    "idleParty": 0.5
+    "idleParty": 0.5,
+    "voice": 30,
+    "paralyzedPerLevel": 7,
+    "paralyzedMax": 50
   },
   "sight": {
     "distance": 10,
