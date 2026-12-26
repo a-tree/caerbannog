@@ -37,6 +37,20 @@ test('REQ-63, 81: 射撃の結果を知らせる。見えない相手の名前�
     `${NAME}は見えない何かの首をはねた！`,
   ])
 })
+test('REQ-64, 81: 移動画面の呪文。見えない相手は、名前を伏せる', () => {
+  const lines = news(
+    { type: 'SpellMissed' },
+    { type: 'FoesHurt', foe: null, amounts: [3, 4], killed: 1 },
+    { type: 'FoesAfflicted', foe: null, status: 'Asleep', count: 2 },
+    { type: 'FoesExposed', foe: null, change: 3 },
+  )
+  expect(lines).toEqual([
+    '呪文は、何にも当たらなかった',
+    '見えない何かに 3、4 のダメージ。1体を倒した！',
+    '見えない何か 2体を眠らせた',
+    '見えない何かの守りが 3 弱まった',
+  ])
+})
 test('REQ-118: 呪いを見分けたら、その品の名前を知らせる', () => {
   const item = game.roster[0]?.inventory[0]?.item
   if (!item) throw new Error('見本に品がない')

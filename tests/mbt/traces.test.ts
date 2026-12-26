@@ -216,11 +216,8 @@ const ACTIONS: Record<string, Run> = {
   // モデルは弓を持たないので、撃つ者に持たせておき、比べる前に外す
   rangedAttack: ({ game }, after) => {
     const { c, target, hit } = after.picks
-    const to = game.monsters.get(target)?.position
-    if (c === undefined || !to) throw new Error('撃つ者か、相手が分からない')
-    const { position } = game
-    const [dx, dy] = [Math.sign(to.x - position.x), Math.sign(to.y - position.y)]
-    const direction = Object.entries(STEPS).find(([, s]) => s.dx === dx && s.dy === dy)?.[0] as Direction
+    if (c === undefined) throw new Error('撃つ者が分からない')
+    const direction = directionTo(game, target)
     const before = toGame(game)
     const bow = { id: 900, definitionId: 'long-bow', quantity: 1, curseKnown: false }
     const armed: Game = {
@@ -240,6 +237,18 @@ const ACTIONS: Record<string, Run> = {
       inventory: m.inventory.filter(({ item }) => item.id !== bow.id),
     }))
     return { ...step, game: { ...step.game, roster } }
+  },
+  // モデルの組は1つの塊なので、全員が眠るか、誰も眠らないかで比べる
+  castSpellInField: ({ game }, after) => {
+    const { c, target, sleep } = after.picks
+    if (c === undefined) throw new Error('唱える者が分からない')
+    const before = toGame(game)
+    const roster = before.roster.map((m) => ({ ...m, knownSpells: ['katino'] }))
+    const direction = directionTo(game, target)
+    const dice = scriptedDice(({ kind }) => kind === 'FoeWithstands' && sleep?.tag !== 'AllAsleep')
+    const command: Command = { type: 'CastInField', character: c, spell: 'katino', direction }
+    const step = run({ ...before, roster }, command, { ...context, dice, tables: sleepy })
+    return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
   },
   // 抽選（正体の見破り）は、必ず外れる
   moveIntoMonster: ({ game }, after) => {
@@ -333,6 +342,23 @@ const forgetSpells = (before: Game) => (c: Game['roster'][number]) => ({
 const smallLimit: Context = { ...context, rules: { ...rules, limits: { ...rules.limits, enemyGroups: 2 } } }
 const unlucky: Context = { ...context, dice: scriptedDice(() => false) }
 const isAt = (a: Position, b: Position) => a.depth === b.depth && a.x === b.x && a.y === b.y
+/** どのモンスターも眠る */
+const sleepy: Tables = {
+  ...tables,
+  monsters: {
+    ...tables.monsters,
+    monsters: tables.monsters.monsters.map((row) => ({ ...row, sleepable: true })),
+  },
+}
+/** モデルの、離れているかもしれないモンスターの方向 */
+function directionTo({ position, monsters }: ModelState['game'], id: number | undefined): Direction {
+  const to = id === undefined ? undefined : monsters.get(id)?.position
+  if (!to) throw new Error('相手が分からない')
+  const [dx, dy] = [Math.sign(to.x - position.x), Math.sign(to.y - position.y)]
+  const found = Object.entries(STEPS).find(([, step]) => step.dx === dx && step.dy === dy)
+  if (!found) throw new Error(`${id ?? ''} と同じ所にいる`)
+  return found[0] as Direction
+}
 /** モデルの、隣にいるモンスターの方向 */
 function towards({ position, monsters }: ModelState['game'], id: number): Direction {
   const to = monsters.get(id)?.position
@@ -528,7 +554,6 @@ function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState)
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
   8: ['move', 'restAndAmbush'],
-  9: ['castSpellInField'],
   11: [
     ...['castBuffInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
     'rejectCastLoktofeit',
@@ -623,8 +648,9 @@ const UNTRACED = [
   ...['pickUpItem', 'rejectPickUp', 'registerWarpOverMarker', 'registerWarpOverWarp', 'declineWarp'],
   ...['roundWithoutCommand', 'rejectTactic', 'cancelEffect'],
   'rejectRangedAttack',
-  // まだ作っていない（Issue #9、#11）
-  ...['rejectCastSpell', 'rejectPlaceMarker', 'removeMarker', 'removeWarp'],
+  'rejectCastSpell',
+  // まだ作っていない（Issue #11）
+  ...['rejectPlaceMarker', 'removeMarker', 'removeWarp'],
   ...['rejectRemoveWarp', 'castMalorInCamp', 'rejectCastMalor', 'castAbriel'],
   ...['rejectCastAbriel', 'castLoktofeitInCombat'],
 ]

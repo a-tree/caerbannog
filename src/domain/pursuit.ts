@@ -52,3 +52,16 @@ export const changeMonsters = (
 })
 export const wake = (member: MonsterView): MonsterView =>
   member.status === 'Asleep' ? { ...member, status: 'Ok' } : member
+
+type GroupView = MonstersView['groups'][number]
+/** 移動画面でかけた弱体化の、残りのターンを決める（REQ-209）。0 なら消す */
+export function weakenFor(group: GroupView, change: number, remainingTurns: number): GroupView {
+  const { weakened, ...rest } = group
+  if (remainingTurns > 0) return { ...rest, weakened: { change, remainingTurns } }
+  return weakened ? rest : group
+}
+/** 弱体化を、全てのグループから消す */
+export const strengthen = (monsters: MonstersView): MonstersView => ({
+  ...monsters,
+  groups: monsters.groups.map((group) => weakenFor(group, 0, 0)),
+})

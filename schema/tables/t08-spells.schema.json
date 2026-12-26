@@ -12,7 +12,7 @@
         "type": "object",
         "description": "呪文の効果",
         "additionalProperties": false,
-        "required": ["id", "usableIn", "target", "duration", "effect", "summary", "sources"],
+        "required": ["id", "usableIn", "target", "field", "duration", "effect", "summary", "sources"],
         "properties": {
           "id": {
             "$ref": "#/$defs/Id"
@@ -31,6 +31,30 @@
             "type": "string",
             "enum": ["Caster", "Ally", "Party", "Foe", "FoeGroup", "AllFoes"],
             "description": "唱える側から見た対象"
+          },
+          "field": {
+            "description": "移動画面で唱えたときの対象。移動画面で使えなければ null",
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["target", "area"],
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "enum": ["Foe", "FoeGroup", "AllFoes"],
+                    "description": "先頭のグループの1体、先頭のグループ、モンスターパーティの全体（REQ-66）"
+                  },
+                  "area": {
+                    "type": "boolean",
+                    "description": "「範囲あり」か。周囲の別のモンスターパーティにも効く（REQ-67）"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "duration": {
             "type": "string",

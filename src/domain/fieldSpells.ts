@@ -1,0 +1,134 @@
+import { placeOf, type Cell, type Direction } from './cells.ts'
+import { changeParties, dropMasopic, isBossKind, shareXp } from './engagement.ts'
+import { memberOf } from './equipment.ts'
+import type { Game } from './game.ts'
+import { changeMonsters, forget, hasMember, wake, weakenFor, type MonstersView } from './pursuit.ts'
+import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
+import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
+import { affectGroup, type SpellRow } from './spellEffects.ts'
+import { castProblem, spendPoint } from './spells.ts'
+import { rowOf } from './tables.ts'
+import { distance, hasLineOfSight, seesInvisible, visibleMonsters } from './vision.ts'
+
+// 移動画面で唱える呪文（契約の CastSpellInField）。今あるのは、敵にかけるものだけ。効果は戦闘と同じ
+
+/** 方向を決めて唱える。戦闘には入らない（REQ-68） */
+export interface FieldSpellCommand {
+  readonly type: 'CastInField'
+  readonly character: number
+  readonly spell: string
+  readonly direction: Direction
+}
+
+type Field = NonNullable<SpellRow['field']>
+
+/** 唱える（REQ-64, 66, 67, 72）。turn は呼ぶ側が進める */
+export function castInField(
+  game: Game,
+  { character, spell, direction }: FieldSpellCommand,
+  context: Context,
+): Accepted | Rejected {
+  const { rules, tables } = context
+  const member = memberOf(game, character)
+  if (!member) return reject('NotInParty')
+  if (member.status !== 'Ok') return reject('NotOk')
+  const problem = castProblem(member, spell, 'Exploration', context)
+  if (problem) return reject(problem)
+  const row = rowOf(tables.spells.spells, spell)
+  const { field } = row
+  if (!field) throw new Error(`${spell} の、移動画面での対象がない`)
+
+  const { position, floor } = placeOf(game)
+  const { spellBase, spellLevelDivisor, areaRadius } = rules.range
+  const range = spellBase + Math.floor(member.level / spellLevelDivisor)
+  const { landsAt, target } = fly(floor, position, direction, range)
+  // 当たらなくても、MASOPIC の効果は消える（REQ-130）
+  const spent = dropMasopic(spendPoint(game, member, spell, tables))
+  const told: GameEvent = { type: 'SpellCast', character, spell }
+  if (!target) return accept(spent, [told, { type: 'SpellMissed' }])
+
+  const isNear = (party: MonstersView) =>
+    distance(landsAt, party) <= areaRadius && hasLineOfSight(floor, landsAt, party)
+  const others = field.area ? floor.monsters.filter((party) => party !== target && isNear(party)) : []
+  const place = game.party.members.indexOf(character)
+  // 見えない相手のことは、教えない（REQ-81）。MASOPIC の消える前の見え方による
+  const visible = visibleMonsters(game, tables)
+  const hits = [target, ...others].map((party) => ({
+    party,
+    isSeen: visible.includes(party.id),
+    ...strike(game, party, { row, field, place, position, isSeen: visible.includes(party.id) }, context),
+  }))
+
+  const leftOf = new Map(hits.map(({ party, left }) => [party.id, left]))
+  const struck = changeParties(spent, (party) => (leftOf.has(party.id) ? leftOf.get(party.id) : party))
+  const shared = shareXp(
+    struck,
+    hits.reduce((sum, { xp }) => sum + xp, 0),
+  )
+  const fallen = hits.flatMap(({ party, left }) => (left ? [] : [party]))
+  const cleared = fallen.length > 0 ? clearParties(shared.game, fallen, context) : accept(shared.game)
+  const isNoticed = hits.some(({ party, left, isSeen }) => isSeen && hasNoticed(party, left))
+  return accept(cleared.game, [
+    told,
+    ...hits.flatMap(({ events }) => events),
+    ...shared.events,
+    ...cleared.events,
+    ...(isNoticed ? [{ type: 'Noticed' as const }] : []),
+  ])
+}
+
+interface Bolt {
+  readonly row: SpellRow
+  readonly field: Field
+  /** 唱えた者の、並び順の番号 */
+  readonly place: number
+  /** パーティのいるマス */
+  readonly position: Cell
+  /** 当たる組が見えているか */
+  readonly isSeen: boolean
+}
+interface Struck {
+  /** 全滅したら undefined */
+  readonly left: MonstersView | undefined
+  readonly xp: number
+  readonly events: readonly GameEvent[]
+}
+
+/** 1つのモンスターパーティに当てる。全体の呪文でなければ、先頭のグループだけに効く（REQ-66） */
+function strike(
+  game: Game,
+  party: MonstersView,
+  { row, field, place, position, isSeen }: Bolt,
+  context: Context,
+): Struck {
+  const { rules, tables } = context
+  const { effect } = row
+  const events: GameEvent[] = []
+  let xp = 0
+  const groups = party.groups.map((group, i) => {
+    if (i > 0 && field.target !== 'AllFoes') return group
+    const { monsterId, identified, weakened } = group
+    const { invisible } = rowOf(tables.monsters.monsters, monsterId)
+    const foe = isSeen && (seesInvisible(game) || !invisible) ? { monsterId, identified } : null
+    if (effect.type === 'ArmorClass') {
+      events.push({ type: 'FoesExposed', foe, change: effect.change })
+      return weakenFor(group, (weakened?.change ?? 0) + effect.change, rules.duration.shortTurns)
+    }
+    const isBoss = isBossKind(game, party.id, monsterId)
+    const aimed = { monsterParty: party.id, group, isBoss, foe }
+    const result = affectGroup(aimed, effect, field.target === 'Foe' ? place : null, context)
+    events.push(result.event)
+    xp += result.xp
+    return result.group
+  })
+  const left = survivorsOf({ ...party, groups })
+  const lulls = effect.type === 'Inflict' && effect.status === 'Asleep'
+  return { left: left && react(left, lulls, position), xp, events }
+}
+
+/** 受けた相手は、全員が目覚めて追ってくる（REQ-76）。眠らせる呪文なら起こさず、全員が眠れば追わせない（REQ-129） */
+function react(party: MonstersView, lulls: boolean, position: Cell): MonstersView {
+  if (!lulls) return chase(changeMonsters(party, wake), position)
+  if (hasMember(party, ({ status }) => status !== 'Asleep')) return chase(party, position)
+  return { ...forget(party), mode: 'IdleAsleep', lostSightTurns: 0 }
+}

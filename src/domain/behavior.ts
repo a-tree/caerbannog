@@ -10,6 +10,7 @@ import {
   isAwake,
   pursue,
   wake,
+  weakenFor,
   type MonstersView,
   type MonsterView,
 } from './pursuit.ts'
@@ -68,7 +69,7 @@ function actOne(
 ): Acted {
   const { dazed } = before
   const isFighting = game.combat?.participants.includes(before.id)
-  const stirred = unfreeze(stir(before, context), context)
+  const stirred = unfreeze(stir(recover(before), context), context)
   // 戦っている者の声は、ラウンドの終わりに判定してある（REQ-207）
   const rested = { ...(isFighting ? stirred : regainVoice(stirred, context)), dazed: false }
   // 目覚めた者は、次の turn から行動する（REQ-172）
@@ -104,6 +105,15 @@ function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): M
   return changeMonsters(party, (member) =>
     isAsleep(member) && dice.chance(question, wakePercent.individual / 100) ? wake(member) : member,
   )
+}
+
+/** 移動画面でかけた弱体化が、1ターン分だけ薄れる（REQ-209） */
+function recover(party: MonstersView): MonstersView {
+  if (!party.groups.some(({ weakened }) => weakened)) return party
+  const groups = party.groups.map((group) =>
+    group.weakened ? weakenFor(group, group.weakened.change, group.weakened.remainingTurns - 1) : group,
+  )
+  return { ...party, groups }
 }
 
 /** 麻痺が、レベルに応じた確率で解ける（REQ-208） */

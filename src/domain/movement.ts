@@ -209,6 +209,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   SpellCast: false,
   FoeSpellCast: false,
   SpellInaudible: false,
+  SpellMissed: false,
   AllyGone: false,
   FoesHurt: false,
   FoesAfflicted: false,

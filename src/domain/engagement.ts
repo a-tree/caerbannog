@@ -1,7 +1,7 @@
 import { placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
 import type { CombatState, Game, LinedGroup } from './game.ts'
 import { ableMembers, deadMembers, isDown, membersInOrder, membersOf } from './party.ts'
-import { forget, hasMember, pursue, type MonstersView } from './pursuit.ts'
+import { forget, hasMember, pursue, strengthen, type MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { canStepInto } from './route.ts'
 
@@ -63,13 +63,16 @@ export function groupsOf(game: Game): readonly FoeGroupView[] {
   })
 }
 
-/** 組の全てのグループを、並びの形にする */
-const lineOf = ({ id, groups }: MonstersView): Target[] =>
-  groups.map((_, group) => ({ monsterParty: id, group }))
+/** 組の全てのグループを、並びの形にする。移動画面でかけた弱体化を引き継ぐ（REQ-209） */
+const lineOf = ({ id, groups }: MonstersView): LinedGroup[] =>
+  groups.map(({ weakened }, group) => ({
+    ...{ monsterParty: id, group },
+    ...(weakened && { acChange: weakened.change }),
+  }))
 
 /** ボス自身か。ボスは種類で見分けるので、同じ種類の手下も含む */
 export const isBossKind = (game: Game, monsterParty: number, monsterId: string): boolean =>
-  engaged(game).some(({ id, boss }) => id === monsterParty && boss) &&
+  placeOf(game).floor.monsters.some(({ id, boss }) => id === monsterParty && boss) &&
   monsterId === game.scenario?.goal.boss?.monsterId
 
 /** 1体でも倒したことを、この戦闘の間だけ覚える */
@@ -111,7 +114,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
   const { position, floor } = placeOf(game)
   const wasFriendly = floor.monsters.some((party) => party.id === id && party.friendly)
   const met = changeParties(game, (party) =>
-    party.id === id ? { ...pursue(party, position), friendly: false } : party,
+    party.id === id ? { ...pursue(strengthen(party), position), friendly: false } : party,
   )
   const started: Game = {
     ...dropMasopic(met),
@@ -164,7 +167,7 @@ export function joinCombat(game: Game, { rules }: Context): Accepted {
   )
   if (!joining) return accept({ ...game, phase: { kind: 'Input' } })
   const joined: Game = {
-    ...game,
+    ...changeParties(game, (party) => (party === joining ? strengthen(party) : party)),
     combat: {
       ...combat,
       participants: [...combat.participants, joining.id],

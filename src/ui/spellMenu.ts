@@ -7,7 +7,7 @@ import { conditionOf, listKey, peopleOf } from './labels.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 
-// 呪文の選択肢。戦闘とキャンプで使う（docs/design/ui.md）
+// 呪文の選択肢。戦闘とキャンプと移動画面で使う（docs/design/ui.md）
 
 type Member = Game['roster'][number]
 
@@ -19,11 +19,16 @@ interface SpellPage {
   readonly level: number
   readonly spells: ReturnType<typeof spellsFor>
 }
+/** 呪文の、系統とレベル */
+export function pageOf(spell: string, { spellLearning }: Tables): string {
+  const { school, level } = rowOf(spellLearning.spells, spell)
+  return `${school}/${level}`
+}
 function spellBook(member: Member, place: SpellPlace, tables: Tables): readonly SpellPage[] {
   const pages = new Map<string, SpellPage>()
   for (const row of spellsFor(member, place, tables)) {
     const { school, level } = rowOf(tables.spellLearning.spells, row.id)
-    const id = `${school}/${level}`
+    const id = pageOf(row.id, tables)
     pages.set(id, { id, school, level, spells: [...(pages.get(id)?.spells ?? []), row] })
   }
   return [...pages.values()]
@@ -61,13 +66,13 @@ export const patientItems = (game: Game): MenuItem[] =>
     disabled: isDead(ally) ? disabledBy('AllyDead') : undefined,
   }))
 
-/** キャンプで唱える者の選択肢 */
-export const casterItems = (game: Game, tables: Tables): MenuItem[] =>
+/** キャンプか移動画面で唱える者の選択肢 */
+export const casterItems = (game: Game, place: SpellPlace, tables: Tables): MenuItem[] =>
   peopleOf(game, tables, game.party.members, (id) => {
     const member = game.roster.find((c) => c.id === id)
     if (!member) return undefined
     if (member.status !== 'Ok') return disabledBy('NotOk')
-    if (spellsFor(member, 'Camp', tables).length === 0) return 'ここで使える呪文を覚えていません'
+    if (spellsFor(member, place, tables).length === 0) return 'ここで使える呪文を覚えていません'
     return member.silenced ? disabledBy('Silenced') : undefined
   })
 

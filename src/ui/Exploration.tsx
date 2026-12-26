@@ -4,7 +4,7 @@ import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
 import { chestHere, isTrapKnown } from '../domain/chest.ts'
 import { trapToward, type TrapTarget } from '../domain/disarm.ts'
 import type { Game } from '../domain/game.ts'
-import type { Tables } from '../domain/tables.ts'
+import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import { friendlyItems } from './fight.ts'
 import { describeCommand, describeSymbol, NOT_YET, symbolText } from './help.ts'
@@ -34,6 +34,8 @@ import {
   warpItems,
 } from './onSpot.ts'
 import { PartyStatus } from './PartyStatus.tsx'
+import { pageOf } from './spellMenu.ts'
+import { SpellPicker, type SpellChoice, type SpellStep } from './SpellPicker.tsx'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
 
@@ -56,6 +58,7 @@ interface Props {
 const PROMPTS: Record<NonNullable<Pending>, string> = {
   m: '拾わずに動く方向は？（Enter で動かない、Esc でやめる）',
   t: 'どの方向を撃ちますか？（Enter で撃たずに時間だけ進める、Esc で撃つ者を選び直す）',
+  z: 'どの方向に唱えますか？（Enter で唱えずに時間だけ進める、Esc で呪文を選び直す）',
   '^': 'どの方向の罠を解除しますか？（. で足元、Esc でやめる）',
   '?': 'どのコマンドを説明しますか？（* で全て、Esc でやめる）',
   '/': 'どの記号の意味を聞きますか？（Esc でやめる）',
@@ -78,6 +81,10 @@ export function Exploration(props: Props) {
   const [isChoosingShooter, setChoosingShooter] = useState(false)
   /** 最後に選んだ、撃つ者。続けて撃てるように、次もこの者から選び始める */
   const [shooter, setShooter] = useState<number | null>(null)
+  /** 呪文を選ぶメニューの、今の段階。開いていなければ null */
+  const [spellStep, setSpellStep] = useState<SpellStep | null>(null)
+  /** 最後に選んだ呪文。続けて唱えられるように、次もこれに合わせておく */
+  const [spellChoice, setSpellChoice] = useState<SpellChoice | null>(null)
   /** m や ^ などの続きに使ったキー。押し続けたまま、次の操作（歩くなど）になるのを防ぐ（REQ-07, 38） */
   const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
@@ -137,6 +144,7 @@ export function Exploration(props: Props) {
     lockedDoor !== null ||
     trap !== null ||
     isChoosingShooter ||
+    spellStep !== null ||
     isAtChest
   const chooseTrap = (target: TrapTarget) => {
     if (trapToward(game, target)) setTrapAttempt({ position, target })
@@ -151,6 +159,11 @@ export function Exploration(props: Props) {
       setPending(action.type === 'Pending' ? action.pending : null)
       // Esc で、撃つ者の選択に戻る
       if (pending === 't' && action.type === 'Pending') setChoosingShooter(true)
+      // 同じく、呪文の選択に戻る
+      if (pending === 'z' && action.type === 'Pending' && spellChoice) {
+        const { caster, spell } = spellChoice
+        setSpellStep({ at: 'Spell', caster, page: pageOf(spell, tables) })
+      }
       switch (action.type) {
         case 'Command':
           perform(action.command)
@@ -168,6 +181,15 @@ export function Exploration(props: Props) {
         case 'Shoot':
           if (shooter !== null) perform({ type: 'Shoot', character: shooter, direction: action.direction })
           break
+        case 'ChooseSpell':
+          setSpellStep({ at: 'Who' })
+          break
+        case 'Cast':
+          if (spellChoice) {
+            const { caster, spell } = spellChoice
+            perform({ type: 'CastInField', character: caster, spell, direction: action.direction })
+          }
+          break
         case 'ChooseTrap':
           chooseTrap(action.target)
           break
@@ -179,9 +201,6 @@ export function Exploration(props: Props) {
           break
         case 'SystemMenu':
           onSystem()
-          break
-        case 'NotYet':
-          say(NOT_YET)
           break
         case 'Pending':
         case 'Unknown':
@@ -240,6 +259,21 @@ export function Exploration(props: Props) {
                   setChoosingShooter(false)
                 }}
               />
+            ) : spellStep !== null ? (
+              <FieldSpells
+                {...{ game, tables, say: sayOnce }}
+                step={spellStep}
+                last={spellChoice}
+                onStep={setSpellStep}
+                onPick={(choice) => {
+                  setSpellStep(null)
+                  setSpellChoice(choice)
+                  setPending('z')
+                }}
+                onLeave={() => {
+                  setSpellStep(null)
+                }}
+              />
             ) : isAtChest ? (
               <ChestMenu
                 key={`${position.depth}:${position.x},${position.y}`}
@@ -268,6 +302,9 @@ export function Exploration(props: Props) {
       <Log lines={log} />
       <p className="prompt" aria-live="polite">
         {pending === 't' && `${game.roster.find(({ id }) => id === shooter)?.name ?? ''}: `}
+        {pending === 'z' &&
+          spellChoice &&
+          `${game.roster.find(({ id }) => id === spellChoice.caster)?.name ?? ''}の ${rowOf(tables.spellLearning.spells, spellChoice.spell).name}: `}
         {pending ? PROMPTS[pending] : ''}
       </p>
       <p className="hint">?: コマンドの説明、/: 記号の説明、?*: 全てのヘルプ、Esc: システムメニュー</p>
@@ -437,6 +474,42 @@ function ShooterMenu({
       }}
       onBack={onLeave}
       onMessage={say}
+    />
+  )
+}
+
+/** 移動画面で唱える者と呪文（REQ-64）。選んだら、続けて方向を待つ */
+function FieldSpells({
+  game,
+  tables,
+  say,
+  step,
+  last,
+  onStep,
+  onPick,
+  onLeave,
+}: Pick<Props, 'game' | 'tables'> & {
+  readonly say: (line: string) => void
+  readonly step: SpellStep
+  readonly last: SpellChoice | null
+  readonly onStep: (step: SpellStep) => void
+  readonly onPick: (choice: SpellChoice) => void
+  readonly onLeave: () => void
+}) {
+  const trail = useContext(TrailContext)
+  // 開き直したときは、最後に選んだ呪文から始める
+  useEffect(
+    () => () => {
+      trail.clear()
+    },
+    [trail],
+  )
+  return (
+    <SpellPicker
+      place="Exploration"
+      onMessage={say}
+      onClose={onLeave}
+      {...{ game, tables, step, last, onStep, onPick }}
     />
   )
 }

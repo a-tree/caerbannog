@@ -598,6 +598,21 @@ test('T-08: 移動画面で使える敵への呪文は、要求で「射程あ�
   }
 })
 
+test('REQ-66, 67: T-08 の移動画面での対象は、KATINO のほかは戦闘と同じ。「範囲あり」は要求と一致する', async () => {
+  const request = await readFile('docs/request.md', 'utf8')
+  const areas = [...request.matchAll(/^ {2}- ([A-Z]+)\s*\n(?: {4}.*\n)*? {4}- 範囲あり/gm)].map(([, name]) =>
+    name?.toLowerCase(),
+  )
+  expect(areas).toContain('makanito')
+  for (const { id, target, usableIn, field } of effects.spells) {
+    expect(field !== null, id).toBe(usableIn.includes('Exploration'))
+    if (!field) continue
+    // 眠らせてやり過ごせるように、組の全体に効く（Issue #88 の決定）
+    expect(field.target, id).toBe(id === 'katino' ? 'AllFoes' : target)
+    expect(field.area, id).toBe(areas.includes(id))
+  }
+})
+
 test('T-12: 敵の呪文が T-08 にあり、敵が唱えられる', () => {
   const rows = new Map(effects.spells.map((row) => [row.id, row]))
   for (const { favored, other } of [...combat.foeSpells.mage, ...combat.foeSpells.priest]) {

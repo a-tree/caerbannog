@@ -34,6 +34,7 @@ test('REQ-49: 唱えられない者には、理由を示す', () => {
         gameIn('Camp', (save) => {
           addMember(save, change)
         }),
+        'Camp',
         tables,
       )[1]?.disabled,
   )
@@ -41,6 +42,20 @@ test('REQ-49: 唱えられない者には、理由を示す', () => {
     undefined,
     expect.stringContaining('沈黙'),
     expect.stringContaining('行動できない'),
+    expect.stringContaining('覚えていません'),
+  ])
+})
+test('REQ-64: 移動画面では、離れた敵にかける呪文だけを出す', () => {
+  const game = gameIn('Exploration', (save) => {
+    Object.assign(save.roster[0] ?? {}, PRIEST)
+    addMember(save, { ...PRIEST, knownSpells: ['dios'] })
+  })
+  const [priest] = game.roster
+  if (!priest) throw new Error('見本に人がいない')
+  expect(spellLevelItems(priest, 'Exploration', tables).map(({ id }) => id)).toEqual(['Mage/1'])
+  expect(spellItems(priest, 'Exploration', 'Mage/1', tables).map(({ id }) => id)).toEqual(['katino'])
+  expect(casterItems(game, 'Exploration', tables).map(({ disabled }) => disabled)).toEqual([
+    undefined,
     expect.stringContaining('覚えていません'),
   ])
 })

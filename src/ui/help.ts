@@ -1,5 +1,3 @@
-import { NOT_YET_KEYS } from './keys.ts'
-
 // 移動画面のヘルプ（REQ-50, 51）。記号の正は docs/requirements/glossary.md
 
 interface CommandHelp {
@@ -28,7 +26,10 @@ export const COMMANDS: readonly CommandHelp[] = [
     keys: 't',
     text: '装備している弓か石弓で撃つ。撃つ者を選んでから方向を押す。Enter なら、撃たずに時間だけ進める',
   },
-  { keys: 'z', text: '呪文を唱える' },
+  {
+    keys: 'z',
+    text: '離れた敵に呪文を唱える。唱える者と呪文を選んでから方向を押す。Enter なら、唱えずに時間だけ進める',
+  },
   { keys: '?', text: '続けて押した文字の、コマンドを説明する。* なら全てを示す' },
   { keys: '/', text: '続けて押した文字の、画面での意味を答える' },
 ]
@@ -66,6 +67,7 @@ export const HELP_NOTES: readonly string[] = [
   '仲間を呼ぶ敵もいる。不利になると逃げ出す敵もいて、逃げた分の経験値は入らない。後ろのグループが、前に出てくることもある',
   '戦闘に勝つと、倒した組がそれぞれ宝箱を残す。途中で逃げると、倒した組の分も手に入らない。1体も倒さないうちに全員に逃げられた組も、何も残さない',
   '離れた敵を撃っても、戦闘にはならない。当たった弾はなくなり、外れた弾は床に落ちるので拾える。当たると、眠っていた者も友好的だった者も、全員が追ってくる。外れれば気づかれない',
+  '離れた敵に呪文を唱えても、戦闘にはならない。届く距離は、唱える者のレベルで伸びる。効かなくても気づかれて追われるが、KATINO で全員を眠らせれば追ってこない。守りを弱める呪文は、しばらくの間効き、その間に始めた戦闘では終わるまで続く',
   '矢印キーは h j k l、Shift + 矢印キーは H J K L と同じ。メニューのカーソルも h j k l で動く',
   'Esc: 選んでいる途中なら1つ前に戻る。最初ならシステムメニューを開く',
   `a〜z、A〜Z: ${MONSTER}。小文字は少数、大文字は多数で、階が変われば別の編成になる`,
@@ -74,13 +76,11 @@ export const HELP_NOTES: readonly string[] = [
   '隠しドアを探しても見つからないときは、別の階からしか行けない場所があることを思い出そう',
 ]
 
-export const isNotYet = ({ keys }: CommandHelp): boolean => NOT_YET_KEYS.includes(keys)
 export const NOT_YET = 'まだ作っていません'
 
 export function describeCommand(key: string): string {
   const found = COMMANDS.find(({ keys }) => keys.includes(key))
-  if (!found) return `${key}: 知らないコマンドである`
-  return `${key}: ${found.text}${isNotYet(found) ? `（${NOT_YET}）` : ''}`
+  return `${key}: ${found ? found.text : '知らないコマンドである'}`
 }
 
 /** モンスターの編成は明かさない（REQ-51） */

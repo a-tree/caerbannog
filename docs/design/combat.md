@@ -2,7 +2,7 @@
 
 何が起きるかの正は [requirements.md](../requirements/requirements.md) の「戦闘」、値の正は T-12（[t12-combat.json](../../src/data/t12-combat.json)）、T-03、T-05、T-09。ここには式と、行動を決める順を書く。式は、断りがなければ Wizardry I（Apple II 版の逆コンパイル）のもの。
 
-実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)、呪文が [spells.ts](../../src/domain/spells.ts)。味方の一打の計算（[blows.ts](../../src/domain/blows.ts)）は、移動画面の射撃（契約の `RangedAttack`。[shooting.ts](../../src/domain/shooting.ts)）でも使う。射撃は、先頭のグループを1回だけ打つものとして計算する。
+実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)、呪文が [spells.ts](../../src/domain/spells.ts)、呪文が敵の1グループに及ぼす効果が [spellEffects.ts](../../src/domain/spellEffects.ts)（移動画面の呪文 [fieldSpells.ts](../../src/domain/fieldSpells.ts) でも使う）。味方の一打の計算（[blows.ts](../../src/domain/blows.ts)）は、移動画面の射撃（契約の `RangedAttack`。[shooting.ts](../../src/domain/shooting.ts)）でも使う。射撃は、先頭のグループを1回だけ打つものとして計算する。
 
 ## ラウンドの順
 
@@ -106,6 +106,12 @@
 - 味方のダメージは、耐性（T-03 の `spellResistance`）で半分、属性を防ぐ品でさらに半分。状態は、耐性か、T-08 の `memberResist` の確率のどちらかで防ぐ
 - 半分にするときの端数は、どれも切り上げる
 
+移動画面で唱える:
+
+- 式は、味方が戦闘で唱えるときと同じ。対象と「範囲あり」かは、T-08 の `field`
+- 弱体化は、セーブデータの `MonsterGroup.weakened`（悪くなった分と残りのターン）に持ち、射撃の命中にも効く。戦闘に入るか加わるときに、`combat.line` の AC の増減へ移す
+- 道筋、受けた相手の反応、全滅の処理は、射撃と [ranged.ts](../../src/domain/ranged.ts) で共用する
+
 戦闘の間だけの変化は、敵のグループの分（AC と、下がった呪文のレベル）を `combat.line`、味方の AC を `combat.acChanges` に持つ。
 
 ## 武器の射程
@@ -143,4 +149,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。使う、召喚、T-08 にまだない呪文（PONTI、V 独自の仕組みの呪文、願いの呪文、MALOR、LOKTOFEIT など）、移動画面での呪文。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。使う、召喚、T-08 にまだない呪文（PONTI、V 独自の仕組みの呪文、願いの呪文、MALOR、LOKTOFEIT、移動画面でドアや罠にかける DESTO など）。
