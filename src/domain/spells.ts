@@ -18,25 +18,30 @@ import type { MonstersView } from './pursuit.ts'
 import { resistChance, spellResistChance } from './resistance.ts'
 import {
   accept,
+  reject,
   type Accepted,
   type Context,
   type Foe,
   type GameEvent,
   type Reason,
+  type Rejected,
   type SpellStatus,
 } from './result.ts'
 import { expose, isHidden } from './skills.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { loseHp } from './wipe.ts'
 
-// 戦闘で唱える呪文（REQ-93, 101, 146）。効果は T-08、式は docs/design/combat.md
+// 戦闘とキャンプで唱える呪文（REQ-49, 93, 101, 146）。効果は T-08、式は docs/design/combat.md
 
 type Member = Game['roster'][number]
 type Monster = MonstersView['groups'][number]['members'][number]
 type SpellRow = Tables['spells']['spells'][number]
 type Effect<Type extends SpellRow['effect']['type']> = Extract<SpellRow['effect'], { type: Type }>
 
-/** 唱える指示。target は敵を、ally は味方を選ぶ呪文でだけ要る */
+/** 呪文を唱える場面 */
+export type SpellPlace = 'Combat' | 'Camp'
+
+/** 戦闘で唱える指示。target は敵を、ally は味方を選ぶ呪文でだけ要る */
 export interface SpellOrder {
   readonly type: 'Cast'
   readonly spell: string
@@ -55,21 +60,22 @@ export function pointsFor({ mp }: Member, spell: string, { spellLearning }: Tabl
   return mp[school][level - 1] ?? 0
 }
 
-/** 覚えていて、戦闘で使える呪文。T-07 の順 */
-export const combatSpells = ({ knownSpells }: Member, tables: Tables): readonly SpellRow[] =>
+/** 覚えていて、その場面で使える呪文。T-07 の順 */
+export const spellsFor = ({ knownSpells }: Member, place: SpellPlace, tables: Tables): readonly SpellRow[] =>
   tables.spellLearning.spells.flatMap(({ id }) => {
     const row = knownSpells.includes(id) ? spellOf(id, tables) : undefined
-    return row?.usableIn.includes('Combat') ? [row] : []
+    return row?.usableIn.includes(place) ? [row] : []
   })
 
 /** その呪文を唱えられない理由（REQ-101）。相手は調べない */
 export function castProblem(
   member: Member,
   spell: string,
+  place: SpellPlace,
   { tables }: Pick<Context, 'tables'>,
 ): 'SpellUnknown' | 'NotUsableHere' | 'Silenced' | 'NoPoints' | null {
   if (!member.knownSpells.includes(spell)) return 'SpellUnknown'
-  if (!combatSpells(member, tables).some(({ id }) => id === spell)) return 'NotUsableHere'
+  if (!spellsFor(member, place, tables).some(({ id }) => id === spell)) return 'NotUsableHere'
   if (member.silenced) return 'Silenced'
   return pointsFor(member, spell, tables) === 0 ? 'NoPoints' : null
 }
@@ -78,18 +84,22 @@ export function castProblem(
 export const voiceProblem = (game: Game, { silenced }: Member): 'TooSudden' | 'Silenced' | null =>
   game.combat?.surprised ? 'TooSudden' : silenced ? 'Silenced' : null
 
-/** 指示を選べない理由。相手も調べる */
+/** 戦闘での指示を選べない理由。相手も調べる */
 export function orderProblem(
   game: Game,
   member: Member,
   { spell, target, ally }: SpellOrder,
   context: Pick<Context, 'tables'>,
 ): Reason | null {
-  const problem = castProblem(member, spell, context) ?? voiceProblem(game, member)
+  const problem = castProblem(member, spell, 'Combat', context) ?? voiceProblem(game, member)
   if (problem) return problem
   const scope = spellOf(spell, context.tables)?.target
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
-  if (scope !== 'Ally') return null
+  return scope === 'Ally' ? allyProblem(game, ally) : null
+}
+
+/** 呪文をかける仲間に選べない理由 */
+function allyProblem(game: Game, ally: number | undefined): 'NotInParty' | 'AllyDead' | null {
   const chosen = ally === undefined ? undefined : memberOf(game, ally)
   if (!chosen) return 'NotInParty'
   return isDead(chosen) ? 'AllyDead' : null
@@ -475,6 +485,44 @@ function inflictMembers(
     { type: INFLICTED[status], characters },
     ...(status === 'Dead' ? characters.map((character) => ({ type: 'Died' as const, character })) : []),
   ])
+}
+
+// --- キャンプ --------------------------------------------------------------------
+
+export type CampSpellCommand =
+  /** ally は、味方を選ぶ呪文でだけ要る */
+  | {
+      readonly type: 'CastInCamp'
+      readonly character: number
+      readonly spell: string
+      readonly ally?: number
+    }
+  /** 自分たちにかけた効果を消す */
+  | { readonly type: 'CancelEffect'; readonly spell: string }
+
+/** キャンプで唱える、効果を消す（REQ-49）。turn は進まない。呼ぶ側が、キャンプの入力待ちであることを確かめておく */
+export function executeCampSpell(
+  game: Game,
+  command: CampSpellCommand,
+  context: Context,
+): Accepted | Rejected {
+  const { tables } = context
+  if (command.type === 'CancelEffect') {
+    const activeEffects = game.party.activeEffects.filter(({ spell }) => spell !== command.spell)
+    if (activeEffects.length === game.party.activeEffects.length) return reject('NothingToRemove')
+    return accept({ ...game, party: { ...game.party, activeEffects } })
+  }
+  const { character, spell, ally } = command
+  const member = memberOf(game, character)
+  if (!member) return reject('NotInParty')
+  if (member.status !== 'Ok') return reject('NotOk')
+  const problem = castProblem(member, spell, 'Camp', context)
+  if (problem) return reject(problem)
+  const row = rowOf(tables.spells.spells, spell)
+  const unfit = row.target === 'Ally' ? allyProblem(game, ally) : null
+  if (unfit) return reject(unfit)
+  const result = aidMembers(spendPoint(game, member, spell, tables), row, ally, context)
+  return accept(result.game, [{ type: 'SpellCast', character, spell }, ...result.events])
 }
 
 // --- 沈黙が解ける -----------------------------------------------------------------

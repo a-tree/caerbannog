@@ -5,6 +5,7 @@ import type { MenuItem } from './menu.ts'
 import { messageOf } from './messages.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { Reorder, reorderItem } from './Reorder.tsx'
+import { CampSpells, CancelEffects } from './CampSpells.tsx'
 import type { TownProps } from './Town.tsx'
 
 interface Props extends TownProps {
@@ -12,10 +13,10 @@ interface Props extends TownProps {
   readonly onSystem: () => void
 }
 
-/** キャンプ（REQ-49）。呪文、アイテムの使用、効果の解除は Issue #11 で作る */
+/** キャンプ（REQ-49）。アイテムの使用は Issue #11 で作る */
 export function Camp(props: Props) {
   const { game, session, tables, onMessage, onScenario, onSystem } = props
-  const [place, setPlace] = useState<'Camp' | 'Members' | 'Reorder'>('Camp')
+  const [place, setPlace] = useState<'Camp' | keyof typeof SCREENS>('Camp')
   const go = (next: typeof place) => {
     onMessage('')
     setPlace(next)
@@ -25,7 +26,7 @@ export function Camp(props: Props) {
   }
   const screen = () => {
     if (place !== 'Camp') {
-      const Screen = place === 'Members' ? Members : Reorder
+      const Screen = SCREENS[place]
       return (
         <Screen
           {...{ game, session, tables, onMessage }}
@@ -40,7 +41,18 @@ export function Camp(props: Props) {
         key="camp"
         name="camp"
         title="キャンプ"
-        items={[MEMBERS, reorderItem(game.party.members), SCENARIO, SYSTEM, LEAVE]}
+        items={[
+          MEMBERS,
+          SPELLS,
+          {
+            ...EFFECTS,
+            disabled: game.party.activeEffects.length === 0 ? '有効な効果はありません' : undefined,
+          },
+          reorderItem(game.party.members),
+          SCENARIO,
+          SYSTEM,
+          LEAVE,
+        ]}
         onBack={leave}
         onChoose={(id) => {
           if (id === 'leave') leave()
@@ -60,11 +72,16 @@ export function Camp(props: Props) {
   )
 }
 
+/** キャンプから開く画面 */
+const SCREENS = { Members, Reorder, Spells: CampSpells, Effects: CancelEffects }
+
 const MEMBERS: MenuItem<'Members'> = {
   id: 'Members',
   key: 'm',
   label: '仲間を見る（装備・受け渡し・捨てる）',
 }
+const SPELLS: MenuItem<'Spells'> = { id: 'Spells', key: 'z', label: '呪文を唱える' }
+const EFFECTS: MenuItem<'Effects'> = { id: 'Effects', key: 'e', label: '呪文の効果を消す' }
 const SCENARIO: MenuItem<'scenario'> = { id: 'scenario', key: 'n', label: 'シナリオ' }
 const SYSTEM: MenuItem<'system'> = { id: 'system', key: 's', label: 'システム' }
 const LEAVE: MenuItem<'leave'> = { id: 'leave', key: 'q', label: 'キャンプをたたむ', goesBack: true }

@@ -9,12 +9,10 @@ import {
   foeGroups,
   friendlyItems,
   orderLines,
-  patientItems,
-  spellItems,
-  spellLevelItems,
 } from '../../src/ui/fight.ts'
 import { CURSOR_KEYS } from '../../src/ui/menu.ts'
 import { newsOf } from '../../src/ui/news.ts'
+import { patientItems, spellItems, spellLevelItems } from '../../src/ui/spellMenu.ts'
 import { character } from '../schema/sample.ts'
 import { gameIn, tables } from '../domain/games.ts'
 
@@ -155,14 +153,14 @@ test('REQ-83, 101: 呪文は、系統とレベル、呪文、相手の順に選�
     knownSpells: ['halito', 'dumapic', 'katino', 'molito', 'dios'],
     mp: { Mage: points(1), Priest: points(0) },
   }
-  const levels = spellLevelItems(bishop, tables)
+  const levels = spellLevelItems(bishop, 'Combat', tables)
   expect(levels.map(({ id, key, disabled }) => [id, key, disabled === undefined])).toEqual([
     ['Mage/1', '1', true],
     ['Mage/3', '3', false],
     ['Priest/1', 'a', false],
   ])
   // DUMAPIC は、戦闘では使えない
-  expect(spellItems(bishop, 'Mage/1', tables).map(({ id }) => id)).toEqual(['katino', 'halito'])
+  expect(spellItems(bishop, 'Combat', 'Mage/1', tables).map(({ id }) => id)).toEqual(['katino', 'halito'])
   const dead = {
     ...game,
     roster: game.roster.map((c) => (c.id === 2 ? { ...c, status: 'Dead' as const, hp: 0 } : c)),
@@ -186,16 +184,16 @@ test('REQ-83, 101: 呪文のキーは重ならず、カーソルと「戻る」�
     knownSpells: tables.spellLearning.spells.map(({ id }) => id),
     mp: { Mage: full, Priest: full },
   }
-  const levels = spellLevelItems(sage, tables)
+  const levels = spellLevelItems(sage, 'Combat', tables)
   expect(levels.length).toBeGreaterThan(7)
-  for (const items of [levels, ...levels.map(({ id }) => spellItems(sage, id, tables))]) {
+  for (const items of [levels, ...levels.map(({ id }) => spellItems(sage, 'Combat', id, tables))]) {
     const keys = items.map(({ key }) => key)
     expect(new Set(keys).size).toBe(keys.length)
     expect(keys.filter((key) => CURSOR_KEYS.has(key) || key === 'q' || key === '')).toEqual([])
   }
-  expect(spellItems({ ...sage, silenced: true }, 'Mage/1', tables)[0]?.disabled).toContain('沈黙')
+  expect(spellItems({ ...sage, silenced: true }, 'Combat', 'Mage/1', tables)[0]?.disabled).toContain('沈黙')
   const spent = { ...sage, mp: { Mage: full.map(() => 0), Priest: full } }
-  expect(spellItems(spent, 'Mage/1', tables)[0]?.disabled).toContain('MP')
+  expect(spellItems(spent, 'Combat', 'Mage/1', tables)[0]?.disabled).toContain('MP')
   const sudden = { ...game, combat: game.combat && { ...game.combat, surprised: true } }
   expect(actionItems(sudden, sage, tables).find(({ id }) => id === 'cast')?.disabled).toContain('不意')
   expect(actionItems(game, sage, tables).find(({ id }) => id === 'cast')?.disabled).toBeUndefined()

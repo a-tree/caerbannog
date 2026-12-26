@@ -1,0 +1,49 @@
+import { expect, test } from 'vitest'
+import type { Character } from '../../src/generated/save-data.ts'
+import { casterItems, effectItems, spellItems, spellLevelItems } from '../../src/ui/spellMenu.ts'
+import { addMember, gameIn, tables } from '../domain/games.ts'
+
+// キャンプで唱える呪文の選択肢（戦闘のものは fight.test.ts）
+
+const PRIEST: Partial<Character> = {
+  knownSpells: ['katino', 'badios', 'dios', 'milwa', 'lomilwa'],
+  mp: { Mage: [1, 0, 0, 0, 0, 0, 0], Priest: [1, 0, 0, 0, 0, 0, 0] },
+}
+
+test('REQ-49, 101: キャンプで使える呪文だけを出し、MP がなければ理由を示す', () => {
+  const [priest] = gameIn('Camp', (save) => {
+    Object.assign(save.roster[0] ?? {}, PRIEST)
+  }).roster
+  if (!priest) throw new Error('見本に人がいない')
+  const levels = spellLevelItems(priest, 'Camp', tables)
+  expect(levels.map(({ id, disabled }) => [id, disabled === undefined])).toEqual([
+    ['Priest/1', true],
+    ['Priest/3', false],
+  ])
+  expect(spellItems(priest, 'Camp', 'Priest/1', tables).map(({ id }) => id)).toEqual(['dios'])
+})
+test('REQ-49: 唱えられない者には、理由を示す', () => {
+  const reasons = [
+    { ...PRIEST },
+    { ...PRIEST, silenced: true },
+    { ...PRIEST, status: 'Asleep' as const },
+    {},
+  ].map(
+    (change) =>
+      casterItems(
+        gameIn('Camp', (save) => {
+          addMember(save, change)
+        }),
+        tables,
+      )[1]?.disabled,
+  )
+  expect(reasons).toEqual([
+    undefined,
+    expect.stringContaining('沈黙'),
+    expect.stringContaining('行動できない'),
+    expect.stringContaining('覚えていません'),
+  ])
+})
+test('REQ-49: 有効な効果を、名前で選ぶ', () => {
+  expect(effectItems(gameIn('Camp'), tables)).toEqual([{ id: 'milwa', key: 'a', label: 'MILWA' }])
+})

@@ -20,6 +20,7 @@ import { executeCreation, executeRoster, type CreationCommand, type RosterComman
 import { executeScenario, type ScenarioCommand } from './scenario.ts'
 import { search } from './search.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
+import { executeCampSpell, type CampSpellCommand } from './spells.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
 import { recordSeen, visibleMonsters } from './vision.ts'
@@ -49,6 +50,7 @@ export type Command =
   | ShopCommand
   | EquipmentCommand
   | FormationCommand
+  | CampSpellCommand
   | InnCommand
   | TempleCommand
 
@@ -159,6 +161,9 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'ReorderParty':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return reorder(game, command)
+    case 'CastInCamp':
+    case 'CancelEffect':
+      return game.mode === 'Camp' ? executeCampSpell(game, command, context) : reject('WrongMode')
   }
 }
 

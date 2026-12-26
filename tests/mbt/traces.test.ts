@@ -26,7 +26,7 @@ import {
   scriptedDice,
   tables as realTables,
 } from '../domain/games.ts'
-import { ableMembers } from '../../src/domain/party.ts'
+import { ableMembers, membersInOrder } from '../../src/domain/party.ts'
 import { STEPS, type Direction } from '../../src/domain/cells.ts'
 import { readTraces, toGame, withWalls, type ModelState } from './model.ts'
 
@@ -193,6 +193,23 @@ const ACTIONS: Record<string, Run> = {
   enterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
   rejectEnterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
+  // モデルの回復は、HP が 1 増える
+  castHealInCamp: ({ game }, after) => {
+    const [character] = only([...after.game.roster].filter(([id, c]) => c.mp !== game.roster.get(id)?.mp))
+    const [healed] = [...after.game.roster].find(([id, c]) => c.hp !== game.roster.get(id)?.hp) ?? []
+    const before = toGame(game)
+    // 誰の HP も変わらなければ、相手の HP は上限だった
+    const ally = healed ?? membersInOrder(before).find(({ hp, maxHp }) => hp === maxHp)?.id
+    if (ally === undefined) throw new Error('回復の相手が分からない')
+    const roster = before.roster.map((c) => ({ ...c, knownSpells: ['dios'] }))
+    const { dice } = queuedDice({ SpellAmount: [1] })
+    const step = run(
+      { ...before, roster },
+      { type: 'CastInCamp', character, spell: 'dios', ally },
+      { ...context, dice },
+    )
+    return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
+  },
   // 抽選（正体の見破り）は、必ず外れる
   moveIntoMonster: ({ game }, after) => {
     const id = only(after.game.combat.participants)
@@ -274,6 +291,12 @@ const ACTIONS: Record<string, Run> = {
   newGame: (before) => withSession(before, (session) => session.newGame({ confirmed: true })),
   rejectNewGame: (before) => withSession(before, (session) => session.newGame({ confirmed: false })),
 }
+
+/** 比べる前に、覚えている呪文を元に戻す。モデルは、覚えている呪文を区別しない */
+const forgetSpells = (before: Game) => (c: Game['roster'][number]) => ({
+  ...c,
+  knownSpells: before.roster.find(({ id }) => id === c.id)?.knownSpells ?? [],
+})
 
 /** モデルの、敵のグループの上限（spec.qnt の MAX_ENEMY_GROUPS） */
 const smallLimit: Context = { ...context, rules: { ...rules, limits: { ...rules.limits, enemyGroups: 2 } } }
@@ -476,7 +499,7 @@ const PLANNED: Record<number, string[]> = {
   8: ['move', 'restAndAmbush'],
   9: ['castSpellInField', 'rangedAttack'],
   11: [
-    ...['castBuffInCamp', 'castHealInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
+    ...['castBuffInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
     'rejectCastLoktofeit',
   ],
 }
@@ -553,10 +576,10 @@ const UNTRACED = [
   ...['rejectAddToParty', 'rejectBuyItem', 'rejectRestAtInn', 'rejectEnterDungeon', 'rejectStartScenario'],
   ...['healAtTemple', 'restAtInn', 'rejectPassFriendly', 'rejectUseStairs', 'rejectWithoutAble'],
   ...['pickUpItem', 'rejectPickUp', 'registerWarpOverMarker', 'registerWarpOverWarp', 'declineWarp'],
-  ...['roundWithoutCommand', 'rejectTactic'],
+  ...['roundWithoutCommand', 'rejectTactic', 'cancelEffect'],
   // まだ作っていない（Issue #9、#11）
   ...['rejectRangedAttack', 'rejectCastSpell', 'rejectPlaceMarker', 'removeMarker', 'removeWarp'],
-  ...['rejectRemoveWarp', 'castMalorInCamp', 'rejectCastMalor', 'cancelEffect', 'castAbriel'],
+  ...['rejectRemoveWarp', 'castMalorInCamp', 'rejectCastMalor', 'castAbriel'],
   ...['rejectCastAbriel', 'castLoktofeitInCombat'],
 ]
 /** 操作でない action。ほかの action を組み合わせるものと、開始の状態 */
