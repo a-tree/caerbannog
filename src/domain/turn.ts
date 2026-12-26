@@ -297,12 +297,28 @@ function isWatched(game: Game, rules: DeepReadonly<Rules>): boolean {
   return floor.monsters.some((party) => party.mode === 'Hostile' && canSee(floor, party, position, rules))
 }
 
-/** ターンを使う行動の終わり（REQ-05, 174, 200）。毒か、持っている品で全滅したら街に戻る。効果の期限（REQ-94）は Issue #11 で足す */
+/** ターンを使う行動の終わり（REQ-05, 174, 200）。毒か、持っている品で全滅したら街に戻る */
 function endTurn(game: Game, deadBefore: readonly number[], context: Context): Accepted {
-  const { game: hurt, events } = changeHpOverTurn({ ...game, turn: game.turn + 1 }, context)
+  const { game: worn, events: ended } = wearEffects({ ...game, turn: game.turn + 1 })
+  const { game: hurt, events: changed } = changeHpOverTurn(worn, context)
+  const events = [...ended, ...changed]
   const home = wipeOut(hurt, deadBefore, context)
   if (home) return accept(home.game, [...events, ...home.events])
   return accept({ ...hurt, phase: { kind: 'MonsterPhase' } }, events)
+}
+
+/** 続いている効果を1ターン分だけ短くし、期限が来たものを消す（REQ-94）。唱えたターンも数える */
+function wearEffects(game: Game): Accepted {
+  const worn = game.party.activeEffects.map((effect) =>
+    effect.remainingTurns === null ? effect : { ...effect, remainingTurns: effect.remainingTurns - 1 },
+  )
+  const activeEffects = worn.filter(({ remainingTurns }) => remainingTurns !== 0)
+  return accept(
+    { ...game, party: { ...game.party, activeEffects } },
+    worn
+      .filter(({ remainingTurns }) => remainingTurns === 0)
+      .map(({ spell }) => ({ type: 'EffectEnded', spell })),
+  )
 }
 
 /** 処理の途中なら true。false なら、プレイヤーの入力か選択を待っている */

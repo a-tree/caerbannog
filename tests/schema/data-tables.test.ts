@@ -572,8 +572,9 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
   expect(new Set(ids).size).toBe(ids.length)
   expect(spells.spells.map(({ id }) => id)).toEqual(expect.arrayContaining(ids))
   for (const { id, target, duration, effect, usableIn } of effects.spells) {
-    const durations: Record<string, string> = { ArmorClass: 'CombatOnly', Lasting: 'WholeExpedition' }
-    expect(duration, id).toBe(durations[effect.type] ?? 'Instant')
+    if (effect.type === 'Lasting')
+      expect(['ShortTurns', 'LongTurns', 'WholeExpedition'], id).toContain(duration)
+    else expect(duration, id).toBe(effect.type === 'ArmorClass' ? 'CombatOnly' : 'Instant')
     // 地図の呪文は、階が対象で、キャンプだけで使う（REQ-95）
     if (effect.type === 'MapFloor') {
       expect({ target, usableIn }, id).toEqual({ target: 'Floor', usableIn: ['Camp'] })
@@ -592,6 +593,26 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
     // 敵にかける呪文は、キャンプでは使えない
     if (!isAid) expect(usableIn, id).not.toContain('Camp')
   }
+})
+
+test('REQ-102: 品が起こす呪文は、全て T-08 にある', () => {
+  const known = effects.spells.map(({ id }) => id)
+  expect(items.items.flatMap(({ spell }) => (spell && !known.includes(spell) ? [spell] : []))).toEqual([])
+})
+
+test('REQ-94: T-08 の続く効果の長さは、要求の「短ターン」「長ターン」「冒険中」と一致する', async () => {
+  const request = await readFile('docs/request.md', 'utf8')
+  const marks = { 短ターン: 'ShortTurns', 長ターン: 'LongTurns', 冒険中: 'WholeExpedition' }
+  const asked = Object.entries(marks).flatMap(([mark, duration]) =>
+    [...request.matchAll(new RegExp(`^ {2}- ([A-Z]+)\\s*\\n(?: {4}.*\\n)*? {4}- ${mark}有効`, 'gm'))].map(
+      ([, name]): [string, string] => [name?.toLowerCase() ?? '', duration],
+    ),
+  )
+  const lasting = effects.spells.filter(({ effect }) => effect.type === 'Lasting')
+  expect(asked.length).toBeGreaterThan(5)
+  expect(Object.fromEntries(lasting.map(({ id, duration }) => [id, duration]))).toEqual(
+    Object.fromEntries(asked),
+  )
 })
 
 test('T-08: 移動画面で使える敵への呪文は、要求で「射程あり」のものと一致する', async () => {

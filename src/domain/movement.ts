@@ -157,7 +157,7 @@ export function facesMonster(game: Game, direction: Direction, tables: Tables): 
   return monster !== undefined && visibleMonsters(game, tables).includes(monster.id)
 }
 
-/** その出来事で、大文字の移動を止めるか。REQ-36 の「罠やイベントが起きたとき」と「仲間が死亡したとき」、拾った物のあるマス */
+/** その出来事で、大文字の移動を止めるか。REQ-36 の「罠やイベントが起きたとき」「仲間が死亡したとき」「効果が切れたとき」、拾った物のあるマス */
 const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   ItemPickedUp: true,
   ItemLeft: true,
@@ -183,6 +183,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   Died: true,
   PartyWiped: true,
   Noticed: true,
+  EffectEnded: true,
   WokeUp: false,
   VoiceReturned: false,
   CombatStarted: true,

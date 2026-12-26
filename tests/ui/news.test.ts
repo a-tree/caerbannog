@@ -313,6 +313,10 @@ test('REQ-109: 街に戻ったときの知らせに、最後のラウンドの�
   expect(lines).toEqual([...news({ type: 'PartyWiped' }), '街に戻りました'])
 })
 
+test('REQ-94: 効果が切れたことを、呪文の名前で知らせる', () => {
+  expect(news({ type: 'EffectEnded', spell: 'milwa' })).toEqual(['MILWA の効果が切れた'])
+})
+
 test('REQ-102, 179: 品を使った結果を知らせる。1回きりの品が壊れることは、知らせない', () => {
   const user = { character: 1 } as const
   const lines = news(

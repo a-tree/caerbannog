@@ -167,7 +167,7 @@ describe('REQ-72, 211, 213: 使えなければ拒否し、品も turn も変え�
     ['味方に使う品', holding('dios-potion'), 'ItemNotUsableHere'],
     ['戦闘だけの呪文', holding('badios-scroll'), 'ItemNotUsableHere'],
     ['特別な力', holding('muramasa-blade'), 'ItemNotUsableHere'],
-    ['まだ効果が決まっていない呪文', holding('sopic-potion'), 'PowerNotReady'],
+    ['キャンプだけの呪文', holding('sopic-potion'), 'ItemNotUsableHere'],
     ['装備していない', holding('rod-of-flame'), 'NotEquipped'],
   ] satisfies [string, Partial<Character>, Reason][])('%s', (_label, user, reason) => {
     expectRejected(aiming(user), use(), reason)

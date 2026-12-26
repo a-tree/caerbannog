@@ -13,7 +13,7 @@ import {
   type Rejected,
 } from './result.ts'
 import { aidMembers, aimProblem, release, spellOf, type Aim, type Released } from './spells.ts'
-import type { Tables } from './tables.ts'
+import { rowOf, type Tables } from './tables.ts'
 
 // アイテムを使う（REQ-49, 83, 102, 179, 210〜213）。規則は docs/design/town-rules.md の「使う品」。
 // 呪文の品（T-05 の spell）と、特別な力（invoke）がある。沈黙していても、不意を突いたラウンドにも使える
@@ -51,20 +51,19 @@ export function itemProblem(
   item: number,
   place: UsePlace,
   { tables }: Pick<Context, 'tables'>,
-): 'NoItem' | 'NotUsable' | 'PowerNotReady' | 'ItemNotUsableHere' | 'NotEquipped' | null {
+): 'NoItem' | 'NotUsable' | 'ItemNotUsableHere' | 'NotEquipped' | null {
   const entry = inventory.find((e) => e.item.id === item)
   if (!entry) return 'NoItem'
   const { spell, invoke, slot } = definitionOf(entry.item.definitionId, tables)
   // 特別な力は、ダンジョンではキャンプだけ（REQ-211）
   if (invoke !== null) return place === 'Camp' || place === 'Town' ? null : 'ItemNotUsableHere'
   if (spell === null) return 'NotUsable'
-  const row = spellOf(spell, tables)
-  if (!row) return 'PowerNotReady'
+  const row = rowOf(tables.spells.spells, spell)
   if (place === 'Town' || !row.usableIn.includes(place)) return 'ItemNotUsableHere'
   return slot !== null && !entry.equipped ? 'NotEquipped' : null
 }
 
-/** 使うと起きる呪文。特別な力の品か、まだ効果が決まっていない呪文なら undefined */
+/** 使うと起きる呪文。使えない品か、特別な力の品なら undefined */
 export function spellIn({ inventory }: Member, item: number, tables: Tables) {
   const entry = inventory.find((e) => e.item.id === item)
   const spell = entry && definitionOf(entry.item.definitionId, tables).spell

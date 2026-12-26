@@ -23,7 +23,7 @@ import {
   withFoe,
   type Answers,
 } from './fights.ts'
-import { data, freeze, noDice, queuedDice, tables, withPhase } from './games.ts'
+import { data, freeze, noDice, queuedDice, rules, tables, withPhase } from './games.ts'
 
 // 戦闘で唱える呪文（REQ-83, 91〜93, 101, 146, 207）
 
@@ -284,6 +284,16 @@ describe('AC の呪文', () => {
       PLAIN,
     )
     expect(acs(left)).toEqual([-2, -2])
+  })
+  test('REQ-94: 戦闘で唱えた MILWA は、唱えたラウンドも1ターンと数える', () => {
+    const game = fighting([CASTER], { groups: [group(9)], using: PLAIN })
+    const once = perform(game, round(cast('milwa')), then(1), PLAIN).game
+    const left = rules.duration.longTurns - 1
+    expect(once.party.activeEffects).toEqual([
+      { spell: 'milwa', duration: 'LongTurns', remainingTurns: left },
+    ])
+    const twice = perform(ready(once), round(DEFEND), { ...then(1), MemberInitiative: [] }, PLAIN).game
+    expect(twice.party.activeEffects).toMatchObject([{ remainingTurns: left - 1 }])
   })
   test('敵の命中と、敵への命中に効く', () => {
     const game = fighting([CASTER], { groups: [group(90)], using: PLAIN })

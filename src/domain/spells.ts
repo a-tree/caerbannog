@@ -127,7 +127,7 @@ export function currentArmorClass(game: Game, member: Member, tables: Tables): n
   const inCombat = (game.combat?.acChanges ?? [])
     .filter(({ character }) => character === member.id)
     .reduce((sum, { change }) => sum + change, 0)
-  // 冒険の間の効果は、パーティの全員に効く
+  // 続く効果は、パーティの全員に効く
   const lasting = !game.party.members.includes(member.id)
     ? 0
     : game.party.activeEffects.reduce((sum, { spell }) => {
@@ -244,14 +244,17 @@ export function aidMembers(
   game: Game,
   { id: spell, target, effect, duration }: SpellRow,
   chosen: number | undefined,
-  { dice }: Context,
+  { dice, rules }: Context,
 ): Accepted {
   if (effect.type === 'MapFloor') return accept(mapFloor(game), [{ type: 'FloorMapped' }])
   const members = membersInOrder(game).filter(({ id }) => target === 'Party' || id === chosen)
   if (effect.type === 'ArmorClass') return changeMembersAc(game, members, spell, effect.change)
-  if (effect.type === 'Lasting' && duration === 'WholeExpedition') {
+  if (effect.type === 'Lasting') {
+    if (duration === 'Instant' || duration === 'CombatOnly') throw new Error(`${spell} の長さが合わない`)
+    const { shortTurns, longTurns } = rules.duration
+    const remainingTurns = { ShortTurns: shortTurns, LongTurns: longTurns, WholeExpedition: null }[duration]
     const others = game.party.activeEffects.filter((active) => active.spell !== spell)
-    const activeEffects = [...others, { spell, duration, remainingTurns: null }]
+    const activeEffects = [...others, { spell, duration, remainingTurns }]
     return accept({ ...game, party: { ...game.party, activeEffects } }, [{ type: 'SpellLasts', spell }])
   }
   if (effect.type !== 'Heal') throw new Error(`${spell} は、味方にかけられない`)

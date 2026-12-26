@@ -269,7 +269,7 @@
               },
               {
                 "type": "object",
-                "description": "冒険の間、パーティに残る",
+                "description": "duration の長さだけ、パーティに残る（REQ-94）",
                 "additionalProperties": false,
                 "required": ["type", "armorClass"],
                 "properties": {

@@ -66,6 +66,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   Healed: true,
   Cured: true,
   SpellLasts: true,
+  EffectEnded: true,
   FloorMapped: false,
   Relocated: false,
   SpellHurt: true,
@@ -347,6 +348,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return '何も起きなかった'
     case 'SpellLasts':
       return '呪文の力がパーティを包んだ'
+    case 'EffectEnded':
+      return `${spellName(event.spell)} の効果が切れた`
     case 'FloorMapped':
       return 'この階の地図が頭に浮かんだ'
     case 'Relocated':
