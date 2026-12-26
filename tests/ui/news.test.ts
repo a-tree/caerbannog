@@ -333,3 +333,16 @@ test('REQ-102, 179: 品を使った結果を知らせる。1回きりの品が�
     `${NAME}の力が 1 増えた`,
   ])
 })
+
+test('街に戻ったときも、品が壊れたことは知らせる', () => {
+  const user = { character: 1 } as const
+  const lines = homecomingNews(
+    [
+      { type: 'ItemUsed', ...user, definitionId: 'rod-of-flame' },
+      { type: 'ItemBroke', ...user, definitionId: 'rod-of-flame', becomes: 'broken-item' },
+    ],
+    game,
+    tables,
+  )
+  expect(lines).toEqual(['炎の杖は壊れてしまった', '街に戻りました'])
+})

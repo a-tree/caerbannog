@@ -56,7 +56,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   FoesRecovered: true,
   AllyGone: true,
   ItemUsed: true,
-  ItemBroke: true,
+  ItemBroke: false,
   BecameNinja: false,
   MaxHpGained: false,
   FoesHurt: true,

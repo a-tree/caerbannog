@@ -90,7 +90,7 @@ describe('キャンプで使う', () => {
     ['壊れたアイテム', camp(holding('broken-item')), use(), 'NotUsable'],
     ['戦闘だけの呪文', camp(wearing('ring-of-porfic')), use(), 'ItemNotUsableHere'],
     ['移動中と戦闘の呪文', camp(holding('halito-scroll')), use(), 'ItemNotUsableHere'],
-    ['まだ効果が決まっていない呪文', camp(holding('sopic-potion')), use(), 'ItemNotUsableHere'],
+    ['まだ効果が決まっていない呪文', camp(holding('sopic-potion')), use(), 'PowerNotReady'],
     ['装備していない、戦闘だけの品', camp(holding('ring-of-porfic')), use(), 'ItemNotUsableHere'],
     ['使う者が動けない', camp({ ...holding('dios-potion'), status: 'Paralyzed' }), use(1), 'NotOk'],
     ['相手が死亡している', camp(holding('dios-potion'), { status: 'Dead', hp: 0 }), use(2), 'AllyDead'],
@@ -203,6 +203,15 @@ describe('キャンプで使う', () => {
           entry(1703, 'long-sword', true),
         ],
       })
+    })
+    test('すでに NINJA なら、何も起きないが、品は壊れる', () => {
+      const before = camp({ ...user({ class: 'Ninja' }), ...holding('thieves-dagger') })
+      const after = accepted(before, use(), dice({ ItemBreaks: [true] }), {}, [
+        used('thieves-dagger'),
+        broke('thieves-dagger'),
+        { type: 'SpellFailed' },
+      ])
+      expect(heldBy(after)).toEqual([['broken-item', false]])
     })
     test('NINJA になっても、呪われた品は外れない', () => {
       const cursed = { item: { id: 1701, definitionId: 'lords-garb', quantity: 1, curseKnown: true } }
@@ -317,7 +326,7 @@ describe('戦闘で使う', () => {
     )
     expect(heldBy(after)).toEqual([['staff', true]])
   })
-  test('REQ-210: 沈黙していても使える。順番の前に黙らされても同じ', () => {
+  test('REQ-210: 沈黙していても使える', () => {
     const { events } = perform(
       facing({ ...holding('halito-scroll'), silenced: true }),
       round(useAt()),
@@ -402,7 +411,7 @@ describe('戦闘で使う', () => {
     ['使う品でない', holding('long-sword'), useAt(), 'NotUsable'],
     ['装備していない', holding('ring-of-porfic'), use, 'NotEquipped'],
     ['REQ-211: 特別な力は使えない', wearing('lords-garb'), use, 'ItemNotUsableHere'],
-    ['まだ効果が決まっていない呪文', holding('sopic-potion'), use, 'ItemNotUsableHere'],
+    ['まだ効果が決まっていない呪文', holding('sopic-potion'), use, 'PowerNotReady'],
     ['狙う敵がいない', holding('halito-scroll'), useAt(1), 'NoTarget'],
     ['敵を選んでいない', holding('halito-scroll'), use, 'NoTarget'],
     ['仲間でない', holding('dios-potion'), useOn(99), 'NotInParty'],

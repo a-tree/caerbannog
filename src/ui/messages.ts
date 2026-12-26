@@ -69,6 +69,7 @@ const REASONS: Record<Reason, string> = {
   TooSudden: '不意を突いたラウンドには、呪文を唱えられません',
   NotUsableHere: 'その呪文は、ここでは唱えられません',
   NotUsable: '使う品ではありません',
+  PowerNotReady: 'その品の力は、まだ使えません',
   ItemNotUsableHere: 'その品は、ここでは使えません',
   InvalidOrder: '全員を1度ずつ選んでください',
   SeenByHostile: '敵に見られているので、キャンプに入れません',

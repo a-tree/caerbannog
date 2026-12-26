@@ -73,7 +73,7 @@ Wizardry I の逆コンパイルされたコード（[snafaru/Wizardry.Code](htt
 | `BecomeNinja` | クラスだけが NINJA に変わる。転職と違い、条件を問わず、レベル、経験値、能力値、年齢は変わらない。NINJA が装備できない品だけが外れ、持ち物に残る（呪われた品は外れない） |
 | `GainStrength` | 力が1増える。18 は超えない |
 | `GainMaxHp` | HP の上限が1増える |
-| `HealPartyFully` | パーティの HP が上限まで回復する |
+| `HealPartyFully` | パーティの、死亡（灰と消失を含む）していない全員の HP が上限まで回復する。石化などの状態は変わらない |
 
 ## 検証モデルとの違い
 

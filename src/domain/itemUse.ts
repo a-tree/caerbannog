@@ -41,14 +41,16 @@ export function itemProblem(
   item: number,
   place: UsePlace,
   { tables }: Pick<Context, 'tables'>,
-): 'NoItem' | 'NotUsable' | 'ItemNotUsableHere' | 'NotEquipped' | null {
+): 'NoItem' | 'NotUsable' | 'PowerNotReady' | 'ItemNotUsableHere' | 'NotEquipped' | null {
   const entry = inventory.find((e) => e.item.id === item)
   if (!entry) return 'NoItem'
   const { spell, invoke, slot } = definitionOf(entry.item.definitionId, tables)
   // 特別な力は、ダンジョンではキャンプだけ（REQ-211）
   if (invoke !== null) return place === 'Combat' ? 'ItemNotUsableHere' : null
   if (spell === null) return 'NotUsable'
-  if (place === 'Town' || !spellOf(spell, tables)?.usableIn.includes(place)) return 'ItemNotUsableHere'
+  const row = spellOf(spell, tables)
+  if (!row) return 'PowerNotReady'
+  if (place === 'Town' || !row.usableIn.includes(place)) return 'ItemNotUsableHere'
   return slot !== null && !entry.equipped ? 'NotEquipped' : null
 }
 
@@ -141,10 +143,27 @@ function wearOut(game: Game, member: Member, item: number, { dice, tables }: Con
   ])
 }
 
+/** 特別な力を使うと、何かが変わるか */
+export function hasEffect(game: Game, user: Member, invoke: Invoke, tables: Tables): boolean {
+  switch (invoke) {
+    case 'BecomeNinja':
+      return user.class !== 'Ninja'
+    case 'GainStrength':
+      return user.attributes.strength < tables.races.creation.attributeMax
+    case 'GainMaxHp':
+      return true
+    case 'HealPartyFully':
+      return woundedIn(game).length > 0
+  }
+}
+const woundedIn = (game: Game): readonly Member[] =>
+  membersInOrder(game).filter((c) => !isDead(c) && c.hp < c.maxHp)
+
 /** 特別な力（REQ-179）。変わるものがなくても使える */
 function invokePower(game: Game, id: number, invoke: Invoke, tables: Tables): Accepted {
   const member = memberOf(game, id)
   if (!member) throw new Error(`${id} がパーティにいない`)
+  if (!hasEffect(game, member, invoke, tables)) return accept(game, [{ type: 'SpellFailed' }])
   switch (invoke) {
     case 'BecomeNinja': {
       // 転職と違い、クラスだけが変わる。呪いで外せない品は残る（REQ-119）
@@ -160,8 +179,6 @@ function invokePower(game: Game, id: number, invoke: Invoke, tables: Tables): Ac
     }
     case 'GainStrength': {
       const { attributes } = member
-      if (attributes.strength >= tables.races.creation.attributeMax)
-        return accept(game, [{ type: 'SpellFailed' }])
       const stronger = { ...attributes, strength: attributes.strength + 1 }
       return accept(withCharacters(game, { ...member, attributes: stronger }), [
         { type: 'AttributeChanged', character: id, attribute: 'strength', change: 1 },
@@ -172,8 +189,7 @@ function invokePower(game: Game, id: number, invoke: Invoke, tables: Tables): Ac
         { type: 'MaxHpGained', character: id },
       ])
     case 'HealPartyFully': {
-      const hurt = membersInOrder(game).filter((c) => !isDead(c) && c.hp < c.maxHp)
-      if (hurt.length === 0) return accept(game, [{ type: 'SpellFailed' }])
+      const hurt = woundedIn(game)
       return accept(
         withCharacters(game, ...hurt.map((c) => ({ ...c, hp: c.maxHp }))),
         hurt.map((c) => ({ type: 'Healed', character: c.id, amount: c.maxHp - c.hp })),

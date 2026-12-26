@@ -4,7 +4,7 @@ import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { spellIn, itemProblem } from '../domain/itemUse.ts'
+import { hasEffect, itemProblem, spellIn } from '../domain/itemUse.ts'
 import {
   ATTRIBUTE_NAMES,
   classNameOf,
@@ -49,11 +49,12 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     items: readonly MenuItem<Id>[],
     onChoose: (id: Id) => void,
     back: () => void,
+    initial?: Id,
   ) => (
     <Menu
       key={place.at}
       name={`members/${place.at}`}
-      {...{ title, items, onChoose, onMessage }}
+      {...{ title, items, onChoose, onMessage, initial }}
       onBack={back}
     />
   )
@@ -155,20 +156,22 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     }
   }
   if (place.at === 'UseOn') {
+    const patients = patientItems(game)
     return menu(
       `${name}を誰に使いますか？`,
-      patientItems(game),
+      patients,
       (ally) => {
         use(Number(ally))
       },
       () => {
         go({ at: 'Item', target, item })
       },
+      patients.find(({ disabled }) => disabled === undefined)?.id,
     )
   }
   if (place.at === 'ConfirmUse') {
     return menu(
-      confirmUse(name, definitionOf(entry.item.definitionId, tables), tables),
+      confirmUse(name, definitionOf(entry.item.definitionId, tables), game, person, tables),
       CONFIRM_ITEMS,
       (answer) => {
         if (answer === 'yes') use()
@@ -209,6 +212,7 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     }
     const definition = definitionOf(entry.item.definitionId, tables)
     const range = rangeLabel(definition, tables)
+    const summary = spellIn(person, item, tables)?.summary
     const cannotUse = disabledBy(
       person.status === 'Ok' ? itemProblem(person, item, inCamp ? 'Camp' : 'Town', { tables }) : 'NotOk',
     )
@@ -220,7 +224,7 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       [
         { id: 'equip', key: 'e', label: '装備する', disabled: check(equip) },
         { id: 'unequip', key: 'r', label: '外す', disabled: check(unequip) },
-        { id: 'use', key: 'u', label: '使う', disabled: cannotUse },
+        { id: 'use', key: 'u', label: summary ? `使う（${summary}）` : '使う', disabled: cannotUse },
         { id: 'give', key: 'g', label: '仲間に渡す', disabled: cannotGive() },
         { id: 'discard', key: 'd', label: '捨てる', disabled: check(discard(true)) },
       ],
@@ -262,14 +266,23 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
 
 type Definition = Tables['items']['items'][number]
 /** 特別な力を使う前の確認。元に戻せない変化と、壊れることがあるため */
-function confirmUse(name: string, { invoke, breaks }: Definition, tables: Tables): string {
+function confirmUse(
+  name: string,
+  { invoke, breaks }: Definition,
+  game: Game,
+  user: Game['roster'][number],
+  tables: Tables,
+): string {
   const powers: Record<NonNullable<Definition['invoke']>, string> = {
     BecomeNinja: `クラスが${classNameOf('Ninja', tables)}に変わります`,
     GainStrength: `${ATTRIBUTE_NAMES.strength}が増えます`,
     GainMaxHp: 'HP の上限が増えます',
     HealPartyFully: 'パーティの HP が全て回復します',
   }
-  const risk = !breaks ? '' : breaks.chance === 100 ? '。使うと壊れます' : '。壊れることがあります'
+  const breaking = breaks?.chance === 100 ? '必ず壊れます' : '壊れることがあります'
+  const risk = breaks ? `。${breaking}` : ''
+  if (invoke && !hasEffect(game, user, invoke, tables))
+    return `今${name}の特別な力を使っても、何も起きません${risk}。それでも使いますか？`
   return `${name}の特別な力を使うと、${invoke ? powers[invoke] : ''}${risk}。使いますか？`
 }
 
