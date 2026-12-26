@@ -3,11 +3,14 @@ import type { Session, SessionResult } from '../application/session.ts'
 import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
 import { chestHere, isTrapKnown } from '../domain/chest.ts'
 import { trapToward, type TrapTarget } from '../domain/disarm.ts'
+import { itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
+import { FieldItems } from './FieldItems.tsx'
 import { friendlyItems } from './fight.ts'
 import { describeCommand, describeSymbol, NOT_YET, symbolText } from './help.ts'
+import type { ItemChoice, ItemStep } from './itemMenu.ts'
 import { fieldAction, type Pending } from './keys.ts'
 import { Log } from './Log.tsx'
 import { thingsAt } from './map.ts'
@@ -59,6 +62,7 @@ const PROMPTS: Record<NonNullable<Pending>, string> = {
   m: '拾わずに動く方向は？（Enter で動かない、Esc でやめる）',
   t: 'どの方向を撃ちますか？（Enter で撃たずに時間だけ進める、Esc で撃つ者を選び直す）',
   z: 'どの方向に唱えますか？（Enter で唱えずに時間だけ進める、Esc で呪文を選び直す）',
+  a: 'どの方向に使いますか？（Enter で使わずに時間だけ進める、Esc で品を選び直す）',
   '^': 'どの方向の罠を解除しますか？（. で足元、Esc でやめる）',
   '?': 'どのコマンドを説明しますか？（* で全て、Esc でやめる）',
   '/': 'どの記号の意味を聞きますか？（Esc でやめる）',
@@ -85,6 +89,10 @@ export function Exploration(props: Props) {
   const [spellStep, setSpellStep] = useState<SpellStep | null>(null)
   /** 最後に選んだ呪文。続けて唱えられるように、次もこれに合わせておく */
   const [spellChoice, setSpellChoice] = useState<SpellChoice | null>(null)
+  /** 使う品を選ぶメニューの、今の段階。開いていなければ null */
+  const [itemStep, setItemStep] = useState<ItemStep | null>(null)
+  /** 最後に選んだ品。続けて使えるように、次もこれに合わせておく */
+  const [itemChoice, setItemChoice] = useState<ItemChoice | null>(null)
   /** m や ^ などの続きに使ったキー。押し続けたまま、次の操作（歩くなど）になるのを防ぐ（REQ-07, 38） */
   const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
@@ -145,6 +153,7 @@ export function Exploration(props: Props) {
     trap !== null ||
     isChoosingShooter ||
     spellStep !== null ||
+    itemStep !== null ||
     isAtChest
   const chooseTrap = (target: TrapTarget) => {
     if (trapToward(game, target)) setTrapAttempt({ position, target })
@@ -164,6 +173,8 @@ export function Exploration(props: Props) {
         const { caster, spell } = spellChoice
         setSpellStep({ at: 'Spell', caster, page: pageOf(spell, tables) })
       }
+      if (pending === 'a' && action.type === 'Pending' && itemChoice)
+        setItemStep({ at: 'Item', user: itemChoice.user })
       switch (action.type) {
         case 'Command':
           perform(action.command)
@@ -190,6 +201,15 @@ export function Exploration(props: Props) {
             perform({ type: 'CastInField', character: caster, spell, direction: action.direction })
           }
           break
+        case 'ChooseItem':
+          setItemStep({ at: 'Who' })
+          break
+        case 'UseItem':
+          if (itemChoice) {
+            const { user, item } = itemChoice
+            perform({ type: 'UseItemInField', character: user, item, direction: action.direction })
+          }
+          break
         case 'ChooseTrap':
           chooseTrap(action.target)
           break
@@ -214,6 +234,8 @@ export function Exploration(props: Props) {
   )
 
   const caster = game.roster.find(({ id }) => id === spellChoice?.caster)
+  const user = game.roster.find(({ id }) => id === itemChoice?.user)
+  const held = user?.inventory.find(({ item }) => item.id === itemChoice?.item)?.item
   const underfoot = thingsAt(game, tables, position).flatMap((symbol) => symbolText(symbol) ?? [])
   return (
     <section className="exploration">
@@ -275,6 +297,22 @@ export function Exploration(props: Props) {
                   setSpellStep(null)
                 }}
               />
+            ) : itemStep !== null ? (
+              <FieldItems
+                {...{ game, tables }}
+                step={itemStep}
+                last={itemChoice}
+                onStep={setItemStep}
+                onPick={(choice) => {
+                  setItemStep(null)
+                  setItemChoice(choice)
+                  setPending('a')
+                }}
+                onLeave={() => {
+                  setItemStep(null)
+                }}
+                onMessage={sayOnce}
+              />
             ) : isAtChest ? (
               <ChestMenu
                 key={`${position.depth}:${position.x},${position.y}`}
@@ -305,6 +343,9 @@ export function Exploration(props: Props) {
         {pending === 't' && `${game.roster.find(({ id }) => id === shooter)?.name ?? ''}: `}
         {pending === 'z' && caster && spellChoice
           ? `${caster.name}の ${rowOf(tables.spellLearning.spells, spellChoice.spell).name}（射程 ${session.spellRange(caster)} マス）: `
+          : ''}
+        {pending === 'a' && user && held
+          ? `${user.name}の${itemName(held, tables)}（射程 ${session.spellRange(user)} マス）: `
           : ''}
         {pending ? PROMPTS[pending] : ''}
       </p>

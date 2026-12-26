@@ -9,10 +9,10 @@ import {
   foeGroups,
   friendlyItems,
   orderLines,
-  usableItems,
 } from '../../src/ui/fight.ts'
 import { CURSOR_KEYS } from '../../src/ui/menu.ts'
 import { newsOf } from '../../src/ui/news.ts'
+import { usableItems } from '../../src/ui/itemMenu.ts'
 import { patientItems, spellItems, spellLevelItems } from '../../src/ui/spellMenu.ts'
 import { character } from '../schema/sample.ts'
 import { gameIn, tables } from '../domain/games.ts'
@@ -211,7 +211,7 @@ test('REQ-83, 102: 戦闘で使える品だけを出す。装備していなけ�
       ...{ item: { id: 2000 + i, definitionId, quantity: 1, curseKnown: false }, equipped: false },
     })),
   }
-  expect(usableItems(user, tables).map(({ id, key, disabled }) => [id, key, disabled])).toEqual([
+  expect(usableItems(user, 'Combat', tables).map(({ id, key, disabled }) => [id, key, disabled])).toEqual([
     ['2001', '1', undefined],
     ['2004', '2', '装備していません'],
   ])

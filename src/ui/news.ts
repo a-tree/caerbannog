@@ -327,7 +327,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'FoesRecovered':
       return '弱まっていたモンスターの守りが、元に戻った'
     case 'SpellMissed':
-      return '呪文は、何にも当たらなかった'
+      return '何にも当たらなかった'
     case 'SpellInaudible':
       return '呪文は声にならなかった'
     case 'SpellFailed':

@@ -25,7 +25,7 @@ import { executeShop, type ShopCommand } from './shop.ts'
 import { executeCampSpell, type CampSpellCommand } from './spells.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
-import { useItem, type UseItemCommand } from './itemUse.ts'
+import { useInField, useItem, type FieldItemCommand, type UseItemCommand } from './itemUse.ts'
 import { recordSeen, visibleMonsters } from './vision.ts'
 import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
 import { changeHpOverTurn, wipeOut } from './wipe.ts'
@@ -45,6 +45,7 @@ export type Command =
   | UnlockCommand
   | ShootCommand
   | FieldSpellCommand
+  | FieldItemCommand
   | DisarmCommand
   | ChestCommand
   | MovementCommand
@@ -99,6 +100,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'Search':
     case 'Shoot':
     case 'CastInField':
+    case 'UseItemInField':
     case 'UnlockDoor': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
@@ -210,7 +212,7 @@ function endRound(before: Game, { game, events }: Accepted, context: Context): A
 /** その場を動かずに、ターンを使う操作 */
 function useSkill(
   game: Game,
-  command: { readonly type: 'Search' } | UnlockCommand | ShootCommand | FieldSpellCommand,
+  command: { readonly type: 'Search' } | UnlockCommand | ShootCommand | FieldSpellCommand | FieldItemCommand,
   context: Context,
 ): Accepted | Rejected {
   switch (command.type) {
@@ -220,6 +222,8 @@ function useSkill(
       return shoot(game, command, context)
     case 'CastInField':
       return castInField(game, command, context)
+    case 'UseItemInField':
+      return useInField(game, command, context)
     case 'UnlockDoor':
       return unlockDoor(game, command, context)
   }
