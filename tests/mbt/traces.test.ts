@@ -265,14 +265,10 @@ const ACTIONS: Record<string, Run> = {
     return run(met.game, { type: 'PassFriendly' })
   },
   resolveRound: fight,
-  // 選んだ呪文は、残りが初めからの効果で見分ける
   castBuffInCamp: ({ game }, after) => {
-    const [character] = only([...after.game.roster].filter(([id, c]) => c.mp !== game.roster.get(id)?.mp))
+    const { c: character, spell } = after.picks
+    if (character === undefined || spell === undefined) throw new Error('唱える者か、呪文が分からない')
     const before = toGame(game)
-    const old = before.party.activeEffects.map((effect) => JSON.stringify(effect))
-    const { spell } = only(
-      toGame(after.game).party.activeEffects.filter((effect) => !old.includes(JSON.stringify(effect))),
-    )
     const roster = before.roster.map((c) => ({ ...c, knownSpells: [spell] }))
     const step = run({ ...before, roster }, { type: 'CastInCamp', character, spell }, firstLevel)
     return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }

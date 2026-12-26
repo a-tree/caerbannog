@@ -353,6 +353,13 @@ describe('REQ-131: 友好的な相手', () => {
     const left = perform(start([friend], drop), { ...RIGHT, pickUp: false }).game
     expect(floorOf(perform(left, { type: 'PassFriendly' }).game).items).toHaveLength(1)
   })
+  test('REQ-94: 続く効果は、出会ったときには減らず、入れ替わると1だけ減る', () => {
+    const effect = { spell: 'milwa', duration: 'LongTurns' as const, remainingTurns: 2 }
+    const met = meet(({ save }) => (save.party.activeEffects = [effect]))
+    expect(met.party.activeEffects).toEqual([effect])
+    const { game } = perform(met, { type: 'PassFriendly' })
+    expect(game.party.activeEffects).toEqual([{ ...effect, remainingTurns: 1 }])
+  })
   test('やめるなら、何も変わらない', () => {
     expect(perform(meet(), { type: 'LeaveFriendly' }).game).toEqual(start([friend]))
   })

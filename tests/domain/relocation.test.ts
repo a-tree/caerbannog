@@ -196,6 +196,25 @@ describe('戦闘から抜ける', () => {
     // 18 マスから、今いるマスと敵のマスを除く
     expect(asked).toContainEqual(['TeleportCell', 16])
   })
+  test.each<[string, Command, Parameters<typeof perform>[2]]>([
+    ['MALOR', round(MALOR), { ...inOrder(0), TeleportCell: [0] }],
+    ['LOKTOFEIT', round(LOKTOFEIT), inOrder(0)],
+    ['逃走', { type: 'Flee' }, { FleeSucceeds: [true], FleeCell: [0] }],
+    [
+      '逃走の失敗',
+      { type: 'Flee' },
+      {
+        ...{ FleeSucceeds: [false], MonsterTarget: [0], MonsterInitiative: [2], MonsterHits: [false] },
+        ...seen(),
+      },
+    ],
+  ])('REQ-94: 続く効果は、%s でも1だけ減る', (_name, command, answers) => {
+    const game = battle([CASTER])
+    const effect = { spell: 'milwa', duration: 'LongTurns' as const, remainingTurns: 2 }
+    const lit = { ...game, party: { ...game.party, activeEffects: [effect] } }
+    const after = perform(lit, command, answers, using).game
+    expect(after.party.activeEffects).toEqual([{ ...effect, remainingTurns: 1 }])
+  })
   test('REQ-214: 敵の隣に着いても、続く MonsterTurn では襲われない。その次からは襲われる', () => {
     const next = (game: Game, answers: Parameters<typeof queuedDice>[0] = {}) =>
       advance(game, { dice: queuedDice(answers).dice, rules, tables: using, createDungeon: noDungeon }).game
