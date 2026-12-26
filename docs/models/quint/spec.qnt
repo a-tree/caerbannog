@@ -293,9 +293,12 @@ module spec {
       if (partySet(g).contains(c) and not(isDown(ch))) { ...ch, xp: ch.xp + gone.size() } else ch
     }) }
 
-  /** [REQ-170] 逃走か呪文で戦闘を抜ける。倒した敵の分の経験値が入る（全滅では入らない） */
-  pure def escapeCombat(g: Game): Game =
-    leaveCombat(reward(g, g.combat.participants.exclude(living(g, g.combat.participants))))
+  /** [REQ-170][REQ-87][REQ-214] 逃走か呪文で戦闘を抜ける。倒した敵の分の経験値が入り（全滅では入らない）、参加していた敵は1ターン動けない */
+  pure def escapeCombat(g: Game): Game = {
+    pure val left = leaveCombat(reward(g, g.combat.participants.exclude(living(g, g.combat.participants))))
+    { ...left, monsters: left.monsters.keys().mapBy(m =>
+      { ...left.monsters.get(m), dazed: g.combat.participants.contains(m) }) }
+  }
 
   /** [REQ-26][REQ-44][REQ-96][REQ-143][REQ-141] パーティの眠りと毒も治る（死亡者の毒も）。沈黙はモデルに持たない */
   pure def returnToTown(g: Game, lay: int): Game = {
@@ -1009,8 +1012,7 @@ module spec {
 
   // そのラウンドの monsterTurn が「動けない1ターン」にあたる。成功したラウンドでは敵は行動しない [REQ-87]
   action flee(dest: Cell, victim: int, trapHarm: Harm, layout: int): bool = {
-    val fled = escapeCombat({ ...game, monsters: game.monsters.keys().mapBy(m =>
-      { ...game.monsters.get(m), dazed: game.combat.participants.contains(m) }) })
+    val fled = escapeCombat(game)
     all {
       fighting, ableIn(game) != Set(), fleeCells(game).contains(dest),
       commit("Flee", settle(arrive(fled, dest, false, victim, trapHarm), Fled, true, deadOf(game), layout)),
@@ -1457,6 +1459,29 @@ module spec {
     }
   }
 
+  /** 呪文で抜けることと、実装と突き合わせたいが step ではトレースに現れにくい操作に絞る（task quint:traces:escape） */
+  action escapeStep = {
+    nondet c = CHARACTERS.oneOf()
+    nondet flag = Set(true, false).oneOf()
+    nondet layout = LAYOUTS.oneOf()
+    any {
+      turnStep, warpStep,
+      all { inTown, any {
+        enterDungeon, enterDungeon, addToParty(c), removeFromParty(c), buyItem(c, flag), rejectAbandonScenario(flag) } },
+      all { exploring, any {
+        enterCamp, rejectEnterCamp,
+        { nondet m = hereOf(game).filter(m => adjacent(game.position, game.monsters.get(m).position)).oneOf()
+          moveIntoMonster(m) },
+        rest(layout),
+      } },
+      all { camping, members.contains(c), any { leaveCamp, castLoktofeitInCamp(c, layout) } },
+      all { fighting, members.contains(c), {
+        nondet dest = monsterFree(game).filter(x => x.depth == game.position.depth).oneOf()
+        any { castMalorInCombat(c, dest, c, NoHarm, layout), castLoktofeitInCombat(c, layout) }
+      } },
+    }
+  }
+
   // 正常系を多めに選ばせるため、同じ分岐を2回並べている
   action step = any {
     any { townStep, exploreStep, campStep, combatStep, turnStep, warpStep },
@@ -1607,14 +1632,17 @@ module spec {
     (lastAction == "MonsterTurn" and hasEffect(prev, Masopic) and hasEffect(game, Masopic)) implies
       common.forall(m => (isHostile(game, m) and not(isHostile(prev, m))) implies m == BOSS),
   }
-  // [REQ-87] 逃げた先は、参加していた敵と隣り合わない。その敵は次の MonsterTurn で動かない
+  // [REQ-87] 逃げた先は、参加していた敵と隣り合わない
+  // [REQ-87][REQ-214] 逃走か呪文で抜けたら、参加していた敵は次の MonsterTurn で動かない
   invariant req87 = and {
     (lastAction == "MonsterTurn" and prev.phase == MonsterPhase) implies common.forall(m =>
       prev.monsters.get(m).dazed implies and {
         game.monsters.get(m).position == prev.monsters.get(m).position,
         not(game.monsters.get(m).dazed), not(game.combat.participants.contains(m)) }),
     (lastAction == "Flee" and game.mode == Exploration) implies prev.combat.participants.intersect(game.monsters.keys())
-      .forall(m => not(adjacent(game.position, game.monsters.get(m).position)) and game.monsters.get(m).dazed),
+      .forall(m => not(adjacent(game.position, game.monsters.get(m).position))),
+    (Set("Flee", "CastMalor", "CastLoktofeit").contains(lastAction) and prev.mode == Combat and game.mode == Exploration)
+      implies prev.combat.participants.intersect(game.monsters.keys()).forall(m => game.monsters.get(m).dazed),
   }
   // [REQ-93][REQ-101] MP は、呪文なら合計で 1 減り、宿屋なら増え、ほかでは変わらない
   pure def mpTotal(g: Game): int = CHARACTERS.fold(0, (n, c) => n + g.roster.get(c).mp)
@@ -1830,6 +1858,11 @@ module spec {
   observation reachConditionMet = continues and prev.scenario.achieved == Set() and game.scenario.achieved != Set()  // [REQ-167]
   observation reachRejectedWithoutAble = lastResult == Rejected(NoAbleMember) and prev.mode == Exploration  // [REQ-168]
   observation reachRestWithoutAble = lastAction == "Rest" and ableIn(prev) == Set()           // [REQ-168]
+  observation reachSpellExitNextToFoe = and {                               // [REQ-214]
+    Set("CastMalor", "CastLoktofeit").contains(lastAction), continues, prev.mode == Combat, game.mode == Exploration,
+    prev.combat.participants.intersect(game.monsters.keys())
+      .exists(m => adjacent(game.position, game.monsters.get(m).position)),
+  }
   observation reachEscapeSleeper = continues and prev.mode == Combat and game.mode == Exploration   // [REQ-171]
     and prev.combat.participants.exists(m => common.contains(m) and game.monsters.get(m).mode == IdleAsleep)
   observation reachFriendlySleeper = game.mode == Exploration and prev.combat.wasFriendly.exists(m =>  // [REQ-171]

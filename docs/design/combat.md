@@ -107,6 +107,13 @@
 - 味方のダメージは、耐性（T-03 の `spellResistance`）で半分、属性を防ぐ品でさらに半分。状態は、耐性か、T-08 の `memberResist` の確率のどちらかで防ぐ
 - 半分にするときの端数は、どれも切り上げる
 
+抜ける呪文（[relocation.ts](../../src/domain/relocation.ts)。T-08 の `Relocate`）:
+
+- 唱えた者の番で戦闘が終わり、残りの者と敵は、そのラウンドに行動しない。続けて `MonsterTurn` へ進む。逃走と同じ `escapeCombat` を通り、敵は1ターン動けない（REQ-214）
+- MALOR の行き先は、テレポーターの罠と同じ関数で選ぶ（ドアと、テレポーターのマスを除く）。LOKTOFEIT の行き先の近さは、壁を無視したマスの数で比べ、同じなら左、次に上を選ぶ
+- 着いたマスの罠などで全滅したら、ラウンドの初めに死亡していた者だけが、死亡したまま街に戻る（REQ-110）
+- キャンプで唱えたら、turn も `MonsterTurn` も進めずに、移動画面に出る
+
 移動画面で唱える:
 
 - 式は、味方が戦闘で唱えるときと同じ。対象と「範囲あり」かは、T-08 の `field`
@@ -151,4 +158,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。召喚、T-08 にまだない呪文（PONTI、V 独自の仕組みの呪文、願いの呪文、MALOR、LOKTOFEIT、移動画面でドアや罠にかける DESTO など）。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。召喚、T-08 にまだない呪文（PONTI、V 独自の仕組みの呪文、願いの呪文、キャンプの MALOR、移動画面でドアや罠にかける DESTO など）。

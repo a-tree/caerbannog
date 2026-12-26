@@ -67,6 +67,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   Cured: true,
   SpellLasts: true,
   FloorMapped: false,
+  Relocated: false,
   SpellHurt: true,
   Silenced: true,
   HeartStopped: true,
@@ -123,6 +124,17 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   SpellLearned: false,
   AttributeChanged: false,
   DiedOfOldAge: false,
+}
+
+/** 街に戻ったことを知らせる。移動画面のメッセージは消す */
+export function tellHomecoming(
+  events: readonly GameEvent[],
+  game: Game,
+  tables: Tables,
+  to: { readonly onLog: (log: readonly string[]) => void; readonly onMessage: (text: string) => void },
+): void {
+  to.onLog([])
+  to.onMessage(homecomingNews(events, game, tables).join('。'))
 }
 
 /** 街に戻ったときの知らせ。戻るきっかけになったことを先に、達成を後に並べる */
@@ -337,6 +349,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return '呪文の力がパーティを包んだ'
     case 'FloorMapped':
       return 'この階の地図が頭に浮かんだ'
+    case 'Relocated':
+      return event.to === 'ReturnPoint' ? 'パーティは帰り道へ運ばれた' : 'パーティは別の場所へ飛んだ'
     case 'AllyGone':
       return `${nameOf(event.character)}は助けようとしたが、間に合わなかった`
     case 'ItemUsed':

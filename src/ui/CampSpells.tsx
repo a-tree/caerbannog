@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import type { Game } from '../domain/game.ts'
 import { rowOf } from '../domain/tables.ts'
-import type { Command } from '../domain/turn.ts'
+import type { Command, GameEvent } from '../domain/turn.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import { disabledBy, messageOf } from './messages.ts'
 import { newsOf } from './news.ts'
@@ -11,12 +12,16 @@ import type { TownProps } from './Town.tsx'
 interface Props extends TownProps {
   readonly onClose: () => void
 }
+interface SpellProps extends Props {
+  /** 呪文でパーティが移り、キャンプを出た */
+  readonly onDepart: (events: readonly GameEvent[], after: Game) => void
+}
 
 type Place =
   SpellStep | { readonly at: 'Ally'; readonly caster: number; readonly page: string; readonly spell: string }
 
 /** キャンプで呪文を唱える（REQ-49）。唱える者 → レベル → 呪文 → 相手 の順に選ぶ */
-export function CampSpells({ game, session, tables, onMessage, onClose }: Props) {
+export function CampSpells({ game, session, tables, onMessage, onClose, onDepart }: SpellProps) {
   const [place, setPlace] = useState<Place>({ at: 'Who' })
   const go = (next: Place) => {
     onMessage('')
@@ -27,6 +32,7 @@ export function CampSpells({ game, session, tables, onMessage, onClose }: Props)
     const result = session.dispatch(command)
     const { events, game: after } = session.getState()
     if (result.type === 'Rejected') onMessage(messageOf(result))
+    else if (after && after.mode !== 'Camp') onDepart(events, after)
     else if (after) onMessage(newsOf(events, after, tables).join('。'))
   }
   if (place.at !== 'Ally') {

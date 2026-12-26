@@ -5,7 +5,7 @@ import type { Character, Floor, LifeStatus, MonsterMode, Position } from '../../
 import { character } from '../schema/sample.ts'
 
 // traces のほかは、場面を絞ったもの（task quint:traces:files など）
-const DIRS = ['traces', 'traces-files', 'traces-goal', 'traces-combat'].map(
+const DIRS = ['traces', 'traces-files', 'traces-goal', 'traces-combat', 'traces-escape'].map(
   (dir) => `docs/models/quint/${dir}`,
 )
 

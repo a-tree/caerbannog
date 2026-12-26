@@ -746,6 +746,35 @@
       ]
     },
     {
+      "id": "malor",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Relocate",
+        "to": "RandomCell"
+      },
+      "summary": "同じ階のどこかへ飛び、戦闘から抜ける",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "REQ-138。キャンプで行き先を選ぶ使い方（REQ-97）は、目印と一緒に作る（Issue #11）"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "REQ-138, 163。戦闘中に無作為な場所へ飛ぶのは原典と同じだが、生きて街に戻れる所に限る"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "dios",
       "usableIn": ["Combat", "Camp"],
       "target": "Ally",
@@ -1579,6 +1608,35 @@
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
           "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた。炎なのは、V の別名（FIRE WIND）からの推定"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "loktofeit",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Party",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Relocate",
+        "to": "ReturnPoint"
+      },
+      "summary": "この階の、最も近い上り階段か街へのワープ地点へ移る",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "REQ-98。契約の CastLoktofeit に合わせ、戦闘とキャンプで使える"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "REQ-98。原典では、持ち物を失って街に戻り、失敗することもある。本作では、何も失わず、必ず成功する"
         },
         {
           "fields": ["summary"],

@@ -474,6 +474,9 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
   const letters = new Set(scenario.letterMap.map(({ depth, letter }) => letterKey(depth, letter)))
   for (const floor of floors) {
     for (const party of floor.monsters) {
+      // 倒した者を hp 0 で残すのは、ラウンドの途中だけ
+      if (party.groups.some(({ members }) => members.some(({ hp }) => hp < 1)))
+        report('SHAPE', `${party.id} に、倒したモンスターが残っている`)
       if (!isPassable(floor, party)) report('INV-15', `モンスターパーティ ${party.id} が通れるマスにいない`)
       if (party.friendly && party.mode === 'Hostile') report('INV-28', `友好的な ${party.id} が Hostile`)
       const { lastSeen } = party

@@ -192,3 +192,9 @@ tasks:
     cmds:
       - task: quint:traces
         vars: { TRACES_DIR: docs/models/quint/traces-combat, N: '16', STEPS: '20', STEP: skirmishStep, INIT: initSkirmish }
+
+  quint:traces:escape:
+    desc: 呪文で抜けることと、既定のトレースに現れにくい操作に絞ったトレースを traces-escape/ に生成する
+    cmds:
+      - task: quint:traces
+        vars: { TRACES_DIR: docs/models/quint/traces-escape, N: '12', STEPS: '20', STEP: escapeStep }

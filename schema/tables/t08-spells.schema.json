@@ -292,6 +292,22 @@
                     "const": "MapFloor"
                   }
                 }
+              },
+              {
+                "type": "object",
+                "description": "パーティを、今いる階の別の場所へ移す。戦闘中なら抜ける（REQ-98, 138）。行き先は、生きて街に戻れる所に限る（REQ-163）",
+                "additionalProperties": false,
+                "required": ["type", "to"],
+                "properties": {
+                  "type": {
+                    "const": "Relocate"
+                  },
+                  "to": {
+                    "type": "string",
+                    "enum": ["RandomCell", "ReturnPoint"],
+                    "description": "無作為な空きマスか、最も近い帰還手段"
+                  }
+                }
               }
             ]
           },

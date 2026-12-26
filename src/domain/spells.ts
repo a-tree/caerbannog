@@ -169,7 +169,7 @@ const changeLine = (
 // --- 味方が唱える ----------------------------------------------------------------
 
 /** place は並び順の番号。敵の1体を狙う呪文は、打撃と同じ決め方で相手を選ぶ */
-export function cast(game: Game, id: number, place: number, order: SpellOrder, context: Context): Accepted {
+export function cast(game: Game, id: number, place: number, order: SpellOrder, context: Context): Released {
   const { tables } = context
   const member = memberOf(game, id)
   const row = spellOf(order.spell, tables)
@@ -188,6 +188,15 @@ export function cast(game: Game, id: number, place: number, order: SpellOrder, c
 /** MP か品を使った結果。fizzled なら、効果は起きない */
 type Payment = Accepted & { readonly fizzled: boolean }
 
+/** パーティを移す呪文を唱えたか、品を使った。移すことは、呼ぶ側が続けて行う（relocation.ts の followThrough） */
+export interface Relocating {
+  readonly type: 'Relocating'
+  readonly paid: Accepted
+  readonly to: Effect<'Relocate'>['to']
+}
+/** 呪文を唱えたか、品を使った結果 */
+export type Released = Accepted | Relocating
+
 /** 戦闘で、呪文の効果を及ぼす。品を使ったとき（itemUse.ts）と共通。相手がいなくなっていれば、行動せず、MP も品も使わない（REQ-91） */
 export function release(
   game: Game,
@@ -197,7 +206,9 @@ export function release(
   aim: Aim,
   pay: () => Payment,
   context: Context,
-): Accepted {
+): Released {
+  // もう勝っているので、抜けずに報酬を得る
+  if (row.effect.type === 'Relocate' && engaged(game).length === 0) return accept(game)
   if (row.target === 'Ally' && allyProblem(game, aim.ally))
     return accept(game, [{ type: 'AllyGone', character: id }])
   const foes = foesAimedAt(game, row, aim.target)
@@ -206,6 +217,7 @@ export function release(
 
   const paid = pay()
   if (paid.fizzled) return paid
+  if (row.effect.type === 'Relocate') return { type: 'Relocating', paid, to: row.effect.to }
   // 敵にかけると、姿を現す（REQ-202）
   const seen = isAimedAtFoes && isHidden(paid.game, id) ? expose(paid.game, id) : paid.game
   const result = isAimedAtFoes
@@ -464,7 +476,7 @@ export function executeCampSpell(
   game: Game,
   command: CampSpellCommand,
   context: Context,
-): Accepted | Rejected {
+): Released | Rejected {
   const { tables } = context
   if (command.type === 'CancelEffect') {
     const activeEffects = game.party.activeEffects.filter(({ spell }) => spell !== command.spell)
@@ -480,8 +492,12 @@ export function executeCampSpell(
   const row = rowOf(tables.spells.spells, spell)
   const unfit = aimProblem(game, row, command)
   if (unfit) return reject(unfit)
-  const result = aidMembers(spendPoint(game, member, spell, tables), row, ally, context)
-  return accept(result.game, [{ type: 'SpellCast', character, spell }, ...result.events])
+  const spent = spendPoint(game, member, spell, tables)
+  const told: GameEvent = { type: 'SpellCast', character, spell }
+  if (row.effect.type === 'Relocate')
+    return { type: 'Relocating', paid: accept(spent, [told]), to: row.effect.to }
+  const result = aidMembers(spent, row, ally, context)
+  return accept(result.game, [told, ...result.events])
 }
 
 // --- 沈黙が解ける -----------------------------------------------------------------

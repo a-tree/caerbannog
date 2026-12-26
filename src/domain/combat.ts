@@ -12,9 +12,11 @@ import {
   frontRow,
   groupsOf,
   identify,
+  escapeCombat,
   leaveCombat,
   startCombat,
   withHp,
+  withoutFallen,
   type Target,
 } from './engagement.ts'
 import { memberOf } from './equipment.ts'
@@ -25,6 +27,7 @@ import { attackOf, delayOf, memberHitChance, monsterHitChance, reachChance } fro
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
+import { followThrough } from './relocation.ts'
 import { giveRewards, recordFallen } from './reward.ts'
 import {
   accept,
@@ -158,8 +161,8 @@ function actionProblem(
 
 // --- ラウンド ------------------------------------------------------------------
 
-/** 双方の行動。毒と勝敗の判定（closeRound）は、呼ぶ側が続けて行う */
-export function fightRound(game: Game, actions: Actions, context: Context): Accepted | Rejected {
+/** 双方の行動。毒と勝敗の判定（closeRound）は、呼ぶ側が続けて行う。呪文で抜けたら、着いた結果を返す */
+export function fightRound(game: Game, actions: Actions, context: Context): Accepted | Arrival | Rejected {
   const able = ableMembers(game).map(({ id }) => id)
   for (const { character, action } of actions) {
     const member = memberOf(game, character)
@@ -176,10 +179,10 @@ export function fightRound(game: Game, actions: Actions, context: Context): Acce
 /** 1人か1体の行動。order の小さい順に行う */
 interface Turn {
   readonly order: number
-  readonly act: (game: Game) => Accepted
+  readonly act: (game: Game) => Accepted | Arrival
 }
 
-function resolve(game: Game, actions: Actions, context: Context): Accepted {
+function resolve(game: Game, actions: Actions, context: Context): Accepted | Arrival {
   const stances: Stances = {
     defending: new Set(actions.filter(({ action }) => action.type === 'Defend').map((a) => a.character)),
     covers: membersInOrder(game).flatMap(({ id }) => {
@@ -198,6 +201,8 @@ function resolve(game: Game, actions: Actions, context: Context): Accepted {
   let current: Game = { ...game, combat: { ...combatOf(game), exposedCharacters: [] } }
   for (const { act } of turns) {
     const result = act(current)
+    // 呪文で抜けたので、残りの者は行動しない
+    if ('next' in result) return { ...result, events: [...events, ...result.events] }
     current = revealDown(result.game)
     events.push(...result.events)
   }
@@ -226,16 +231,17 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
     if (!action || action.type === 'Defend' || action.type === 'Cover') return []
     const rolled = dice.roll({ kind: 'MemberInitiative', character: id }, 0, memberSides - 1)
     const order = Math.min(memberMax, Math.max(memberMin, rolled + delayOf(attributes.agility, tables)))
-    const act = (now: Game): Accepted => {
+    const act = (now: Game): Accepted | Arrival => {
       // 順番が来る前に、行動できなくなった（REQ-91）
       if (memberOf(now, id)?.status !== 'Ok') return accept(now)
       if (action.type === 'Hide') return hide(now, id, context)
       if (action.type === 'Cast' || action.type === 'Use') {
-        const result =
+        const released =
           action.type === 'Cast'
             ? cast(now, id, place, action, context)
             : useInCombat(now, id, place, action, context)
-        return engaged(now).reduce(settleBoss, result)
+        const result = followThrough(released, context)
+        return 'next' in result ? result : engaged(now).reduce(settleBoss, result)
       }
       const { type, target } = action
       if (type === 'Dispel') {
@@ -472,10 +478,8 @@ function sweep(game: Game): Game {
   })
   const swept = changeParties(game, (party) => {
     if (!participants.has(party.id)) return party
-    const groups = party.groups
-      .map((group) => ({ ...group, members: group.members.filter(({ hp }) => hp > 0) }))
-      .filter(({ members }) => members.length > 0)
-    if (groups.length > 0) return { ...party, groups }
+    const rest = withoutFallen(party)
+    if (rest.groups.length > 0) return rest
     if (combat.beaten.includes(party.id)) fallen.push(recordFallen(game, party))
     return undefined
   })
@@ -494,10 +498,7 @@ export function tryFlee(game: Game, context: Context): Arrival | FleeFailure {
   if (!context.dice.chance({ kind: 'FleeSucceeds' }, percent / 100)) return 'Unlucky'
   const to = context.dice.pick({ kind: 'FleeCell' }, cells)
 
-  const participants = new Set(combatOf(game).participants)
-  const left = leaveCombat(
-    changeParties(game, (party) => (participants.has(party.id) ? { ...party, dazed: true } : party)),
-  )
+  const left = escapeCombat(game)
   const opened = openDoor(left.game, to)
   if (opened.type === 'Rejected') throw new Error('通れないドアへ逃げようとした')
   const { depth } = placeOf(game).position

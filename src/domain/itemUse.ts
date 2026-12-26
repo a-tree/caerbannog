@@ -12,7 +12,7 @@ import {
   type Reason,
   type Rejected,
 } from './result.ts'
-import { aidMembers, aimProblem, release, spellOf, type Aim } from './spells.ts'
+import { aidMembers, aimProblem, release, spellOf, type Aim, type Released } from './spells.ts'
 import type { Tables } from './tables.ts'
 
 // アイテムを使う（REQ-49, 83, 102, 179, 210〜213）。規則は docs/design/town-rules.md の「使う品」。
@@ -91,7 +91,7 @@ export function useInCombat(
   place: number,
   order: UseOrder,
   context: Context,
-): Accepted {
+): Released {
   const member = memberOf(game, id)
   const row = member && spellIn(member, order.item, context.tables)
   if (!row) return accept(game)

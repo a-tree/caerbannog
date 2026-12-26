@@ -269,6 +269,8 @@ export type GameEvent =
   | { readonly type: 'SpellLasts'; readonly spell: string }
   /** 今いる階の地図が分かった（REQ-95） */
   | { readonly type: 'FloorMapped' }
+  /** 呪文で、同じ階の別の場所か、帰還手段へ移った（REQ-98, 138） */
+  | { readonly type: 'Relocated'; readonly to: 'RandomCell' | 'ReturnPoint' }
   | {
       readonly type: 'SpellHurt'
       readonly damages: readonly { readonly character: number; readonly amount: number }[]
