@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spells",
+  "description": "T-08 呪文の効果（REQ-92〜102）。系統とレベルは T-07。効果を作っていない呪文の行はない",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spells"],
+  "properties": {
+    "spells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "呪文の効果",
+        "additionalProperties": false,
+        "required": ["id", "usableIn", "target", "duration", "effect", "summary", "sources"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/Id"
+          },
+          "usableIn": {
+            "type": "array",
+            "description": "使える場面",
+            "items": {
+              "type": "string",
+              "enum": ["Combat", "Camp", "Exploration"]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "target": {
+            "type": "string",
+            "enum": ["Caster", "Ally", "Party", "Foe", "FoeGroup", "AllFoes"],
+            "description": "唱える側から見た対象"
+          },
+          "duration": {
+            "type": "string",
+            "enum": ["Instant", "CombatOnly", "ShortTurns", "LongTurns", "WholeExpedition"],
+            "description": "効果の長さ"
+          },
+          "effect": {
+            "description": "効果",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "ダメージ。属性に強い相手には半分になる",
+                "additionalProperties": false,
+                "required": ["type", "dice", "element", "onlyKind"],
+                "properties": {
+                  "type": {
+                    "const": "Damage"
+                  },
+                  "dice": {
+                    "$ref": "#/$defs/Dice"
+                  },
+                  "element": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["Fire", "Cold"]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "属性"
+                  },
+                  "onlyKind": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/MonsterKind"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "この種類の敵にだけ効く"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "HP の回復と治療。dice が null なら、full のときだけ回復する",
+                "additionalProperties": false,
+                "required": ["type", "dice", "full", "cures"],
+                "properties": {
+                  "type": {
+                    "const": "Heal"
+                  },
+                  "dice": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Dice"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "full": {
+                    "type": "boolean",
+                    "description": "HP を全て回復するか"
+                  },
+                  "cures": {
+                    "type": "array",
+                    "description": "治す状態",
+                    "items": {
+                      "type": "string",
+                      "enum": ["Asleep", "Paralyzed", "Petrified", "Poisoned"]
+                    },
+                    "uniqueItems": true
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "この戦闘の間の AC の増減。小さいほど良い",
+                "additionalProperties": false,
+                "required": ["type", "change"],
+                "properties": {
+                  "type": {
+                    "const": "ArmorClass"
+                  },
+                  "change": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "状態を起こす。1人・1体ごとに防ぐかを判定する",
+                "additionalProperties": false,
+                "required": ["type", "status", "foeResist", "memberResist", "immuneKinds", "needsSleepable"],
+                "properties": {
+                  "type": {
+                    "const": "Inflict"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["Asleep", "Silenced", "Paralyzed", "Dead"]
+                  },
+                  "foeResist": {
+                    "type": "object",
+                    "description": "敵が防ぐ確率（basePercent ＋ percentPerLevel × T-09 の hp.count）",
+                    "additionalProperties": false,
+                    "required": ["basePercent", "percentPerLevel"],
+                    "properties": {
+                      "basePercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "percentPerLevel": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      }
+                    }
+                  },
+                  "memberResist": {
+                    "description": "味方が防ぐ確率。敵が唱えない呪文は null",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "レベルで決まる",
+                        "additionalProperties": false,
+                        "required": ["type", "percentPerLevel"],
+                        "properties": {
+                          "type": {
+                            "const": "Level"
+                          },
+                          "percentPerLevel": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "description": "T-03 の resistance で決まる",
+                        "additionalProperties": false,
+                        "required": ["type", "category"],
+                        "properties": {
+                          "type": {
+                            "const": "Category"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": ["Poison", "Petrify", "Wand", "Breath", "Silence"]
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "immuneKinds": {
+                    "type": "array",
+                    "description": "効かない種類",
+                    "items": {
+                      "$ref": "#/$defs/MonsterKind"
+                    }
+                  },
+                  "needsSleepable": {
+                    "type": "boolean",
+                    "description": "T-09 の sleepable の敵にだけ効くか"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "レベル maxLevel 以下の敵を必ず倒す",
+                "additionalProperties": false,
+                "required": ["type", "maxLevel", "immuneKinds"],
+                "properties": {
+                  "type": {
+                    "const": "Perish"
+                  },
+                  "maxLevel": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "immuneKinds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/MonsterKind"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "HP を dice の値まで減らす。元が少なければ変わらない",
+                "additionalProperties": false,
+                "required": ["type", "dice"],
+                "properties": {
+                  "type": {
+                    "const": "LeaveHp"
+                  },
+                  "dice": {
+                    "$ref": "#/$defs/Dice"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "冒険の間、パーティに残る",
+                "additionalProperties": false,
+                "required": ["type", "armorClass"],
+                "properties": {
+                  "type": {
+                    "const": "Lasting"
+                  },
+                  "armorClass": {
+                    "type": "integer",
+                    "description": "AC の増減"
+                  }
+                }
+              }
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "description": "呪文を選ぶときに示す説明"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Source": {
+      "type": "object",
+      "description": "出典（docs/design/data-tables.md）",
+      "additionalProperties": false,
+      "required": ["fields", "kind"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "description": "この出典が当てはまる項目",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["original", "adjusted", "new"],
+          "description": "原典のまま / 原典から変えた / 本作独自"
+        },
+        "work": {
+          "type": "string",
+          "description": "作品名と資料"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "note": {
+          "type": "string",
+          "description": "決め方や注意"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "original"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adjusted"
+              }
+            }
+          },
+          "then": {
+            "required": ["work", "url", "note"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": ["note"]
+          }
+        }
+      ]
+    },
+    "Sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    },
+    "Id": {
+      "type": "string",
+      "description": "ID",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 64
+    },
+    "Dice": {
+      "type": "object",
+      "description": "ダイス（count 個の sides 面 ＋ bonus）",
+      "additionalProperties": false,
+      "required": ["count", "sides", "bonus"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bonus": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "MonsterKind": {
+      "type": "string",
+      "enum": [
+        "Fighter",
+        "Mage",
+        "Priest",
+        "Thief",
+        "Midget",
+        "Giant",
+        "Mythical",
+        "Dragon",
+        "Animal",
+        "Were",
+        "Undead",
+        "Demon",
+        "Insect",
+        "Enchanted"
+      ],
+      "description": "モンスターの種類（T-09）"
+    }
+  }
+}

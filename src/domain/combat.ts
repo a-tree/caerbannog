@@ -6,17 +6,17 @@ import { rollDice } from './dice.ts'
 import {
   changeParties,
   combatOf,
+  creditKill,
   engaged,
   frontRow,
   groupsOf,
   identify,
   leaveCombat,
-  markBeaten,
   startCombat,
   withHp,
   type Target,
 } from './engagement.ts'
-import { armorClass, memberOf } from './equipment.ts'
+import { memberOf } from './equipment.ts'
 import { fleeCells, fleePercent, oddsOf, outmatches } from './flee.ts'
 import { advanceGroups, chooseFoeAction, performFoeAction } from './foes.ts'
 import type { Game } from './game.ts'
@@ -49,6 +49,7 @@ import {
   revealDown,
   spotHiders,
 } from './skills.ts'
+import { cast, currentArmorClass, orderProblem, type SpellOrder } from './spells.ts'
 import { rowOf } from './tables.ts'
 import { loseHp } from './wipe.ts'
 
@@ -59,6 +60,7 @@ export type CombatAction =
   | { readonly type: 'Fight' | 'Backstab' | 'Dispel'; readonly target: Target }
   /** 仲間への打撃を、代わりに受ける（REQ-151） */
   | { readonly type: 'Cover'; readonly ally: number }
+  | SpellOrder
   | { readonly type: 'Hide' }
   | { readonly type: 'Defend' }
 export type CombatCommand =
@@ -134,6 +136,8 @@ function actionProblem(
       return hideProblem(game, member, context)
     case 'Cover':
       return coverProblem(game, member, action.ally, context)
+    case 'Cast':
+      return orderProblem(game, member, action, context)
     case 'Fight':
     case 'Backstab':
     case 'Dispel': {
@@ -221,6 +225,10 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
       // 順番が来る前に、行動できなくなった（REQ-91）
       if (memberOf(now, id)?.status !== 'Ok') return accept(now)
       if (action.type === 'Hide') return hide(now, id, context)
+      if (action.type === 'Cast') {
+        const before = engaged(now)
+        return before.reduce(settleBoss, cast(now, id, place, action, context))
+      }
       const { type, target } = action
       if (type === 'Dispel') {
         const aimed = engaged(now).find((party) => party.id === target.monsterParty)
@@ -258,7 +266,9 @@ function strike(
   const row = rowOf(tables.monsters.monsters, found.monsterId)
   const attack = attackOf(member, tables)
   const backstab = stabs ? backstabOf(member, tables) : { hit: 0, damageMultiplier: 1 }
-  const chance = memberHitChance(attack.hit + backstab.hit, row.ac, groupNumber, tables)
+  const acChange =
+    combatOf(game).line.find((g) => g.monsterParty === monsterParty && g.group === group)?.acChange ?? 0
+  const chance = memberHitChance(attack.hit + backstab.hit, row.ac + acChange, groupNumber, tables)
   let hits = 0
   let sum = 0
   for (let i = 0; i < attack.attacks; i++) {
@@ -295,12 +305,8 @@ function strike(
   return hp === 0 ? afterKill(struck, party, row.xp) : struck
 }
 
-/** 倒した者は、ラウンドの終わりまで hp 0 で残す */
 function afterKill({ game, events }: Accepted, party: MonstersView, xp: number): Accepted {
-  const beaten = markBeaten(game, party.id)
-  const combat = combatOf(beaten)
-  const counted: Game = { ...beaten, combat: { ...combat, xp: combat.xp + xp } }
-  return settleBoss(accept(counted, events), party)
+  return settleBoss(accept(creditKill(game, party.id, xp), events), party)
 }
 
 /** party は、行動の前にいた相手。ボスのいる組で、もう誰も残っていなければ、その時点で目的を果たす（REQ-143） */
@@ -381,7 +387,7 @@ function bite(
   // 防御していても、行動できなくなっていれば効かない
   const chance = monsterHitChance(
     row.hp.count,
-    armorClass(target, tables),
+    currentArmorClass(game, target, tables),
     defending.has(targetId) && target.status === 'Ok',
     tables,
   )
@@ -462,10 +468,10 @@ function sweep(game: Game): Game {
   const participants = new Set(combat.participants)
   const fallen = [...combat.fallen]
   // グループが減ると、組の中の順番が変わる
-  const line = groupsOf(game).flatMap(({ monsterParty, group, found }) => {
+  const line = groupsOf(game).flatMap(({ monsterParty, group, found, entry }) => {
     if (!hasAlive(found)) return []
     const groups = engaged(game).find(({ id }) => id === monsterParty)?.groups ?? []
-    return [{ monsterParty, group: groups.slice(0, group).filter(hasAlive).length }]
+    return [{ ...entry, group: groups.slice(0, group).filter(hasAlive).length }]
   })
   const swept = changeParties(game, (party) => {
     if (!participants.has(party.id)) return party

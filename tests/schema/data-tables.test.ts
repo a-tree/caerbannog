@@ -7,6 +7,8 @@ import abilities from '../../src/data/t03-class-abilities.json' with { type: 'js
 import experience from '../../src/data/t04-experience.json' with { type: 'json' }
 import items from '../../src/data/t05-items.json' with { type: 'json' }
 import spells from '../../src/data/t07-spell-learning.json' with { type: 'json' }
+import effects from '../../src/data/t08-spells.json' with { type: 'json' }
+import combat from '../../src/data/t12-combat.json' with { type: 'json' }
 import monsters from '../../src/data/t09-monsters.json' with { type: 'json' }
 import traps from '../../src/data/t10-traps.json' with { type: 'json' }
 import town from '../../src/data/t11-town-services.json' with { type: 'json' }
@@ -563,4 +565,58 @@ test('REQ-81: 透明なのは、正体の分からない霊の7体（Issue #65 �
       ...['grave-mist', 'lifestealer', 'will-o-wisp'],
     ]),
   )
+})
+
+test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対応する', () => {
+  const ids = effects.spells.map(({ id }) => id)
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(spells.spells.map(({ id }) => id)).toEqual(expect.arrayContaining(ids))
+  for (const { id, target, duration, effect, usableIn } of effects.spells) {
+    const durations: Record<string, string> = { ArmorClass: 'CombatOnly', Lasting: 'WholeExpedition' }
+    expect(duration, id).toBe(durations[effect.type] ?? 'Instant')
+    const isAid = ['Caster', 'Ally', 'Party'].includes(target)
+    if (effect.type === 'Heal' || effect.type === 'Lasting') expect(isAid, id).toBe(true)
+    else if (effect.type === 'ArmorClass') expect((effect.change ?? 0) < 0, id).toBe(isAid)
+    else expect(isAid, id).toBe(false)
+    // 敵にかける呪文は、キャンプでは使えない
+    if (!isAid) expect(usableIn, id).not.toContain('Camp')
+  }
+})
+
+test('T-08: 移動画面で使える敵への呪文は、要求で「射程あり」のものと一致する', async () => {
+  const lines = (await readFile('docs/request.md', 'utf8')).split('\n')
+  const ranged = lines.flatMap((line, i) => {
+    const name = /^ {2}- ([A-Z]+)\s*$/.exec(line)?.[1]
+    const end = lines.findIndex((other, j) => j > i && !other.startsWith('    '))
+    return name && lines.slice(i, end).some((note) => note.includes('射程あり'))
+      ? [name.toLowerCase().replace('mabaliko', 'mabariko')]
+      : []
+  })
+  for (const { id, target, usableIn } of effects.spells) {
+    const isAtFoes = ['Foe', 'FoeGroup', 'AllFoes'].includes(target)
+    if (isAtFoes) expect(usableIn.includes('Exploration'), id).toBe(ranged.includes(id))
+  }
+})
+
+test('T-12: 敵の呪文が T-08 にあり、敵が唱えられる', () => {
+  const rows = new Map(effects.spells.map((row) => [row.id, row]))
+  for (const { favored, other } of [...combat.foeSpells.mage, ...combat.foeSpells.priest]) {
+    for (const id of [favored, other]) {
+      const effect = rows.get(id)?.effect
+      expect(['Damage', 'LeaveHp', 'ArmorClass', 'Inflict'], id).toContain(effect?.type)
+      if (effect?.type === 'Inflict') expect(effect.memberResist, id).not.toBeNull()
+    }
+  }
+})
+
+test('REQ-146: 呪文への耐性は PRIEST > LORD = MAGE > BISHOP = SAMURAI = NINJA >> FIGHTER = THIEF', () => {
+  const { classes } = abilities.spellResistance
+  expect(classes.map(({ id }) => id)).toEqual(CLASSES)
+  const percent = (id: string) => classes.find((row) => row.id === id)?.basePercent ?? NaN
+  expect(percent('Priest')).toBeGreaterThan(percent('Lord'))
+  expect(percent('Lord')).toBe(percent('Mage'))
+  expect(percent('Mage')).toBeGreaterThan(percent('Bishop'))
+  expect([percent('Samurai'), percent('Ninja')]).toEqual([percent('Bishop'), percent('Bishop')])
+  expect(percent('Fighter')).toBe(percent('Thief'))
+  expect(percent('Bishop') - percent('Fighter')).toBeGreaterThan(percent('Priest') - percent('Bishop'))
 })

@@ -363,6 +363,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
               .filter((e) => e.duration.tag === 'CombatOnly')
               .map((e) => SPELLS[e.spell.tag] ?? ''),
             drained: [],
+            acChanges: [],
             surprised: false,
             line: combat.participants.flatMap((id) =>
               Array.from({ length: model.monsters.get(id)?.hp ?? 0 }, (_, group) => ({

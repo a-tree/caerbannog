@@ -94,6 +94,15 @@ export type Question =
       readonly kind: 'MemberInitiative' | 'MemberHits' | 'MemberDamage' | 'Identifies' | 'IdentifiedGroup'
       readonly character: number
     }
+  // 呪文。SpellAmount はダイス1個ごと、ほかは対象の1人か1体ごと。FoeUnaffected は無効化、FoeWithstands は状態を防ぐか
+  | { readonly kind: 'SpellAmount' }
+  | { readonly kind: 'FoeUnaffected' | 'FoeWithstands' | 'VoiceReturnsToFoe'; readonly monsterParty: number }
+  | { readonly kind: 'SpellResisted' | 'Withstands' | 'VoiceReturns'; readonly character: number }
+  // 敵が、MAGE か PRIEST の呪文を唱えるか、そのレベルを下げるか、favored を選ぶか、誰を狙うか、疲れるか
+  | {
+      readonly kind: 'FoeCasts' | 'FoeSpellLower' | 'FoeSpellFavored' | 'FoeSpellTarget' | 'FoeTires'
+      readonly monsterParty: number
+    }
   // 隠れる、見つかる（1人ごと）、解呪（敵1体ごと）。character は、隠れるか解呪する味方
   | { readonly kind: 'Hides' | 'Spotted' | 'Dispels'; readonly character: number }
   // 首切りと、種類への防御。character は、首をはねる味方か、打撃を受ける味方

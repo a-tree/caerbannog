@@ -3,7 +3,7 @@ import type { Session } from '../application/session.ts'
 import type { CombatAction } from '../domain/combat.ts'
 import { placeOf } from '../domain/cells.ts'
 import type { Game } from '../domain/game.ts'
-import type { Tables } from '../domain/tables.ts'
+import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import {
   actionItems,
@@ -13,6 +13,9 @@ import {
   foeGroups,
   groupItems,
   orderLines,
+  patientItems,
+  spellItems,
+  spellLevelItems,
   type ActionId,
   type Orders,
 } from './fight.ts'
@@ -46,12 +49,13 @@ const AIMED = {
   Backstab: 'どの敵を襲いますか？',
   Dispel: 'どの敵を解呪しますか？',
 } as const
-type Aim = keyof typeof AIMED | 'Cover'
+type Aim = keyof typeof AIMED | 'Cover' | 'Spell'
 const AIMS: Partial<Record<ActionId, Aim>> = {
   fight: 'Fight',
   backstab: 'Backstab',
   dispel: 'Dispel',
   cover: 'Cover',
+  cast: 'Spell',
 }
 
 /** 戦闘画面（docs/design/ui.md）。並び順に1人ずつ行動を選び、最後に確認する */
@@ -60,6 +64,8 @@ export function Combat(props: Props) {
   const [orders, setOrders] = useState<Orders>([])
   /** 行動を選び、その相手を選んでいる途中か */
   const [aim, setAim] = useState<Aim>()
+  /** 選んでいる途中の呪文。page は系統とレベル */
+  const [spell, setSpell] = useState<{ readonly page: string; readonly id?: string }>()
   const trail = useContext(TrailContext)
   // 開くときに消すと、先に登録した最初のメニューまで忘れる
   useEffect(
@@ -83,6 +89,7 @@ export function Combat(props: Props) {
     }
     setOrders([])
     setAim(undefined)
+    setSpell(undefined)
     const { game: after, events } = session.getState()
     if (!after) return
     if (after.mode === 'Town') {
@@ -101,13 +108,74 @@ export function Combat(props: Props) {
     if (!member) return
     setOrders([...orders, { character: member.id, action }])
     setAim(undefined)
+    setSpell(undefined)
   }
   const goBack = () => {
-    if (aim) setAim(undefined)
+    if (spell?.id !== undefined) setSpell({ page: spell.page })
+    else if (spell) setSpell(undefined)
+    else if (aim) setAim(undefined)
     else if (orders.length > 0) setOrders(orders.slice(0, -1))
     else onSystem()
   }
   const round = `${game.turn}/${orders.length}`
+
+  /** 呪文のレベル → 呪文 → 相手 の順に選ぶ */
+  const spellMenu = (caster: (typeof members)[number]) => {
+    if (!spell) {
+      return (
+        <Menu
+          key={`spell-level/${round}`}
+          name={`spell-level/${round}`}
+          title={`${caster.name}: どのレベルの呪文を唱えますか？`}
+          items={spellLevelItems(caster, tables)}
+          onChoose={(page) => {
+            setSpell({ page })
+          }}
+          onBack={goBack}
+          onMessage={sayOnce}
+        />
+      )
+    }
+    const { page, id } = spell
+    if (id === undefined) {
+      return (
+        <Menu
+          key={`spell/${page}/${round}`}
+          name={`spell/${page}/${round}`}
+          title={`${caster.name}: どの呪文を唱えますか？`}
+          items={spellItems(caster, page, tables)}
+          onChoose={(chosen) => {
+            const { target } = rowOf(tables.spells.spells, chosen)
+            const [only, ...others] = groups
+            const isAimed = target === 'Foe' || target === 'FoeGroup'
+            // 相手が1組なら、選ばせない
+            if (isAimed && only && others.length === 0)
+              order({ type: 'Cast', spell: chosen, target: only.target })
+            else if (isAimed || target === 'Ally') setSpell({ page, id: chosen })
+            else order({ type: 'Cast', spell: chosen })
+          }}
+          onBack={goBack}
+          onMessage={sayOnce}
+        />
+      )
+    }
+    const onAlly = rowOf(tables.spells.spells, id).target === 'Ally'
+    return (
+      <Menu
+        key={`spell-target/${id}/${round}`}
+        name={`spell-target/${id}/${round}`}
+        title={`${caster.name}: ${onAlly ? '誰に' : 'どの敵に'}唱えますか？`}
+        items={onAlly ? patientItems(game) : groupItems(game, tables)}
+        onChoose={(chosen) => {
+          const target = groups[Number(chosen)]?.target
+          if (onAlly) order({ type: 'Cast', spell: id, ally: Number(chosen) })
+          else if (target) order({ type: 'Cast', spell: id, target })
+        }}
+        onBack={goBack}
+        onMessage={sayOnce}
+      />
+    )
+  }
 
   const menu = () => {
     if (members.length === 0) {
@@ -161,6 +229,7 @@ export function Combat(props: Props) {
         />
       )
     }
+    if (aim === 'Spell') return spellMenu(member)
     if (aim) {
       return (
         <Menu
@@ -199,7 +268,7 @@ export function Combat(props: Props) {
           else {
             const next = AIMS[id]
             // 相手が1組なら、選ばせない
-            if (next && next !== 'Cover' && only && others.length === 0)
+            if (next && next !== 'Cover' && next !== 'Spell' && only && others.length === 0)
               order({ type: next, target: only.target })
             else setAim(next)
           }

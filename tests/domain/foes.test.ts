@@ -1,116 +1,38 @@
 import { describe, expect, test } from 'vitest'
 import type { CombatAction } from '../../src/domain/combat.ts'
 import { groupsOf } from '../../src/domain/engagement.ts'
-import type { CombatState, Game } from '../../src/domain/game.ts'
-import { findViolations } from '../../src/domain/invariants.ts'
+import type { Game } from '../../src/domain/game.ts'
 import type { Tables } from '../../src/domain/tables.ts'
 import { execute, type Command } from '../../src/domain/turn.ts'
-import type { Character, MonsterParty } from '../../src/generated/save-data.ts'
-import type { Monsters } from '../../src/generated/t09-monsters.ts'
-import { character } from '../schema/sample.ts'
-import { freeze, noDungeon, queuedDice, rules, tables, withParticipants } from './games.ts'
-import { floorOf, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
+import {
+  FOE,
+  withFoe,
+  FIRE,
+  CALLER,
+  COWARD,
+  UNDEAD_COWARD,
+  group,
+  holding,
+  seen,
+  perform,
+  fighting,
+  DEFEND,
+  FIGHT,
+  DISPEL,
+  round,
+  askedFor,
+  typesOf,
+  foesOf,
+  hpsOf,
+  miss,
+  type Answers,
+  type Status,
+  type Setting,
+} from './fights.ts'
+import { freeze, noDungeon, queuedDice, rules } from './games.ts'
+import { floorOf } from './walks.ts'
 
 // 打撃のほかの、敵の行動: ブレス、仲間を呼ぶ、逃げ出す、グループの前進（REQ-203〜206）
-
-type Answers = Parameters<typeof queuedDice>[0]
-type Row = Monsters['monsters'][number]
-type Group = MonsterParty['groups'][number]
-type Status = Group['members'][number]['status']
-const FOE = 1600
-
-/** m1 の性質を変えた表。レベル1、AC 10 から始める。m2 には特別な行動がない */
-const withFoe = (change: Partial<Row>): Tables => ({
-  ...tables,
-  monsters: {
-    ...tables.monsters,
-    monsters: tables.monsters.monsters.map((row) =>
-      row.id === 'm1' ? { ...row, ac: 10, hp: { count: 1, sides: 8, bonus: 0 }, ...change } : row,
-    ),
-  },
-})
-const FIRE = withFoe({ breath: 'Fire' })
-const CALLER = withFoe({ callsHelp: true })
-const COWARD = withFoe({ flees: true })
-const UNDEAD_COWARD = withFoe({ flees: true, kind: 'Undead' })
-
-const group = (hp: number, statuses: readonly Status[] = ['Ok'], monsterId = 'm1'): Group => ({
-  ...{ monsterId, identified: true },
-  members: statuses.map((status) => ({ hp, status, silenced: false })),
-})
-const party = (x: number, y: number, id: number, groups: Group[]): MonsterParty => ({
-  ...{ id, x, y, letter: 'a', mode: 'Hostile', friendly: false, boss: false },
-  ...{ lostSightTurns: 0, dazed: false, groups },
-})
-const HERO: Partial<Character> = {
-  ...{ race: 'Elf', class: 'Fighter', alignment: 'Neutral', level: 1, xp: 0, hp: 50, maxHp: 50 },
-  ...{ inventory: [], status: 'Ok', poisoned: false },
-  attributes: { strength: 10, iq: 8, piety: 5, vitality: 10, agility: 10, luck: 10 },
-}
-const holding = (definitionId: string, id = 1700): Partial<Character> => ({
-  inventory: [{ item: { id, definitionId, quantity: 1, curseKnown: false }, equipped: false }],
-})
-const seen = (count = 1): Answers => ({ Identifies: Array.from({ length: count }, () => false) })
-
-function perform(game: Game, command: Command, answers: Answers, using: Tables) {
-  const { dice, asked, unused } = queuedDice(answers)
-  const data = { rules, tables: using }
-  const context = { ...data, dice, createDungeon: () => game.dungeon ?? noDungeon() }
-  const result = execute(freeze(game), command, context)
-  if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
-  if (result.game.mode !== 'Town') expect(findViolations(result.game, data)).toEqual([])
-  expect(unused()).toBe(0)
-  return { ...result, asked }
-}
-
-interface Setting {
-  readonly groups: Group[]
-  readonly using: Tables
-  /** 後から加わった、別の組 */
-  readonly joined?: Group[]
-  readonly state?: Partial<CombatState>
-  readonly boss?: boolean
-}
-/** 並び順に 1, 2, … の者と、右隣の敵との戦闘 */
-function fighting(
-  members: readonly Partial<Character>[],
-  { groups, using, joined, state = {}, boss = false }: Setting,
-): Game {
-  const edit = ({ save, first, floor }: Parts) => {
-    members.forEach((change, i) => {
-      if (i === 0) Object.assign(first, HERO, change)
-      else {
-        save.roster.push({ ...character(i + 1, `${i + 1}人目`), ...HERO, ...change })
-        save.party.members.push(i + 1)
-      }
-    })
-    floor.monsters = [
-      { ...party(4, 2, FOE, groups), boss, ...(boss && { letter: rules.boss.letter }) },
-      ...(joined ? [party(4, 1, FOE + 1, joined)] : []),
-    ]
-    if (boss && save.scenario) save.scenario.goal.boss = { monsterId: 'm2', defeated: false }
-  }
-  const rows = ['--------', '|<>....|', '|..@...|', '|......|', '--------']
-  const { game } = walkIn(rows, edit, { scenario: scenarioWithMonsters() })
-  const able = game.roster.filter(({ status }) => status === 'Ok').length
-  const met = perform(game, { type: 'Move', direction: 'Right', pickUp: true }, seen(able), using).game
-  const begun = joined ? withParticipants(met, [FOE, FOE + 1]) : met
-  if (!begun.combat) throw new Error('戦闘になっていない')
-  return { ...begun, combat: { ...begun.combat, ...state } }
-}
-const DEFEND: CombatAction = { type: 'Defend' }
-const FIGHT: CombatAction = { type: 'Fight', target: { monsterParty: FOE, group: 0 } }
-const DISPEL: CombatAction = { type: 'Dispel', target: { monsterParty: FOE, group: 0 } }
-const round = (...actions: CombatAction[]): Command => ({
-  type: 'ResolveRound',
-  actions: actions.map((action, i) => ({ character: i + 1, action })),
-})
-const askedFor = (asked: readonly [string, ...number[]][], wanted: string) =>
-  asked.filter(([kind]) => kind === wanted).map(([, value]) => value)
-const typesOf = (events: readonly { type: string }[]) => events.map(({ type }) => type)
-const foesOf = (game: Game) => floorOf(game).monsters[0]?.groups
-const hpsOf = (game: Game) => game.roster.map(({ hp }) => hp)
-const miss: Answers = { MonsterTarget: [0], MonsterInitiative: [9], MonsterHits: [false] }
 
 describe('REQ-203: ブレス', () => {
   const breath = (...resisted: boolean[]): Answers => ({
@@ -503,7 +425,7 @@ describe('REQ-206: グループの前進', () => {
     const mage = withFoe({ mageSpells: 2, priestSpells: 1 })
     const { asked } = wait(
       { groups: [group(10, ['Ok'], 'm2'), group(19)] },
-      { ...attacks(2), GroupAdvances: [false] },
+      { ...attacks(2), FoeCasts: [false, false], GroupAdvances: [false] },
       mage,
     )
     // 19 − 3 × 3 = 10

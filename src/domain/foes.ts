@@ -15,6 +15,8 @@ import type { Game } from './game.ts'
 import { isDead, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
 import { resistChance } from './resistance.ts'
+import { castByFoe, chooseFoeSpell } from './spells.ts'
+import type { School } from '../generated/t07-spell-learning.ts'
 import { accept, type Accepted, type Context, type Foe, type GameEvent } from './result.ts'
 import { rowOf } from './tables.ts'
 import { loseHp } from './wipe.ts'
@@ -23,7 +25,10 @@ import { loseHp } from './wipe.ts'
 
 /** 打撃の代わりに行うこと */
 export type FoeAction =
-  { readonly type: 'Breathe'; readonly element: Element } | { readonly type: 'CallHelp' | 'RunAway' }
+  /** 唱える呪文も、ラウンドの初めに決める */
+  | { readonly type: 'Cast'; readonly spell: string; readonly school: School }
+  | { readonly type: 'Breathe'; readonly element: Element }
+  | { readonly type: 'CallHelp' | 'RunAway' }
 
 const aliveIn = ({ members }: MonstersView['groups'][number]): number =>
   members.filter(({ hp }) => hp > 0).length
@@ -31,10 +36,14 @@ const aliveIn = ({ members }: MonstersView['groups'][number]): number =>
 /** 1体の行動を、ラウンドの初めに決める。null なら打撃を行う。outmatched は、ラウンドの初めに、味方が強いか */
 export function chooseFoeAction(
   game: Game,
-  { monsterParty, found }: FoeGroupView,
+  view: FoeGroupView,
   outmatched: boolean,
-  { dice, tables }: Context,
+  context: Context,
 ): FoeAction | null {
+  const { dice, tables } = context
+  const { monsterParty, found } = view
+  const spell = chooseFoeSpell(view, context)
+  if (spell) return { type: 'Cast', ...spell }
   const { breath, callsHelp, flees } = rowOf(tables.monsters.monsters, found.monsterId)
   const { combat } = tables
   if (breath && dice.chance({ kind: 'MonsterBreathes', monsterParty }, combat.breath.percent / 100))
@@ -70,6 +79,8 @@ export function performFoeAction(
   if (!party || !found || actor?.status !== 'Ok' || actor.hp === 0) return accept(game)
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
   switch (action.type) {
+    case 'Cast':
+      return castByFoe(game, target, index, action, context)
     case 'Breathe':
       return breathe(game, foe, action.element, actor.hp, context)
     case 'CallHelp':
@@ -162,7 +173,7 @@ export function advanceGroups(game: Game, { dice, tables }: Context): Accepted {
       ? [{ type: 'GroupAdvanced', foe: { monsterId, identified }, groupNumber: i + 1 }]
       : []
   })
-  const order = line.map(({ entry: { monsterParty, group } }) => ({ monsterParty, group }))
+  const order = line.map(({ entry }) => entry.entry)
   return accept({ ...game, combat: { ...combatOf(game), line: order } }, events)
 }
 

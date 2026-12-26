@@ -66,7 +66,7 @@ function actOne(
   context: Context,
 ): Acted {
   const { dazed } = before
-  const rested = { ...stir(before, context), dazed: false }
+  const rested = { ...regainVoice(stir(before, context), context), dazed: false }
   // 目覚めた者は、次の turn から行動する（REQ-172）
   const isFighting = game.combat?.participants.includes(before.id)
   if (isFighting || dazed || before.mode === 'IdleAsleep' || !hasMember(before, isAwake)) {
@@ -98,6 +98,17 @@ function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): M
   if (!hasMember(party, (member) => !isAwake(member))) return party
   return changeMonsters(party, (member) =>
     !isAwake(member) && dice.chance(question, wakePercent.individual / 100) ? wake(member) : member,
+  )
+}
+
+/** 沈黙している者の声が、確率で戻る（REQ-207） */
+function regainVoice(party: MonstersView, { dice, rules: { wakePercent } }: Context): MonstersView {
+  if (!hasMember(party, ({ silenced }) => silenced)) return party
+  const question = { kind: 'VoiceReturnsToFoe', monsterParty: party.id } as const
+  return changeMonsters(party, (member) =>
+    member.silenced && dice.chance(question, wakePercent.voice / 100)
+      ? { ...member, silenced: false }
+      : member,
   )
 }
 

@@ -418,9 +418,9 @@
     },
     "wakePercent": {
       "type": "object",
-      "description": "1ターンごとに眠りから覚める確率（%。REQ-172）",
+      "description": "1ターンごとに、眠りから覚めるか、声が戻る確率（%。REQ-172, 207）",
       "additionalProperties": false,
-      "required": ["individual", "idleParty"],
+      "required": ["individual", "idleParty", "voice"],
       "properties": {
         "individual": {
           "type": "number",
@@ -433,6 +433,12 @@
           "minimum": 0,
           "maximum": 100,
           "description": "IdleAsleep のモンスターパーティ。パーティごとに1回判定し、成功したら全員が目覚める"
+        },
+        "voice": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "沈黙が解ける確率。1人・1体ごとに判定する。30 なら平均でおよそ3ターン続く"
         }
       }
     },

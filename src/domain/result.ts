@@ -71,6 +71,10 @@ export type Reason =
   | 'NotInFront'
   | 'AllyDead'
   | 'LevelTooLow'
+  | 'SpellUnknown'
+  | 'NoPoints'
+  | 'Silenced'
+  | 'NotUsableHere'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 /** 逃げられなかった理由。抽選に外れた、逃げるマスがない、トラバサミに挟まれている（REQ-87, 88） */
@@ -196,6 +200,49 @@ export type GameEvent =
   | { readonly type: 'Covered'; readonly character: number; readonly ally: number }
   /** count は、消し去った数。効かなければ 0 */
   | { readonly type: 'Dispelled'; readonly character: number; readonly foe: Foe; readonly count: number }
+  // 呪文（REQ-93）。唱えた知らせの後に、起きたことが並ぶ
+  | { readonly type: 'SpellCast'; readonly character: number; readonly spell: string }
+  | { readonly type: 'FoeSpellCast'; readonly foe: Foe; readonly spell: string }
+  /** 沈黙していて、声にならなかった */
+  | { readonly type: 'SpellInaudible' }
+  /** 狙った仲間が、順番の来る前に死亡していた（REQ-91） */
+  | { readonly type: 'AllyGone'; readonly character: number }
+  /** amounts は、グループの1体ごとのダメージ。効かなければ 0 */
+  | {
+      readonly type: 'FoesHurt'
+      readonly foe: Foe
+      readonly amounts: readonly number[]
+      readonly killed: number
+    }
+  /** グループの count 体に状態を起こした。効かなければ 0 */
+  | {
+      readonly type: 'FoesAfflicted'
+      readonly foe: Foe
+      readonly status: SpellStatus
+      readonly count: number
+    }
+  /** 敵のグループの AC が、change だけ悪くなった */
+  | { readonly type: 'FoesExposed'; readonly foe: Foe; readonly change: number }
+  /** change が負なら、AC が良くなった */
+  | {
+      readonly type: 'MembersAcChanged'
+      readonly characters: readonly number[]
+      readonly change: number
+    }
+  | { readonly type: 'Healed'; readonly character: number; readonly amount: number }
+  | { readonly type: 'Cured'; readonly character: number }
+  /** 冒険の間、続く */
+  | { readonly type: 'SpellLasts'; readonly spell: string }
+  | {
+      readonly type: 'SpellHurt'
+      readonly damages: readonly { readonly character: number; readonly amount: number }[]
+    }
+  | { readonly type: 'Silenced'; readonly characters: readonly number[] }
+  /** 即死の呪文。続けて Died が並ぶ */
+  | { readonly type: 'HeartStopped'; readonly characters: readonly number[] }
+  /** 誰にも効かなかった */
+  | { readonly type: 'SpellFailed' }
+  | { readonly type: 'VoiceReturned'; readonly character: number }
   | { readonly type: 'Reinforced' }
   | { readonly type: 'Fled' }
   /** 狙ったグループが、順番の来る前に全滅していた（REQ-91） */
@@ -213,6 +260,9 @@ export type GameEvent =
   | { readonly type: 'PartyWiped' }
   | { readonly type: 'ScenarioCompleted' }
   | { readonly type: 'AbrielUnlocked'; readonly character: number }
+
+/** 呪文が起こす状態 */
+export type SpellStatus = 'Asleep' | 'Silenced' | 'Paralyzed' | 'Dead'
 
 /** 戦った敵。倒した後でも、そのときの名前（REQ-132）で知らせるために、正体が分かっていたかも残す */
 export interface Foe {

@@ -9,6 +9,9 @@ import {
   foeGroups,
   friendlyItems,
   orderLines,
+  patientItems,
+  spellItems,
+  spellLevelItems,
 } from '../../src/ui/fight.ts'
 import { newsOf } from '../../src/ui/news.ts'
 import { character } from '../schema/sample.ts'
@@ -77,7 +80,8 @@ test('確認の一覧に、狙うグループの番号を示す', () => {
 test('REQ-133〜135, 148, 151: クラスでできる行動だけを出す。隠れている間は、戦う代わりにバックスタブになる', () => {
   const game = fighting([orcs(true, 'Ok')], 4)
   const idsOf = (id: number, change: Partial<Game['roster'][number]>, hidden: number[] = []) => {
-    const roster = game.roster.map((c) => (c.id === id ? { ...c, ...change } : c))
+    const knownSpells = change.class === 'Mage' ? ['halito'] : []
+    const roster = game.roster.map((c) => (c.id === id ? { ...c, knownSpells, ...change } : c))
     const combat = game.combat && { ...game.combat, hiddenCharacters: hidden }
     const member = roster.find((c) => c.id === id)
     if (!member) throw new Error(`${id} がいない`)
@@ -85,7 +89,10 @@ test('REQ-133〜135, 148, 151: クラスでできる行動だけを出す。隠�
       item.disabled === undefined ? item.id : `${item.id}×`,
     )
   }
-  expect(idsOf(1, { class: 'Mage' })).toEqual(['fight', 'defend', 'flee'])
+  expect(idsOf(1, { class: 'Mage' })).toEqual(['fight', 'cast', 'defend', 'flee'])
+  // 覚えた呪文は、転職しても使える。戦闘で使えない呪文だけなら、出さない
+  expect(idsOf(1, { class: 'Mage', knownSpells: ['dumapic'] })).toEqual(['fight', 'defend', 'flee'])
+  expect(idsOf(1, { class: 'Mage', silenced: true })).toEqual(['fight', 'cast×', 'defend', 'flee'])
   expect(idsOf(1, { class: 'Thief' })).toEqual(['fight', 'hide', 'defend', 'flee'])
   expect(idsOf(4, { class: 'Ninja' }, [4])).toEqual(['backstab', 'defend', 'flee'])
   expect(idsOf(1, { class: 'Fighter' })).toEqual(['fight', 'cover', 'defend', 'flee'])
@@ -135,4 +142,35 @@ test('REQ-132: 攻撃の結果も、正体が分からなければ不確定名�
     `魔法使いティムは${orc?.unidentifiedName}を攻撃した。2回当たって 7 のダメージ。倒した！`,
   )
   expect(lines[1]).toContain('当たらなかった')
+})
+
+test('REQ-83, 101: 呪文は、系統とレベル、呪文、相手の順に選ぶ。唱えられないものは理由を示す', () => {
+  const game = fighting([orcs(true, 'Ok')], 2)
+  const [first] = commanders(game)
+  if (!first) throw new Error('行動できる者がいない')
+  const points = (level1: number) => [level1, 2, 0, 0, 0, 0, 0]
+  const bishop = {
+    ...first,
+    knownSpells: ['halito', 'dumapic', 'katino', 'molito', 'dios'],
+    mp: { Mage: points(1), Priest: points(0) },
+  }
+  const levels = spellLevelItems(bishop, tables)
+  expect(levels.map(({ id, key, disabled }) => [id, key, disabled === undefined])).toEqual([
+    ['Mage/1', '1', true],
+    ['Mage/3', '3', false],
+    ['Priest/1', 'a', false],
+  ])
+  // DUMAPIC は、戦闘では使えない
+  expect(spellItems(bishop, 'Mage/1', tables).map(({ id }) => id)).toEqual(['katino', 'halito'])
+  const dead = {
+    ...game,
+    roster: game.roster.map((c) => (c.id === 2 ? { ...c, status: 'Dead' as const, hp: 0 } : c)),
+  }
+  expect(patientItems(dead).map(({ id, disabled }) => [id, disabled === undefined])).toEqual([
+    ['1', true],
+    ['2', false],
+  ])
+  expect(
+    orderLines(game, [{ character: 1, action: { type: 'Cast', spell: 'dios', ally: 2 } }], tables)[0],
+  ).toMatch(/DIOS → 2人目$/)
 })

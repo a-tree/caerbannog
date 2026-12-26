@@ -1,5 +1,5 @@
 import { placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
-import type { CombatState, Game } from './game.ts'
+import type { CombatState, Game, LinedGroup } from './game.ts'
 import { ableMembers, deadMembers, isDown, membersInOrder, membersOf } from './party.ts'
 import { forget, hasMember, pursue, type MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
@@ -41,14 +41,18 @@ export interface Target {
   readonly monsterParty: number
   readonly group: number
 }
-export type FoeGroupView = Target & { readonly found: MonstersView['groups'][number] }
+export type FoeGroupView = Target & {
+  readonly found: MonstersView['groups'][number]
+  readonly entry: LinedGroup
+}
 
 /** 参加している敵のグループ。前から順に並ぶ。画面の番号と、命中や届く確率の「何番目」は、この順による */
 export function groupsOf(game: Game): readonly FoeGroupView[] {
   const parties = engaged(game)
-  return (game.combat?.line ?? []).flatMap(({ monsterParty, group }) => {
+  return (game.combat?.line ?? []).flatMap((entry) => {
+    const { monsterParty, group } = entry
     const found = parties.find(({ id }) => id === monsterParty)?.groups[group]
-    return found ? [{ monsterParty, group, found }] : []
+    return found ? [{ monsterParty, group, found, entry }] : []
   })
 }
 
@@ -66,6 +70,13 @@ export function markBeaten(game: Game, monsterParty: number): Game {
   const combat = combatOf(game)
   if (combat.beaten.includes(monsterParty)) return game
   return { ...game, combat: { ...combat, beaten: [...combat.beaten, monsterParty] } }
+}
+
+/** 倒した分の経験値を加える。倒した者は、ラウンドの終わりまで hp 0 で残す */
+export function creditKill(game: Game, monsterParty: number, xp: number): Game {
+  const beaten = markBeaten(game, monsterParty)
+  const combat = combatOf(beaten)
+  return { ...beaten, combat: { ...combat, xp: combat.xp + xp } }
 }
 
 /** 前列。武器が遠くまで届き、隠れていなければ敵に狙われる者。並び順で、戦闘不能でない先頭の3人 */
@@ -114,6 +125,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       exposedCharacters: [],
       deadAtStart: deadMembers(game),
       effects: [],
+      acChanges: [],
       drained: [],
       surprised,
       xp: 0,

@@ -263,7 +263,7 @@ export function advance(game: Game, context: Context): Accepted {
   return monsterTurn(game, context)
 }
 
-/** 眠っている味方の目覚め → モンスターの行動（REQ-172） */
+/** 眠っている味方の目覚めと、沈黙の回復 → モンスターの行動（REQ-172, 207） */
 function monsterTurn(game: Game, context: Context): Accepted {
   const { dice, rules, tables } = context
   const probability = rules.wakePercent.individual / 100
@@ -271,7 +271,15 @@ function monsterTurn(game: Game, context: Context): Accepted {
     const sleeping = game.roster.some((c) => c.id === id && c.status === 'Asleep')
     return sleeping && dice.chance({ kind: 'Wake', character: id }, probability)
   })
-  const roster = game.roster.map((c) => (woken.includes(c.id) ? { ...c, status: 'Ok' as const } : c))
+  const voiced = game.party.members.filter((id) => {
+    const isSilenced = game.roster.some((c) => c.id === id && c.silenced)
+    return isSilenced && dice.chance({ kind: 'VoiceReturns', character: id }, rules.wakePercent.voice / 100)
+  })
+  const roster = game.roster.map((c) => ({
+    ...c,
+    status: woken.includes(c.id) ? ('Ok' as const) : c.status,
+    silenced: c.silenced && !voiced.includes(c.id),
+  }))
   const acted = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, context)
   // 戦闘に入っても、入力を待つ状態になったので、見えている所を記録する
   const seen = game.mode === 'Exploration' ? recordSeen(acted.game, tables) : acted.game
@@ -279,6 +287,7 @@ function monsterTurn(game: Game, context: Context): Accepted {
     seen.mode === 'Combat' && besieging(seen).length > 0 ? { ...seen, phase: { kind: 'JoinPhase' } } : seen
   return accept(next, [
     ...woken.map((character) => ({ type: 'WokeUp' as const, character })),
+    ...voiced.map((character) => ({ type: 'VoiceReturned' as const, character })),
     ...acted.events,
     ...(isNoticed(game, next, tables) ? [{ type: 'Noticed' as const }] : []),
   ])
