@@ -1,4 +1,4 @@
-import { isGround, isSameCell, placeOf, type Cell, type FloorView } from '../domain/cells.ts'
+import { isGround, isSameCell, placeOf, type Cell, type FloorView, MARK } from '../domain/cells.ts'
 import { definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { isGoalOpen } from '../domain/scenario.ts'
@@ -18,6 +18,9 @@ interface Size {
   readonly height: number
 }
 
+/** 地図の呪文で分かる物。階段とエレベーター */
+const MAPPED: ReadonlySet<string> = new Set(['>', '<', '~'])
+
 /** パーティを中心に size の範囲を描く。階の端では寄せる。size を省くか、階より広ければ、階の全体を描く */
 export function drawMap(game: Game, tables: Tables, size?: Size): Segment[][] {
   const { position, floor } = placeOf(game)
@@ -28,9 +31,14 @@ export function drawMap(game: Game, tables: Tables, size?: Size): Segment[][] {
 
   const symbolAt = (cell: Cell, isVisible: boolean): string => {
     if (isSameCell(cell, position)) return '@'
-    if (!isVisible && floor.explored[cell.y]?.[cell.x] !== '1') return ' '
+    const mark = floor.explored[cell.y]?.[cell.x]
+    const symbols = things.get(keyOf(cell)) ?? []
+    // 地図で知っただけのマスにある物は、見るまで分からない（REQ-95）
+    if (!isVisible && mark === MARK.Mapped)
+      return symbols.find((s) => MAPPED.has(s)) ?? terrainAt(floor, cell)
+    if (!isVisible && mark !== MARK.Seen) return ' '
     const monster = monsters.find((party) => isSameCell(party, cell))
-    return monster?.letter ?? things.get(keyOf(cell))?.[0] ?? terrainAt(floor, cell)
+    return monster?.letter ?? symbols[0] ?? terrainAt(floor, cell)
   }
   const across = windowOf(position.x, size?.width, floor.width)
   return windowOf(position.y, size?.height, floor.height).map((y) => {

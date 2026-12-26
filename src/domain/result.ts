@@ -267,6 +267,8 @@ export type GameEvent =
   | { readonly type: 'Cured'; readonly character: number }
   /** 冒険の間、続く */
   | { readonly type: 'SpellLasts'; readonly spell: string }
+  /** 今いる階の地図が分かった（REQ-95） */
+  | { readonly type: 'FloorMapped' }
   | {
       readonly type: 'SpellHurt'
       readonly damages: readonly { readonly character: number; readonly amount: number }[]

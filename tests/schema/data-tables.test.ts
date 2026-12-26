@@ -574,6 +574,11 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
   for (const { id, target, duration, effect, usableIn } of effects.spells) {
     const durations: Record<string, string> = { ArmorClass: 'CombatOnly', Lasting: 'WholeExpedition' }
     expect(duration, id).toBe(durations[effect.type] ?? 'Instant')
+    // 地図の呪文は、階が対象で、キャンプだけで使う（REQ-95）
+    if (effect.type === 'MapFloor') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Floor', usableIn: ['Camp'] })
+      continue
+    }
     const isAid = ['Caster', 'Ally', 'Party'].includes(target)
     if (effect.type === 'Heal' || effect.type === 'Lasting') expect(isAid, id).toBe(true)
     else if (effect.type === 'ArmorClass') expect((effect.change ?? 0) < 0, id).toBe(isAid)

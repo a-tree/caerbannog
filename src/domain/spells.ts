@@ -29,6 +29,7 @@ import {
 import { expose, isHidden } from './skills.ts'
 import { affectGroup, halve, type Effect, type SpellRow } from './spellEffects.ts'
 import { rowOf, type Tables } from './tables.ts'
+import { mapFloor } from './vision.ts'
 import { loseHp } from './wipe.ts'
 
 // 戦闘とキャンプで唱える呪文（REQ-49, 93, 101, 146）。効果は T-08、式は docs/design/combat.md。移動画面のものは fieldSpells.ts
@@ -226,13 +227,14 @@ function foesAimedAt(game: Game, { target }: SpellRow, aimed: Target | undefined
   return view && hasAlive(view) ? [view] : []
 }
 
-/** 味方にかける。target が1人なら chosen、Party なら全員 */
+/** 味方か、今いる階にかける。target が1人なら chosen、Party なら全員 */
 export function aidMembers(
   game: Game,
   { id: spell, target, effect, duration }: SpellRow,
   chosen: number | undefined,
   { dice }: Context,
 ): Accepted {
+  if (effect.type === 'MapFloor') return accept(mapFloor(game), [{ type: 'FloorMapped' }])
   const members = membersInOrder(game).filter(({ id }) => target === 'Party' || id === chosen)
   if (effect.type === 'ArmorClass') return changeMembersAc(game, members, spell, effect.change)
   if (effect.type === 'Lasting' && duration === 'WholeExpedition') {

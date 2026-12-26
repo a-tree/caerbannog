@@ -1,5 +1,5 @@
 import type { Position } from '../generated/save-data.ts'
-import { doorAt, elevatorsAt, isSameCell, placeOf, type Cell } from './cells.ts'
+import { doorAt, elevatorsAt, isSameCell, placeOf, type Cell, MARK } from './cells.ts'
 import { ownedParts } from './elements.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { accept, reject, type Accepted, type Rejected } from './result.ts'
@@ -58,7 +58,8 @@ export function achieveHere(game: Game): Accepted {
 export function knownConditions({ scenario, dungeon }: Game): ReadonlySet<string> {
   const achieved = scenario?.conditions.filter((condition) => condition.achieved).map(({ id }) => id) ?? []
   const floors = dungeon?.floors ?? []
-  const isExplored = ({ depth, x, y }: DeepReadonly<Position>) => floors[depth - 1]?.explored[y]?.[x] === '1'
+  const isExplored = ({ depth, x, y }: DeepReadonly<Position>) =>
+    floors[depth - 1]?.explored[y]?.[x] === MARK.Seen
   const seen = [
     ...floors.flatMap(({ depth, doors, stairs }) =>
       [...doors.filter(({ hidden }) => !hidden), ...stairs].filter(({ x, y }) => isExplored({ depth, x, y })),

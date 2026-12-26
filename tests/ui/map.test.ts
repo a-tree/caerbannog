@@ -111,6 +111,54 @@ describe('REQ-34: 今いる階を、用語集の記号で表示する', () => {
     const map = drawn(HALL, ({ floor }) => floor.items.push({ ...here, item: item('staff') }), dark)
     expect(textOf(map)).toEqual([' ---   ', ' <@.   ', ' ---   '])
   })
+  describe('REQ-95: 地図で知っただけのマスには、地形、階段、エレベーターだけを出す', () => {
+    const mapped = ({ floor }: Parts) => (floor.explored = ['2222222', '2222222', '2222222'])
+    /** 暗くて、隣のマスまでしか見えない */
+    const dark = { lighting: HALL.map((row) => 'D'.repeat(row.length)) }
+    test('地形と階段', () => {
+      const map = drawn(['-------', '|@.+.>|', '|<-----', '---    '], (parts) => {
+        parts.floor.explored = ['2222222', '2222222', '2222222', '2220000']
+      })
+      expect(textOf(map)).toEqual(['-------', '|@.+.>|', '|<-----', '---    '])
+    })
+    test.each(things.filter(([, symbol]) => symbol !== '~' && symbol !== '.'))(
+      '%s は出さない',
+      (_name, _symbol, edit) => {
+        const map = drawn(
+          HALL,
+          (parts) => {
+            mapped(parts)
+            edit(parts)
+          },
+          dark,
+        )
+        expect(textOf(map)[1]).toBe('|<@..>|')
+      },
+    )
+    test('エレベーターは、上に品があっても出す', () => {
+      const map = drawn(
+        HALL,
+        (parts) => {
+          mapped(parts)
+          for (const [name, , edit] of things) if (name === 'エレベーター' || name === '武器') edit(parts)
+        },
+        dark,
+      )
+      expect(textOf(map)[1]).toBe('|<@.~>|')
+    })
+    test('モンスターは出さず、見えていないマスとして描く', () => {
+      const map = drawn(
+        HALL,
+        (parts) => {
+          mapped(parts)
+          parts.floor.monsters = [monster(1600, 4, 1)]
+        },
+        { ...dark, scenario: scenarioWithMonsters() },
+      )
+      expect(textOf(map)[1]).toBe('|<@..>|')
+      expect(brightnessOf(map)[1]).toBe('xoooxxx')
+    })
+  })
   test('重なっていれば、罠や階段を、落ちている品より優先する', () => {
     const map = drawn(HALL, ({ floor }) => {
       floor.items.push({ ...here, item: item('staff') }, { x: 5, y: 1, item: item('staff') })

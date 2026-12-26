@@ -29,8 +29,8 @@
           },
           "target": {
             "type": "string",
-            "enum": ["Caster", "Ally", "Party", "Foe", "FoeGroup", "AllFoes"],
-            "description": "唱える側から見た対象"
+            "enum": ["Caster", "Ally", "Party", "Foe", "FoeGroup", "AllFoes", "Floor"],
+            "description": "唱える側から見た対象。Floor は今いる階"
           },
           "field": {
             "description": "移動画面で唱えたときの対象。移動画面で使えなければ null",
@@ -279,6 +279,17 @@
                   "armorClass": {
                     "type": "integer",
                     "description": "AC の増減"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "今いる階の地形、階段、エレベーターを明らかにし、隠しドアを発見済みにする（REQ-95）",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "MapFloor"
                   }
                 }
               }

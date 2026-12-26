@@ -87,6 +87,7 @@ function affectFoe(
     case 'Heal':
     case 'ArmorClass':
     case 'Lasting':
+    case 'MapFloor':
       throw new Error(`${effect.type} は、敵にかけられない`)
   }
 }

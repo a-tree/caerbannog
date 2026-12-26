@@ -11,6 +11,7 @@ import {
   withFloor,
   type Cell,
   type DungeonView,
+  MARK,
 } from './cells.ts'
 import { achieveHere } from './conditions.ts'
 import type { DeepReadonly, Game } from './game.ts'
@@ -107,7 +108,7 @@ function reveal(game: Game, trap: Trap): Game {
   const { dungeon, position, floor } = placeOf(game)
   const traps = floor.traps.map((t) => (t === trap ? { ...t, state: 'Discovered' as const } : t))
   const explored = floor.explored.map((row, y) =>
-    y === position.y ? `${row.slice(0, position.x)}1${row.slice(position.x + 1)}` : row,
+    y === position.y ? `${row.slice(0, position.x)}${MARK.Seen}${row.slice(position.x + 1)}` : row,
   )
   return { ...game, dungeon: withFloor(dungeon, { ...floor, traps, explored }) }
 }

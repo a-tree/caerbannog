@@ -278,6 +278,18 @@ describe('見つけた通行条件', () => {
       }),
     ).toEqual([])
   })
+  test('REQ-95: DUMAPIC の地図で知っただけのドアとエレベーターの条件は、まだ分からない', () => {
+    const stops = [
+      { position: { depth: 1, x: 4, y: 1 }, conditionId: null },
+      { position: { depth: 3, x: 1, y: 1 }, conditionId: 'c2' },
+    ]
+    expect(
+      known(({ floor, dungeon }) => {
+        dungeon.elevators = [{ stops }]
+        floor.explored = floor.explored.map((row) => '2'.repeat(row.length))
+      }),
+    ).toEqual([])
+  })
   test('エレベーターは、どこかの階で見れば、止まる全ての階の条件が分かる', () => {
     const stops = [
       { position: { depth: 1, x: 4, y: 1 }, conditionId: null },

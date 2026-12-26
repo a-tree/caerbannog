@@ -8,6 +8,7 @@ import {
   withFloor,
   type Cell,
   type FloorView,
+  MARK,
 } from './cells.ts'
 import type { Game } from './game.ts'
 import { ableMembers } from './party.ts'
@@ -100,11 +101,26 @@ export function recordSeen(game: Game, tables: Tables): Game {
   const visible = visibleCells(game, tables)
   const explored = floor.explored.map((row, y) =>
     Array.from(row, (mark, x) =>
-      mark === '1' || isSameCell({ x, y }, position) || visible.has({ x, y }) ? '1' : mark,
+      mark === MARK.Seen || isSameCell({ x, y }, position) || visible.has({ x, y }) ? MARK.Seen : mark,
     ).join(''),
   )
   if (explored.every((row, y) => row === floor.explored[y])) return game
   return { ...game, dungeon: withFloor(dungeon, { ...floor, explored }) }
+}
+
+/**
+ * 今いる階の地形、階段、エレベーターを明らかにし、隠しドアを発見済みにする（REQ-95）。
+ * 見たことのないマスと、壁に見えていた隠しドアは「地図で知っただけ」になり、そこにある物や条件は、見るまで分からない
+ */
+export function mapFloor(game: Game): Game {
+  const { dungeon, floor } = placeOf(game)
+  const isNew = (mark: string, cell: Cell) =>
+    (mark === MARK.Unknown && floor.terrain[cell.y]?.[cell.x] !== ' ') || doorAt(floor, cell)?.hidden === true
+  const explored = floor.explored.map((row, y) =>
+    Array.from(row, (mark, x) => (isNew(mark, { x, y }) ? MARK.Mapped : mark)).join(''),
+  )
+  const doors = floor.doors.map((door) => ({ ...door, hidden: false }))
+  return { ...game, dungeon: withFloor(dungeon, { ...floor, explored, doors }) }
 }
 
 /** 透明なモンスターも見えるか（REQ-81） */
