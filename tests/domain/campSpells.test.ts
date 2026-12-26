@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Game } from '../../src/domain/game.ts'
-import { currentArmorClass } from '../../src/domain/spells.ts'
+import { currentArmorClass, isFading } from '../../src/domain/spells.ts'
 import type { Command } from '../../src/domain/turn.ts'
 import type { Character } from '../../src/generated/save-data.ts'
 import { addMember, gameIn, MODES, queuedDice, rules, tables, withPhase } from './games.ts'
@@ -91,6 +91,16 @@ describe('REQ-94: 効果の期限', () => {
     }
     expect(accepted(worn, cast(spell), undefined, {}, events).party.activeEffects).toEqual(fresh)
   })
+})
+
+// 5ターンは、人間が決めた目安（Issue #100）
+test.each([
+  [6, false],
+  [5, true],
+  [1, true],
+  [null, false],
+])('REQ-94: 残りが %s ターンの効果が、もうすぐ切れるかは %s', (remainingTurns, fading) => {
+  expect(isFading({ remainingTurns }, rules)).toBe(fading)
 })
 
 describe('REQ-101: 唱えられなければ拒否し、MP を減らさない', () => {

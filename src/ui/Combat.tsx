@@ -349,7 +349,7 @@ export function Combat(props: Props) {
           ))}
         </ol>
       </div>
-      <PartyStatus game={game} tables={tables} />
+      <PartyStatus {...{ game, session, tables }} />
       <div className="orders">
         {menu()}
         <ul>

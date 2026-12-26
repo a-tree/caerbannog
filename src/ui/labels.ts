@@ -70,6 +70,12 @@ export function rangeLabel(
   return `射程 前列${range.front} 後列${range.back || '×'}${needs}`
 }
 
+/** 有効な効果。残りのターンの数は見せず、切れる少し前にだけ知らせる（REQ-94） */
+export function effectLabel({ spell }: { readonly spell: string }, fading: boolean, tables: Tables): string {
+  const { name } = rowOf(tables.spellLearning.spells, spell)
+  return fading ? `もうすぐ ${name} の効果が切れます` : `効果: ${name}`
+}
+
 /** 持ち物の1つ。装備中なら先頭に E を付ける */
 export function itemLabel({ item, equipped }: Member['inventory'][number], tables: Tables): string {
   const count = item.quantity > 1 ? ` × ${item.quantity}` : ''

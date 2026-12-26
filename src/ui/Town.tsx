@@ -313,7 +313,7 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
   }
   return (
     <div className="with-party">
-      <PartyStatus game={game} tables={tables} />
+      <PartyStatus {...{ game, session, tables }} />
       {screen()}
     </div>
   )

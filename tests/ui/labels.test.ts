@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
 import { definitionOf } from '../../src/domain/equipment.ts'
-import { conditionOf, rangeLabel, shortClass } from '../../src/ui/labels.ts'
+import { conditionOf, effectLabel, rangeLabel, shortClass } from '../../src/ui/labels.ts'
 import { tables } from '../domain/games.ts'
 import { character } from '../schema/sample.ts'
 
@@ -27,6 +27,11 @@ test('短縮名は、全てのクラスで違う', () => {
 test('毒と沈黙は、状態に続けて示す', () => {
   expect(conditionOf(member({}))).toBe('OK')
   expect(conditionOf(member({ poisoned: true, silenced: true }))).toBe('OK 毒 沈黙')
+})
+
+test('REQ-94: 有効な効果は名前だけを示し、もうすぐ切れるなら、そう示す', () => {
+  expect(effectLabel({ spell: 'milwa' }, false, tables)).toBe('効果: MILWA')
+  expect(effectLabel({ spell: 'milwa' }, true, tables)).toBe('もうすぐ MILWA の効果が切れます')
 })
 
 test('REQ-195: 武器の射程を、前列と後列に分けて示す', () => {

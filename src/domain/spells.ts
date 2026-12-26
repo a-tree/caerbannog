@@ -536,3 +536,9 @@ export function regainVoices(game: Game, before: Game, { dice, rules }: Context)
     voiced.map(({ id }) => ({ type: 'VoiceReturned', character: id })),
   )
 }
+
+/** 続く効果が、もうすぐ切れるか（REQ-94）。冒険の間続くものは、切れない */
+export const isFading = (
+  { remainingTurns }: { readonly remainingTurns: number | null },
+  { duration }: Context['rules'],
+): boolean => remainingTurns !== null && remainingTurns <= duration.fadingTurns
