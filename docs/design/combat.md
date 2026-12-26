@@ -143,4 +143,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。使う、召喚、T-08 にまだない呪文（PONTI、V 独自の仕組みの呪文、願いの呪文、MALOR、LOKTOFEIT など）、キャンプと移動画面での呪文。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。使う、召喚、T-08 にまだない呪文（PONTI、V 独自の仕組みの呪文、願いの呪文、MALOR、LOKTOFEIT など）、移動画面での呪文。

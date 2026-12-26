@@ -1,17 +1,15 @@
-import type { School } from '../generated/t07-spell-learning.ts'
 import { backstabProblem, strikeProblem, type CombatAction, type CombatCommand } from '../domain/combat.ts'
 import { frontRow, groupsOf, type Target } from '../domain/engagement.ts'
 import { definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { attackOf } from '../domain/melee.ts'
-import { isDead, isDown, membersInOrder } from '../domain/party.ts'
+import { isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/skills.ts'
-import { castProblem, combatSpells, voiceProblem } from '../domain/spells.ts'
+import { spellsFor, voiceProblem } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import type { MenuItem } from './menu.ts'
-import { conditionOf } from './labels.ts'
 import { disabledBy } from './messages.ts'
 
 // 戦闘画面の、敵の一覧と選択肢（docs/design/ui.md の「戦闘画面」）
@@ -70,7 +68,7 @@ export function actionItems(game: Game, member: Member, tables: Tables): MenuIte
     hiding
       ? { id: 'backstab', key: 'b', label: 'バックスタブ', disabled }
       : { id: 'fight', key: 'f', label: '戦う', disabled },
-    ...(spellBook(member, tables).length > 0
+    ...(spellsFor(member, 'Combat', tables).length > 0
       ? [
           {
             ...{ id: 'cast' as const, key: 'm', label: '呪文' },
@@ -105,54 +103,6 @@ export const aimItems = (game: Game, member: Member, tables: Tables): MenuItem[]
 /** 解呪とバックスタブの、相手のグループの選択肢。どこにでも届く */
 export const groupItems = (game: Game, tables: Tables): MenuItem[] =>
   foeGroups(game, tables).map(({ label }, i) => ({ id: String(i), key: String(i + 1), label }))
-
-/** 覚えていて戦闘で使える呪文を、系統とレベルごとにまとめたもの */
-interface SpellPage {
-  /** 系統とレベル */
-  readonly id: string
-  readonly school: School
-  readonly level: number
-  readonly spells: ReturnType<typeof combatSpells>
-}
-export function spellBook(member: Member, tables: Tables): readonly SpellPage[] {
-  const pages = new Map<string, SpellPage>()
-  for (const row of combatSpells(member, tables)) {
-    const { school, level } = rowOf(tables.spellLearning.spells, row.id)
-    const id = `${school}/${level}`
-    pages.set(id, { id, school, level, spells: [...(pages.get(id)?.spells ?? []), row] })
-  }
-  return [...pages.values()]
-}
-const SCHOOL_NAMES: Record<School, string> = { Mage: '魔術師', Priest: '僧侶' }
-/** 僧侶の呪文のキー。カーソルのキー（h j k l）と「戻る」（q）を避ける */
-const PRIEST_KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
-
-/** 呪文のレベルの選択肢 */
-export const spellLevelItems = (member: Member, tables: Tables): MenuItem[] =>
-  spellBook(member, tables).map(({ id, school, level }) => {
-    const points = member.mp[school][level - 1] ?? 0
-    return {
-      id,
-      key: (school === 'Mage' ? String(level) : PRIEST_KEYS[level - 1]) ?? '',
-      label: `${SCHOOL_NAMES[school]}の呪文 レベル${level}（残り ${points}）`,
-      disabled: points === 0 ? disabledBy('NoPoints') : undefined,
-    }
-  })
-
-/** 選んだレベルの、呪文の選択肢 */
-export const spellItems = (member: Member, page: string, tables: Tables): MenuItem[] =>
-  (spellBook(member, tables).find(({ id }) => id === page)?.spells ?? []).map(({ id, summary }, i) => ({
-    ...{ id, key: String(i + 1), label: `${rowOf(tables.spellLearning.spells, id).name}: ${summary}` },
-    disabled: disabledBy(castProblem(member, id, { tables })),
-  }))
-
-/** 呪文をかける仲間の選択肢。id はキャラクターの番号 */
-export const patientItems = (game: Game): MenuItem[] =>
-  membersInOrder(game).map((ally, i) => ({
-    ...{ id: String(ally.id), key: String(i + 1) },
-    label: `${ally.name} HP ${ally.hp}/${ally.maxHp} ${conditionOf(ally)}`,
-    disabled: isDead(ally) ? disabledBy('AllyDead') : undefined,
-  }))
 
 /** 今は敵に狙われない者の、その理由（REQ-202）。かばっても無駄になることを知らせる */
 function safetyOf(game: Game, member: Member, tables: Tables): string {

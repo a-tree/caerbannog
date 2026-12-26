@@ -13,9 +13,6 @@ import {
   foeGroups,
   groupItems,
   orderLines,
-  patientItems,
-  spellItems,
-  spellLevelItems,
   type ActionId,
   type Orders,
 } from './fight.ts'
@@ -25,6 +22,7 @@ import { Menu } from './Menu.tsx'
 import { messageOf } from './messages.ts'
 import { addLines, addOnce, homecomingNews, newsOf } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
+import { patientItems, spellItems, spellLevelItems } from './spellMenu.ts'
 import { TrailContext } from './trail.ts'
 
 interface Props {
@@ -122,7 +120,7 @@ export function Combat(props: Props) {
   /** 呪文のレベル → 呪文 → 相手 の順に選ぶ */
   const spellMenu = (caster: (typeof members)[number]) => {
     if (!spell) {
-      const levels = spellLevelItems(caster, tables)
+      const levels = spellLevelItems(caster, 'Combat', tables)
       return (
         <Menu
           key={`spell-level/${round}`}
@@ -145,7 +143,7 @@ export function Combat(props: Props) {
           key={`spell/${page}/${round}`}
           name={`spell/${page}/${round}`}
           title={`${caster.name}: どの呪文を唱えますか？`}
-          items={spellItems(caster, page, tables)}
+          items={spellItems(caster, 'Combat', page, tables)}
           onChoose={(chosen) => {
             const { target } = rowOf(tables.spells.spells, chosen)
             const [only, ...others] = groups

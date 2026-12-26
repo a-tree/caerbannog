@@ -1,0 +1,78 @@
+import type { School } from '../generated/t07-spell-learning.ts'
+import type { Game } from '../domain/game.ts'
+import { isDead, membersInOrder } from '../domain/party.ts'
+import { castProblem, spellsFor, type SpellPlace } from '../domain/spells.ts'
+import { rowOf, type Tables } from '../domain/tables.ts'
+import { conditionOf, listKey, peopleOf } from './labels.ts'
+import type { MenuItem } from './menu.ts'
+import { disabledBy } from './messages.ts'
+
+// 呪文の選択肢。戦闘とキャンプで使う（docs/design/ui.md）
+
+type Member = Game['roster'][number]
+
+/** 覚えていて、その場面で使える呪文を、系統とレベルごとにまとめたもの */
+interface SpellPage {
+  /** 系統とレベル */
+  readonly id: string
+  readonly school: School
+  readonly level: number
+  readonly spells: ReturnType<typeof spellsFor>
+}
+function spellBook(member: Member, place: SpellPlace, tables: Tables): readonly SpellPage[] {
+  const pages = new Map<string, SpellPage>()
+  for (const row of spellsFor(member, place, tables)) {
+    const { school, level } = rowOf(tables.spellLearning.spells, row.id)
+    const id = `${school}/${level}`
+    pages.set(id, { id, school, level, spells: [...(pages.get(id)?.spells ?? []), row] })
+  }
+  return [...pages.values()]
+}
+const SCHOOL_NAMES: Record<School, string> = { Mage: '魔術師', Priest: '僧侶' }
+/** 僧侶の呪文のキー。カーソルのキー（h j k l）と「戻る」（q）を避ける */
+const PRIEST_KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+
+/** 呪文のレベルの選択肢 */
+export const spellLevelItems = (member: Member, place: SpellPlace, tables: Tables): MenuItem[] =>
+  spellBook(member, place, tables).map(({ id, school, level }) => {
+    const points = member.mp[school][level - 1] ?? 0
+    return {
+      id,
+      key: (school === 'Mage' ? String(level) : PRIEST_KEYS[level - 1]) ?? '',
+      label: `${SCHOOL_NAMES[school]}の呪文 レベル${level}（残り ${points}）`,
+      disabled: points === 0 ? disabledBy('NoPoints') : undefined,
+    }
+  })
+
+/** 選んだレベルの、呪文の選択肢 */
+export const spellItems = (member: Member, place: SpellPlace, page: string, tables: Tables): MenuItem[] =>
+  (spellBook(member, place, tables).find(({ id }) => id === page)?.spells ?? []).map(
+    ({ id, summary }, i) => ({
+      ...{ id, key: String(i + 1), label: `${rowOf(tables.spellLearning.spells, id).name}: ${summary}` },
+      disabled: disabledBy(castProblem(member, id, place, { tables })),
+    }),
+  )
+
+/** 呪文をかける仲間の選択肢。id はキャラクターの番号 */
+export const patientItems = (game: Game): MenuItem[] =>
+  membersInOrder(game).map((ally, i) => ({
+    ...{ id: String(ally.id), key: String(i + 1) },
+    label: `${ally.name} HP ${ally.hp}/${ally.maxHp} ${conditionOf(ally)}`,
+    disabled: isDead(ally) ? disabledBy('AllyDead') : undefined,
+  }))
+
+/** キャンプで唱える者の選択肢 */
+export const casterItems = (game: Game, tables: Tables): MenuItem[] =>
+  peopleOf(game, tables, game.party.members, (id) => {
+    const member = game.roster.find((c) => c.id === id)
+    if (!member) return undefined
+    if (member.status !== 'Ok') return disabledBy('NotOk')
+    if (spellsFor(member, 'Camp', tables).length === 0) return 'ここで使える呪文を覚えていません'
+    return member.silenced ? disabledBy('Silenced') : undefined
+  })
+
+/** 有効な効果の選択肢 */
+export const effectItems = ({ party }: Game, tables: Tables): MenuItem[] =>
+  party.activeEffects.map(({ spell }, i) => ({
+    ...{ id: spell, key: listKey(i), label: rowOf(tables.spellLearning.spells, spell).name },
+  }))
