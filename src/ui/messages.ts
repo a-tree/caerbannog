@@ -55,6 +55,7 @@ const REASONS: Record<Reason, string> = {
   OutOfReachFromBack: '前の3人でなければ届きません。後列からは、長柄の武器や弓が要ります',
   OutOfReach: 'そこまでは届きません',
   NoAmmo: '弾を持っていません',
+  NoLauncher: '使える弓か石弓を装備していません',
   NoTarget: 'その敵は、もういません',
   AlreadyHidden: 'もう隠れています',
   NotHidden: '隠れていなければできません',

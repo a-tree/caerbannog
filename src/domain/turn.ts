@@ -19,6 +19,7 @@ import { accept, reject, type Accepted, type Context, type Rejected } from './re
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeScenario, type ScenarioCommand } from './scenario.ts'
 import { search } from './search.ts'
+import { shoot, type ShootCommand } from './shooting.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
 import { executeCampSpell, type CampSpellCommand } from './spells.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
@@ -40,6 +41,7 @@ export type Command =
   | FriendlyCommand
   | CombatCommand
   | UnlockCommand
+  | ShootCommand
   | DisarmCommand
   | ChestCommand
   | MovementCommand
@@ -91,10 +93,11 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       return settle(game, { ...accept(game), next: 'Stay' }, context)
     case 'Search':
+    case 'Shoot':
     case 'UnlockDoor': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
-      const result = command.type === 'Search' ? search(game, context) : unlockDoor(game, command, context)
+      const result = useSkill(game, command, context)
       return result.type === 'Rejected' ? result : settle(game, { ...result, next: 'Stay' }, context)
     }
     // 行動可能な者がいなくてもできる（REQ-168）
@@ -194,6 +197,22 @@ function endRound(before: Game, { game, events }: Accepted, context: Context): A
   if (ended.game.mode !== 'Combat') return accept(ended.game, told)
   const closed = closeRound(ended.game, before, context)
   return accept(closed.game, [...told, ...closed.events])
+}
+
+/** その場を動かずに、ターンを使う操作 */
+function useSkill(
+  game: Game,
+  command: { readonly type: 'Search' } | UnlockCommand | ShootCommand,
+  context: Context,
+): Accepted | Rejected {
+  switch (command.type) {
+    case 'Search':
+      return search(game, context)
+    case 'Shoot':
+      return shoot(game, command, context)
+    case 'UnlockDoor':
+      return unlockDoor(game, command, context)
+  }
 }
 
 /** パーティが別のマスへ移ることのある操作 */

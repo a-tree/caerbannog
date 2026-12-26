@@ -2,7 +2,7 @@
 
 何が起きるかの正は [requirements.md](../requirements/requirements.md) の「戦闘」、値の正は T-12（[t12-combat.json](../../src/data/t12-combat.json)）、T-03、T-05、T-09。ここには式と、行動を決める順を書く。式は、断りがなければ Wizardry I（Apple II 版の逆コンパイル）のもの。
 
-実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)、呪文が [spells.ts](../../src/domain/spells.ts)。
+実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)、呪文が [spells.ts](../../src/domain/spells.ts)。味方の一打の計算（[blows.ts](../../src/domain/blows.ts)）は、移動画面の射撃（契約の `RangedAttack`。[shooting.ts](../../src/domain/shooting.ts)）でも使う。射撃は、先頭のグループを1回だけ打つものとして計算する。
 
 ## ラウンドの順
 

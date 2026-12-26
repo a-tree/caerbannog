@@ -1,5 +1,6 @@
-import { afflict, memberBeheadingChance, wardChance } from './afflictions.ts'
+import { afflict, wardChance } from './afflictions.ts'
 import { arrive, type Arrival } from './arrival.ts'
+import { landBlows } from './blows.ts'
 import { canStep, monsterAt, placeOf, STEPS } from './cells.ts'
 import { openDoor } from './conditions.ts'
 import { rollDice } from './dice.ts'
@@ -262,35 +263,20 @@ function strike(
   const target = alive[place % alive.length]
   if (!party || !found || !target) return accept(game, [{ type: 'TargetGone', character: id }])
 
-  const { asleepMultiplier, slayMultiplier } = tables.combat.damage
   const row = rowOf(tables.monsters.monsters, found.monsterId)
   const attack = attackOf(member, tables)
   const backstab = stabs ? backstabOf(member, tables) : { hit: 0, damageMultiplier: 1 }
   const lined = groupsOf(game).find((g) => g.monsterParty === monsterParty && g.group === group)
   const acChange = lined?.entry.acChange ?? 0
   const chance = memberHitChance(attack.hit + backstab.hit, row.ac + acChange, groupNumber, tables)
-  let hits = 0
-  let sum = 0
-  for (let i = 0; i < attack.attacks; i++) {
-    if (!dice.chance({ kind: 'MemberHits', character: id }, chance)) continue
-    hits++
-    sum += rollDice(dice, { kind: 'MemberDamage', character: id }, attack.dice)
-  }
-  const damage =
-    sum *
-    backstab.damageMultiplier *
-    (target.status === 'Asleep' ? asleepMultiplier : 1) *
-    (attack.slays.includes(row.kind) ? slayMultiplier : 1)
-  const left = Math.max(0, target.hp - damage)
-  const beheads =
-    attack.beheads &&
-    damage > 0 &&
-    left > 0 &&
-    dice.chance(
-      { kind: 'MemberBeheads', character: id },
-      memberBeheadingChance(member.level, row.hp.count, tables),
-    )
-  const hp = beheads ? 0 : left
+  const { hits, damage, beheaded, hp } = landBlows(
+    member,
+    attack,
+    { times: attack.attacks, chance, multiplier: backstab.damageMultiplier },
+    target,
+    found.monsterId,
+    { dice, tables },
+  )
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
   const struck = accept(
     changeParties(stabs ? expose(game, id) : game, (other) =>
@@ -298,8 +284,8 @@ function strike(
     ),
     [
       ...(stabs ? [{ type: 'Backstabbed' as const, character: id }] : []),
-      { type: 'MemberAttacked', character: id, foe, hits, damage, killed: left === 0 },
-      ...(beheads ? [{ type: 'FoeBeheaded' as const, character: id, foe }] : []),
+      { type: 'MemberAttacked', character: id, foe, hits, damage, killed: hp === 0 && !beheaded },
+      ...(beheaded ? [{ type: 'FoeBeheaded' as const, character: id, foe }] : []),
     ],
   )
   return hp === 0 ? afterKill(struck, party, row.xp) : struck

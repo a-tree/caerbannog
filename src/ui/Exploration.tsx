@@ -29,6 +29,7 @@ import {
   type ChestAction,
   type DoorAttempt,
   type TrapAttempt,
+  shooterItems,
   unlockerItems,
   warpItems,
 } from './onSpot.ts'
@@ -54,6 +55,7 @@ interface Props {
 
 const PROMPTS: Record<NonNullable<Pending>, string> = {
   m: '拾わずに動く方向は？（Enter で動かない、Esc でやめる）',
+  t: 'どの方向を撃ちますか？（Enter で撃たずに時間だけ進める、Esc で撃つ者を選び直す）',
   '^': 'どの方向の罠を解除しますか？（. で足元、Esc でやめる）',
   '?': 'どのコマンドを説明しますか？（* で全て、Esc でやめる）',
   '/': 'どの記号の意味を聞きますか？（Esc でやめる）',
@@ -72,6 +74,10 @@ export function Exploration(props: Props) {
   const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)
   /** 解除しようとした場所と罠。担当者を選ぶメニューを閉じるまで */
   const [trapAttempt, setTrapAttempt] = useState<TrapAttempt | null>(null)
+  /** 撃つ者を選ぶメニューを開いているか */
+  const [isChoosingShooter, setChoosingShooter] = useState(false)
+  /** 最後に選んだ、撃つ者。続けて撃てるように、次もこの者から選び始める */
+  const [shooter, setShooter] = useState<number | null>(null)
   /** m や ^ などの続きに使ったキー。押し続けたまま、次の操作（歩くなど）になるのを防ぐ（REQ-07, 38） */
   const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
@@ -130,6 +136,7 @@ export function Exploration(props: Props) {
     elevators.length > 0 ||
     lockedDoor !== null ||
     trap !== null ||
+    isChoosingShooter ||
     isAtChest
   const chooseTrap = (target: TrapTarget) => {
     if (trapToward(game, target)) setTrapAttempt({ position, target })
@@ -142,6 +149,8 @@ export function Exploration(props: Props) {
       const action = fieldAction(pending, key, held)
       if (action.type === 'Ignored') return true
       setPending(action.type === 'Pending' ? action.pending : null)
+      // Esc で、撃つ者の選択に戻る
+      if (pending === 't' && action.type === 'Pending') setChoosingShooter(true)
       switch (action.type) {
         case 'Command':
           perform(action.command)
@@ -152,6 +161,12 @@ export function Exploration(props: Props) {
             report(result)
             openIfLocked(result, action.direction)
           }
+          break
+        case 'ChooseShooter':
+          setChoosingShooter(true)
+          break
+        case 'Shoot':
+          if (shooter !== null) perform({ type: 'Shoot', character: shooter, direction: action.direction })
           break
         case 'ChooseTrap':
           chooseTrap(action.target)
@@ -212,6 +227,19 @@ export function Exploration(props: Props) {
                   setTrapAttempt(null)
                 }}
               />
+            ) : isChoosingShooter ? (
+              <ShooterMenu
+                {...{ game, session, say: sayOnce }}
+                last={shooter}
+                onChoose={(character) => {
+                  setChoosingShooter(false)
+                  setShooter(character)
+                  setPending('t')
+                }}
+                onLeave={() => {
+                  setChoosingShooter(false)
+                }}
+              />
             ) : isAtChest ? (
               <ChestMenu
                 key={`${position.depth}:${position.x},${position.y}`}
@@ -239,6 +267,7 @@ export function Exploration(props: Props) {
       <PartyStatus game={game} tables={tables} />
       <Log lines={log} />
       <p className="prompt" aria-live="polite">
+        {pending === 't' && `${game.roster.find(({ id }) => id === shooter)?.name ?? ''}: `}
         {pending ? PROMPTS[pending] : ''}
       </p>
       <p className="hint">?: コマンドの説明、/: 記号の説明、?*: 全てのヘルプ、Esc: システムメニュー</p>
@@ -377,6 +406,34 @@ function DisarmMenu({
       onChoose={(id) => {
         const chosen = members.find((item) => item.id === id)
         if (chosen) onCommand(chosen.command)
+      }}
+      onBack={onLeave}
+      onMessage={say}
+    />
+  )
+}
+
+/** 撃つ者（REQ-63）。選んだら、続けて方向を待つ */
+function ShooterMenu({
+  game,
+  session,
+  say,
+  last,
+  onChoose,
+  onLeave,
+}: Omit<MenuProps, 'onCommand'> & {
+  /** 初めに合わせておく者 */
+  readonly last: number | null
+  readonly onChoose: (character: number) => void
+  readonly onLeave: () => void
+}) {
+  return (
+    <Menu
+      initial={last === null ? undefined : String(last)}
+      title="誰が撃ちますか？"
+      items={shooterItems(game, session.check)}
+      onChoose={(id) => {
+        onChoose(Number(id))
       }}
       onBack={onLeave}
       onMessage={say}
