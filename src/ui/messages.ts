@@ -62,6 +62,7 @@ const REASONS: Record<Reason, string> = {
   StillHidden: '隠れている間は、バックスタブになります',
   NotInFront: '前の3人でなければ、かばえません',
   AllyDead: '死亡しています',
+  NotRevivable: 'その呪文で生き返らせられる状態ではありません',
   LevelTooLow: 'まだレベルが足りません',
   SpellUnknown: 'その呪文を覚えていません',
   NoPoints: 'そのレベルの MP が残っていません',

@@ -29,11 +29,11 @@
           },
           "target": {
             "type": "string",
-            "enum": ["Caster", "Ally", "Party", "Foe", "FoeGroup", "AllFoes", "Floor"],
-            "description": "唱える側から見た対象。Floor は今いる階"
+            "enum": ["Caster", "Ally", "Party", "Foe", "FoeGroup", "AllFoes", "Floor", "Door"],
+            "description": "唱える側から見た対象。Floor は今いる階、Door は唱えた方向の先にある施錠ドア"
           },
           "field": {
-            "description": "移動画面で唱えたときの対象。移動画面で使えなければ null",
+            "description": "移動画面で敵にかけるときの対象。移動画面で使えないか、敵にかけるものでなければ null",
             "anyOf": [
               {
                 "type": "object",
@@ -306,6 +306,58 @@
                     "type": "string",
                     "enum": ["RandomCell", "ReturnPoint"],
                     "description": "無作為な空きマスか、最も近い帰還手段"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "発見済みの施錠ドアを1つ、必ず開ける（REQ-59）",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "Unlock"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "死亡した味方を生き返らせる（REQ-14）。成功すると生命力が 1 下がり、T-04 の deathVitality まで下がるなら Lost になる。失敗すると、Dead は Ashes に、Ashes は Lost になる",
+                "additionalProperties": false,
+                "required": ["type", "from", "full", "success"],
+                "properties": {
+                  "type": {
+                    "const": "Revive"
+                  },
+                  "from": {
+                    "type": "array",
+                    "description": "効く状態",
+                    "items": {
+                      "type": "string",
+                      "enum": ["Dead", "Ashes"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "full": {
+                    "type": "boolean",
+                    "description": "HP が上限まで戻るか。false なら 1"
+                  },
+                  "success": {
+                    "type": "object",
+                    "description": "成功率（%）は base + 生命力 × perVitality",
+                    "additionalProperties": false,
+                    "required": ["base", "perVitality"],
+                    "properties": {
+                      "base": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "perVitality": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
                   }
                 }
               }

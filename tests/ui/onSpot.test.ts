@@ -4,6 +4,7 @@ import {
   chestWorkerItems,
   disarmerItems,
   hasArrived,
+  destoItems,
   isAtLockedDoor,
   isAtTrap,
   shooterItems,
@@ -59,6 +60,21 @@ test('REQ-177: 開ける者を並び順に並べ、開けられない者には�
   expect(items).toMatchObject([
     { key: '1', label: '魔法使いティム', disabled: expect.stringContaining('技能') as string },
     { key: '2', label: '2人目', command: { type: 'UnlockDoor', character: 2, direction: 'Left' } },
+  ])
+  expect(items[1]?.disabled).toBeUndefined()
+})
+
+test('REQ-59, 177: DESTO を唱える者を並び順に並べ、唱えられない者には理由を付ける', () => {
+  const game = gameIn('Exploration', (save) => {
+    addMember(save, { class: 'Mage' })
+  })
+  const items = destoItems(game, 'Left', (command) =>
+    command.type === 'CastInField' && command.character === 2 ? null : 'SpellUnknown',
+  )
+  const command = { type: 'CastInField', character: 2, spell: 'desto', direction: 'Left' }
+  expect(items).toMatchObject([
+    { key: '1', disabled: expect.stringContaining('覚えていません') as string },
+    { key: '2', label: '2人目', command },
   ])
   expect(items[1]?.disabled).toBeUndefined()
 })

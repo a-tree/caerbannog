@@ -7,7 +7,7 @@ import { addMember, gameIn, MODES, noDice, queuedDice, rules, tables, withPhase 
 import { accepted, expectRejected } from './operate.ts'
 import { floorOf, walkIn, type Parts } from './walks.ts'
 
-// REQ-59, 60: 施錠ドアを、THIEF / NINJA の技能で開ける。DESTO は Issue #11
+// REQ-59, 60: 施錠ドアを、THIEF / NINJA の技能で開ける。DESTO は desto.test.ts
 
 const unlock = (direction: Direction = 'Right', character = 1): Command => ({
   type: 'UnlockDoor',

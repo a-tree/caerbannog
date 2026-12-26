@@ -71,6 +71,7 @@ export type Reason =
   | 'StillHidden'
   | 'NotInFront'
   | 'AllyDead'
+  | 'NotRevivable'
   | 'LevelTooLow'
   | 'SpellUnknown'
   | 'NoPoints'
@@ -264,6 +265,10 @@ export type GameEvent =
     }
   | { readonly type: 'Healed'; readonly character: number; readonly amount: number }
   | { readonly type: 'Cured'; readonly character: number }
+  /** 呪文で生き返った。続けて、生命力の AttributeChanged が並ぶ */
+  | { readonly type: 'Revived'; readonly character: number }
+  /** 蘇生の呪文で、灰になったか、消えた（REQ-14） */
+  | { readonly type: 'RevivalFailed'; readonly character: number; readonly status: 'Ashes' | 'Lost' }
   /** 冒険の間か、決まったターンの間、続く */
   | { readonly type: 'SpellLasts'; readonly spell: string }
   /** 続いていた効果の、期限が来た（REQ-94） */

@@ -1,6 +1,13 @@
 import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
-import { casterItems, effectItems, menuName, spellItems, spellLevelItems } from '../../src/ui/spellMenu.ts'
+import {
+  casterItems,
+  confirmRevival,
+  effectItems,
+  menuName,
+  spellItems,
+  spellLevelItems,
+} from '../../src/ui/spellMenu.ts'
 import { createTrail } from '../../src/ui/trail.ts'
 import { addMember, gameIn, tables } from '../domain/games.ts'
 
@@ -59,6 +66,27 @@ test('REQ-64: 移動画面では、離れた敵にかける呪文だけを出す
     undefined,
     expect.stringContaining('覚えていません'),
   ])
+})
+test.each([
+  ['di', 'Dead', 10, '成功率は 41%で、成功すると生命力が 1 下がります。失敗すると灰になります。'],
+  ['kadorto', 'Ashes', 18, '成功率は 73%で、成功すると生命力が 1 下がります。失敗すると消失になります。'],
+  ['di', 'Dead', 3, '生命力が低すぎて、必ず失敗します。灰か消失になります。'],
+  ['kadorto', 'Ashes', 3, '生命力が低すぎて、必ず失敗します。消失になります。'],
+] as const)('REQ-14: %s を唱える前に、%s で生命力 %i の者の見込みを示す', (spell, status, vitality, text) => {
+  const [patient] = gameIn('Camp', (save) => {
+    const [first] = save.roster
+    if (first) Object.assign(first, { status, hp: 0, attributes: { ...first.attributes, vitality } })
+  }).roster
+  if (!patient) throw new Error('見本に人がいない')
+  expect(confirmRevival(patient, spell, tables)).toContain(text)
+})
+test('REQ-59: DESTO は、移動画面の呪文に出る', () => {
+  const [mage] = gameIn('Exploration', (save) => {
+    Object.assign(save.roster[0] ?? {}, { ...PRIEST, knownSpells: ['desto', 'di'] })
+  }).roster
+  if (!mage) throw new Error('見本に人がいない')
+  expect(spellLevelItems(mage, 'Exploration', tables).map(({ id }) => id)).toEqual(['Mage/2'])
+  expect(spellLevelItems(mage, 'Camp', tables).map(({ id }) => id)).toEqual(['Priest/5'])
 })
 test('REQ-49: 有効な効果を、名前で選ぶ', () => {
   expect(effectItems(gameIn('Camp'), tables)).toEqual([{ id: 'milwa', key: 'a', label: 'MILWA' }])

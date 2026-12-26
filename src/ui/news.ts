@@ -65,6 +65,8 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   MembersAcChanged: true,
   Healed: true,
   Cured: true,
+  Revived: false,
+  RevivalFailed: false,
   SpellLasts: true,
   EffectEnded: true,
   FloorMapped: false,
@@ -395,6 +397,12 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}の HP が ${event.amount} 回復した`
     case 'Cured':
       return `${nameOf(event.character)}は治った`
+    case 'Revived':
+      return `${nameOf(event.character)}は生き返った`
+    case 'RevivalFailed':
+      return event.status === 'Ashes'
+        ? `蘇生に失敗し、${nameOf(event.character)}は灰になった`
+        : `蘇生に失敗し、${nameOf(event.character)}は永遠に失われた`
     case 'SpellHurt': {
       const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
       return `${damages.join('、')}のダメージを受けた`

@@ -364,3 +364,18 @@ test('街に戻ったときも、品が壊れたことは知らせる', () => {
   )
   expect(lines).toEqual(['炎の杖は壊れてしまった', '街に戻りました'])
 })
+test('REQ-14: 蘇生の結果を知らせる', () => {
+  expect(
+    news(
+      { type: 'Revived', character: 1 },
+      { type: 'AttributeChanged', character: 1, attribute: 'vitality', change: -1 },
+      { type: 'RevivalFailed', character: 1, status: 'Ashes' },
+      { type: 'RevivalFailed', character: 1, status: 'Lost' },
+    ),
+  ).toEqual([
+    `${NAME}は生き返った`,
+    `${NAME}の生命力が 1 減った`,
+    `蘇生に失敗し、${NAME}は灰になった`,
+    `蘇生に失敗し、${NAME}は永遠に失われた`,
+  ])
+})

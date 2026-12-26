@@ -103,17 +103,19 @@ export function orderProblem(
 /** 選んだ相手に、その呪文をかけられない理由 */
 export function aimProblem(
   game: Game,
-  { target: scope }: SpellRow,
+  { target: scope, effect }: SpellRow,
   { target, ally }: Aim,
-): 'NoTarget' | 'NotInParty' | 'AllyDead' | null {
+): 'NoTarget' | AllyProblem | null {
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
-  return scope === 'Ally' ? allyProblem(game, ally) : null
+  return scope === 'Ally' ? allyProblem(game, ally, effect) : null
 }
 
-/** 呪文をかける仲間に選べない理由 */
-function allyProblem(game: Game, ally: number | undefined): 'NotInParty' | 'AllyDead' | null {
+type AllyProblem = 'NotInParty' | 'AllyDead' | 'NotRevivable'
+/** 呪文をかける仲間に選べない理由。蘇生は、効く状態の者だけを選べる */
+function allyProblem(game: Game, ally: number | undefined, effect: SpellRow['effect']): AllyProblem | null {
   const chosen = ally === undefined ? undefined : memberOf(game, ally)
   if (!chosen) return 'NotInParty'
+  if (effect.type === 'Revive') return canRevive(chosen, effect) ? null : 'NotRevivable'
   return isDead(chosen) ? 'AllyDead' : null
 }
 
@@ -209,7 +211,7 @@ export function release(
 ): Released {
   // もう勝っているので、抜けずに報酬を得る
   if (row.effect.type === 'Relocate' && engaged(game).length === 0) return accept(game)
-  if (row.target === 'Ally' && allyProblem(game, aim.ally))
+  if (row.target === 'Ally' && allyProblem(game, aim.ally, row.effect))
     return accept(game, [{ type: 'AllyGone', character: id }])
   const foes = foesAimedAt(game, row, aim.target)
   const isAimedAtFoes = row.target === 'Foe' || row.target === 'FoeGroup' || row.target === 'AllFoes'
@@ -244,8 +246,9 @@ export function aidMembers(
   game: Game,
   { id: spell, target, effect, duration }: SpellRow,
   chosen: number | undefined,
-  { dice, rules }: Context,
+  context: Context,
 ): Accepted {
+  const { dice, rules } = context
   if (effect.type === 'MapFloor') return accept(mapFloor(game), [{ type: 'FloorMapped' }])
   const members = membersInOrder(game).filter(({ id }) => target === 'Party' || id === chosen)
   if (effect.type === 'ArmorClass') return changeMembersAc(game, members, spell, effect.change)
@@ -256,6 +259,10 @@ export function aidMembers(
     const others = game.party.activeEffects.filter((active) => active.spell !== spell)
     const activeEffects = [...others, { spell, duration, remainingTurns }]
     return accept({ ...game, party: { ...game.party, activeEffects } }, [{ type: 'SpellLasts', spell }])
+  }
+  if (effect.type === 'Revive') {
+    const [fallen] = members
+    return fallen ? revive(game, fallen, effect, context) : accept(game)
   }
   if (effect.type !== 'Heal') throw new Error(`${spell} は、味方にかけられない`)
   const events: GameEvent[] = []
@@ -275,6 +282,53 @@ export function aidMembers(
   })
   if (events.length === 0) events.push({ type: 'SpellFailed' })
   return accept(withCharacters(game, ...treated), events)
+}
+
+// --- 蘇生 ----------------------------------------------------------------------
+
+const canRevive = ({ status }: Member, { from }: Effect<'Revive'>): boolean =>
+  from.some((other) => other === status)
+
+/** 蘇生の見込み */
+export interface Revival {
+  readonly percent: number
+  /** 失敗したときの状態（REQ-14） */
+  readonly failure: 'Ashes' | 'Lost'
+  /** 成功したときに、生命力の低下に耐えられるか。耐えられなければ、Lost になる */
+  readonly endures: boolean
+}
+function outlookOf(
+  { status, attributes: { vitality } }: Member,
+  { success }: Effect<'Revive'>,
+  { experience }: Tables,
+): Revival {
+  return {
+    percent: Math.min(100, success.base + success.perVitality * vitality),
+    failure: status === 'Dead' ? 'Ashes' : 'Lost',
+    // 宿屋での老衰（level.ts）と同じ決まり
+    endures: vitality - 1 > experience.attributeChange.deathVitality,
+  }
+}
+/** その呪文で生き返らせるときの見込み。効かない相手か、蘇生でない呪文なら null */
+export function revivalOf(member: Member, spell: string, tables: Tables): Revival | null {
+  const effect = spellOf(spell, tables)?.effect
+  return effect?.type === 'Revive' && canRevive(member, effect) ? outlookOf(member, effect, tables) : null
+}
+
+function revive(game: Game, member: Member, effect: Effect<'Revive'>, { dice, tables }: Context): Accepted {
+  const { id: character, attributes, maxHp } = member
+  const { percent, failure, endures } = outlookOf(member, effect, tables)
+  const succeeds = dice.chance({ kind: 'RevivalSucceeds', character }, percent / 100)
+  if (!succeeds || !endures) {
+    const status = succeeds ? 'Lost' : failure
+    return accept(withCharacters(game, { ...member, status }), [{ type: 'RevivalFailed', character, status }])
+  }
+  const weaker = { ...attributes, vitality: attributes.vitality - 1 }
+  const revived: Member = { ...member, status: 'Ok', hp: effect.full ? maxHp : 1, attributes: weaker }
+  return accept(withCharacters(game, revived), [
+    { type: 'Revived', character },
+    { type: 'AttributeChanged', character, attribute: 'vitality', change: -1 },
+  ])
 }
 
 /** 敵のグループごとに効果を及ぼす */

@@ -1,9 +1,9 @@
 import type { School } from '../generated/t07-spell-learning.ts'
 import type { Game } from '../domain/game.ts'
 import { isDead, membersInOrder } from '../domain/party.ts'
-import { castProblem, spellsFor, type SpellPlace } from '../domain/spells.ts'
+import { castProblem, revivalOf, spellsFor, type SpellPlace } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import { conditionOf, listKey, peopleOf } from './labels.ts'
+import { conditionOf, listKey, peopleOf, STATUSES } from './labels.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 
@@ -80,6 +80,18 @@ export const patientItems = (game: Game): MenuItem[] =>
     label: `${ally.name} HP ${ally.hp}/${ally.maxHp} ${conditionOf(ally)}`,
     disabled: isDead(ally) ? disabledBy('AllyDead') : undefined,
   }))
+
+/** 蘇生の呪文を唱える前の確認。見込みと、失敗したときにどうなるかを示す */
+export function confirmRevival(patient: Member, spell: string, tables: Tables): string {
+  const outlook = revivalOf(patient, spell, tables)
+  if (!outlook) throw new Error(`${patient.id} は、${spell} で生き返らない`)
+  const { percent, failure, endures } = outlook
+  const { name } = rowOf(tables.spellLearning.spells, spell)
+  const cost = endures
+    ? `成功率は ${percent}%で、成功すると生命力が 1 下がります。失敗すると${STATUSES[failure]}になります。`
+    : `生命力が低すぎて、必ず失敗します。${failure === 'Lost' ? '' : `${STATUSES[failure]}か`}${STATUSES.Lost}になります。`
+  return `${patient.name}に ${name} を唱えます。${cost}よろしいですか？`
+}
 
 /** キャンプか移動画面で唱える者の選択肢 */
 export const casterItems = (game: Game, place: SpellPlace, tables: Tables): MenuItem[] =>

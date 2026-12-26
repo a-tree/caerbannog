@@ -98,6 +98,7 @@ export type Question =
     }
   // 呪文。SpellAmount はダイス1個ごと、ほかは対象の1人か1体ごと。FoeUnaffected は無効化、FoeWithstands は状態を防ぐか
   | { readonly kind: 'SpellAmount' }
+  | { readonly kind: 'RevivalSucceeds'; readonly character: number }
   | {
       readonly kind: 'FoeUnaffected' | 'FoeWithstands' | 'VoiceReturnsToFoe' | 'ParalysisEnds'
       readonly monsterParty: number
