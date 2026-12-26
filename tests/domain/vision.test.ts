@@ -281,6 +281,12 @@ describe('REQ-185: 見えた所の記録', () => {
     const { explored } = floorOf(recordSeen(freeze(game), tables))
     expect(explored).toEqual(['111111', '111110', '111110'])
   })
+  test('REQ-95: 地図で知っただけのマスは、見えたら見たマスになり、見えなければそのまま', () => {
+    const MAP = ['------', '|<@>|.', '------']
+    const { game } = walkIn(MAP, ({ floor }) => (floor.explored = ['222222', '222222', '222222']))
+    const { explored } = floorOf(recordSeen(freeze(game), tables))
+    expect(explored).toEqual(['111112', '111112', '111112'])
+  })
   test('ほかの階は変えない', () => {
     const { game } = walkIn(['-----', '|<@>|', '-----'])
     const after = recordSeen(freeze(game), tables)

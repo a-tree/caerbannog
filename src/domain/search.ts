@@ -1,5 +1,5 @@
 import { SIDES } from './areas.ts'
-import { isGround, isSameCell, placeOf, withFloor, type Cell } from './cells.ts'
+import { isGround, isSameCell, placeOf, withFloor, type Cell, MARK } from './cells.ts'
 import type { Game } from './game.ts'
 import { ableMembers } from './party.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
@@ -46,7 +46,9 @@ export function search(game: Game, context: Context): Accepted {
     ),
     // 暗くて見えない所で見つけた物も、地図に残す（REQ-185）
     explored: floor.explored.map((row, y) =>
-      Array.from(row, (mark, x) => (found.some((cell) => isSameCell(cell, { x, y })) ? '1' : mark)).join(''),
+      Array.from(row, (mark, x) =>
+        found.some((cell) => isSameCell(cell, { x, y })) ? MARK.Seen : mark,
+      ).join(''),
     ),
   }
   return accept({ ...game, dungeon: withFloor(dungeon, changed) }, events)

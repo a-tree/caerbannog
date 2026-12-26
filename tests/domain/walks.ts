@@ -37,7 +37,7 @@ export function walkIn(
     lighting,
     scenario = scenarioWith({}),
     mode = 'Exploration',
-  }: { lighting?: readonly string[]; scenario?: Scenario; mode?: 'Exploration' | 'Town' } = {},
+  }: { lighting?: readonly string[]; scenario?: Scenario; mode?: 'Exploration' | 'Camp' | 'Town' } = {},
 ): Walk {
   const { dungeon, at } = draw(rows, ...BELOW)
   const game = gameIn(mode, (save) => {

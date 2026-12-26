@@ -89,6 +89,34 @@
       ]
     },
     {
+      "id": "dumapic",
+      "usableIn": ["Camp"],
+      "target": "Floor",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "MapFloor"
+      },
+      "summary": "今いる階の地図が分かる（罠や品は分からない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "原典でも、使えるのはキャンプだけ"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "Rogue の Scroll of Magic Mapping の効果にする（docs/request.md、REQ-95）。原典では、今いる位置と向きが分かる"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "mogref",
       "usableIn": ["Combat"],
       "target": "Caster",

@@ -2,6 +2,7 @@ import type { Rules } from '../generated/rules.ts'
 import type { Dungeon, Elevator, Floor, Position, Scenario } from '../generated/save-data.ts'
 import { itemAt } from './arrays.ts'
 import { placesOf, positionIn, type Board, type Place } from './board.ts'
+import { MARK } from './cells.ts'
 import type { Connections } from './connection.ts'
 import type { Dice } from './dice.ts'
 import { missingElements } from './elements.ts'
@@ -77,7 +78,7 @@ function bareFloor(
     ...{ depth, width, height },
     terrain: [...terrain],
     lighting: [...lighting],
-    explored: terrain.map(() => '0'.repeat(width)),
+    explored: terrain.map(() => MARK.Unknown.repeat(width)),
     doors: doors.map((door) => ({ ...door })),
     traps: [],
     chests: [],

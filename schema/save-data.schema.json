@@ -1130,11 +1130,11 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^[01]*$",
+            "pattern": "^[012]*$",
             "maxLength": 200
           },
           "maxItems": 200,
-          "description": "1 = 踏破の記録あり"
+          "description": "0 = 知らない、1 = 見たことがある、2 = DUMAPIC などの地図で知っただけ（REQ-95。地形、階段、エレベーターだけが分かる）"
         },
         "doors": {
           "type": "array",

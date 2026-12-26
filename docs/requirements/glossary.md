@@ -67,7 +67,7 @@
 | `Room` / `Corridor` | 部屋 / 道 | マスの集まり | - | `Area` の行を参照。道は `Corridor` |
 | `Area` | 区画 | ドア、階段、エレベーター、落とし穴を通らずに行き来できるマスの集まり。必ずパーティをほかへ移すマス（街へのワープ地点、強制送還など）は通り抜けられないので、壁と同じに扱う | - | `Room`（モデルでは部屋と道を区別せず、区画を `Room` と呼ぶ）。道でつながるものは `areaOf` でまとめる。Quint: `areaOf` |
 | `FreeCell` | 空きマス | モンスターパーティがいない、通行できるマス。パーティがいるマスも含む | - | - |
-| `Cell` | マス | terrain, explored, items（複数可） | `Lighting` = `Lit` / `Dark`（呪文で明るくなる暗闇）/ `DarkZone`（ならない暗闇） | `Cell`（`area` が空なら壁）。Quint: `Cell` |
+| `Cell` | マス | terrain, explored（知らない / 見た / 地図の呪文で知っただけ）, items（複数可） | `Lighting` = `Lit` / `Dark`（呪文で明るくなる暗闇）/ `DarkZone`（ならない暗闇） | `Cell`（`area` が空なら壁）。Quint: `Cell` |
 | `Door` | ドア | hidden, locked | 隠れている / 発見済み、施錠 / 解錠 | `Door`、`LockedDoor`、`HiddenDoor` |
 | `Trap` | 罠 | trapType（T-10）, position, dropsTo（落とし穴だけ）。トラバサミの残りは `Party` の heldTurns | 隠れている / 発見済み / 解除済み | `Pitfall`（落とし穴だけ） |
 | `Chest` | 宝箱 | trapType（なしも可）, contents | 未開封 / 開封済み | `Chest` |
@@ -118,4 +118,4 @@
 | `>` `<` | 下り階段、上り階段 | `!` | イベントB |
 | `~` | エレベーター | `_` | 設置した目印【補】 |
 | `a`〜`z` | 少数のモンスターパーティ | `A`〜`Z` | 多数のモンスターパーティ |
-| 空白 | 暗闇、未踏破 | | |
+| 空白 | まだ知らないマス（見たことも、地図の呪文で知ったこともない） | | |

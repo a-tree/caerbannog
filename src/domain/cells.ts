@@ -10,6 +10,9 @@ export interface Cell {
   readonly y: number
 }
 
+/** 階の explored の印。Mapped は、地図の呪文で知っただけのマス（REQ-95） */
+export const MARK = { Unknown: '0', Seen: '1', Mapped: '2' } as const
+
 export const isSameCell = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y
 export const isSamePlace = (a: DeepReadonly<Position>, b: DeepReadonly<Position>): boolean =>
   a.depth === b.depth && isSameCell(a, b)

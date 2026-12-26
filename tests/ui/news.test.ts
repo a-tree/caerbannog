@@ -334,6 +334,13 @@ test('REQ-102, 179: 品を使った結果を知らせる。1回きりの品が�
   ])
 })
 
+test('REQ-95: 階の地図が分かったことを知らせる', () => {
+  expect(news({ type: 'SpellCast', character: 1, spell: 'dumapic' }, { type: 'FloorMapped' })).toEqual([
+    `${NAME}は DUMAPIC を唱えた`,
+    'この階の地図が頭に浮かんだ',
+  ])
+})
+
 test('街に戻ったときも、品が壊れたことは知らせる', () => {
   const user = { character: 1 } as const
   const lines = homecomingNews(
