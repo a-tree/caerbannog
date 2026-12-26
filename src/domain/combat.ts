@@ -52,6 +52,7 @@ import {
 } from './skills.ts'
 import { cast, currentArmorClass, orderProblem, regainVoices, type SpellOrder } from './spells.ts'
 import { rowOf } from './tables.ts'
+import { useInCombat, itemOrderProblem, type UseOrder } from './itemUse.ts'
 import { loseHp } from './wipe.ts'
 
 // 戦闘のラウンド（契約の ResolveRound、Flee、EndCombat）。接触したかどうかも、ここで調べる。入ることと抜けることは engagement.ts、打撃の計算は melee.ts
@@ -62,6 +63,7 @@ export type CombatAction =
   /** 仲間への打撃を、代わりに受ける（REQ-151） */
   | { readonly type: 'Cover'; readonly ally: number }
   | SpellOrder
+  | UseOrder
   | { readonly type: 'Hide' }
   | { readonly type: 'Defend' }
 export type CombatCommand =
@@ -139,6 +141,8 @@ function actionProblem(
       return coverProblem(game, member, action.ally, context)
     case 'Cast':
       return orderProblem(game, member, action, context)
+    case 'Use':
+      return itemOrderProblem(game, member, action, context)
     case 'Fight':
     case 'Backstab':
     case 'Dispel': {
@@ -226,9 +230,12 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
       // 順番が来る前に、行動できなくなった（REQ-91）
       if (memberOf(now, id)?.status !== 'Ok') return accept(now)
       if (action.type === 'Hide') return hide(now, id, context)
-      if (action.type === 'Cast') {
-        const before = engaged(now)
-        return before.reduce(settleBoss, cast(now, id, place, action, context))
+      if (action.type === 'Cast' || action.type === 'Use') {
+        const result =
+          action.type === 'Cast'
+            ? cast(now, id, place, action, context)
+            : useInCombat(now, id, place, action, context)
+        return engaged(now).reduce(settleBoss, result)
       }
       const { type, target } = action
       if (type === 'Dispel') {

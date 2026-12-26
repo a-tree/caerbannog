@@ -1,6 +1,6 @@
 import { backstabProblem, strikeProblem, type CombatAction, type CombatCommand } from '../domain/combat.ts'
 import { frontRow, groupsOf, type Target } from '../domain/engagement.ts'
-import { definitionOf } from '../domain/equipment.ts'
+import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { attackOf } from '../domain/melee.ts'
 import { isDown, membersInOrder } from '../domain/party.ts'
@@ -9,6 +9,7 @@ import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/s
 import { spellsFor, voiceProblem } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
+import { spellIn, itemProblem } from '../domain/itemUse.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 
@@ -47,7 +48,21 @@ type Member = Game['roster'][number]
 export const commanders = (game: Game): readonly Member[] =>
   membersInOrder(game).filter(({ status }) => status === 'Ok')
 
-export type ActionId = 'fight' | 'cast' | 'backstab' | 'hide' | 'cover' | 'dispel' | 'defend' | 'flee'
+/** 戦闘で使える品の選択肢。使う品でないものと、戦闘では使えないものは出さない。id はアイテムの番号 */
+export const usableItems = (member: Member, tables: Tables): MenuItem[] =>
+  member.inventory
+    .flatMap(({ item }) => {
+      const problem = itemProblem(member, item.id, 'Combat', { tables })
+      const row = spellIn(member, item.id, tables)
+      if (!row || problem === 'NotUsable' || problem === 'ItemNotUsableHere') return []
+      return [{ item, summary: row.summary, disabled: disabledBy(problem) }]
+    })
+    .map(({ item, summary, disabled }, i) => ({
+      ...{ id: String(item.id), key: String(i + 1), label: `${itemName(item, tables)}: ${summary}` },
+      disabled,
+    }))
+
+export type ActionId = 'fight' | 'cast' | 'use' | 'backstab' | 'hide' | 'cover' | 'dispel' | 'defend' | 'flee'
 /** 1人の行動の選択肢。クラスでできないことは出さない。逃げるのは、パーティ全体（REQ-87） */
 export function actionItems(game: Game, member: Member, tables: Tables): MenuItem<ActionId>[] {
   const hiding = isHidden(game, member.id)
@@ -75,6 +90,9 @@ export function actionItems(game: Game, member: Member, tables: Tables): MenuIte
             disabled: disabledBy(voiceProblem(game, member)),
           },
         ]
+      : []),
+    ...(usableItems(member, tables).length > 0
+      ? [{ id: 'use' as const, key: 'u', label: 'アイテムを使う' }]
       : []),
     ...(canHide && !hiding ? [{ id: 'hide' as const, key: 's', label: '隠れる' }] : []),
     ...(guard === 'WrongClass'
@@ -134,11 +152,20 @@ export function orderLines(game: Game, orders: Orders, tables: Tables): string[]
   const groups = foeGroups(game, tables)
   const nameOf = (character: number) => game.roster.find(({ id }) => id === character)?.name ?? ''
   const spellName = (spell: string) => rowOf(tables.spellLearning.spells, spell).name
-  const textOf = (action: CombatAction): string => {
+  const heldName = (character: number, id: number) => {
+    const inventory = game.roster.find((c) => c.id === character)?.inventory ?? []
+    const entry = inventory.find(({ item }) => item.id === id)
+    return entry ? itemName(entry.item, tables) : ''
+  }
+  const textOf = (character: number, action: CombatAction): string => {
     if (action.type === 'Cover') return `${nameOf(action.ally)}をかばう`
-    if (action.type === 'Cast' && action.ally !== undefined)
-      return `${spellName(action.spell)} → ${nameOf(action.ally)}`
-    const name = action.type === 'Cast' ? spellName(action.spell) : ACTION_NAMES[action.type]
+    const name =
+      action.type === 'Cast'
+        ? spellName(action.spell)
+        : action.type === 'Use'
+          ? heldName(character, action.item)
+          : ACTION_NAMES[action.type]
+    if ('ally' in action) return `${name} → ${nameOf(action.ally)}`
     if (action.type === 'Defend' || action.type === 'Hide') return name
     if (!action.target) return name
     const { monsterParty, group } = action.target
@@ -147,7 +174,7 @@ export function orderLines(game: Game, orders: Orders, tables: Tables): string[]
     )
     return groups.length > 1 ? `${name} → ${index + 1}` : name
   }
-  return orders.map(({ character, action }) => `${nameOf(character)}: ${textOf(action)}`)
+  return orders.map(({ character, action }) => `${nameOf(character)}: ${textOf(character, action)}`)
 }
 
 const FRIENDLY_COMMANDS = {

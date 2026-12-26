@@ -4,11 +4,22 @@ import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { ATTRIBUTE_NAMES, itemLabel, listKey, peopleOf, rangeLabel, summaryOf } from './labels.ts'
+import { hasEffect, itemProblem, spellIn } from '../domain/itemUse.ts'
+import {
+  ATTRIBUTE_NAMES,
+  classNameOf,
+  itemLabel,
+  listKey,
+  peopleOf,
+  rangeLabel,
+  summaryOf,
+} from './labels.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { Rename } from './Name.tsx'
+import { newsOf } from './news.ts'
+import { patientItems } from './spellMenu.ts'
 import type { TownProps } from './Town.tsx'
 import { TrailContext } from './trail.ts'
 
@@ -16,9 +27,13 @@ type Place =
   | { readonly at: 'Who' }
   | { readonly at: 'Sheet'; readonly target: number }
   | { readonly at: 'Rename'; readonly target: number }
-  | { readonly at: 'Item' | 'GiveTo' | 'ConfirmDiscard'; readonly target: number; readonly item: number }
+  | {
+      readonly at: 'Item' | 'GiveTo' | 'ConfirmDiscard' | 'UseOn' | 'ConfirmUse'
+      readonly target: number
+      readonly item: number
+    }
 
-/** 酒場とキャンプの「仲間を見る」。確認、装備の付け外し、受け渡し、捨てること（REQ-49, 181, 184）。名前の変更は酒場だけ（REQ-188） */
+/** 酒場とキャンプの「仲間を見る」。確認、装備の付け外し、使うこと、受け渡し、捨てること（REQ-49, 181, 184, 211）。名前の変更は酒場だけ（REQ-188） */
 export function Members(props: TownProps & { readonly onClose: () => void }) {
   const { game, session, tables, onMessage, onClose } = props
   const [place, setPlace] = useState<Place>({ at: 'Who' })
@@ -34,11 +49,12 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     items: readonly MenuItem<Id>[],
     onChoose: (id: Id) => void,
     back: () => void,
+    initial?: Id,
   ) => (
     <Menu
       key={place.at}
       name={`members/${place.at}`}
-      {...{ title, items, onChoose, onMessage }}
+      {...{ title, items, onChoose, onMessage, initial }}
       onBack={back}
     />
   )
@@ -128,6 +144,44 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     if (result.type === 'Rejected') onMessage(messageOf(result))
     else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
   }
+  /** 使う。結果を知らせて、持ち物の一覧に戻る */
+  const use = (ally?: number) => {
+    const command = { type: 'UseItem', character: target, item } as const
+    const result = session.dispatch(ally === undefined ? command : { ...command, ally })
+    const { events, game: after } = session.getState()
+    if (result.type === 'Rejected') onMessage(messageOf(result))
+    else if (after) {
+      setPlace(sheet)
+      onMessage(newsOf(events, after, tables).join('。'))
+    }
+  }
+  if (place.at === 'UseOn') {
+    const patients = patientItems(game)
+    return menu(
+      `${name}を誰に使いますか？`,
+      patients,
+      (ally) => {
+        use(Number(ally))
+      },
+      () => {
+        go({ at: 'Item', target, item })
+      },
+      patients.find(({ disabled }) => disabled === undefined)?.id,
+    )
+  }
+  if (place.at === 'ConfirmUse') {
+    return menu(
+      confirmUse(name, definitionOf(entry.item.definitionId, tables), game, person, tables),
+      CONFIRM_ITEMS,
+      (answer) => {
+        if (answer === 'yes') use()
+        else go(sheet)
+      },
+      () => {
+        go({ at: 'Item', target, item })
+      },
+    )
+  }
   const discard = (confirmed: boolean): Command => ({
     ...{ type: 'DiscardItem', character: target },
     ...{ item, confirmed },
@@ -158,6 +212,10 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     }
     const definition = definitionOf(entry.item.definitionId, tables)
     const range = rangeLabel(definition, tables)
+    const summary = spellIn(person, item, tables)?.summary
+    const cannotUse = disabledBy(
+      person.status === 'Ok' ? itemProblem(person, item, inCamp ? 'Camp' : 'Town', { tables }) : 'NotOk',
+    )
     const { ammo } = definition
     const lacksAmmo = ammo !== null && !person.inventory.some((e) => e.item.definitionId === ammo)
     const warning = lacksAmmo ? `。${definitionOf(ammo, tables).name}を持っていないので、まだ使えません` : ''
@@ -166,13 +224,18 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       [
         { id: 'equip', key: 'e', label: '装備する', disabled: check(equip) },
         { id: 'unequip', key: 'r', label: '外す', disabled: check(unequip) },
+        { id: 'use', key: 'u', label: summary ? `使う（${summary}）` : '使う', disabled: cannotUse },
         { id: 'give', key: 'g', label: '仲間に渡す', disabled: cannotGive() },
         { id: 'discard', key: 'd', label: '捨てる', disabled: check(discard(true)) },
       ],
       (id) => {
         if (id === 'equip') perform(equip, `${name}を装備しました${warning}`)
         else if (id === 'unequip') perform(unequip, `${name}を外しました`)
-        else if (id === 'give') go({ at: 'GiveTo', target, item })
+        else if (id === 'use') {
+          if (definition.invoke !== null) go({ at: 'ConfirmUse', target, item })
+          else if (spellIn(person, item, tables)?.target === 'Ally') go({ at: 'UseOn', target, item })
+          else use()
+        } else if (id === 'give') go({ at: 'GiveTo', target, item })
         // 足元に落ちるだけで拾い直せるので、確かめない（REQ-184）
         else if (inCamp) perform(discard(true), `${name}を足元に捨てました`)
         else go({ at: 'ConfirmDiscard', target, item })
@@ -199,6 +262,28 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       go({ at: 'Item', target, item })
     },
   )
+}
+
+type Definition = Tables['items']['items'][number]
+/** 特別な力を使う前の確認。元に戻せない変化と、壊れることがあるため */
+function confirmUse(
+  name: string,
+  { invoke, breaks }: Definition,
+  game: Game,
+  user: Game['roster'][number],
+  tables: Tables,
+): string {
+  const powers: Record<NonNullable<Definition['invoke']>, string> = {
+    BecomeNinja: `クラスが${classNameOf('Ninja', tables)}に変わります`,
+    GainStrength: `${ATTRIBUTE_NAMES.strength}が増えます`,
+    GainMaxHp: 'HP の上限が増えます',
+    HealPartyFully: 'パーティの HP が全て回復します',
+  }
+  const breaking = breaks?.chance === 100 ? '必ず壊れます' : '壊れることがあります'
+  const risk = breaks ? `。${breaking}` : ''
+  if (invoke && !hasEffect(game, user, invoke, tables))
+    return `今${name}の特別な力を使っても、何も起きません${risk}。それでも使いますか？`
+  return `${name}の特別な力を使うと、${invoke ? powers[invoke] : ''}${risk}。使いますか？`
 }
 
 const RENAME = 'rename'

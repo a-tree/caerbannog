@@ -312,3 +312,37 @@ test('REQ-109: 街に戻ったときの知らせに、最後のラウンドの�
   )
   expect(lines).toEqual([...news({ type: 'PartyWiped' }), '街に戻りました'])
 })
+
+test('REQ-102, 179: 品を使った結果を知らせる。1回きりの品が壊れることは、知らせない', () => {
+  const user = { character: 1 } as const
+  const lines = news(
+    { type: 'ItemUsed', ...user, definitionId: 'dios-potion' },
+    { type: 'ItemBroke', ...user, definitionId: 'dios-potion', becomes: 'broken-item' },
+    { type: 'ItemBroke', ...user, definitionId: 'ring-of-porfic', becomes: 'broken-item' },
+    { type: 'ItemBroke', ...user, definitionId: 'staff-of-montino', becomes: 'staff' },
+    { type: 'BecameNinja', ...user },
+    { type: 'MaxHpGained', ...user },
+    { type: 'AttributeChanged', ...user, attribute: 'strength', change: 1 },
+  )
+  expect(lines).toEqual([
+    `${NAME}は治療の薬を使った`,
+    '守りの指輪は壊れてしまった',
+    '沈黙の杖は力を失い、杖になった',
+    `${NAME}は忍者になった！`,
+    `${NAME}の HP の上限が 1 増えた`,
+    `${NAME}の力が 1 増えた`,
+  ])
+})
+
+test('街に戻ったときも、品が壊れたことは知らせる', () => {
+  const user = { character: 1 } as const
+  const lines = homecomingNews(
+    [
+      { type: 'ItemUsed', ...user, definitionId: 'rod-of-flame' },
+      { type: 'ItemBroke', ...user, definitionId: 'rod-of-flame', becomes: 'broken-item' },
+    ],
+    game,
+    tables,
+  )
+  expect(lines).toEqual(['炎の杖は壊れてしまった', '街に戻りました'])
+})

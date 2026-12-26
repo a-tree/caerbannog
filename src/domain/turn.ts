@@ -25,6 +25,7 @@ import { executeShop, type ShopCommand } from './shop.ts'
 import { executeCampSpell, type CampSpellCommand } from './spells.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
+import { useItem, type UseItemCommand } from './itemUse.ts'
 import { recordSeen, visibleMonsters } from './vision.ts'
 import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
 import { changeHpOverTurn, wipeOut } from './wipe.ts'
@@ -55,6 +56,7 @@ export type Command =
   | EquipmentCommand
   | FormationCommand
   | CampSpellCommand
+  | UseItemCommand
   | InnCommand
   | TempleCommand
 
@@ -164,6 +166,9 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'InspectCharacter':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return executeEquipment(game, command, context)
+    case 'UseItem':
+      if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
+      return useItem(game, command, game.mode, context)
     case 'ReorderParty':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return reorder(game, command)

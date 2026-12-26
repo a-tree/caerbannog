@@ -1,7 +1,7 @@
 import { armorClass, itemName, definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import type { Alignment, Attributes, LifeStatus } from '../generated/save-data.ts'
+import type { Alignment, Attributes, CharacterClass, LifeStatus } from '../generated/save-data.ts'
 import type { Items } from '../generated/t05-items.ts'
 import type { MenuItem } from './menu.ts'
 
@@ -50,10 +50,13 @@ export function stealthOf({ combat }: Game, { id }: Member): readonly string[] {
   return combat?.exposedCharacters.includes(id) ? ['見つかった'] : []
 }
 
+export const classNameOf = (chosen: CharacterClass, { classRequirements }: Tables): string =>
+  rowOf(classRequirements.classes, chosen).name
+
 /** 名簿の1行 */
 export function summaryOf(c: Member, tables: Tables): string {
   const race = rowOf(tables.races.races, c.race).name
-  const className = rowOf(tables.classRequirements.classes, c.class).name
+  const className = classNameOf(c.class, tables)
   return `${c.name}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  AC ${armorClass(c, tables)}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
 }
 

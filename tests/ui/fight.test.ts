@@ -9,6 +9,7 @@ import {
   foeGroups,
   friendlyItems,
   orderLines,
+  usableItems,
 } from '../../src/ui/fight.ts'
 import { CURSOR_KEYS } from '../../src/ui/menu.ts'
 import { newsOf } from '../../src/ui/news.ts'
@@ -197,4 +198,27 @@ test('REQ-83, 101: 呪文のキーは重ならず、カーソルと「戻る」�
   const sudden = { ...game, combat: game.combat && { ...game.combat, surprised: true } }
   expect(actionItems(sudden, sage, tables).find(({ id }) => id === 'cast')?.disabled).toContain('不意')
   expect(actionItems(game, sage, tables).find(({ id }) => id === 'cast')?.disabled).toBeUndefined()
+})
+
+test('REQ-83, 102: 戦闘で使える品だけを出す。装備していなければ、理由を示す', () => {
+  const game = fighting([orcs(true, 'Ok')], 2)
+  const [first] = commanders(game)
+  if (!first) throw new Error('行動できる者がいない')
+  const held = ['long-sword', 'dios-potion', 'sopic-potion', 'muramasa-blade', 'ring-of-porfic']
+  const user = {
+    ...first,
+    inventory: held.map((definitionId, i) => ({
+      ...{ item: { id: 2000 + i, definitionId, quantity: 1, curseKnown: false }, equipped: false },
+    })),
+  }
+  expect(usableItems(user, tables).map(({ id, key, disabled }) => [id, key, disabled])).toEqual([
+    ['2001', '1', undefined],
+    ['2004', '2', '装備していません'],
+  ])
+  const idsOf = (member: typeof user) => actionItems(game, member, tables).map(({ id }) => id)
+  expect(idsOf(user)).toContain('use')
+  expect(idsOf({ ...user, inventory: user.inventory.slice(2, 4) })).not.toContain('use')
+  const roster = game.roster.map((c) => (c.id === user.id ? user : c))
+  const orders = [{ character: 1, action: { type: 'Use' as const, item: 2001, ally: 2 } }]
+  expect(orderLines({ ...game, roster }, orders, tables)).toEqual(['魔法使いティム: 治療の薬 → 2人目'])
 })

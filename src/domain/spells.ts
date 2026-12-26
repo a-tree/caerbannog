@@ -39,16 +39,20 @@ type Member = Game['roster'][number]
 export type SpellPlace = 'Combat' | 'Camp' | 'Exploration'
 
 /** 戦闘で唱える指示。target は敵を、ally は味方を選ぶ呪文でだけ要る */
-export interface SpellOrder {
+export interface SpellOrder extends Aim {
   readonly type: 'Cast'
   readonly spell: string
+}
+/** 呪文の相手 */
+export interface Aim {
   readonly target?: Target
   readonly ally?: number
 }
 
 // --- 唱えられるか ---------------------------------------------------------------
 
-const spellOf = (spell: string, { spells }: Tables): SpellRow | undefined =>
+/** T-08 の行。まだ効果が決まっていない呪文なら undefined */
+export const spellOf = (spell: string, { spells }: Tables): SpellRow | undefined =>
   spells.spells.find(({ id }) => id === spell)
 
 /** 残りの MP */
@@ -85,12 +89,22 @@ export const voiceProblem = (game: Game, { silenced }: Member): 'TooSudden' | 'S
 export function orderProblem(
   game: Game,
   member: Member,
-  { spell, target, ally }: SpellOrder,
+  order: SpellOrder,
   context: Pick<Context, 'tables'>,
 ): Reason | null {
-  const problem = castProblem(member, spell, 'Combat', context) ?? voiceProblem(game, member)
-  if (problem) return problem
-  const scope = spellOf(spell, context.tables)?.target
+  return (
+    castProblem(member, order.spell, 'Combat', context) ??
+    voiceProblem(game, member) ??
+    aimProblem(game, rowOf(context.tables.spells.spells, order.spell), order)
+  )
+}
+
+/** 選んだ相手に、その呪文をかけられない理由 */
+export function aimProblem(
+  game: Game,
+  { target: scope }: SpellRow,
+  { target, ally }: Aim,
+): 'NoTarget' | 'NotInParty' | 'AllyDead' | null {
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
   return scope === 'Ally' ? allyProblem(game, ally) : null
 }
@@ -159,24 +173,44 @@ export function cast(game: Game, id: number, place: number, order: SpellOrder, c
   const member = memberOf(game, id)
   const row = spellOf(order.spell, tables)
   if (!member || !row) return accept(game)
-  // 相手がいなくなっていれば、行動しない。MP も減らない（REQ-91）
-  const ally = order.ally === undefined ? undefined : memberOf(game, order.ally)
-  if (row.target === 'Ally' && (!ally || isDead(ally)))
+  const pay = (): Payment => {
+    const told: GameEvent = { type: 'SpellCast', character: id, spell: row.id }
+    const spent = spendPoint(game, member, row.id, tables)
+    // 順番が来る前に黙らされた。原典と同じく、MP は減る
+    return member.silenced
+      ? { ...accept(spent, [told, { type: 'SpellInaudible' }]), fizzled: true }
+      : { ...accept(spent, [told]), fizzled: false }
+  }
+  return release(game, id, place, row, order, pay, context)
+}
+
+/** MP か品を使った結果。fizzled なら、効果は起きない */
+type Payment = Accepted & { readonly fizzled: boolean }
+
+/** 戦闘で、呪文の効果を及ぼす。品を使ったとき（itemUse.ts）と共通。相手がいなくなっていれば、行動せず、MP も品も使わない（REQ-91） */
+export function release(
+  game: Game,
+  id: number,
+  place: number,
+  row: SpellRow,
+  aim: Aim,
+  pay: () => Payment,
+  context: Context,
+): Accepted {
+  if (row.target === 'Ally' && allyProblem(game, aim.ally))
     return accept(game, [{ type: 'AllyGone', character: id }])
-  const foes = foesAimedAt(game, row, order.target)
+  const foes = foesAimedAt(game, row, aim.target)
   const isAimedAtFoes = row.target === 'Foe' || row.target === 'FoeGroup' || row.target === 'AllFoes'
   if (isAimedAtFoes && foes.length === 0) return accept(game, [{ type: 'TargetGone', character: id }])
 
-  const told: GameEvent = { type: 'SpellCast', character: id, spell: row.id }
-  const spent = spendPoint(game, member, row.id, tables)
-  // 順番が来る前に黙らされた。原典と同じく、MP は減る
-  if (member.silenced) return accept(spent, [told, { type: 'SpellInaudible' }])
+  const paid = pay()
+  if (paid.fizzled) return paid
   // 敵にかけると、姿を現す（REQ-202）
-  const seen = isAimedAtFoes && isHidden(spent, id) ? expose(spent, id) : spent
+  const seen = isAimedAtFoes && isHidden(paid.game, id) ? expose(paid.game, id) : paid.game
   const result = isAimedAtFoes
     ? affectFoes(seen, foes, row, place, context)
-    : aidMembers(spent, row, row.target === 'Ally' ? order.ally : id, context)
-  return accept(result.game, [told, ...result.events])
+    : aidMembers(seen, row, row.target === 'Ally' ? aim.ally : id, context)
+  return accept(result.game, [...paid.events, ...result.events])
 }
 
 export function spendPoint(game: Game, member: Member, spell: string, { spellLearning }: Tables): Game {
@@ -193,7 +227,7 @@ function foesAimedAt(game: Game, { target }: SpellRow, aimed: Target | undefined
 }
 
 /** 味方にかける。target が1人なら chosen、Party なら全員 */
-function aidMembers(
+export function aidMembers(
   game: Game,
   { id: spell, target, effect, duration }: SpellRow,
   chosen: number | undefined,
@@ -442,7 +476,7 @@ export function executeCampSpell(
   const problem = castProblem(member, spell, 'Camp', context)
   if (problem) return reject(problem)
   const row = rowOf(tables.spells.spells, spell)
-  const unfit = row.target === 'Ally' ? allyProblem(game, ally) : null
+  const unfit = aimProblem(game, row, command)
   if (unfit) return reject(unfit)
   const result = aidMembers(spendPoint(game, member, spell, tables), row, ally, context)
   return accept(result.game, [{ type: 'SpellCast', character, spell }, ...result.events])

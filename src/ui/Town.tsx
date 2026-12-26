@@ -130,7 +130,11 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
               disabled: emptyReason(members, 'パーティ'),
             },
             {
-              ...{ id: 'Members' as const, key: 'm', label: '仲間を見る（装備・受け渡し・捨てる・名前）' },
+              ...{
+                id: 'Members' as const,
+                key: 'm',
+                label: '仲間を見る（装備・使う・受け渡し・捨てる・名前）',
+              },
               disabled: emptyReason(members, 'パーティ'),
             },
             reorderItem(members),

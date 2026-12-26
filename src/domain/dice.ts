@@ -11,6 +11,8 @@ export type Question =
   // 床と宝箱の罠。TrapDamage はダイス1個ごと
   | { readonly kind: 'TrapHits' | 'TrapDamage' | 'Resist'; readonly character: number }
   | { readonly kind: 'TrapTarget' | 'TeleportCell' | 'TrapCount' | 'TrapType' }
+  // 使った品が壊れるか
+  | { readonly kind: 'ItemBreaks'; readonly character: number }
   // 寺院と、宿屋でのレベルの上昇
   | {
       readonly kind:
