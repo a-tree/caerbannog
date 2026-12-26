@@ -2,15 +2,15 @@
 
 何が起きるかの正は [requirements.md](../requirements/requirements.md) の「戦闘」、値の正は T-12（[t12-combat.json](../../src/data/t12-combat.json)）、T-03、T-05、T-09。ここには式と、行動を決める順を書く。式は、断りがなければ Wizardry I（Apple II 版の逆コンパイル）のもの。
 
-実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、報酬が [reward.ts](../../src/domain/reward.ts)。
+実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)。
 
 ## ラウンドの順
 
 1. 味方の行動の順番を、並び順に決める
 2. 敵の行動を、前のグループから順に決める。打撃が届くか、誰を狙うか、行動の順番
 3. 順番の小さい者から行動する。同じなら、味方（並び順）、敵（グループの順）の順
-4. 毒のダメージ → 全滅の判定 → 倒した敵を除く（全滅した組は階からも消え、そのマスは空く）→ 勝利の判定
-5. 続くなら、正体を見破る判定
+4. 毒と、持っている品による HP の増減 → 全滅の判定 → 倒した敵を除く（全滅した組は階からも消え、そのマスは空く）→ 勝利の判定
+5. 続くなら、敵の HP の回復 → 正体を見破る判定
 6. `MonsterTurn` → `JoinCombat`（[ADR 0002](../adr/0002-game-state-transitions.md)）
 
 - 奇襲したときの最初のラウンドと、逃走に成功したラウンドでは、2 を行わない
@@ -35,6 +35,24 @@
 
 - 割り算の端数は切り捨てる（逃走の深さだけは四捨五入。出現表の階との対応と同じ）
 - 味方が狙うのはグループまで。その中の1体は、生きている者のうち「並び順の番号 ÷ 生きている数」の余りの番目とする。原典では、数はラウンドの初めのもので、選ばれた1体がすでに倒されていれば空振りになる（COMBAT5 の DAM2ENMY）
+
+## 打撃の効果
+
+敵の打撃は、種類への防御 → 命中 → ダメージ → 次の表の順に処理する。表の効果は、ダメージが 1 以上で、まだ死亡していないときだけ起きる。
+
+| 順 | 効果 | 起きる確率 | 防ぐ品（`resists`） |
+| --- | --- | --- | --- |
+| 1 | 毒（`Poison`） | 耐性（T-03 の `Poison`）で防げなければ | `Poison` |
+| 2 | 麻痺（`Paralyze`） | 耐性（`Poison`）で防げなければ | — |
+| 3 | 石化（`Petrify`） | 耐性（`Petrify`）で防げなければ | — |
+| 4 | レベルを下げる（`drain`） | 必ず。1回の戦闘で同じ者に1回まで | `LevelDrain` |
+| 5 | 首切り（`CriticalHit`） | 耐性（`Poison`）で防げず、さらに 敵のレベル × 2%（50% まで） | — |
+
+- レベルを下げられた者の経験値は、今のクラスで新しいレベルにちょうど届く値（T-04）にする
+- 種類への防御は、`protectsFrom` の品があれば 75%（T-12 の `ward`）。品がいくつあっても変わらない
+- 味方の首切りは、ダメージを与えて、まだ倒していないときに、1ラウンドに1回だけ判定する。レベル × 2%（50% まで）×（24 − 敵のレベル）÷ 35。レベル 24 以上の敵には効かない
+- HP の増減する品は、毒の分と足し合わせてから、1回で増減させる
+- 敵の回復は、T-09 の `regeneration` ずつ。HP のダイスの最大（個数 × 面 ＋ 加算）を超えない
 
 ## 武器の射程
 
@@ -70,4 +88,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文、使う、隠れる、バックスタブ、かばう、解呪、召喚、敵の特殊攻撃（毒、麻痺、石化、首切り、レベルを下げる、ブレス、呪文、仲間を呼ぶ、逃げ出す）、味方の首切り、装備の `protectsFrom` と `regeneration`。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文、使う、隠れる、バックスタブ、かばう、解呪、召喚、敵の行動（ブレス、呪文、仲間を呼ぶ、逃げ出す、グループの前進）。

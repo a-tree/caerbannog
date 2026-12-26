@@ -19,7 +19,11 @@ export function homecomingNews(events: readonly GameEvent[], game: Game, tables:
   const isResult = ({ type }: GameEvent) => type === 'ScenarioCompleted' || type === 'AbrielUnlocked'
   // 1つの文につなげて出すので、最後のラウンドの一打ずつは省く
   const isBlow = ({ type }: GameEvent) =>
-    type === 'MemberAttacked' || type === 'MonsterAttacked' || type === 'TargetGone'
+    type === 'MemberAttacked' ||
+    type === 'MonsterAttacked' ||
+    type === 'TargetGone' ||
+    type === 'AttackWarded' ||
+    type === 'FoeBeheaded'
   return [
     ...newsOf(
       events.filter((event) => !isResult(event) && !isBlow(event)),
@@ -138,6 +142,16 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
         ? `${attack}が、当たらなかった`
         : `${attack}。${event.hits}回当たって ${event.damage} のダメージ`
     }
+    case 'AttackWarded':
+      return `${foeName(event.foe, game, tables)}は${nameOf(event.character)}に近づけない`
+    case 'LevelDrained':
+      return `${nameOf(event.character)}は力を吸い取られ、レベルが ${event.level} に下がった`
+    case 'LifeDrained':
+      return `${nameOf(event.character)}は命を吸い尽くされた`
+    case 'Beheaded':
+      return `${nameOf(event.character)}は首をはねられた！`
+    case 'FoeBeheaded':
+      return `${nameOf(event.character)}は${foeName(event.foe, game, tables)}の首をはねた！`
     case 'TargetGone':
       return `${nameOf(event.character)}の狙った敵は、もう倒れていた`
     case 'Reinforced':

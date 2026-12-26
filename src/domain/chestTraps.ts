@@ -1,4 +1,5 @@
 import type { AntiCasterTrap, BlastTrap, ChestTrap } from '../generated/t10-traps.ts'
+import { resists } from './afflictions.ts'
 import { placeOf, withFloor } from './cells.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { isDead, membersInOrder } from './party.ts'
@@ -24,7 +25,7 @@ export function harmFromChest(
   const { depth } = placeOf(game).position
   switch (trap.effect) {
     case 'Needle':
-      return poison(game, [opener])
+      return poison(game, [opener], context)
     case 'PoisonGas': {
       const { dice, tables } = context
       const exposed = membersInOrder(game).filter((c) => !isDead(c))
@@ -34,6 +35,7 @@ export function harmFromChest(
       return poison(
         game,
         failing.map(({ id }) => id),
+        context,
       )
     }
     case 'Bolt':
@@ -92,9 +94,11 @@ const paralyze = (game: Game, characters: readonly number[]): Accepted =>
         { type: 'Paralyzed', characters },
       ])
 
-/** すでに毒を受けている者は変わらない */
-function poison(game: Game, characters: readonly number[]): Accepted {
-  const affected = game.roster.filter((c) => characters.includes(c.id) && !c.poisoned).map(({ id }) => id)
+/** すでに毒を受けている者と、毒を防ぐ品を持つ者は変わらない */
+function poison(game: Game, characters: readonly number[], { tables }: Context): Accepted {
+  const affected = game.roster
+    .filter((c) => characters.includes(c.id) && !c.poisoned && !resists(c, 'Poison', tables))
+    .map(({ id }) => id)
   const events: GameEvent[] = characters
     .filter((id) => affected.includes(id))
     .map((character) => ({ type: 'Poisoned', character }))

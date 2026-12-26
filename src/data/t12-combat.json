@@ -171,5 +171,38 @@
         "url": "https://github.com/snafaru/Wizardry.Code"
       }
     ]
+  },
+  "beheading": {
+    "percentPerLevel": 2,
+    "maxPercent": 50,
+    "monsterDie": 35,
+    "monsterBase": 11,
+    "sources": [
+      {
+        "fields": ["percentPerLevel", "maxPercent"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の DAM2ENMY と DAM2ME）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "原典の敵の首切りは、比べ方の違いで確率が 1% 高い。味方と同じにした"
+      },
+      {
+        "fields": ["monsterDie", "monsterBase"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の DAM2ENMY と DAM2ME）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  },
+  "ward": {
+    "percent": 75,
+    "sources": [
+      {
+        "fields": ["percent"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の ENATTACK）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "原典は 50% の判定を2回行う（4人以上のパーティでは、1回目を別の者で判定することがある）。まとめて1回の判定にした（2026-12-26 に人間が決めた）"
+      }
+    ]
   }
 }

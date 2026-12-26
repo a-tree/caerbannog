@@ -4,7 +4,7 @@
   "description": "T-12 戦闘の計算（REQ-83, 91, 132）。式は docs/design/combat.md。逃走の確率は rules.json の combat",
   "type": "object",
   "additionalProperties": false,
-  "required": ["initiative", "hit", "damage", "reach", "identification"],
+  "required": ["initiative", "hit", "damage", "reach", "identification", "beheading", "ward"],
   "properties": {
     "initiative": {
       "type": "object",
@@ -249,6 +249,55 @@
           "type": "integer",
           "minimum": 1,
           "description": "成功したら、前から何番目かを、この数の中から無作為に選ぶ。そこにグループがなければ何も分からない"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "beheading": {
+      "type": "object",
+      "description": "首切り（REQ-198）。確率は、敵も味方も レベル × percentPerLevel %（maxPercent まで）。味方が敵の首をはねるときは、さらに (monsterDie − monsterBase − 敵のレベル) ÷ monsterDie を掛ける",
+      "additionalProperties": false,
+      "required": ["percentPerLevel", "maxPercent", "monsterDie", "monsterBase", "sources"],
+      "properties": {
+        "percentPerLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "レベル1ごとの確率（%）"
+        },
+        "maxPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "確率の上限（%）"
+        },
+        "monsterDie": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "敵が耐える判定の分母"
+        },
+        "monsterBase": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "敵が耐える判定で、敵のレベルに足す値"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "ward": {
+      "type": "object",
+      "description": "種類への防御（REQ-199）",
+      "additionalProperties": false,
+      "required": ["percent", "sources"],
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "T-05 の protectsFrom の品を持つ者が、その種類の敵の打撃を防ぐ確率（%）"
         },
         "sources": {
           "$ref": "#/$defs/Sources"

@@ -263,6 +263,16 @@ describe('T-10: 宝箱の罠', () => {
     const already = trapped('poison-needle', { poisoned: true })
     accepted(already.game, already.open, noDice, {}, [sprung('poison-needle'), EMPTY])
   })
+  test('毒を防ぐ品を持っていれば、毒針とガス爆弾の毒を受けない', () => {
+    const item = { id: 1900, definitionId: 'mace-pro-poison', quantity: 1, curseKnown: false }
+    const safe = { inventory: [{ item, equipped: false }] }
+    const needle = trapped('poison-needle', safe)
+    accepted(needle.game, needle.open, noDice, {}, [sprung('poison-needle'), EMPTY])
+    const gas = trapped('gas-bomb', safe)
+    accepted(gas.game, gas.open, queuedDice({ Resist: [false, false] }).dice, {}, [
+      ...[sprung('gas-bomb'), { type: 'Poisoned', character: 2 } as const, EMPTY],
+    ])
+  })
   test('ガス爆弾は、死亡していない全員が、それぞれブレスへの耐性で防ぐ', () => {
     const { game, open } = trapped('gas-bomb', {}, { status: 'Paralyzed' })
     const { dice, asked } = queuedDice({ Resist: [true, false] })

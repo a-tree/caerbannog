@@ -21,6 +21,12 @@ export function xpForNextLevel(
   return Math.floor(total * rules.experience.multiplier)
 }
 
+/** そのレベルにちょうど届く、累計の経験値 */
+export const xpToReach = (
+  { class: chosen, level }: Pick<Member, 'class' | 'level'>,
+  context: Pick<Context, 'rules' | 'tables'>,
+): number => (level <= 1 ? 0 : xpForNextLevel({ class: chosen, level: level - 1 }, context))
+
 /** レベルを1つ上げる。順序は docs/design/town-rules.md の「宿屋」。老衰すると Lost になる */
 export function gainLevel(before: Member, context: Context): Step {
   const learned = learnSpells({ ...before, level: before.level + 1 }, context)

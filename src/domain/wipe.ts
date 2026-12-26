@@ -1,4 +1,5 @@
 import type { Game } from './game.ts'
+import { regenerationOf } from './afflictions.ts'
 import { returnToTown } from './homecoming.ts'
 import { isDead, isWiped } from './party.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
@@ -14,13 +15,16 @@ export function loseHp(member: Member, amount: number): Member {
   return hp === 0 ? { ...member, hp, status: 'Dead' } : { ...member, hp }
 }
 
-/** 毒を受けているパーティの者の HP を減らす（REQ-174） */
-export function sufferPoison(game: Game, { rules }: Pick<Context, 'rules'>): Accepted {
+/** 毒と、持っている品による、1ターンの HP の増減（REQ-174, 200）。2つを合わせてから、増減させる */
+export function changeHpOverTurn(game: Game, { rules, tables }: Pick<Context, 'rules' | 'tables'>): Accepted {
   const events: GameEvent[] = []
   const roster = game.roster.map((c) => {
-    if (!c.poisoned || !game.party.members.includes(c.id)) return c
-    const hurt = loseHp(c, rules.combat.poisonDamage)
-    if (isDead(hurt) && !isDead(c)) events.push({ type: 'Died', character: c.id })
+    if (isDead(c) || !game.party.members.includes(c.id)) return c
+    const change = regenerationOf(c, tables) - (c.poisoned ? rules.combat.poisonDamage : 0)
+    if (change === 0) return c
+    if (change > 0) return { ...c, hp: Math.min(c.maxHp, c.hp + change) }
+    const hurt = loseHp(c, -change)
+    if (isDead(hurt)) events.push({ type: 'Died', character: c.id })
     return hurt
   })
   return accept({ ...game, roster }, events)

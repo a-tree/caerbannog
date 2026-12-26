@@ -21,6 +21,8 @@ export interface MemberAttack {
   readonly dice: DiceCount
   /** ダメージが増える、モンスターの種類 */
   readonly slays: readonly string[]
+  /** 首をはねることがあるか（REQ-198） */
+  readonly beheads: boolean
   /** 前列と後列のそれぞれから、前から数えていくつ目のグループまで届くか（REQ-195） */
   readonly range: { readonly front: number; readonly back: number }
   /** 使うのに要る弾。戦闘では減らない */
@@ -61,6 +63,10 @@ export function attackOf(member: Member, tables: Tables): MemberAttack {
     attacks,
     dice: { ...dice, bonus: dice.bonus + above },
     slays: fitting.flatMap(({ doubleDamageTo }) => doubleDamageTo),
+    // 属性の合わない品を1つでも装備していると、NINJA もはねられない
+    beheads:
+      worn.length === fitting.length &&
+      (member.class === 'Ninja' || fitting.some(({ criticalHit }) => criticalHit)),
     range: weapon?.range ?? reach.unarmed,
     ammo,
   }

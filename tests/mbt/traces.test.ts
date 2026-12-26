@@ -340,8 +340,11 @@ function fight({ game }: ModelState, after: ModelState): Step {
   return run(start, { type: 'ResolveRound', actions }, using)
 }
 
-/** まだ作っていないもののあるラウンドか。敵の毒や麻痺と、隠れる（Issue #10）、呪文（Issue #11） */
-function isUnfinishedRound({ game }: ModelState, { game: next }: ModelState): boolean {
+/**
+ * 比べられないラウンドか。隠れる（Issue #10）と呪文（Issue #11）は、まだ作っていない。
+ * 毒・麻痺・石化は、モデルではダメージなしで起きるが、実装ではダメージを受けたときだけなので、tests/domain で確かめる
+ */
+function isIncomparableRound({ game }: ModelState, { game: next }: ModelState): boolean {
   const hides = JSON.stringify(next.combat.hiddenCharacters) !== JSON.stringify(game.combat.hiddenCharacters)
   return (
     (next.mode.tag === 'Combat' && hides) ||
@@ -370,8 +373,8 @@ function hasFoeBeyondWall({ game }: ModelState, { picks: { dest } }: ModelState)
 /** 戦闘の操作と、比べられない場合。ほかの操作とは、比べ方が違う */
 const COMBAT_ACTIONS: Record<string, (before: ModelState, after: ModelState) => boolean> = {
   moveIntoMonster: () => false,
-  resolveRound: isUnfinishedRound,
-  fleeFails: isUnfinishedRound,
+  resolveRound: isIncomparableRound,
+  fleeFails: isIncomparableRound,
   flee: hasFoeBeyondWall,
   joinCombat: hasFoeBeyondWall,
   reinforcementWaits: hasFoeBeyondWall,

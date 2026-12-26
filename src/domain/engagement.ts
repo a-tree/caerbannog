@@ -66,6 +66,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       hiddenCharacters: [],
       deadAtStart: deadMembers(game),
       effects: [],
+      drained: [],
       surprised,
       xp: 0,
       fallen: [],
