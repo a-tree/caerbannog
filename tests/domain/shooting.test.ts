@@ -148,7 +148,7 @@ describe('飛ぶ道筋', () => {
     const hit = perform(aiming({}, { rows: LONG, distance: shooting }), shoot(), HIT, using)
     expect(typesOf(hit.events)).toContain('ShotHit')
     const { game, events } = perform(aiming({}, { rows: LONG, distance: shooting + 1 }), shoot(), {}, using)
-    expect(events).toEqual([{ type: 'ShotMissed', character: 1, foe: null }])
+    expect(events).toEqual([{ type: 'ShotMissed', character: 1, seen: false }])
     expect(itemsOn(game)).toEqual([{ x: 1 + shooting, y: 2, definitionId: 'arrow', quantity: 1 }])
   })
   test('最初に当たる組だけを狙う', () => {
@@ -169,6 +169,23 @@ describe('飛ぶ道筋', () => {
     const { events } = perform(aiming({}, { rows, distance: 2 }), shoot(), HIT, using)
     expect(typesOf(events)).toContain('ShotHit')
   })
+  test('見つけていない隠しドアの手前に落ちる', () => {
+    const rows = ['-------', '|<>|..|', '|@.+..|', '-------']
+    const edit = ({ floor }: Parts) => {
+      floor.doors.forEach((door) => (door.hidden = true))
+    }
+    const { game } = perform(aiming({}, { rows, edit }), shoot(), {}, using)
+    expect(itemsOn(game)).toEqual([{ x: 2, y: 2, definitionId: 'arrow', quantity: 1 }])
+  })
+  test('斜めなら、壁の角の間を通る', () => {
+    const rows = ['-------', '|<>...|', '|@|...|', '|.....|', '-------']
+    const beside = ({ floor }: Parts) => {
+      floor.monsters = [party(2, 1, FOE, [group(8)])]
+    }
+    // @ の右は壁。右上の相手へは歩いて入れないが、弾は届く
+    const { events } = perform(aiming({}, { rows, edit: beside }), shoot('UpRight'), HIT, using)
+    expect(typesOf(events)).toContain('ShotHit')
+  })
   test('すぐ隣が壁なら、足元に落ちる。turn は進む', () => {
     const game = aiming()
     const { game: after } = perform(game, shoot('Left'), {}, using)
@@ -187,7 +204,7 @@ describe('REQ-70: 外れ', () => {
   test('弾は相手のマスに落ち、相手は気づかない', () => {
     const game = aiming()
     const { game: after, events } = perform(game, shoot(), MISS, using)
-    expect(events).toEqual([{ type: 'ShotMissed', character: 1, foe: { monsterId: 'm1', identified: true } }])
+    expect(events).toEqual([{ type: 'ShotMissed', character: 1, seen: true }])
     expect(itemsOn(after)).toEqual([{ x: 5, y: 2, definitionId: 'arrow', quantity: 1 }])
     expect(quantityOf(after)).toEqual([2])
     expect(floorOf(after).monsters).toEqual(floorOf(game).monsters)
@@ -247,7 +264,22 @@ describe('REQ-81: 見えない相手のことは、教えない', () => {
   }
   test('当たっても名前を伏せ、外れたら、誰もいないのと同じに知らせる', () => {
     expect(dark(HIT)).toEqual([{ type: 'ShotHit', character: 1, foe: null, damage: 6, killed: false }])
-    expect(dark(MISS)).toEqual([{ type: 'ShotMissed', character: 1, foe: null }])
+    expect(dark(MISS)).toEqual([{ type: 'ShotMissed', character: 1, seen: false }])
+  })
+})
+
+describe('REQ-81: 透明な相手', () => {
+  const invisible = withFoe({ invisible: true })
+  const hitFoe = (game: Game) => perform(game, shoot(), HIT, invisible).events[0]
+  const named = { foe: { monsterId: 'm1', identified: true } }
+  test('当たっても名前を伏せる。ほかのグループが見えていても同じ', () => {
+    expect(hitFoe(aiming())).toMatchObject({ foe: null })
+    expect(hitFoe(aiming({ groups: [group(8), group(8, ['Ok'], 'm2')] }))).toMatchObject({ foe: null })
+  })
+  test.each(['basopic', 'masopic'])('%s が有効なら、名前が分かる', (spell) => {
+    const edit = ({ save }: Parts) =>
+      (save.party.activeEffects = [{ spell, duration: 'WholeExpedition', remainingTurns: null }])
+    expect(hitFoe(aiming({}, { edit }))).toMatchObject(named)
   })
 })
 
@@ -273,6 +305,15 @@ describe('REQ-73, 89: 倒す', () => {
     expect(findViolations(result.game, data)).toEqual([])
     return result
   }
+  test('首をはねて倒したら、戦闘と同じように知らせる', () => {
+    const edit = ({ first }: Parts) => Object.assign(first, { class: 'Ninja', alignment: 'Evil' })
+    const groups = [group(8), group(8, ['Ok'], 'm2')]
+    const answers = { ...HIT, MemberBeheads: [true] }
+    const { game, events } = perform(aiming({ groups }, { edit }), shoot(), answers, using)
+    expect(events[0]).toMatchObject({ damage: 3, killed: false })
+    expect(typesOf(events)).toEqual(['ShotHit', 'FoeBeheaded', 'XpGained', 'Noticed'])
+    expect(floorOf(game).monsters[0]?.groups.map(({ monsterId }) => monsterId)).toEqual(['m2'])
+  })
   test('全滅させると、階から除き、いたマスに宝箱を残す', () => {
     const { game, events } = finish(aiming({ groups: [group(1)] }))
     expect(floorOf(game).monsters).toEqual([])
@@ -324,6 +365,9 @@ describe('REQ-72: 撃てない', () => {
     )
     expectRejected(game, shoot('Right', 2), 'NotOk')
     expectRejected(game, shoot('Right', 3), 'NotInParty')
+  })
+  test('行動可能な者がいなければ拒否する', () => {
+    expectRejected(holding({ status: 'Paralyzed' }), shoot(), 'NoAbleMember')
   })
   test('移動画面の入力待ちでなければ拒否する', () => {
     for (const mode of MODES.filter((m) => m !== 'Exploration'))

@@ -107,15 +107,19 @@ export function recordSeen(game: Game, tables: Tables): Game {
   return { ...game, dungeon: withFloor(dungeon, { ...floor, explored }) }
 }
 
+/** 透明なモンスターも見えるか（REQ-81） */
+export const seesInvisible = ({ party }: Game): boolean =>
+  party.activeEffects.some(({ spell }) => REVEALS.has(spell))
+
 /** 見えているモンスターパーティの番号（REQ-185）。全員が透明なら、BASOPIC か MASOPIC が有効な間だけ見える（REQ-81） */
 export function visibleMonsters(game: Game, tables: Tables): number[] {
   const { monsters } = placeOf(game).floor
   if (monsters.length === 0) return []
   const visible = visibleCells(game, tables)
-  const seesInvisible = game.party.activeEffects.some(({ spell }) => REVEALS.has(spell))
+  const seesAll = seesInvisible(game)
   const isInvisible = ({ groups }: FloorView['monsters'][number]) =>
     groups.every(({ monsterId }) => rowOf(tables.monsters.monsters, monsterId).invisible)
   return monsters
-    .filter((party) => visible.has(party) && (seesInvisible || !isInvisible(party)))
+    .filter((party) => visible.has(party) && (seesAll || !isInvisible(party)))
     .map(({ id }) => id)
 }

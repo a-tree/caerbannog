@@ -135,7 +135,7 @@ describe('移動画面のキー', () => {
     expect(fieldAction(null, 't', { repeat: true })).toEqual({ type: 'Ignored' })
   })
   test.each(['m', '^', 't', '?', '/'] as const)(
-    'REQ-178: Esc は、%s の途中なら最初に戻り、最初ならシステムメニューを出す',
+    'REQ-178: Esc は、%s の途中なら待つのをやめ、待っていなければシステムメニューを出す',
     (pending) => {
       expect(fieldAction(pending, 'Escape')).toEqual({ type: 'Pending', pending: null })
       expect(fieldAction(null, 'Escape')).toEqual({ type: 'SystemMenu' })

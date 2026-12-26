@@ -1,7 +1,7 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import type { FleeFailure, SpellStatus } from '../domain/result.ts'
+import type { FleeFailure, Foe, SpellStatus } from '../domain/result.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
@@ -154,6 +154,7 @@ const AFFLICTIONS: Record<SpellStatus, string> = {
 function textOf(event: GameEvent, game: Game, tables: Tables): string | string[] | undefined {
   const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
   const spellName = (spell: string) => rowOf(tables.spellLearning.spells, spell).name
+  const targetName = (foe: Foe | null) => (foe ? foeName(foe, game, tables) : '見えない何か')
   const itemOf = (definitionId: string) => definitionOf(definitionId, tables).name
   switch (event.type) {
     case 'ItemPickedUp': {
@@ -248,12 +249,12 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${attack}。${event.hits}回当たって ${event.damage} のダメージ${event.killed ? '。倒した！' : ''}`
     }
     case 'ShotHit': {
-      const target = event.foe ? foeName(event.foe, game, tables) : '見えない何か'
-      return `${nameOf(event.character)}の撃った弾が${target}に当たり、${event.damage} のダメージ${event.killed ? '。倒した！' : ''}`
+      const damage = `${event.damage} のダメージ${event.killed ? '。倒した！' : ''}`
+      return `${nameOf(event.character)}の撃った弾が${targetName(event.foe)}に当たり、${damage}`
     }
     case 'ShotMissed':
-      return event.foe
-        ? `${nameOf(event.character)}は${foeName(event.foe, game, tables)}を撃ったが、当たらなかった`
+      return event.seen
+        ? `${nameOf(event.character)}はモンスターを撃ったが、当たらなかった`
         : `${nameOf(event.character)}の撃った弾は、何にも当たらなかった`
     case 'MonsterAttacked': {
       const attack = `${foeName(event.foe, game, tables)}は${nameOf(event.character)}を攻撃した`
@@ -284,7 +285,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'Beheaded':
       return `${nameOf(event.character)}は首をはねられた！`
     case 'FoeBeheaded':
-      return `${nameOf(event.character)}は${foeName(event.foe, game, tables)}の首をはねた！`
+      return `${nameOf(event.character)}は${targetName(event.foe)}の首をはねた！`
     case 'TargetGone':
       return `${nameOf(event.character)}の狙った敵は、もういなかった`
     case 'Hid':

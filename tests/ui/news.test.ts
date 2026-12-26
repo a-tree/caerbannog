@@ -25,14 +25,16 @@ test('REQ-63, 81: 射撃の結果を知らせる。見えない相手の名前�
   const lines = news(
     { ...hit, foe, killed: false },
     { ...hit, foe: null, killed: true },
-    { type: 'ShotMissed', character: 1, foe },
-    { type: 'ShotMissed', character: 1, foe: null },
+    { type: 'ShotMissed', character: 1, seen: true },
+    { type: 'ShotMissed', character: 1, seen: false },
+    { type: 'FoeBeheaded', character: 1, foe: null },
   )
   expect(lines).toEqual([
     `${NAME}の撃った弾が${name}に当たり、3 のダメージ`,
     `${NAME}の撃った弾が見えない何かに当たり、3 のダメージ。倒した！`,
-    `${NAME}は${name}を撃ったが、当たらなかった`,
+    `${NAME}はモンスターを撃ったが、当たらなかった`,
     `${NAME}の撃った弾は、何にも当たらなかった`,
+    `${NAME}は見えない何かの首をはねた！`,
   ])
 })
 test('REQ-118: 呪いを見分けたら、その品の名前を知らせる', () => {

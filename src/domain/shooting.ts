@@ -20,7 +20,7 @@ import { giveRewards, recordFallen } from './reward.ts'
 import { accept, reject, type Accepted, type Context, type Foe, type Rejected } from './result.ts'
 import { defeatBoss } from './scenario.ts'
 import { rowOf, type Tables } from './tables.ts'
-import { visibleMonsters } from './vision.ts'
+import { seesInvisible, visibleMonsters } from './vision.ts'
 
 // 移動画面での射撃（契約の RangedAttack）。計算は、戦闘で先頭のグループを1回打つのと同じ。投擲は Issue #9 で足す
 
@@ -79,18 +79,25 @@ export function shoot(
   const aimed = group?.members[index]
   if (!target || !group || !aimed) {
     return accept(dropAmmo(fired, landsAt, attack.ammo, tables), [
-      { type: 'ShotMissed', character, foe: null },
+      { type: 'ShotMissed', character, seen: false },
     ])
   }
 
   const row = rowOf(tables.monsters.monsters, group.monsterId)
-  const foe: Foe | null = isSeen ? { monsterId: group.monsterId, identified: group.identified } : null
+  // 見える組でも、当たった1体が透明なら、名前は伏せる
+  const isNamed = isSeen && (seesInvisible(game) || !row.invisible)
+  const foe: Foe | null = isNamed ? { monsterId: group.monsterId, identified: group.identified } : null
   const chance = memberHitChance(attack.hit, row.ac, 1, tables)
   const blow = { times: 1, chance, multiplier: 1 }
-  const { hits, damage, hp } = landBlows(member, attack, blow, aimed, group.monsterId, { dice, tables })
+  const { hits, damage, beheaded, hp } = landBlows(member, attack, blow, aimed, group.monsterId, {
+    dice,
+    tables,
+  })
   // 外れたら、相手は気づかない
   if (hits === 0) {
-    return accept(dropAmmo(fired, landsAt, attack.ammo, tables), [{ type: 'ShotMissed', character, foe }])
+    return accept(dropAmmo(fired, landsAt, attack.ammo, tables), [
+      { type: 'ShotMissed', character, seen: isSeen },
+    ])
   }
 
   const provoked = provoke(withHp(target, 0, index, hp), position)
@@ -100,7 +107,8 @@ export function shoot(
   // 気づかれたことは、撃つ前から追われていなければ知らせる（REQ-75）
   const isNoticed = isSeen && target.mode !== 'Hostile' && provoked && hasMember(provoked, isAwake)
   return accept(fallen.game, [
-    { type: 'ShotHit', character, foe, damage, killed: hp === 0 },
+    { type: 'ShotHit', character, foe, damage, killed: hp === 0 && !beheaded },
+    ...(beheaded ? [{ type: 'FoeBeheaded' as const, character, foe }] : []),
     ...killed.events,
     ...fallen.events,
     ...(isNoticed ? [{ type: 'Noticed' as const }] : []),

@@ -212,6 +212,7 @@ const ACTIONS: Record<string, Run> = {
     )
     return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
   },
+  // トレースにあるのは、当たって全滅する場合と、外れる場合だけ。残りが追ってくる場合は tests/domain/shooting.test.ts で確かめる。
   // モデルは弓を持たないので、撃つ者に持たせておき、比べる前に外す
   rangedAttack: ({ game }, after) => {
     const { c, target, hit } = after.picks

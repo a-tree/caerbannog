@@ -150,7 +150,7 @@ export type GameEvent =
   | { readonly type: 'InspectFailed'; readonly character: number }
   | { readonly type: 'GoldFound'; readonly amount: number }
   | { readonly type: 'ChestEmpty' }
-  // 射撃（REQ-63）。foe は、見えない相手か、誰にも届かなければ null
+  // 射撃（REQ-63）。見えない相手なら foe は null
   | {
       readonly type: 'ShotHit'
       readonly character: number
@@ -158,7 +158,8 @@ export type GameEvent =
       readonly damage: number
       readonly killed: boolean
     }
-  | { readonly type: 'ShotMissed'; readonly character: number; readonly foe: Foe | null }
+  /** seen は、見えている相手を狙って外したか。何を狙ったかは、当たるまで分からない */
+  | { readonly type: 'ShotMissed'; readonly character: number; readonly seen: boolean }
   // 戦闘。1ラウンドの中では、起きた順に並ぶ
   | { readonly type: 'CombatStarted'; readonly surprised: boolean }
   /** damage は、当たった分の合計。1回も当たらなければ hits が 0 */
@@ -197,8 +198,8 @@ export type GameEvent =
   | { readonly type: 'LifeDrained'; readonly character: number }
   /** 味方が首をはねられた。続けて Died が並ぶ */
   | { readonly type: 'Beheaded'; readonly character: number }
-  /** 味方が敵の首をはねた */
-  | { readonly type: 'FoeBeheaded'; readonly character: number; readonly foe: Foe }
+  /** 味方が敵の首をはねた。見えない相手を撃ったなら foe は null */
+  | { readonly type: 'FoeBeheaded'; readonly character: number; readonly foe: Foe | null }
   // クラスごとの行動（REQ-133, 134, 148, 151, 202）
   | { readonly type: 'Hid' | 'HideFailed'; readonly character: number }
   /** 狙っていた相手が、打撃の前に隠れた */
