@@ -7,8 +7,15 @@ import { canStepInto } from './route.ts'
 
 // 戦闘に入る、加わる、抜ける（契約の StartCombat、JoinCombat、LeaveCombat）。ラウンドの中は combat.ts
 
-/** 戦闘に入ると消える呪文（REQ-130） */
-const BROKEN_BY_COMBAT = 'masopic'
+/** 戦闘に入るか、遠隔攻撃をすると消える呪文（REQ-130） */
+const BROKEN_BY_ATTACK = 'masopic'
+export const dropMasopic = (game: Game): Game => ({
+  ...game,
+  party: {
+    ...game.party,
+    activeEffects: game.party.activeEffects.filter(({ spell }) => spell !== BROKEN_BY_ATTACK),
+  },
+})
 
 /** 戦闘中の Game から、戦闘の状態を取り出す */
 export function combatOf({ combat }: Game): CombatState {
@@ -107,14 +114,10 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
     party.id === id ? { ...pursue(party, position), friendly: false } : party,
   )
   const started: Game = {
-    ...met,
+    ...dropMasopic(met),
     mode: 'Combat',
     phase: { kind: 'Input' },
     consecutiveRests: 0,
-    party: {
-      ...met.party,
-      activeEffects: met.party.activeEffects.filter(({ spell }) => spell !== BROKEN_BY_COMBAT),
-    },
     combat: {
       round: 0,
       participants: [id],
@@ -192,11 +195,14 @@ export function leaveCombat(game: Game): Accepted {
     const mode = isAsleep ? ('IdleAsleep' as const) : ('IdleWandering' as const)
     return { ...forget(party), mode, friendly, lostSightTurns: 0 }
   })
-  const out: Game = { ...left, mode: 'Exploration', combat: null }
-  const survivors = membersOf(out).filter((c) => !isDown(c))
-  // 端数は捨てる
-  const share = survivors.length > 0 ? Math.floor(combat.xp / survivors.length) : 0
-  if (share === 0) return accept(out)
-  const roster = out.roster.map((c) => (survivors.includes(c) ? { ...c, xp: c.xp + share } : c))
-  return accept({ ...out, roster }, [{ type: 'XpGained', amount: share }])
+  return shareXp({ ...left, mode: 'Exploration', combat: null }, combat.xp)
+}
+
+/** 経験値を、戦闘不能でない者で分ける（REQ-89, 170）。端数は捨てる */
+export function shareXp(game: Game, xp: number): Accepted {
+  const survivors = membersOf(game).filter((c) => !isDown(c))
+  const share = survivors.length > 0 ? Math.floor(xp / survivors.length) : 0
+  if (share === 0) return accept(game)
+  const roster = game.roster.map((c) => (survivors.includes(c) ? { ...c, xp: c.xp + share } : c))
+  return accept({ ...game, roster }, [{ type: 'XpGained', amount: share }])
 }

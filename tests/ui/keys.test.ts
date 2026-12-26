@@ -124,14 +124,24 @@ describe('移動画面のキー', () => {
     expect(fieldAction('/', 'Tab')).toEqual({ type: 'Unknown' })
     expect(fieldAction('?', 'Enter')).toEqual({ type: 'Unknown' })
   })
-  test.each(['m', '^', '?', '/'] as const)(
+  test('REQ-63, 65: t は撃つ者を選び、続けて方向を待つ。Enter なら turn だけ進む', () => {
+    expect(fieldAction(null, 't')).toEqual({ type: 'ChooseShooter' })
+    expect(fieldAction('t', 'l')).toEqual({ type: 'Shoot', direction: 'Right' })
+    expect(fieldAction('t', 'ArrowUp')).toEqual({ type: 'Shoot', direction: 'Up' })
+    expect(fieldAction('t', 'Enter')).toEqual({ type: 'Command', command: { type: 'Wait' } })
+    for (const key of ['L', '.', 't', 's']) expect(fieldAction('t', key)).toEqual({ type: 'Unknown' })
+    // 撃つ者を選んだ Enter を押し続けても、撃たずに turn を進めない
+    expect(fieldAction('t', 'Enter', { repeat: true })).toEqual({ type: 'Ignored' })
+    expect(fieldAction(null, 't', { repeat: true })).toEqual({ type: 'Ignored' })
+  })
+  test.each(['m', '^', 't', '?', '/'] as const)(
     'REQ-178: Esc は、%s の途中なら最初に戻り、最初ならシステムメニューを出す',
     (pending) => {
       expect(fieldAction(pending, 'Escape')).toEqual({ type: 'Pending', pending: null })
       expect(fieldAction(null, 'Escape')).toEqual({ type: 'SystemMenu' })
     },
   )
-  test.each(Array.from('tz'))('まだ作っていないコマンド %s は、そう知らせる', (key) => {
+  test.each(['z'])('まだ作っていないコマンド %s は、そう知らせる', (key) => {
     expect(fieldAction(null, key)).toEqual({ type: 'NotYet' })
   })
   test('REQ-06: 使わないキーは操作にしない。Enter だけでも turn は進まない', () => {

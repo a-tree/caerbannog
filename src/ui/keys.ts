@@ -46,7 +46,7 @@ export function readKey(event: KeyInput): KeyReading {
 }
 
 /** 移動画面で、続きの入力を待っているキー。なければ null */
-export type Pending = 'm' | '^' | '?' | '/' | null
+export type Pending = 'm' | '^' | 't' | '?' | '/' | null
 
 /** Pending と Ignored のほかは、どれも待ちを終える */
 export type FieldAction =
@@ -55,6 +55,9 @@ export type FieldAction =
   | { readonly type: 'Run'; readonly direction: Direction }
   /** 解除する罠を選んだ。続けて、担当者を選ぶ（REQ-57） */
   | { readonly type: 'ChooseTrap'; readonly target: TrapTarget }
+  /** 撃つ者を選ぶ。続けて、方向を待つ（REQ-63） */
+  | { readonly type: 'ChooseShooter' }
+  | { readonly type: 'Shoot'; readonly direction: Direction }
   | { readonly type: 'Pending'; readonly pending: Pending }
   /** key の意味を答える（REQ-50, 51） */
   | { readonly type: 'Describe'; readonly what: 'Command' | 'Symbol'; readonly key: string }
@@ -90,8 +93,8 @@ const COMMAND_KEYS = new Map<string, Command>([
   ['c', { type: 'EnterCamp' }],
   ['s', { type: 'Search' }],
 ])
-/** 投擲（Issue #9）、呪文（Issue #11） */
-export const NOT_YET_KEYS: readonly string[] = ['t', 'z']
+/** 呪文（Issue #11） */
+export const NOT_YET_KEYS: readonly string[] = ['z']
 
 const UNKNOWN = { type: 'Unknown' } as const
 
@@ -114,18 +117,21 @@ export function fieldAction(
 const repeats = (action: FieldAction): boolean =>
   action.type === 'Command' && (action.command.type === 'Move' || action.command.type === 'Rest')
 
-function operate(pending: 'm' | '^' | null, key: string): FieldAction {
+function operate(pending: 'm' | '^' | 't' | null, key: string): FieldAction {
   if (key === 'Escape') return pending ? { type: 'Pending', pending: null } : { type: 'SystemMenu' }
   const direction = DIRECTIONS.get(key)
   if (pending === '^') {
     const target = key === '.' ? 'Here' : direction
     return target ? { type: 'ChooseTrap', target } : UNKNOWN
   }
+  if (pending === 't' && direction) return { type: 'Shoot', direction }
   if (direction) {
     return { type: 'Command', command: { type: 'Move', direction, pickUp: pending !== 'm' } }
   }
-  if (pending === 'm') return key === 'Enter' ? { type: 'Command', command: { type: 'Wait' } } : UNKNOWN
+  if (pending === 'm' || pending === 't')
+    return key === 'Enter' ? { type: 'Command', command: { type: 'Wait' } } : UNKNOWN
 
+  if (key === 't') return { type: 'ChooseShooter' }
   if (key === 'm' || key === '^' || key === '?' || key === '/') return { type: 'Pending', pending: key }
   const command = COMMAND_KEYS.get(key)
   if (command) return { type: 'Command', command }

@@ -18,6 +18,23 @@ test('REQ-37: 拾った品と数を、拾った者の名前とともに知らせ
 test('REQ-41: 持てずに残した品を知らせる', () => {
   expect(news({ type: 'ItemLeft', definitionId: 'marker' })[0]).toContain('目印')
 })
+test('REQ-63, 81: 射撃の結果を知らせる。見えない相手の名前は伏せる', () => {
+  const foe = { monsterId: 'orc', identified: true }
+  const name = tables.monsters.monsters.find(({ id }) => id === 'orc')?.name ?? '?'
+  const hit = { type: 'ShotHit', character: 1, damage: 3 } as const
+  const lines = news(
+    { ...hit, foe, killed: false },
+    { ...hit, foe: null, killed: true },
+    { type: 'ShotMissed', character: 1, foe },
+    { type: 'ShotMissed', character: 1, foe: null },
+  )
+  expect(lines).toEqual([
+    `${NAME}の撃った弾が${name}に当たり、3 のダメージ`,
+    `${NAME}の撃った弾が見えない何かに当たり、3 のダメージ。倒した！`,
+    `${NAME}は${name}を撃ったが、当たらなかった`,
+    `${NAME}の撃った弾は、何にも当たらなかった`,
+  ])
+})
 test('REQ-118: 呪いを見分けたら、その品の名前を知らせる', () => {
   const item = game.roster[0]?.inventory[0]?.item
   if (!item) throw new Error('見本に品がない')

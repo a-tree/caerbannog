@@ -85,6 +85,10 @@ export const disarmerItems = (
   check: (command: Command) => Reason | null,
 ): CommandItem[] => memberItems(game, check, (character) => ({ type: 'DisarmTrap', character, target }))
 
+/** 撃つ者の選択肢（REQ-63, 72）。撃てるかどうかは、方向によらない */
+export const shooterItems = (game: Game, check: (command: Command) => Reason | null): CommandItem[] =>
+  memberItems(game, check, (character) => ({ type: 'Shoot', character, direction: 'Up' }))
+
 /** 宝箱にすること（REQ-176）と、担当者への聞き方 */
 export const CHEST_ACTIONS = [
   { id: 'InspectChest', key: 'i', label: '調べる', prompt: '誰が宝箱を調べますか？' },

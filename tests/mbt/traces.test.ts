@@ -43,7 +43,9 @@ const tables: Tables = freeze({
             { ...row, price: 1 },
             { ...row, id: 'ammo', price: 1, maxStack: 99 },
           ]
-        : [],
+        : row.id === 'long-bow'
+          ? [{ ...row, ammo: 'ammo', stock: 0 }]
+          : [],
     ),
   },
 })
@@ -209,6 +211,34 @@ const ACTIONS: Record<string, Run> = {
       { ...context, dice },
     )
     return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
+  },
+  // モデルは弓を持たないので、撃つ者に持たせておき、比べる前に外す
+  rangedAttack: ({ game }, after) => {
+    const { c, target, hit } = after.picks
+    const to = game.monsters.get(target)?.position
+    if (c === undefined || !to) throw new Error('撃つ者か、相手が分からない')
+    const { position } = game
+    const [dx, dy] = [Math.sign(to.x - position.x), Math.sign(to.y - position.y)]
+    const direction = Object.entries(STEPS).find(([, s]) => s.dx === dx && s.dy === dy)?.[0] as Direction
+    const before = toGame(game)
+    const bow = { id: 900, definitionId: 'long-bow', quantity: 1, curseKnown: false }
+    const armed: Game = {
+      ...before,
+      roster: before.roster.map((m) =>
+        m.id === c ? { ...m, inventory: [...m.inventory, { item: bow, equipped: true }] } : m,
+      ),
+    }
+    const dice: Dice = {
+      // モデルは、報酬の宝箱の中身を持たない
+      ...roundDice(game, after),
+      chance: ({ kind }) => kind === 'MemberHits' && hit,
+    }
+    const step = run(armed, { type: 'Shoot', character: c, direction }, { ...context, dice })
+    const roster = step.game.roster.map((m) => ({
+      ...m,
+      inventory: m.inventory.filter(({ item }) => item.id !== bow.id),
+    }))
+    return { ...step, game: { ...step.game, roster } }
   },
   // 抽選（正体の見破り）は、必ず外れる
   moveIntoMonster: ({ game }, after) => {
@@ -497,7 +527,7 @@ function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState)
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
   8: ['move', 'restAndAmbush'],
-  9: ['castSpellInField', 'rangedAttack'],
+  9: ['castSpellInField'],
   11: [
     ...['castBuffInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
     'rejectCastLoktofeit',
@@ -546,6 +576,20 @@ function countItems(game: Game) {
   return { ...game, nextId: 0, roster }
 }
 
+/** 床の品の番号と並び順は比べない */
+const forgetItemIds = <T extends Pick<Game, 'dungeon'>>(game: T) => ({
+  ...game,
+  dungeon: game.dungeon && {
+    ...game.dungeon,
+    floors: game.dungeon.floors.map((floor) => ({
+      ...floor,
+      items: floor.items
+        .map(({ x, y, item }) => ({ x, y, ...item, id: 0 }))
+        .toSorted((a, b) => a.y - b.y || a.x - b.x),
+    })),
+  },
+})
+
 function run(game: Game, command: Command, using = context): Step {
   const result = execute(game, command, using)
   return { result, game: result.type === 'Accepted' ? result.game : game }
@@ -577,8 +621,9 @@ const UNTRACED = [
   ...['healAtTemple', 'restAtInn', 'rejectPassFriendly', 'rejectUseStairs', 'rejectWithoutAble'],
   ...['pickUpItem', 'rejectPickUp', 'registerWarpOverMarker', 'registerWarpOverWarp', 'declineWarp'],
   ...['roundWithoutCommand', 'rejectTactic', 'cancelEffect'],
+  'rejectRangedAttack',
   // まだ作っていない（Issue #9、#11）
-  ...['rejectRangedAttack', 'rejectCastSpell', 'rejectPlaceMarker', 'removeMarker', 'removeWarp'],
+  ...['rejectCastSpell', 'rejectPlaceMarker', 'removeMarker', 'removeWarp'],
   ...['rejectRemoveWarp', 'castMalorInCamp', 'rejectCastMalor', 'castAbriel'],
   ...['rejectCastAbriel', 'castLoktofeitInCombat'],
 ]
@@ -671,6 +716,14 @@ describe('モデルと同じ結果になる', () => {
       if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
     } else if (after.action === 'changeClass') {
       expect(game).toEqual(ignoreClassChange(toGame(after.game), game, toGame(before.game)))
+    } else if (after.action === 'rangedAttack') {
+      const old = toGame(before.game)
+      const monstersIn = ({ dungeon }: Game) =>
+        dungeon?.floors.flatMap(({ monsters }) => monsters).length ?? 0
+      const isWon = monstersIn(game) < monstersIn(old)
+      const comparable = (g: Game) => countItems(simplifyCombat(forgetUnmodeled(g), old, isWon))
+      expect(forgetItemIds(comparable(game))).toEqual(forgetItemIds(comparable(toGame(after.game))))
+      if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
     } else if (after.action === 'buyItem') {
       expect(countItems(game)).toEqual(countItems(toGame(after.game)))
     } else {

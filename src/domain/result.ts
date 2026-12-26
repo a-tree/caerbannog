@@ -64,6 +64,7 @@ export type Reason =
   | 'OutOfReachFromBack'
   | 'OutOfReach'
   | 'NoAmmo'
+  | 'NoLauncher'
   | 'NoTarget'
   | 'AlreadyHidden'
   | 'NotHidden'
@@ -149,6 +150,15 @@ export type GameEvent =
   | { readonly type: 'InspectFailed'; readonly character: number }
   | { readonly type: 'GoldFound'; readonly amount: number }
   | { readonly type: 'ChestEmpty' }
+  // 射撃（REQ-63）。foe は、見えない相手か、誰にも届かなければ null
+  | {
+      readonly type: 'ShotHit'
+      readonly character: number
+      readonly foe: Foe | null
+      readonly damage: number
+      readonly killed: boolean
+    }
+  | { readonly type: 'ShotMissed'; readonly character: number; readonly foe: Foe | null }
   // 戦闘。1ラウンドの中では、起きた順に並ぶ
   | { readonly type: 'CombatStarted'; readonly surprised: boolean }
   /** damage は、当たった分の合計。1回も当たらなければ hits が 0 */

@@ -87,6 +87,9 @@ export interface ModelState {
     m: number
     enemyFirst: boolean
     dest: Position | undefined
+    /** 射撃の相手と、当たったか */
+    target: number
+    hit: boolean
   }
 }
 
@@ -144,6 +147,8 @@ function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
     m: pick('m', 0),
     enemyFirst: pick('enemyFirst', false),
     dest: pick<Position | undefined>('dest', undefined),
+    target: pick('target', 0),
+    hit: pick('hit', false),
   }
 }
 

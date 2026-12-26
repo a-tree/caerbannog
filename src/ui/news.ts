@@ -29,6 +29,8 @@ const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent):
 const IS_BLOW: Record<GameEvent['type'], boolean> = {
   VoiceReturned: true,
   MemberAttacked: true,
+  ShotHit: true,
+  ShotMissed: true,
   MonsterAttacked: true,
   TargetGone: true,
   Breathed: true,
@@ -245,6 +247,14 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       if (event.hits === 0) return `${attack}が、当たらなかった`
       return `${attack}。${event.hits}回当たって ${event.damage} のダメージ${event.killed ? '。倒した！' : ''}`
     }
+    case 'ShotHit': {
+      const target = event.foe ? foeName(event.foe, game, tables) : '見えない何か'
+      return `${nameOf(event.character)}の撃った弾が${target}に当たり、${event.damage} のダメージ${event.killed ? '。倒した！' : ''}`
+    }
+    case 'ShotMissed':
+      return event.foe
+        ? `${nameOf(event.character)}は${foeName(event.foe, game, tables)}を撃ったが、当たらなかった`
+        : `${nameOf(event.character)}の撃った弾は、何にも当たらなかった`
     case 'MonsterAttacked': {
       const attack = `${foeName(event.foe, game, tables)}は${nameOf(event.character)}を攻撃した`
       return event.hits === 0

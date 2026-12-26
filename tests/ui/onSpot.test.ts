@@ -6,6 +6,7 @@ import {
   hasArrived,
   isAtLockedDoor,
   isAtTrap,
+  shooterItems,
   unlockerItems,
   warpItems,
 } from '../../src/ui/onSpot.ts'
@@ -87,6 +88,20 @@ test('REQ-57: 解除する者を並び順に並べ、行動可能でない者に
   expect(items).toMatchObject([
     { key: '1', label: '魔法使いティム', disabled: expect.stringContaining('行動できない') as string },
     { key: '2', label: '2人目', command: { type: 'DisarmTrap', character: 2, target: 'Here' } },
+  ])
+  expect(items[1]?.disabled).toBeUndefined()
+})
+
+test('REQ-63: 撃つ者を並び順に出し、撃てない者は理由を示す', () => {
+  const game = gameIn('Exploration', (save) => {
+    addMember(save, {})
+  })
+  const items = shooterItems(game, (command) =>
+    command.type === 'Shoot' && command.character === 2 ? null : 'NoLauncher',
+  )
+  expect(items).toMatchObject([
+    { id: '1', key: '1', disabled: expect.stringContaining('弓') as string },
+    { id: '2', key: '2', label: '2人目' },
   ])
   expect(items[1]?.disabled).toBeUndefined()
 })
