@@ -155,6 +155,16 @@ export type GameEvent =
       readonly hits: number
       readonly damage: number
     }
+  /** 種類への防御の品で、打撃を防いだ（REQ-199） */
+  | { readonly type: 'AttackWarded'; readonly foe: Foe; readonly character: number }
+  // 打撃が当たった後に起きたこと。毒・麻痺・石化は、罠と同じ知らせを使う
+  | { readonly type: 'LevelDrained'; readonly character: number; readonly level: number }
+  /** レベルを下げられて死亡した。続けて Died が並ぶ */
+  | { readonly type: 'LifeDrained'; readonly character: number }
+  /** 味方が首をはねられた。続けて Died が並ぶ */
+  | { readonly type: 'Beheaded'; readonly character: number }
+  /** 味方が敵の首をはねた */
+  | { readonly type: 'FoeBeheaded'; readonly character: number; readonly foe: Foe }
   | { readonly type: 'Reinforced' }
   | { readonly type: 'Fled' }
   /** 狙ったグループが、順番の来る前に全滅していた（REQ-91） */

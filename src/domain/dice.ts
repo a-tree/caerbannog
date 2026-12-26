@@ -94,6 +94,8 @@ export type Question =
       readonly kind: 'MemberInitiative' | 'MemberHits' | 'MemberDamage' | 'Identifies' | 'IdentifiedGroup'
       readonly character: number
     }
+  // 首切りと、種類への防御。character は、首をはねる味方か、打撃を受ける味方
+  | { readonly kind: 'MemberBeheads' | 'MonsterBeheads' | 'WardHolds'; readonly character: number }
   | {
       readonly kind:
         'MonsterReaches' | 'MonsterTarget' | 'MonsterInitiative' | 'MonsterHits' | 'MonsterDamage'

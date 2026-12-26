@@ -1,5 +1,6 @@
 import type { Position } from '../generated/save-data.ts'
 import type { ArrowTrap, FloorTrap, PitTrap } from '../generated/t10-traps.ts'
+import { resists } from './afflictions.ts'
 import { floorAt, isGround, isSameCell, monsterAt, placeOf } from './cells.ts'
 import { rollDice } from './dice.ts'
 import { armorClass } from './equipment.ts'
@@ -76,7 +77,7 @@ function shoot(
   }
   const wounded = wound(game, new Map([[id, rollDamage(id, diceCount(game, context), damageSides, context)]]))
   const survivor = wounded.game.roster.find((c) => c.id === id && !isDead(c) && !c.poisoned)
-  if (!poisons || !survivor) return wounded
+  if (!poisons || !survivor || resists(survivor, 'Poison', tables)) return wounded
   if (dice.chance({ kind: 'Resist', character: id }, resistChance(survivor, 'Poison', tables))) return wounded
   return accept(changeMembers(wounded.game, new Set([id]), { poisoned: true }), [
     ...wounded.events,

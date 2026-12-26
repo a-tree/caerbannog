@@ -219,6 +219,13 @@ describe('矢と毒矢', () => {
       poisoned: false,
     })
   })
+  test('毒を防ぐ品を持っていれば、装備していなくても、毒矢の毒を受けない', () => {
+    const item = { id: 1900, definitionId: 'mace-pro-poison', quantity: 1, curseKnown: false }
+    const { dice } = queuedDice({ TrapTarget: [0], TrapHits: [true], TrapDamage: [2] })
+    const game = beside('poison-arrow', { inventory: [{ item, equipped: false }] })
+    const hit = [sprung('poison-arrow'), hurt({ character: 1, amount: 2 })]
+    expect(find(accepted(game, RIGHT, dice, {}, hit), 1)).toMatchObject({ hp: 7, poisoned: false })
+  })
   test('毒矢で死亡した者と、もう毒を受けている者は、耐性を判定しない', () => {
     const answers = () => queuedDice({ TrapTarget: [0], TrapHits: [true], TrapDamage: [2] }).dice
     const hit = [sprung('poison-arrow'), hurt({ character: 1, amount: 2 })]

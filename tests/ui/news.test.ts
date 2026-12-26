@@ -169,6 +169,24 @@ test('戦闘で全滅したら、一打ずつの結果は省き、死亡と全�
   const lines = homecomingNews([blow, { type: 'Died', character: 1 }, { type: 'PartyWiped' }], game, tables)
   expect(lines).toEqual([`${NAME}は死亡した`, expect.stringContaining('全滅'), '街に戻りました'])
 })
+test('REQ-196〜199: 打撃の効果を知らせる', () => {
+  const foe = { monsterId: 'orc', identified: true }
+  const events = [
+    { type: 'AttackWarded', foe, character: 1 },
+    { type: 'LevelDrained', character: 1, level: 3 },
+    { type: 'LifeDrained', character: 1 },
+    { type: 'Beheaded', character: 1 },
+    { type: 'FoeBeheaded', character: 1, foe },
+  ] as const
+  const orc = tables.monsters.monsters.find(({ id }) => id === 'orc')?.name ?? ''
+  expect(newsOf(events, game, tables)).toEqual([
+    `${orc}は${NAME}に近づけない`,
+    `${NAME}は力を吸い取られ、レベルが 3 に下がった`,
+    `${NAME}は命を吸い尽くされた`,
+    `${NAME}は首をはねられた！`,
+    `${NAME}は${orc}の首をはねた！`,
+  ])
+})
 test('REQ-88, 91: 逃げられなかった理由と、狙った敵がもういないことを知らせる', () => {
   const causes = (['Unlucky', 'NoCell', 'Held'] as const).map(
     (cause) => ({ type: 'FleeFailed', cause }) as const,

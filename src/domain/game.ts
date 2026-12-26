@@ -34,6 +34,8 @@ export interface CombatState {
   readonly deadAtStart: readonly number[]
   /** CombatOnly の呪文の ID */
   readonly effects: readonly string[]
+  /** この戦闘で、レベルを下げられた者（REQ-197） */
+  readonly drained: readonly number[]
   /** 奇襲したか。最初のラウンドが終わると false になる */
   readonly surprised: boolean
   /** 倒した敵の経験値の合計。抜けたときに分ける（REQ-89, 170） */

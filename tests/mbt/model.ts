@@ -361,6 +361,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             effects: model.activeEffects
               .filter((e) => e.duration.tag === 'CombatOnly')
               .map((e) => SPELLS[e.spell.tag] ?? ''),
+            drained: [],
             surprised: false,
             fallen: [],
             // モデルでは、全滅した組の数だけ経験値を得る。1人あたり 1 以上になるように、多めにする

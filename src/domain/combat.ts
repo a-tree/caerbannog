@@ -1,3 +1,4 @@
+import { afflict, memberBeheadingChance, wardChance } from './afflictions.ts'
 import { arrive, type Arrival } from './arrival.ts'
 import { canStep, monsterAt, placeOf, STEPS } from './cells.ts'
 import { openDoor } from './conditions.ts'
@@ -188,11 +189,23 @@ function strike(
     sum *
     (target.status === 'Asleep' ? asleepMultiplier : 1) *
     (attack.slays.includes(row.kind) ? slayMultiplier : 1)
-  const hp = Math.max(0, target.hp - damage)
+  const left = Math.max(0, target.hp - damage)
+  const beheads =
+    attack.beheads &&
+    damage > 0 &&
+    left > 0 &&
+    dice.chance(
+      { kind: 'MemberBeheads', character: id },
+      memberBeheadingChance(member.level, row.hp.count, tables),
+    )
+  const hp = beheads ? 0 : left
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
   const struck = accept(
     changeParties(game, (other) => (other === party ? withHp(party, group, target.index, hp) : other)),
-    [{ type: 'MemberAttacked', character: id, foe, hits, damage, killed: hp === 0 }],
+    [
+      { type: 'MemberAttacked', character: id, foe, hits, damage, killed: left === 0 },
+      ...(beheads ? [{ type: 'FoeBeheaded' as const, character: id, foe }] : []),
+    ],
   )
   return hp === 0 ? afterKill(struck, party, row.xp) : struck
 }
@@ -236,15 +249,16 @@ function monsterTurns(game: Game, defending: ReadonlySet<number>, context: Conte
   })
 }
 
-/** 敵の打撃 */
+/** 敵の打撃。防ぐ品があれば、当たるかより先に、防げるかを判定する（REQ-199） */
 function bite(
   game: Game,
   { monsterParty, group }: Target,
   index: number,
   targetId: number,
   defends: boolean,
-  { dice, tables }: Context,
+  context: Context,
 ): Accepted {
+  const { dice, tables } = context
   const found = engaged(game).find(({ id }) => id === monsterParty)?.groups[group]
   const attacker = found?.members[index]
   const target = memberOf(game, targetId)
@@ -253,6 +267,11 @@ function bite(
     return accept(game)
 
   const row = rowOf(tables.monsters.monsters, found.monsterId)
+  const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
+  const ward = wardChance(target, row.kind, tables)
+  if (ward > 0 && dice.chance({ kind: 'WardHolds', character: targetId }, ward))
+    return accept(game, [{ type: 'AttackWarded', foe, character: targetId }])
+
   // 防御していても、行動できなくなっていれば効かない
   const chance = monsterHitChance(
     row.hp.count,
@@ -268,22 +287,50 @@ function bite(
     sum += rollDice(dice, { kind: 'MonsterDamage', monsterParty }, attack)
   }
   const damage = sum * (target.status === 'Asleep' ? tables.combat.damage.asleepMultiplier : 1)
+  const combat = combatOf(game)
   const hurt = loseHp(target, damage)
-  const roster = game.roster.map((c) => (c === target ? hurt : c))
-  const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
-  return accept({ ...game, roster }, [
+  const { member, drained, events } =
+    damage > 0
+      ? afflict(hurt, row, !combat.drained.includes(targetId), context)
+      : { member: hurt, drained: false, events: [] }
+  const next: Game = {
+    ...game,
+    roster: game.roster.map((c) => (c === target ? member : c)),
+    combat: drained ? { ...combat, drained: [...combat.drained, targetId] } : combat,
+  }
+  return accept(next, [
     { type: 'MonsterAttacked', foe, character: targetId, hits, damage },
-    ...(isDead(hurt) ? [{ type: 'Died' as const, character: targetId }] : []),
+    ...events,
+    ...(isDead(member) ? [{ type: 'Died' as const, character: targetId }] : []),
   ])
 }
 
-/** 倒した者を除き、敵が残っていなければ勝利にする（REQ-89）。全滅していないことを、呼ぶ側が確かめておく */
+/** 倒した者を除き、敵が残っていなければ勝利に、残っていれば敵の HP を回復する（REQ-89, 201）。全滅していないことを、呼ぶ側が確かめておく */
 export function closeRound(game: Game, context: Context): Accepted {
   const swept = sweep(game)
-  if (engaged(swept).length > 0) return accept(identify(swept, context))
+  if (engaged(swept).length > 0) return accept(identify(regenerate(swept, context), context))
   const left = leaveCombat(swept)
   const rewarded = giveRewards(left.game, combatOf(swept).fallen, context)
   return accept(rewarded.game, [{ type: 'CombatWon' }, ...left.events, ...rewarded.events])
+}
+
+/** 参加している敵の HP の回復。T-09 のダイスの最大を超えない */
+function regenerate(game: Game, { tables }: Context): Game {
+  const participants = new Set(combatOf(game).participants)
+  return changeParties(game, (party) => {
+    if (!participants.has(party.id)) return party
+    const groups = party.groups.map((group) => {
+      const { regeneration, hp } = rowOf(tables.monsters.monsters, group.monsterId)
+      if (regeneration === 0) return group
+      const most = hp.count * hp.sides + hp.bonus
+      const members = group.members.map((m) => ({
+        ...m,
+        hp: Math.max(m.hp, Math.min(most, m.hp + regeneration)),
+      }))
+      return { ...group, members }
+    })
+    return { ...party, groups }
+  })
 }
 
 /** 倒した者と、全員を倒したグループを除く。全滅した組は、逃げ道や増援の通り道をふさがないように、階からも除く */

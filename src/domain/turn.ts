@@ -24,7 +24,7 @@ import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
 import { recordSeen, visibleMonsters } from './vision.ts'
 import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
-import { sufferPoison, wipeOut } from './wipe.ts'
+import { changeHpOverTurn, wipeOut } from './wipe.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
 
@@ -182,7 +182,7 @@ function answerFriendly(
   }
 }
 
-/** ラウンドの終わり。毒のダメージを、勝敗の判定より先に与える。相打ちなら全滅になる（REQ-174） */
+/** ラウンドの終わり。毒と品による HP の増減を、勝敗の判定より先に行う。相打ちなら全滅になる（REQ-174） */
 function endRound({ game, events }: Accepted, context: Context): Accepted {
   const ended = endTurn(game, combatOf(game).deadAtStart, context)
   const told = [...events, ...ended.events]
@@ -225,7 +225,7 @@ function settle(before: Game, { game, events, next }: Arrival, context: Context)
   }
   const ended = endTurn(rested, deadBefore, context)
   const told = [...events, ...ended.events]
-  // 毒で全滅したら、もう登録する場所にいない
+  // 毒か品で全滅したら、もう登録する場所にいない
   if (next === 'Stay' || ended.game.mode === 'Town') return accept(ended.game, told)
   return accept({ ...ended.game, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, told)
 }
@@ -236,9 +236,9 @@ function isWatched(game: Game, rules: DeepReadonly<Rules>): boolean {
   return floor.monsters.some((party) => party.mode === 'Hostile' && canSee(floor, party, position, rules))
 }
 
-/** ターンを使う行動の終わり（REQ-05, 174）。毒で全滅したら街に戻る。効果の期限（REQ-94）は Issue #11 で足す */
+/** ターンを使う行動の終わり（REQ-05, 174, 200）。毒か、持っている品で全滅したら街に戻る。効果の期限（REQ-94）は Issue #11 で足す */
 function endTurn(game: Game, deadBefore: readonly number[], context: Context): Accepted {
-  const { game: hurt, events } = sufferPoison({ ...game, turn: game.turn + 1 }, context)
+  const { game: hurt, events } = changeHpOverTurn({ ...game, turn: game.turn + 1 }, context)
   const home = wipeOut(hurt, deadBefore, context)
   if (home) return accept(home.game, [...events, ...home.events])
   return accept({ ...hurt, phase: { kind: 'MonsterPhase' } }, events)
