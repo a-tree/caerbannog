@@ -204,5 +204,95 @@
         "note": "原典は 50% の判定を2回行う（4人以上のパーティでは、1回目を別の者で判定することがある）。まとめて1回の判定にした（2026-12-26 に人間が決めた）"
       }
     ]
+  },
+  "hiding": {
+    "basePercent": 50,
+    "percentPerLevel": 3,
+    "agilityBase": 10,
+    "percentPerAgility": 3,
+    "percentPerFoeLevel": 2,
+    "minPercent": 5,
+    "maxPercent": 95,
+    "spotDivisor": 2,
+    "classes": [
+      {
+        "id": "Thief",
+        "bonusPercent": 0
+      },
+      {
+        "id": "Ninja",
+        "bonusPercent": 15
+      }
+    ],
+    "sources": [
+      {
+        "fields": [
+          "basePercent",
+          "percentPerLevel",
+          "agilityBase",
+          "percentPerAgility",
+          "percentPerFoeLevel",
+          "minPercent",
+          "maxPercent",
+          "spotDivisor",
+          "classes"
+        ],
+        "kind": "new",
+        "note": "Wizardry V の説明書には、レベル・能力値・敵のレベルなどによるとだけある。隠れる確率は 2026-12-26 に人間が決めた。見つかる確率（失敗する確率 ÷ spotDivisor）は Claude が補った"
+      }
+    ]
+  },
+  "backstab": {
+    "classes": [
+      {
+        "id": "Thief",
+        "hit": 4,
+        "damageMultiplier": 2
+      },
+      {
+        "id": "Ninja",
+        "hit": 6,
+        "damageMultiplier": 3
+      }
+    ],
+    "sources": [
+      {
+        "fields": ["classes"],
+        "kind": "adjusted",
+        "work": "Wizardry V の説明書（Ambush）",
+        "url": "https://www.mocagh.org/sir-tech/wiz5-manual.pdf",
+        "note": "説明書では、当たりやすくなり、ダメージは最大2倍。闇に潜んで戦う NINJA を THIEF より強くした（2026-12-26 に人間が決めた）"
+      }
+    ]
+  },
+  "dispel": {
+    "basePercent": 50,
+    "percentPerLevel": 5,
+    "percentPerFoeLevel": 10,
+    "classes": [
+      {
+        "id": "Priest",
+        "minLevel": 1,
+        "penaltyPercent": 0
+      },
+      {
+        "id": "Bishop",
+        "minLevel": 4,
+        "penaltyPercent": 20
+      },
+      {
+        "id": "Lord",
+        "minLevel": 9,
+        "penaltyPercent": 40
+      }
+    ],
+    "sources": [
+      {
+        "fields": ["basePercent", "percentPerLevel", "percentPerFoeLevel", "classes"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の DODISPELと、COMBAT2 の CACTION）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
   }
 }

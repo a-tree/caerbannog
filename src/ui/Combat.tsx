@@ -5,7 +5,17 @@ import { placeOf } from '../domain/cells.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { actionItems, aimItems, commanders, foeGroups, orderLines, type Orders } from './fight.ts'
+import {
+  actionItems,
+  aimItems,
+  allyItems,
+  commanders,
+  foeGroups,
+  groupItems,
+  orderLines,
+  type ActionId,
+  type Orders,
+} from './fight.ts'
 import { Log } from './Log.tsx'
 import { MapView } from './MapView.tsx'
 import { Menu } from './Menu.tsx'
@@ -30,12 +40,26 @@ interface Props {
 /** 周辺の地図の広さ（REQ-86） */
 const AROUND = { width: 21, height: 11 }
 
+/** グループを狙う行動と、選ぶときの問い */
+const AIMED = {
+  Fight: 'どの敵と戦いますか？',
+  Backstab: 'どの敵を襲いますか？',
+  Dispel: 'どの敵を解呪しますか？',
+} as const
+type Aim = keyof typeof AIMED | 'Cover'
+const AIMS: Partial<Record<ActionId, Aim>> = {
+  fight: 'Fight',
+  backstab: 'Backstab',
+  dispel: 'Dispel',
+  cover: 'Cover',
+}
+
 /** 戦闘画面（docs/design/ui.md）。並び順に1人ずつ行動を選び、最後に確認する */
 export function Combat(props: Props) {
   const { game, session, tables, log, onLog, onMessage, onSystem, onLeave } = props
   const [orders, setOrders] = useState<Orders>([])
-  /** 「戦う」を選び、相手を選んでいる途中か */
-  const [isAiming, setAiming] = useState(false)
+  /** 行動を選び、その相手を選んでいる途中か */
+  const [aim, setAim] = useState<Aim>()
   const trail = useContext(TrailContext)
   // 開くときに消すと、先に登録した最初のメニューまで忘れる
   useEffect(
@@ -58,7 +82,7 @@ export function Combat(props: Props) {
       return
     }
     setOrders([])
-    setAiming(false)
+    setAim(undefined)
     const { game: after, events } = session.getState()
     if (!after) return
     if (after.mode === 'Town') {
@@ -76,10 +100,10 @@ export function Combat(props: Props) {
   const order = (action: CombatAction) => {
     if (!member) return
     setOrders([...orders, { character: member.id, action }])
-    setAiming(false)
+    setAim(undefined)
   }
   const goBack = () => {
-    if (isAiming) setAiming(false)
+    if (aim) setAim(undefined)
     else if (orders.length > 0) setOrders(orders.slice(0, -1))
     else onSystem()
   }
@@ -122,16 +146,31 @@ export function Combat(props: Props) {
         />
       )
     }
-    if (isAiming) {
+    if (aim === 'Cover') {
       return (
         <Menu
-          key={`aim/${round}`}
-          name={`aim/${round}`}
-          title={`${member.name}: どの敵と戦いますか？`}
-          items={aimItems(game, member, tables)}
+          key={`cover/${round}`}
+          name={`cover/${round}`}
+          title={`${member.name}: 誰をかばいますか？`}
+          items={allyItems(game, member, tables)}
+          onChoose={(id) => {
+            order({ type: 'Cover', ally: Number(id) })
+          }}
+          onBack={goBack}
+          onMessage={sayOnce}
+        />
+      )
+    }
+    if (aim) {
+      return (
+        <Menu
+          key={`aim/${aim}/${round}`}
+          name={`aim/${aim}/${round}`}
+          title={`${member.name}: ${AIMED[aim]}`}
+          items={aim === 'Fight' ? aimItems(game, member, tables) : groupItems(game, tables)}
           onChoose={(id) => {
             const chosen = groups[Number(id)]
-            if (chosen) order({ type: 'Fight', target: chosen.target })
+            if (chosen) order({ type: aim, target: chosen.target })
           }}
           onBack={goBack}
           onMessage={sayOnce}
@@ -156,9 +195,14 @@ export function Combat(props: Props) {
           if (id === 'back') goBack()
           else if (id === 'flee') perform({ type: 'Flee' })
           else if (id === 'defend') order({ type: 'Defend' })
-          // 相手が1組なら、選ばせない
-          else if (only && others.length === 0) order({ type: 'Fight', target: only.target })
-          else setAiming(true)
+          else if (id === 'hide') order({ type: 'Hide' })
+          else {
+            const next = AIMS[id]
+            // 相手が1組なら、選ばせない
+            if (next && next !== 'Cover' && only && others.length === 0)
+              order({ type: next, target: only.target })
+            else setAim(next)
+          }
         }}
         onBack={goBack}
         onMessage={sayOnce}

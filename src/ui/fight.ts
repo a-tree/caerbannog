@@ -1,15 +1,18 @@
 import {
+  backstabProblem,
   groupsOf,
   strikeProblem,
   type CombatAction,
   type CombatCommand,
   type Target,
 } from '../domain/combat.ts'
+import { frontRow } from '../domain/engagement.ts'
 import { definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { attackOf } from '../domain/melee.ts'
-import { membersInOrder } from '../domain/party.ts'
+import { isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
+import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/skills.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import type { MenuItem } from './menu.ts'
@@ -50,22 +53,40 @@ type Member = Game['roster'][number]
 export const commanders = (game: Game): readonly Member[] =>
   membersInOrder(game).filter(({ status }) => status === 'Ok')
 
-/** 1人の行動の選択肢。逃げるのは、パーティ全体（REQ-87） */
-export function actionItems(
-  game: Game,
-  member: Member,
-  tables: Tables,
-): MenuItem<'fight' | 'defend' | 'flee'>[] {
+export type ActionId = 'fight' | 'backstab' | 'hide' | 'cover' | 'dispel' | 'defend' | 'flee'
+/** 1人の行動の選択肢。クラスでできないことは出さない。逃げるのは、パーティ全体（REQ-87） */
+export function actionItems(game: Game, member: Member, tables: Tables): MenuItem<ActionId>[] {
+  const hiding = isHidden(game, member.id)
   // 先頭のグループにも届かなければ、選べない
-  const problem = strikeProblem(game, member, 1, { tables })
+  const problem = hiding
+    ? backstabProblem(game, member, { tables })
+    : strikeProblem(game, member, 1, { tables })
   const { ammo } = attackOf(member, tables)
   const disabled =
     problem === 'NoAmmo' && ammo !== null
       ? `${definitionOf(ammo, tables).name}を持っていません`
       : disabledBy(problem)
+  const canHide = tables.combat.hiding.classes.some(({ id }) => id === member.class)
+  const guard = guardProblem(game, member, { tables })
+  const blessing = dispelProblem(member, { tables })
+  const hasAlly = allyItems(game, member, tables).length > 0
   return [
-    { id: 'fight', key: 'f', label: '戦う', disabled },
-    { id: 'defend', key: 'd', label: '防御' },
+    hiding
+      ? { id: 'backstab', key: 'b', label: 'バックスタブ', disabled }
+      : { id: 'fight', key: 'f', label: '戦う', disabled },
+    ...(canHide && !hiding ? [{ id: 'hide' as const, key: 's', label: '隠れる' }] : []),
+    ...(guard === 'WrongClass'
+      ? []
+      : [
+          {
+            ...{ id: 'cover' as const, key: 'c', label: '仲間をかばう' },
+            disabled: disabledBy(guard) ?? (hasAlly ? undefined : 'かばう仲間がいません'),
+          },
+        ]),
+    ...(blessing === 'WrongClass'
+      ? []
+      : [{ id: 'dispel' as const, key: 't', label: '解呪', disabled: disabledBy(blessing) }]),
+    { id: 'defend', key: 'd', label: hiding ? '防御（隠れたまま）' : '防御' },
     { id: 'flee', key: 'r', label: '全員で逃げる' },
   ]
 }
@@ -77,21 +98,50 @@ export const aimItems = (game: Game, member: Member, tables: Tables): MenuItem[]
     disabled: disabledBy(strikeProblem(game, member, i + 1, { tables })),
   }))
 
+/** 解呪とバックスタブの、相手のグループの選択肢。どこにでも届く */
+export const groupItems = (game: Game, tables: Tables): MenuItem[] =>
+  foeGroups(game, tables).map(({ label }, i) => ({ id: String(i), key: String(i + 1), label }))
+
+/** 今は敵に狙われない者の、その理由（REQ-202）。かばっても無駄になることを知らせる */
+function safetyOf(game: Game, member: Member, tables: Tables): string {
+  if (isDown(member)) return '（倒れている）'
+  if (isHidden(game, member.id)) return '（隠れている）'
+  const isTarget =
+    frontRow(game, { tables }).includes(member) || game.combat?.exposedCharacters.includes(member.id)
+  return isTarget ? '' : '（後列）'
+}
+
+/** かばう仲間の選択肢。id はキャラクターの番号 */
+export const allyItems = (game: Game, member: Member, tables: Tables): MenuItem[] =>
+  membersInOrder(game).flatMap((ally, i) =>
+    coverProblem(game, member, ally.id, { tables }) === null
+      ? [{ id: String(ally.id), key: String(i + 1), label: `${ally.name}${safetyOf(game, ally, tables)}` }]
+      : [],
+  )
+
+const ACTION_NAMES = {
+  Fight: '戦う',
+  Backstab: 'バックスタブ',
+  Dispel: '解呪',
+  Hide: '隠れる',
+  Defend: '防御',
+} as const
+
 /** 選んだ行動の一覧。最後の確認に出す */
 export function orderLines(game: Game, orders: Orders, tables: Tables): string[] {
   const groups = foeGroups(game, tables)
+  const nameOf = (character: number) => game.roster.find(({ id }) => id === character)?.name ?? ''
   const textOf = (action: CombatAction): string => {
-    if (action.type === 'Defend') return '防御'
+    if (action.type === 'Cover') return `${nameOf(action.ally)}をかばう`
+    const name = ACTION_NAMES[action.type]
+    if (action.type === 'Defend' || action.type === 'Hide') return name
     const { monsterParty, group } = action.target
     const index = groups.findIndex(
       ({ target }) => target.monsterParty === monsterParty && target.group === group,
     )
-    return groups.length > 1 ? `戦う → ${index + 1}` : '戦う'
+    return groups.length > 1 ? `${name} → ${index + 1}` : name
   }
-  return orders.map(({ character, action }) => {
-    const name = game.roster.find(({ id }) => id === character)?.name ?? ''
-    return `${name}: ${textOf(action)}`
-  })
+  return orders.map(({ character, action }) => `${nameOf(character)}: ${textOf(action)}`)
 }
 
 const FRIENDLY_COMMANDS = {

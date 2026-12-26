@@ -3,7 +3,16 @@ import { arrive, type Arrival } from './arrival.ts'
 import { canStep, monsterAt, placeOf, STEPS } from './cells.ts'
 import { openDoor } from './conditions.ts'
 import { rollDice } from './dice.ts'
-import { changeParties, combatOf, engaged, identify, leaveCombat, startCombat } from './engagement.ts'
+import {
+  changeParties,
+  combatOf,
+  engaged,
+  frontRow,
+  identify,
+  leaveCombat,
+  startCombat,
+  withHp,
+} from './engagement.ts'
 import { armorClass, memberOf } from './equipment.ts'
 import { fleeCells, fleePercent, oddsOf } from './flee.ts'
 import type { Game } from './game.ts'
@@ -20,9 +29,22 @@ import {
   type FleeFailure,
   type Foe,
   type GameEvent,
+  type Reason,
   type Rejected,
 } from './result.ts'
 import { defeatBoss } from './scenario.ts'
+import {
+  backstabOf,
+  coverProblem,
+  dispel,
+  dispelProblem,
+  expose,
+  hide,
+  hideProblem,
+  isHidden,
+  revealDown,
+  spotHiders,
+} from './skills.ts'
 import { rowOf } from './tables.ts'
 import { loseHp } from './wipe.ts'
 
@@ -33,7 +55,13 @@ export interface Target {
   readonly monsterParty: number
   readonly group: number
 }
-export type CombatAction = { readonly type: 'Fight'; readonly target: Target } | { readonly type: 'Defend' }
+export type CombatAction =
+  /** Dispel は解呪（REQ-148） */
+  | { readonly type: 'Fight' | 'Backstab' | 'Dispel'; readonly target: Target }
+  /** 仲間への打撃を、代わりに受ける（REQ-151） */
+  | { readonly type: 'Cover'; readonly ally: number }
+  | { readonly type: 'Hide' }
+  | { readonly type: 'Defend' }
 export type CombatCommand =
   /** 行動可能な全員の行動（REQ-83） */
   | {
@@ -63,25 +91,61 @@ export function meet(
   return startCombat(game, met.id, met.mode !== 'Hostile', context)
 }
 
-/** 前列。敵に狙われ、武器が遠くまで届く者。並び順で、戦闘不能でない先頭の3人 */
-export const frontRow = (game: Game, { tables }: Pick<Context, 'tables'>): Game['roster'] =>
-  membersInOrder(game)
-    .filter((c) => !isDown(c))
-    .slice(0, tables.combat.reach.frontRow)
-
 /** 「戦う」を選べない理由（REQ-195）。groupNumber は、狙うグループが前から何番目か（1 から）。先頭にも届かなければ、どれも狙えない */
 export function strikeProblem(
   game: Game,
   member: Game['roster'][number],
   groupNumber: number,
   { tables }: Pick<Context, 'tables'>,
-): 'OutOfReachFromBack' | 'NoAmmo' | 'OutOfReach' | null {
-  const { range, ammo } = attackOf(member, tables)
+): 'StillHidden' | 'OutOfReachFromBack' | 'NoAmmo' | 'OutOfReach' | null {
+  if (isHidden(game, member.id)) return 'StillHidden'
+  const { range } = attackOf(member, tables)
   const isFront = frontRow(game, { tables }).some(({ id }) => id === member.id)
   const reach = isFront ? range.front : range.back
   if (reach === 0) return 'OutOfReachFromBack'
-  if (ammo !== null && !member.inventory.some(({ item }) => item.definitionId === ammo)) return 'NoAmmo'
+  if (lacksAmmo(member, tables)) return 'NoAmmo'
   return groupNumber > reach ? 'OutOfReach' : null
+}
+function lacksAmmo(member: Game['roster'][number], tables: Context['tables']): boolean {
+  const { ammo } = attackOf(member, tables)
+  return ammo !== null && !member.inventory.some(({ item }) => item.definitionId === ammo)
+}
+
+/** 「バックスタブ」を選べない理由（REQ-135）。射程にはよらない */
+export function backstabProblem(
+  game: Game,
+  member: Game['roster'][number],
+  { tables }: Pick<Context, 'tables'>,
+): 'NotHidden' | 'NoAmmo' | null {
+  if (!isHidden(game, member.id)) return 'NotHidden'
+  return lacksAmmo(member, tables) ? 'NoAmmo' : null
+}
+
+/** その行動を選べない理由。相手のグループがいるかも調べる */
+function actionProblem(
+  game: Game,
+  member: Game['roster'][number],
+  action: CombatAction,
+  context: Context,
+): Reason | null {
+  switch (action.type) {
+    case 'Defend':
+      return null
+    case 'Hide':
+      return hideProblem(game, member, context)
+    case 'Cover':
+      return coverProblem(game, member, action.ally, context)
+    case 'Fight':
+    case 'Backstab':
+    case 'Dispel': {
+      const groupNumber = numberOf(groupsOf(game), action.target)
+      if (groupNumber === 0) return 'NoTarget'
+      if (action.type === 'Fight') return strikeProblem(game, member, groupNumber, context)
+      return action.type === 'Backstab'
+        ? backstabProblem(game, member, context)
+        : dispelProblem(member, context)
+    }
+  }
 }
 
 // --- ラウンド ------------------------------------------------------------------
@@ -89,15 +153,11 @@ export function strikeProblem(
 /** 双方の行動。毒と勝敗の判定（closeRound）は、呼ぶ側が続けて行う */
 export function fightRound(game: Game, actions: Actions, context: Context): Accepted | Rejected {
   const able = ableMembers(game).map(({ id }) => id)
-  const groups = groupsOf(game)
   for (const { character, action } of actions) {
     const member = memberOf(game, character)
     if (!member) return reject('NotInParty')
     if (member.status !== 'Ok') return reject('NotOk')
-    if (action.type !== 'Fight') continue
-    const groupNumber = numberOf(groups, action.target)
-    if (groupNumber === 0) return reject('NoTarget')
-    const problem = strikeProblem(game, member, groupNumber, context)
+    const problem = actionProblem(game, member, action, context)
     if (problem) return reject(problem)
   }
   const commanded = new Set(actions.map(({ character }) => character))
@@ -112,22 +172,40 @@ interface Turn {
 }
 
 function resolve(game: Game, actions: Actions, context: Context): Accepted {
-  const defending = new Set(actions.filter(({ action }) => action.type === 'Defend').map((a) => a.character))
+  const stances: Stances = {
+    defending: new Set(actions.filter(({ action }) => action.type === 'Defend').map((a) => a.character)),
+    covers: membersInOrder(game).flatMap(({ id }) => {
+      const action = actions.find(({ character }) => character === id)?.action
+      return action?.type === 'Cover' ? [{ character: id, ally: action.ally }] : []
+    }),
+  }
   // 同じ順番なら味方が先になるように、先に並べる
   const turns = [
     ...memberTurns(game, actions, context),
-    ...(combatOf(game).surprised ? [] : monsterTurns(game, defending, context)),
+    ...(combatOf(game).surprised ? [] : monsterTurns(game, stances, context)),
   ].toSorted((a, b) => a.order - b.order)
 
   const events: GameEvent[] = []
-  let current = game
+  // 前のラウンドで姿を現した者を狙うのは、このラウンドの初めまで（REQ-202）
+  let current: Game = { ...game, combat: { ...combatOf(game), exposedCharacters: [] } }
   for (const { act } of turns) {
     const result = act(current)
-    current = result.game
+    current = revealDown(result.game)
     events.push(...result.events)
   }
-  const combat = combatOf(current)
-  return accept({ ...current, combat: { ...combat, round: combat.round + 1, surprised: false } }, events)
+  const spotted = spotHiders(current, combatOf(game).hiddenCharacters, context)
+  const combat = combatOf(spotted.game)
+  return accept({ ...spotted.game, combat: { ...combat, round: combat.round + 1, surprised: false } }, [
+    ...events,
+    ...spotted.events,
+  ])
+}
+
+/** ラウンドの初めから効く構え */
+interface Stances {
+  readonly defending: ReadonlySet<number>
+  /** かばう者と、かばわれる者。並び順 */
+  readonly covers: readonly { readonly character: number; readonly ally: number }[]
 }
 
 function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
@@ -136,11 +214,22 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
   const groups = groupsOf(game)
   return membersInOrder(game).flatMap(({ id, attributes }, place) => {
     const action = actions.find(({ character }) => character === id)?.action
-    if (action?.type !== 'Fight') return []
-    const number = numberOf(groups, action.target)
+    // かばうことは、順番によらず、ラウンドの初めから効く（REQ-152）
+    if (!action || action.type === 'Defend' || action.type === 'Cover') return []
     const rolled = dice.roll({ kind: 'MemberInitiative', character: id }, 0, memberSides - 1)
     const order = Math.min(memberMax, Math.max(memberMin, rolled + delayOf(attributes.agility, tables)))
-    return [{ order, act: (now) => strike(now, id, place, action.target, number, context) }]
+    const act = (now: Game): Accepted => {
+      // 順番が来る前に、行動できなくなった（REQ-91）
+      if (memberOf(now, id)?.status !== 'Ok') return accept(now)
+      if (action.type === 'Hide') return hide(now, id, context)
+      const { type, target } = action
+      if (type === 'Dispel') {
+        const aimed = engaged(now).find((party) => party.id === target.monsterParty)
+        return settleBoss(dispel(now, id, target, context), aimed)
+      }
+      return strike(now, id, place, target, numberOf(groups, target), type === 'Backstab', context)
+    }
+    return [{ order, act }]
   })
 }
 
@@ -156,18 +245,18 @@ export const groupsOf = (
 const numberOf = (groups: readonly Target[], { monsterParty, group }: Target): number =>
   1 + groups.findIndex((g) => g.monsterParty === monsterParty && g.group === group)
 
-/** 味方の打撃。狙うのは、グループの生きている者のうち、並び順の番号で決まる1体 */
+/** 味方の打撃。stabs はバックスタブか（REQ-134）。狙うのは、グループの生きている者のうち、並び順の番号で決まる1体 */
 function strike(
   game: Game,
   id: number,
   place: number,
   { monsterParty, group }: Target,
   groupNumber: number,
+  stabs: boolean,
   { dice, tables }: Context,
 ): Accepted {
   const member = memberOf(game, id)
-  // 順番が来る前に、行動できなくなった（REQ-91）
-  if (member?.status !== 'Ok') return accept(game)
+  if (!member) return accept(game)
   const party = engaged(game).find((other) => other.id === monsterParty)
   const found = party?.groups[group]
   const alive = found?.members.flatMap((other, index) => (other.hp > 0 ? [{ ...other, index }] : [])) ?? []
@@ -177,7 +266,8 @@ function strike(
   const { asleepMultiplier, slayMultiplier } = tables.combat.damage
   const row = rowOf(tables.monsters.monsters, found.monsterId)
   const attack = attackOf(member, tables)
-  const chance = memberHitChance(attack.hit, row.ac, groupNumber, tables)
+  const backstab = stabs ? backstabOf(member, tables) : { hit: 0, damageMultiplier: 1 }
+  const chance = memberHitChance(attack.hit + backstab.hit, row.ac, groupNumber, tables)
   let hits = 0
   let sum = 0
   for (let i = 0; i < attack.attacks; i++) {
@@ -187,6 +277,7 @@ function strike(
   }
   const damage =
     sum *
+    backstab.damageMultiplier *
     (target.status === 'Asleep' ? asleepMultiplier : 1) *
     (attack.slays.includes(row.kind) ? slayMultiplier : 1)
   const left = Math.max(0, target.hp - damage)
@@ -201,8 +292,11 @@ function strike(
   const hp = beheads ? 0 : left
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
   const struck = accept(
-    changeParties(game, (other) => (other === party ? withHp(party, group, target.index, hp) : other)),
+    changeParties(stabs ? expose(game, id) : game, (other) =>
+      other === party ? withHp(party, group, target.index, hp) : other,
+    ),
     [
+      ...(stabs ? [{ type: 'Backstabbed' as const, character: id }] : []),
       { type: 'MemberAttacked', character: id, foe, hits, damage, killed: left === 0 },
       ...(beheads ? [{ type: 'FoeBeheaded' as const, character: id, foe }] : []),
     ],
@@ -210,73 +304,83 @@ function strike(
   return hp === 0 ? afterKill(struck, party, row.xp) : struck
 }
 
-const withHp = (party: MonstersView, group: number, index: number, hp: number): MonstersView => ({
-  ...party,
-  groups: party.groups.map((g, i) =>
-    i === group ? { ...g, members: g.members.map((m, j) => (j === index ? { ...m, hp } : m)) } : g,
-  ),
-})
-
-/** 倒した者は、ラウンドの終わりまで hp 0 で残す。ボスなら、その時点で目的を果たす（REQ-143） */
+/** 倒した者は、ラウンドの終わりまで hp 0 で残す */
 function afterKill({ game, events }: Accepted, party: MonstersView, xp: number): Accepted {
   const combat = combatOf(game)
   const counted: Game = { ...game, combat: { ...combat, xp: combat.xp + xp } }
-  if (!party.boss || engaged(counted).some(({ id }) => id === party.id)) return accept(counted, events)
-  const defeated = defeatBoss(counted)
-  return accept(defeated.game, [...events, ...defeated.events])
+  return settleBoss(accept(counted, events), party)
 }
 
-/** 狙う相手と順番を、ラウンドの初めに決める */
-function monsterTurns(game: Game, defending: ReadonlySet<number>, context: Context): Turn[] {
+/** party は、行動の前にいた相手。ボスのいる組で、もう誰も残っていなければ、その時点で目的を果たす（REQ-143） */
+function settleBoss(result: Accepted, party: MonstersView | undefined): Accepted {
+  if (!party?.boss || engaged(result.game).some(({ id }) => id === party.id)) return result
+  const defeated = defeatBoss(result.game)
+  return accept(defeated.game, [...result.events, ...defeated.events])
+}
+
+/** 狙う相手と順番を、ラウンドの初めに決める。狙うのは、隠れていない前列と、姿を現した者（REQ-202） */
+function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
   const { dice, tables } = context
   const { monsterMin, monsterMax } = tables.combat.initiative
-  const front = frontRow(game, context).map(({ id }) => id)
+  const front = frontRow(game, context)
+  const { exposedCharacters } = combatOf(game)
+  const targets = membersInOrder(game)
+    .filter((c) => front.includes(c) || (exposedCharacters.includes(c.id) && !isDown(c)))
+    .map(({ id }) => id)
+    .filter((id) => !isHidden(game, id))
+  if (targets.length === 0) return []
   return groupsOf(game).flatMap(({ monsterParty, group, found }, i) => {
     return found.members.flatMap(({ status }, index) => {
       if (status !== 'Ok') return []
       const chance = reachChance(i + 1, index, tables)
       if (chance < 1 && !dice.chance({ kind: 'MonsterReaches', monsterParty }, chance)) return []
-      const target = dice.pick({ kind: 'MonsterTarget', monsterParty }, front)
+      const target = dice.pick({ kind: 'MonsterTarget', monsterParty }, targets)
       const order = dice.roll({ kind: 'MonsterInitiative', monsterParty }, monsterMin, monsterMax)
       return [
         {
           order,
-          act: (now: Game) =>
-            bite(now, { monsterParty, group }, index, target, defending.has(target), context),
+          act: (now: Game) => bite(now, { monsterParty, group }, index, target, stances, context),
         },
       ]
     })
   })
 }
 
-/** 敵の打撃。防ぐ品があれば、当たるかより先に、防げるかを判定する（REQ-199） */
+/** 敵の打撃。かばう者がいれば、その者が受ける（REQ-151）。防ぐ品があれば、当たるかより先に、防げるかを判定する（REQ-199） */
 function bite(
   game: Game,
   { monsterParty, group }: Target,
   index: number,
-  targetId: number,
-  defends: boolean,
+  aimedId: number,
+  { defending, covers }: Stances,
   context: Context,
 ): Accepted {
-  const { dice, tables } = context
+  const { dice, rules, tables } = context
   const found = engaged(game).find(({ id }) => id === monsterParty)?.groups[group]
   const attacker = found?.members[index]
-  const target = memberOf(game, targetId)
+  const aimed = memberOf(game, aimedId)
   // 順番が来る前に、行動できなくなったか、狙った相手が死亡した（REQ-91）
-  if (!found || attacker?.status !== 'Ok' || attacker.hp === 0 || !target || isDead(target))
-    return accept(game)
+  if (!found || attacker?.status !== 'Ok' || attacker.hp === 0 || !aimed || isDead(aimed)) return accept(game)
 
   const row = rowOf(tables.monsters.monsters, found.monsterId)
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
+  if (isHidden(game, aimedId)) return accept(game, [{ type: 'TargetLost', foe, character: aimedId }])
+  // 行動できなくなった者は、もうかばえない（REQ-153）
+  const cover = covers.find(
+    ({ character, ally }) => ally === aimedId && memberOf(game, character)?.status === 'Ok',
+  )
+  const target = (cover && memberOf(game, cover.character)) ?? aimed
+  const targetId = target.id
+  const covered = cover ? [{ type: 'Covered' as const, ...cover }] : []
   const ward = wardChance(target, row.kind, tables)
   if (ward > 0 && dice.chance({ kind: 'WardHolds', character: targetId }, ward))
-    return accept(game, [{ type: 'AttackWarded', foe, character: targetId }])
+    return accept(game, [...covered, { type: 'AttackWarded', foe, character: targetId }])
 
   // 防御していても、行動できなくなっていれば効かない
   const chance = monsterHitChance(
     row.hp.count,
     armorClass(target, tables),
-    defends && target.status === 'Ok',
+    defending.has(targetId) && target.status === 'Ok',
     tables,
   )
   let hits = 0
@@ -286,7 +390,11 @@ function bite(
     hits++
     sum += rollDice(dice, { kind: 'MonsterDamage', monsterParty }, attack)
   }
-  const damage = sum * (target.status === 'Asleep' ? tables.combat.damage.asleepMultiplier : 1)
+  const damage = Math.floor(
+    sum *
+      (target.status === 'Asleep' ? tables.combat.damage.asleepMultiplier : 1) *
+      (cover ? rules.combat.coverDamageMultiplier : 1),
+  )
   const combat = combatOf(game)
   const hurt = loseHp(target, damage)
   const { member, drained, events } =
@@ -299,6 +407,7 @@ function bite(
     combat: drained ? { ...combat, drained: [...combat.drained, targetId] } : combat,
   }
   return accept(next, [
+    ...covered,
     { type: 'MonsterAttacked', foe, character: targetId, hits, damage },
     ...events,
     ...(isDead(member) ? [{ type: 'Died' as const, character: targetId }] : []),
@@ -307,7 +416,8 @@ function bite(
 
 /** 倒した者を除き、敵が残っていなければ勝利に、残っていれば敵の HP を回復する（REQ-89, 201）。全滅していないことを、呼ぶ側が確かめておく */
 export function closeRound(game: Game, context: Context): Accepted {
-  const swept = sweep(game)
+  // 毒で倒れた者も、姿を現す（REQ-160）
+  const swept = sweep(revealDown(game))
   if (engaged(swept).length > 0) return accept(identify(regenerate(swept, context), context))
   const left = leaveCombat(swept)
   const rewarded = giveRewards(left.game, combatOf(swept).fallen, context)

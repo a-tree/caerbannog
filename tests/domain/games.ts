@@ -56,6 +56,7 @@ const combat: CombatState = {
   wasFriendly: [],
   summoned: [],
   hiddenCharacters: [],
+  exposedCharacters: [],
   deadAtStart: [],
   effects: [],
   drained: [],

@@ -357,6 +357,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             wasFriendly: combat.wasFriendly.map((id) => 100 + id),
             summoned: [],
             hiddenCharacters: combat.hiddenCharacters,
+            exposedCharacters: [],
             deadAtStart: combat.deadAtStart,
             effects: model.activeEffects
               .filter((e) => e.duration.tag === 'CombatOnly')

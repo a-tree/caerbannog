@@ -33,7 +33,7 @@
 | `CharacterClass` | クラス | `Fighter` / `Mage` / `Priest` / `Thief` / `Bishop` / `Samurai` / `Lord` / `Ninja` | - | `CharacterClass`。Quint: `CharacterClass`（3つだけ） |
 | `Alignment` | 属性 | `Good` / `Neutral` / `Evil` | - | - |
 | `Attributes` | 能力値 | strength, iq, piety, vitality, agility, luck | - | - |
-| `Hidden` | 隠れている | THIEF / NINJA が戦闘中になれる状態。AC が良くなり、バックスタブができる | 隠れている / いない | `Game.hiddenCharacters`。Quint: `combat.hiddenCharacters` |
+| `Hidden` | 隠れている | THIEF / NINJA が戦闘中になれる状態。敵に狙われず、バックスタブができる | 隠れている / いない | `Game.hiddenCharacters`。Quint: `combat.hiddenCharacters` |
 | `Backstab` | バックスタブ | 隠れた状態から行う、威力の高い攻撃 | - | - |
 | `Cover` | かばう | FIGHTER が仲間を1人選び、そのラウンドの物理攻撃を代わりに受ける行動 | - | - |
 | `Prayer` | 祈り | PRIEST がいると、休憩が安全で速くなる特徴 | - | - |

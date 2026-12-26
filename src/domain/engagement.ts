@@ -1,6 +1,6 @@
 import { placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
 import type { CombatState, Game } from './game.ts'
-import { ableMembers, deadMembers, isDown, membersOf } from './party.ts'
+import { ableMembers, deadMembers, isDown, membersInOrder, membersOf } from './party.ts'
 import { forget, hasMember, pursue, type MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { canStepInto } from './route.ts'
@@ -36,6 +36,20 @@ export function engaged(game: Game): readonly MonstersView[] {
   })
 }
 
+/** 前列。武器が遠くまで届き、隠れていなければ敵に狙われる者。並び順で、戦闘不能でない先頭の3人 */
+export const frontRow = (game: Game, { tables }: Pick<Context, 'tables'>): Game['roster'] =>
+  membersInOrder(game)
+    .filter((c) => !isDown(c))
+    .slice(0, tables.combat.reach.frontRow)
+
+/** 1体の hp だけを変える */
+export const withHp = (party: MonstersView, group: number, index: number, hp: number): MonstersView => ({
+  ...party,
+  groups: party.groups.map((g, i) =>
+    i === group ? { ...g, members: g.members.map((m, j) => (j === index ? { ...m, hp } : m)) } : g,
+  ),
+})
+
 /** Hostile で、パーティのマスへ歩いて入ろうとできる者がいるか（REQ-82, 85） */
 export const canEngage = (floor: FloorView, party: MonstersView, position: Cell): boolean =>
   party.mode === 'Hostile' &&
@@ -64,6 +78,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       wasFriendly: wasFriendly ? [id] : [],
       summoned: [],
       hiddenCharacters: [],
+      exposedCharacters: [],
       deadAtStart: deadMembers(game),
       effects: [],
       drained: [],

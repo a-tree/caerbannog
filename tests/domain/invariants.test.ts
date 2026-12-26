@@ -651,6 +651,16 @@ describe('破られた規則を見つける', () => {
     expect(rulesOf((g) => (hero(g).status = 'Paralyzed'))).toContain('INV-16')
     expect(rulesOf((g) => (hero(g).status = 'Asleep'))).toEqual([])
   })
+  test('INV-30: 隠れているのは、戦闘不能でない THIEF と NINJA だけ', () => {
+    const hiding = (change: Partial<Saved['roster'][number]>) => {
+      const game = gameIn('Combat', (g) => Object.assign(hero(g), change))
+      const combat = { ...must(game.combat), hiddenCharacters: [1] }
+      return findViolations({ ...game, combat }, data).map((v) => v.rule)
+    }
+    expect(hiding({ class: 'Thief', status: 'Asleep' })).toEqual([])
+    expect(hiding({ class: 'Thief', status: 'Paralyzed' })).toContain('INV-30')
+    expect(hiding({ class: 'Fighter' })).toContain('INV-30')
+  })
   test('INV-29: 参加する敵のグループは、合わせて4つまで', () => {
     const groups = (count: number) => (g: Saved) => {
       const [group] = foe(g).groups
