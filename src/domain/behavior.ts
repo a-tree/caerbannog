@@ -10,6 +10,7 @@ import {
   isAwake,
   pursue,
   wake,
+  weakenFor,
   type MonstersView,
   type MonsterView,
 } from './pursuit.ts'
@@ -18,6 +19,7 @@ import { accept, type Accepted, type Context, type GameEvent } from './result.ts
 import { around, canPass, keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { vacanciesAt } from './vacancy.ts'
+import { visibleMonsters } from './vision.ts'
 
 // 1ターンごとのモンスターの行動（REQ-74〜80, 164, 172）。順序は docs/adr/0002-game-state-transitions.md。
 // 退魔（REQ-149）は Issue #9 で足す
@@ -43,6 +45,8 @@ export function actMonsters(game: Game, context: Context): Accepted {
     const after = actOne(current, place.floor, before, leavesRoom, context)
     const monsters = place.floor.monsters.map((party) => (party === before ? after.party : party))
     current = { ...current, dungeon: withFloor(place.dungeon, { ...place.floor, monsters }) }
+    if (hasRecovered(before, after.party) && visibleMonsters(current, context.tables).includes(id))
+      events.push({ type: 'FoesRecovered' })
     if (!after.attacks) continue
     const started = startCombat(current, id, false, context)
     current = started.game
@@ -68,7 +72,7 @@ function actOne(
 ): Acted {
   const { dazed } = before
   const isFighting = game.combat?.participants.includes(before.id)
-  const stirred = unfreeze(stir(before, context), context)
+  const stirred = unfreeze(stir(recover(before), context), context)
   // 戦っている者の声は、ラウンドの終わりに判定してある（REQ-207）
   const rested = { ...(isFighting ? stirred : regainVoice(stirred, context)), dazed: false }
   // 目覚めた者は、次の turn から行動する（REQ-172）
@@ -105,6 +109,18 @@ function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): M
     isAsleep(member) && dice.chance(question, wakePercent.individual / 100) ? wake(member) : member,
   )
 }
+
+/** 移動画面でかけた弱体化が、1ターン分だけ薄れる（REQ-209） */
+function recover(party: MonstersView): MonstersView {
+  if (!party.groups.some(({ weakened }) => weakened)) return party
+  const groups = party.groups.map((group) =>
+    group.weakened ? weakenFor(group, group.weakened.change, group.weakened.remainingTurns - 1) : group,
+  )
+  return { ...party, groups }
+}
+
+const hasRecovered = (before: MonstersView, after: MonstersView): boolean =>
+  before.groups.some(({ weakened }, i) => weakened && !after.groups[i]?.weakened)
 
 /** 麻痺が、レベルに応じた確率で解ける（REQ-208） */
 function unfreeze(party: MonstersView, { dice, rules: { wakePercent }, tables }: Context): MonstersView {

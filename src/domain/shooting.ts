@@ -1,24 +1,13 @@
 import type { Item } from '../generated/save-data.ts'
 import { landBlows } from './blows.ts'
-import {
-  isGround,
-  isSameCell,
-  monsterAt,
-  placeOf,
-  STEPS,
-  withFloor,
-  type Cell,
-  type Direction,
-  type FloorView,
-} from './cells.ts'
+import { isSameCell, placeOf, withFloor, type Cell, type Direction } from './cells.ts'
 import { changeParties, dropMasopic, shareXp, withHp } from './engagement.ts'
 import { definitionOf, memberOf, withCharacters } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { attackOf, memberHitChance } from './melee.ts'
-import { changeMonsters, isAwake, hasMember, pursue, wake, type MonstersView } from './pursuit.ts'
-import { giveRewards, recordFallen } from './reward.ts'
+import { changeMonsters, wake } from './pursuit.ts'
+import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
 import { accept, reject, type Accepted, type Context, type Foe, type Rejected } from './result.ts'
-import { defeatBoss } from './scenario.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { seesInvisible, visibleMonsters } from './vision.ts'
 
@@ -32,26 +21,6 @@ export interface ShootCommand {
 }
 
 type Member = Game['roster'][number]
-
-/** 弾が飛んだ先。最初に当たるモンスターパーティか、いなければ射程の端か、壁やドアの手前 */
-interface Flight {
-  readonly landsAt: Cell
-  readonly target: MonstersView | undefined
-}
-
-/** 視線（REQ-186）と同じく、壁とドアだけに遮られ、角の間は通る。開いたドアのマスにいる相手には当たる */
-function fly(floor: FloorView, from: Cell, direction: Direction, range: number): Flight {
-  const { dx, dy } = STEPS[direction]
-  let landsAt = { x: from.x, y: from.y }
-  for (let i = 1; i <= range; i++) {
-    const cell = { x: from.x + dx * i, y: from.y + dy * i }
-    const target = monsterAt(floor, cell)
-    if (target) return { landsAt: cell, target }
-    if (!isGround(floor, cell)) break
-    landsAt = cell
-  }
-  return { landsAt, target: undefined }
-}
 
 /** 弾を1つ撃つ（REQ-63, 69, 70, 72）。turn は呼ぶ側が進める */
 export function shoot(
@@ -87,7 +56,7 @@ export function shoot(
   // 見える組でも、当たった1体が透明なら、名前は伏せる
   const isNamed = isSeen && (seesInvisible(game) || !row.invisible)
   const foe: Foe | null = isNamed ? { monsterId: group.monsterId, identified: group.identified } : null
-  const chance = memberHitChance(attack.hit, row.ac, 1, tables)
+  const chance = memberHitChance(attack.hit, row.ac + (group.weakened?.change ?? 0), 1, tables)
   const blow = { times: 1, chance, multiplier: 1 }
   const { hits, damage, beheaded, hp } = landBlows(member, attack, blow, aimed, group.monsterId, {
     dice,
@@ -100,12 +69,12 @@ export function shoot(
     ])
   }
 
-  const provoked = provoke(withHp(target, 0, index, hp), position)
+  const left = survivorsOf(withHp(target, 0, index, hp))
+  const provoked = left && chase(changeMonsters(left, wake), position)
   const shot = changeParties(fired, (party) => (party.id === target.id ? provoked : party))
   const killed = hp === 0 ? shareXp(shot, row.xp) : accept(shot)
-  const fallen = provoked ? accept(killed.game) : clearParty(killed.game, target, context)
-  // 気づかれたことは、撃つ前から追われていなければ知らせる（REQ-75）
-  const isNoticed = isSeen && target.mode !== 'Hostile' && provoked && hasMember(provoked, isAwake)
+  const fallen = provoked ? accept(killed.game) : clearParties(killed.game, [target], context)
+  const isNoticed = isSeen && hasNoticed(target, provoked)
   return accept(fallen.game, [
     { type: 'ShotHit', character, foe, damage, killed: hp === 0 && !beheaded },
     ...(beheaded ? [{ type: 'FoeBeheaded' as const, character, foe }] : []),
@@ -113,23 +82,6 @@ export function shoot(
     ...fallen.events,
     ...(isNoticed ? [{ type: 'Noticed' as const }] : []),
   ])
-}
-
-/** 倒した者を除き、残りを全員起こして、撃った者を追わせる（REQ-76）。誰も残らなければ undefined */
-function provoke(party: MonstersView, from: Cell): MonstersView | undefined {
-  const groups = party.groups
-    .map((group) => ({ ...group, members: group.members.filter(({ hp }) => hp > 0) }))
-    .filter(({ members }) => members.length > 0)
-  if (groups.length === 0) return undefined
-  return { ...pursue(changeMonsters({ ...party, groups }, wake), from), friendly: false }
-}
-
-/** 全滅させた組の報酬を出す（REQ-73）。ボスのいる組なら、目的を果たす（REQ-143） */
-function clearParty(game: Game, party: MonstersView, context: Context): Accepted {
-  const rewarded = giveRewards(game, [recordFallen(game, party)], context)
-  if (!party.boss) return rewarded
-  const defeated = defeatBoss(rewarded.game)
-  return accept(defeated.game, [...rewarded.events, ...defeated.events])
 }
 
 /** 束から1つ減らす。なくなれば、持ち物の枠が空く */

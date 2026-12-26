@@ -969,6 +969,24 @@
           "type": "boolean",
           "description": "正体が分かったか"
         },
+        "weakened": {
+          "type": "object",
+          "description": "移動画面の呪文で、悪くなっている AC（REQ-209）。なければ、この項目はない",
+          "additionalProperties": false,
+          "required": ["change", "remainingTurns"],
+          "properties": {
+            "change": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "remainingTurns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            }
+          }
+        },
         "members": {
           "type": "array",
           "items": {

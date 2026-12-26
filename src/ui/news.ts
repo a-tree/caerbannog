@@ -49,6 +49,10 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   SpellCast: true,
   FoeSpellCast: true,
   SpellInaudible: true,
+  SpellMissed: true,
+  AlreadyAsleep: true,
+  Lulled: true,
+  FoesRecovered: true,
   AllyGone: true,
   FoesHurt: true,
   FoesAfflicted: true,
@@ -308,6 +312,14 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}は ${spellName(event.spell)} を唱えた`
     case 'FoeSpellCast':
       return `${foeName(event.foe, game, tables)}は ${spellName(event.spell)} を唱えた`
+    case 'AlreadyAsleep':
+      return event.seen ? 'モンスターは、もう眠っている' : '見えない何かには効かなかった'
+    case 'Lulled':
+      return event.all ? 'モンスターは全員眠っている' : 'まだ眠っていないモンスターがいる'
+    case 'FoesRecovered':
+      return '弱まっていたモンスターの守りが、元に戻った'
+    case 'SpellMissed':
+      return '呪文は、何にも当たらなかった'
     case 'SpellInaudible':
       return '呪文は声にならなかった'
     case 'SpellFailed':
@@ -317,19 +329,19 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'AllyGone':
       return `${nameOf(event.character)}の呪文は、間に合わなかった`
     case 'FoesHurt': {
-      const name = foeName(event.foe, game, tables)
+      const name = targetName(event.foe)
       if (event.amounts.every((amount) => amount === 0)) return `${name}には効かなかった`
       const killed = event.killed === 0 ? '' : `。${event.killed}体を倒した！`
       return `${name}に ${event.amounts.join('、')} のダメージ${killed}`
     }
     case 'FoesAfflicted': {
-      const name = foeName(event.foe, game, tables)
+      const name = targetName(event.foe)
       return event.count === 0
         ? `${name}には効かなかった`
         : `${name} ${event.count}体${AFFLICTIONS[event.status]}`
     }
     case 'FoesExposed':
-      return `${foeName(event.foe, game, tables)}の守りが ${event.change} 弱まった`
+      return `${targetName(event.foe)}の守りが ${event.change} 弱まった`
     case 'MembersAcChanged': {
       const names = event.characters.map(nameOf).join('、')
       return `${names}の守りが ${Math.abs(event.change)} ${event.change < 0 ? '強まった' : '弱まった'}`

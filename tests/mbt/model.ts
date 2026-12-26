@@ -90,6 +90,8 @@ export interface ModelState {
     /** 射撃の相手と、当たったか */
     target: number
     hit: boolean
+    /** 遠隔の KATINO の結果 */
+    sleep: Tagged<'AllAsleep' | 'SomeAwake'> | undefined
   }
 }
 
@@ -149,6 +151,7 @@ function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
     dest: pick<Position | undefined>('dest', undefined),
     target: pick('target', 0),
     hit: pick('hit', false),
+    sleep: pick<ModelState['picks']['sleep']>('sleep', undefined),
   }
 }
 

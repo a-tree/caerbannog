@@ -1,4 +1,4 @@
-import { COMMANDS, HELP_NOTES, isNotYet, NOT_YET, SYMBOLS } from './help.ts'
+import { COMMANDS, HELP_NOTES, SYMBOLS } from './help.ts'
 import { useKeys } from './useKeys.ts'
 
 /** 全てのコマンドと記号の説明（REQ-50） */
@@ -24,10 +24,7 @@ export function Help({ onClose }: { readonly onClose: () => void }) {
           {COMMANDS.map((command) => (
             <div key={command.keys}>
               <dt>{Array.from(command.keys).join(' ')}</dt>
-              <dd>
-                {command.text}
-                {isNotYet(command) && `（${NOT_YET}）`}
-              </dd>
+              <dd>{command.text}</dd>
             </div>
           ))}
         </dl>

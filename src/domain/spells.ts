@@ -14,7 +14,6 @@ import {
 import { armorClass, memberOf, withCharacters } from './equipment.ts'
 import type { Game, LinedGroup } from './game.ts'
 import { isDead, membersInOrder } from './party.ts'
-import type { MonstersView } from './pursuit.ts'
 import { resistChance, spellResistChance } from './resistance.ts'
 import {
   accept,
@@ -28,18 +27,16 @@ import {
   type SpellStatus,
 } from './result.ts'
 import { expose, isHidden } from './skills.ts'
+import { affectGroup, halve, type Effect, type SpellRow } from './spellEffects.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { loseHp } from './wipe.ts'
 
-// 戦闘とキャンプで唱える呪文（REQ-49, 93, 101, 146）。効果は T-08、式は docs/design/combat.md
+// 戦闘とキャンプで唱える呪文（REQ-49, 93, 101, 146）。効果は T-08、式は docs/design/combat.md。移動画面のものは fieldSpells.ts
 
 type Member = Game['roster'][number]
-type Monster = MonstersView['groups'][number]['members'][number]
-type SpellRow = Tables['spells']['spells'][number]
-type Effect<Type extends SpellRow['effect']['type']> = Extract<SpellRow['effect'], { type: Type }>
 
 /** 呪文を唱える場面 */
-export type SpellPlace = 'Combat' | 'Camp'
+export type SpellPlace = 'Combat' | 'Camp' | 'Exploration'
 
 /** 戦闘で唱える指示。target は敵を、ally は味方を選ぶ呪文でだけ要る */
 export interface SpellOrder {
@@ -182,7 +179,7 @@ export function cast(game: Game, id: number, place: number, order: SpellOrder, c
   return accept(result.game, [told, ...result.events])
 }
 
-function spendPoint(game: Game, member: Member, spell: string, { spellLearning }: Tables): Game {
+export function spendPoint(game: Game, member: Member, spell: string, { spellLearning }: Tables): Game {
   const { school, level } = rowOf(spellLearning.spells, spell)
   const points = member.mp[school].map((left, i) => (i === level - 1 ? left - 1 : left))
   return withCharacters(game, { ...member, mp: { ...member.mp, [school]: points } })
@@ -250,93 +247,19 @@ function affectFoes(
       events.push({ type: 'FoesExposed', foe, change })
       continue
     }
-    const row = rowOf(context.tables.monsters.monsters, found.monsterId)
-    const alive = found.members.flatMap(({ hp }, index) => (hp > 0 ? [index] : []))
-    const aimed = spell.target === 'Foe' ? alive.slice(place % alive.length).slice(0, 1) : alive
     const isBoss = isBossKind(current, monsterParty, found.monsterId)
-    const after = found.members.map((member, index) =>
-      aimed.includes(index) ? affectFoe(member, row, effect, isBoss, monsterParty, context) : member,
-    )
-    const killed = aimed.filter((index) => after[index]?.hp === 0).length
+    const aimed = { monsterParty, group: found, isBoss, foe }
+    const result = affectGroup(aimed, effect, spell.target === 'Foe' ? place : null, context)
     current = changeParties(current, (party) =>
       party.id === monsterParty
-        ? { ...party, groups: party.groups.map((g, i) => (i === group ? { ...g, members: after } : g)) }
+        ? { ...party, groups: party.groups.map((g, i) => (i === group ? result.group : g)) }
         : party,
     )
-    if (killed > 0) current = creditKill(current, monsterParty, killed * row.xp)
-    const status = effect.type === 'Inflict' ? effect.status : effect.type === 'Perish' ? 'Dead' : null
-    if (status) {
-      const count = aimed.filter((index) => after[index] !== found.members[index]).length
-      events.push({ type: 'FoesAfflicted', foe, status, count })
-    } else {
-      const amounts = aimed.map((index) => (found.members[index]?.hp ?? 0) - (after[index]?.hp ?? 0))
-      events.push({ type: 'FoesHurt', foe, amounts, killed })
-    }
+    if (result.killed > 0) current = creditKill(current, monsterParty, result.xp)
+    events.push(result.event)
   }
   return accept(current, events)
 }
-
-type MonsterRow = Tables['monsters']['monsters'][number]
-/** 効かなければ、元のままの値を返す */
-function affectFoe(
-  member: Monster,
-  row: MonsterRow,
-  effect: SpellRow['effect'],
-  isBoss: boolean,
-  monsterParty: number,
-  { dice }: Context,
-): Monster {
-  switch (effect.type) {
-    case 'Damage': {
-      if (effect.onlyKind !== null && effect.onlyKind !== row.kind) return member
-      if (
-        row.spellImmunity > 0 &&
-        dice.chance({ kind: 'FoeUnaffected', monsterParty }, row.spellImmunity / 100)
-      )
-        return member
-      const full = rollDice(dice, { kind: 'SpellAmount' }, effect.dice)
-      const isEased = row.resists.some((element) => element === effect.element)
-      return { ...member, hp: Math.max(0, member.hp - (isEased ? halve(full) : full)) }
-    }
-    case 'LeaveHp':
-      if (isBoss) return member
-      return { ...member, hp: Math.min(member.hp, rollDice(dice, { kind: 'SpellAmount' }, effect.dice)) }
-    case 'Perish': {
-      // 必ず倒す呪文は、解呪と同じく、ボス自身には効かない
-      const survives = isBoss || row.hp.count > effect.maxLevel || effect.immuneKinds.includes(row.kind)
-      return survives ? member : { ...member, hp: 0 }
-    }
-    case 'Inflict':
-      return inflictFoe(member, row, effect, isBoss, monsterParty, dice)
-    case 'Heal':
-    case 'ArmorClass':
-    case 'Lasting':
-      throw new Error(`${effect.type} は、敵にかけられない`)
-  }
-}
-
-function inflictFoe(
-  member: Monster,
-  row: MonsterRow,
-  { status, foeResist, immuneKinds, needsSleepable }: Effect<'Inflict'>,
-  isBoss: boolean,
-  monsterParty: number,
-  dice: Context['dice'],
-): Monster {
-  const isSame = status === 'Silenced' ? member.silenced : member.status === status
-  // 麻痺している者は、もう眠らない
-  const isDeeper = status === 'Asleep' && member.status === 'Paralyzed'
-  const isImmune =
-    (needsSleepable && !row.sleepable) || immuneKinds.includes(row.kind) || (status === 'Dead' && isBoss)
-  if (isSame || isDeeper || isImmune) return member
-  const percent = foeResist.basePercent + foeResist.percentPerLevel * row.hp.count
-  if (dice.chance({ kind: 'FoeWithstands', monsterParty }, Math.min(100, percent) / 100)) return member
-  if (status === 'Silenced') return { ...member, silenced: true }
-  return status === 'Dead' ? { ...member, hp: 0 } : { ...member, status }
-}
-
-/** 端数は切り上げる。ブレスと同じ */
-const halve = (damage: number): number => Math.ceil(damage / 2)
 
 // --- 敵が唱える -----------------------------------------------------------------
 

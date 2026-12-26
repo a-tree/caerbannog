@@ -8,6 +8,7 @@ import { disarmTrap, type DisarmCommand } from './disarm.ts'
 import { besieging, combatOf, joinCombat, startCombat } from './engagement.ts'
 import { executeEquipment, type EquipmentCommand } from './equipment.ts'
 import { reorder, type FormationCommand } from './formation.ts'
+import { castInField, type FieldSpellCommand } from './fieldSpells.ts'
 import type { DeepReadonly, Game, Phase } from './game.ts'
 import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
@@ -42,6 +43,7 @@ export type Command =
   | CombatCommand
   | UnlockCommand
   | ShootCommand
+  | FieldSpellCommand
   | DisarmCommand
   | ChestCommand
   | MovementCommand
@@ -94,6 +96,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       return settle(game, { ...accept(game), next: 'Stay' }, context)
     case 'Search':
     case 'Shoot':
+    case 'CastInField':
     case 'UnlockDoor': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
@@ -202,7 +205,7 @@ function endRound(before: Game, { game, events }: Accepted, context: Context): A
 /** その場を動かずに、ターンを使う操作 */
 function useSkill(
   game: Game,
-  command: { readonly type: 'Search' } | UnlockCommand | ShootCommand,
+  command: { readonly type: 'Search' } | UnlockCommand | ShootCommand | FieldSpellCommand,
   context: Context,
 ): Accepted | Rejected {
   switch (command.type) {
@@ -210,6 +213,8 @@ function useSkill(
       return search(game, context)
     case 'Shoot':
       return shoot(game, command, context)
+    case 'CastInField':
+      return castInField(game, command, context)
     case 'UnlockDoor':
       return unlockDoor(game, command, context)
   }

@@ -215,6 +215,14 @@ export type GameEvent =
   // 呪文（REQ-93）。唱えた知らせの後に、起きたことが並ぶ
   | { readonly type: 'SpellCast'; readonly character: number; readonly spell: string }
   | { readonly type: 'FoeSpellCast'; readonly foe: Foe; readonly spell: string }
+  /** 眠らせる呪文を、もう全員が眠っている組に唱えた */
+  | { readonly type: 'AlreadyAsleep'; readonly seen: boolean }
+  /** 移動画面で眠らせる呪文を唱えた結果。all なら全員が眠り、追ってこない（REQ-129） */
+  | { readonly type: 'Lulled'; readonly all: boolean }
+  /** 移動画面でかけた弱体化が切れた（REQ-209） */
+  | { readonly type: 'FoesRecovered' }
+  /** 移動画面で、射程の中に相手がいなかった */
+  | { readonly type: 'SpellMissed' }
   /** 沈黙していて、声にならなかった */
   | { readonly type: 'SpellInaudible' }
   /** 狙った仲間が、順番の来る前に死亡していた（REQ-91） */
@@ -222,19 +230,19 @@ export type GameEvent =
   /** amounts は、グループの1体ごとのダメージ。効かなければ 0 */
   | {
       readonly type: 'FoesHurt'
-      readonly foe: Foe
+      readonly foe: Foe | null
       readonly amounts: readonly number[]
       readonly killed: number
     }
   /** グループの count 体に状態を起こした。効かなければ 0 */
   | {
       readonly type: 'FoesAfflicted'
-      readonly foe: Foe
+      readonly foe: Foe | null
       readonly status: SpellStatus
       readonly count: number
     }
-  /** 敵のグループの AC が、change だけ悪くなった */
-  | { readonly type: 'FoesExposed'; readonly foe: Foe; readonly change: number }
+  /** 敵のグループの AC が、change だけ悪くなった。3つとも、見えない相手なら foe は null */
+  | { readonly type: 'FoesExposed'; readonly foe: Foe | null; readonly change: number }
   /** change が負なら、AC が良くなった */
   | {
       readonly type: 'MembersAcChanged'
