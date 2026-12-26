@@ -151,13 +151,18 @@ describe('REQ-82: 接触', () => {
     expect(floorOf(game).monsters[0]).toMatchObject({ mode: 'Hostile', lostSightTurns: 0 })
     expect(events).toEqual([{ type: 'CombatStarted', surprised: true }])
   })
-  test('REQ-130: MASOPIC の効果だけが消える', () => {
-    const game = fighting({}, ({ save }) => {
+  test('REQ-130: MASOPIC の効果だけが消え、知らせる', () => {
+    const before = start([foe(4, 2)], ({ save }) => {
       save.party.activeEffects = ['masopic', 'litofeit'].map((spell) => ({
         ...{ spell, duration: 'WholeExpedition' as const, remainingTurns: null },
       }))
     })
+    const { game, events } = perform(before, RIGHT, unseen())
     expect(game.party.activeEffects.map(({ spell }) => spell)).toEqual(['litofeit'])
+    expect(events).toEqual([
+      expect.objectContaining({ type: 'CombatStarted' }),
+      { type: 'EffectEnded', spell: 'masopic' },
+    ])
   })
   test('角の斜め向こうの敵とは、戦闘にならない', () => {
     const corner = ['--------', '|<>|...|', '|..@...|', '--------']

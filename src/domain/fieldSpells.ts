@@ -62,8 +62,8 @@ export function hurl(
   const { position, floor } = placeOf(game)
   const { landsAt, target } = fly(floor, position, direction, spellRange(member, rules))
   // 当たらなくても、MASOPIC の効果は消える（REQ-130）
-  const spent = dropMasopic(paid.game)
-  if (!target) return accept(spent, [...paid.events, { type: 'SpellMissed' }])
+  const { game: spent, events: revealed } = dropMasopic(paid.game)
+  if (!target) return accept(spent, [...paid.events, { type: 'SpellMissed' }, ...revealed])
 
   const isNear = (party: MonstersView) =>
     distance(landsAt, party) <= rules.range.areaRadius && hasLineOfSight(floor, landsAt, party)
@@ -92,6 +92,7 @@ export function hurl(
     ...shared.events,
     ...cleared.events,
     ...(isNoticed ? [{ type: 'Noticed' as const }] : []),
+    ...revealed,
   ])
 }
 
