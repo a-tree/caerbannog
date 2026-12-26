@@ -6,10 +6,11 @@ import {
   type CombatCommand,
   type Target,
 } from '../domain/combat.ts'
+import { frontRow } from '../domain/engagement.ts'
 import { definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { attackOf } from '../domain/melee.ts'
-import { membersInOrder } from '../domain/party.ts'
+import { isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/skills.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
@@ -101,11 +102,20 @@ export const aimItems = (game: Game, member: Member, tables: Tables): MenuItem[]
 export const groupItems = (game: Game, tables: Tables): MenuItem[] =>
   foeGroups(game, tables).map(({ label }, i) => ({ id: String(i), key: String(i + 1), label }))
 
+/** 今は敵に狙われない者の、その理由（REQ-202）。かばっても無駄になることを知らせる */
+function safetyOf(game: Game, member: Member, tables: Tables): string {
+  if (isDown(member)) return '（倒れている）'
+  if (isHidden(game, member.id)) return '（隠れている）'
+  const isTarget =
+    frontRow(game, { tables }).includes(member) || game.combat?.exposedCharacters.includes(member.id)
+  return isTarget ? '' : '（後列）'
+}
+
 /** かばう仲間の選択肢。id はキャラクターの番号 */
 export const allyItems = (game: Game, member: Member, tables: Tables): MenuItem[] =>
-  membersInOrder(game).flatMap(({ id, name }, i) =>
-    coverProblem(game, member, id, { tables }) === null
-      ? [{ id: String(id), key: String(i + 1), label: name }]
+  membersInOrder(game).flatMap((ally, i) =>
+    coverProblem(game, member, ally.id, { tables }) === null
+      ? [{ id: String(ally.id), key: String(i + 1), label: `${ally.name}${safetyOf(game, ally, tables)}` }]
       : [],
   )
 

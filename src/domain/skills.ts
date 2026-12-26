@@ -71,7 +71,7 @@ export function expose(game: Game, id: number): Game {
   }
 }
 
-/** 戦闘不能になった者は、隠れていられない（REQ-160） */
+/** 戦闘不能になった者は、隠れていられず、狙われもしない（REQ-160, 202） */
 export function revealDown(game: Game): Game {
   const combat = combatOf(game)
   const down = new Set(
@@ -79,10 +79,14 @@ export function revealDown(game: Game): Game {
       .filter(isDown)
       .map(({ id }) => id),
   )
-  if (!combat.hiddenCharacters.some((id) => down.has(id))) return game
+  const isUp = (id: number) => !down.has(id)
   return {
     ...game,
-    combat: { ...combat, hiddenCharacters: combat.hiddenCharacters.filter((id) => !down.has(id)) },
+    combat: {
+      ...combat,
+      hiddenCharacters: combat.hiddenCharacters.filter(isUp),
+      exposedCharacters: combat.exposedCharacters.filter(isUp),
+    },
   }
 }
 

@@ -44,9 +44,9 @@ const wielding = (definitionId: string): Partial<Character> => ({
   inventory: [{ item: { id: 1700, definitionId, quantity: 1, curseKnown: false }, equipped: true }],
 })
 
-function perform(game: Game, command: Command, answers: Answers, using = PLAIN) {
+function perform(game: Game, command: Command, answers: Answers, using = PLAIN, limits = rules) {
   const { dice, asked, unused } = queuedDice(answers)
-  const data = { rules, tables: using }
+  const data = { rules: limits, tables: using }
   const context = { ...data, dice, createDungeon: () => game.dungeon ?? noDungeon() }
   const result = execute(freeze(game), command, context)
   if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
@@ -148,6 +148,38 @@ describe('REQ-133: 隠れる', () => {
     )
     expect(askedFor(asked, 'Hides')[0]).toBeCloseTo(expected)
   })
+  test('確率に使うのは、まだ倒れていない、最も強い敵のレベル', () => {
+    const [weak, strong] = [1, 10].map((count) => ({ count, sides: 8, bonus: 0 }))
+    const using: Tables = {
+      ...tables,
+      monsters: {
+        ...tables.monsters,
+        monsters: tables.monsters.monsters.map((row) => {
+          const hp = row.id === 'm1' ? weak : row.id === 'm2' ? strong : undefined
+          return hp ? { ...row, ac: 10, hp } : row
+        }),
+      },
+    }
+    const groups = [group(8, 'Asleep'), { ...group(2, 'Asleep'), monsterId: 'm2' }]
+    const start = fighting([{}, THIEF], { groups }, using)
+    const both = perform(
+      start,
+      round(DEFEND, HIDE),
+      { MemberInitiative: [0], Hides: [false], ...seen(2) },
+      using,
+    )
+    expect(askedFor(both.asked, 'Hides')[0]).toBeCloseTo(0.33)
+    const slain = perform(
+      start,
+      round({ type: 'Fight', target: target(1) }, HIDE),
+      {
+        ...{ MemberInitiative: [0, 5], MemberHits: [true], MemberDamage: [1, 1] },
+        ...{ Hides: [false], ...seen(2) },
+      },
+      using,
+    )
+    expect(askedFor(slain.asked, 'Hides')[0]).toBeCloseTo(0.51)
+  })
   test('THIEF と NINJA だけが選べ、すでに隠れていれば選べない', () => {
     expect(reasonOf(fighting([{}]), round(HIDE))).toBe('WrongClass')
     expect(reasonOf(fighting([THIEF], hidden(1)), round(HIDE))).toBe('AlreadyHidden')
@@ -185,9 +217,24 @@ describe('REQ-202: 隠れている者は狙われず、見つかると狙われ�
     expect(game.combat).toMatchObject({ hiddenCharacters: [], exposedCharacters: [1] })
     expect(typesOf(events)).toEqual(['HiderSpotted'])
   })
-  test('隠れたラウンドには見つからない。行動可能な敵がいなければ、見つからない', () => {
+  test('行動可能な敵がいなければ、見つからない', () => {
     const sleeping = fighting([THIEF], { groups: [group(8, 'Asleep')], ...hidden(1) })
     expect(perform(sleeping, round(DEFEND), seen(1)).game.combat?.hiddenCharacters).toEqual([1])
+  })
+  test('先に倒れた敵は、行動可能な敵に数えない', () => {
+    const start = fighting([{}, THIEF], { groups: [group(2, 'Ok'), group(8, 'Asleep')], ...hidden(2) })
+    const { game } = perform(start, round({ type: 'Fight', target: target() }, DEFEND), {
+      ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [1, 1], ...aiming(), ...seen(2) },
+    })
+    expect(game.combat?.hiddenCharacters).toEqual([2])
+  })
+  test('見つかった直後に毒で死亡したら、もう狙われない', () => {
+    const start = fighting([{}, { ...THIEF, hp: 1, poisoned: true }], hidden(2))
+    const { game } = perform(start, round(DEFEND, DEFEND), {
+      ...{ ...aiming(), ...miss, Spotted: [true], ...seen(1) },
+    })
+    expect(game.roster[1]?.status).toBe('Dead')
+    expect(game.combat?.exposedCharacters).toEqual([])
   })
   test('見つかった者は、次のラウンドだけ、後列でも狙われる', () => {
     const exposed = { state: { exposedCharacters: [4] } }
@@ -257,6 +304,18 @@ describe('REQ-134, 135: バックスタブ', () => {
     // 必要な値は 21 − 0 − (2 ＋ 6) − 3 = 10。なので 10/20
     expect(askedFor(asked, 'MemberHits')).toEqual([0.5, 0.5])
     expect(events[1]).toMatchObject({ hits: 2, damage: 4 * 3 * 2 })
+  })
+  test('種類への2倍も、掛け合わせる', () => {
+    const using = withFoe({ kind: 'Mage' })
+    const armed = { ...THIEF, ...wielding('mage-masher') }
+    const { events } = perform(
+      fighting([armed], { groups: [group(99, 'Asleep')], ...hidden(1) }, using),
+      round(stab()),
+      { MemberInitiative: [0], MemberHits: [true, false], MemberDamage: [3], ...seen(1) },
+      using,
+    )
+    // (3 ＋ 1) に、バックスタブ、眠っている敵、種類への倍率
+    expect(events[1]).toMatchObject({ hits: 1, damage: 4 * 2 * 2 * 2 })
   })
   test('外れても姿を現す', () => {
     const { game } = perform(fighting([THIEF], hidden(1)), round(stab()), {
@@ -352,6 +411,45 @@ describe('REQ-151〜153: かばう', () => {
     expect(events[3]).toMatchObject({ character: 2 })
     expect(game.roster[0]?.status).toBe('Dead')
   })
+  test('隠れた仲間への打撃は無効になり、かばう者も受けない', () => {
+    const { events } = perform(fighting([{}, THIEF]), round(cover(2), HIDE), {
+      ...{ MemberInitiative: [0], Hides: [true], ...aiming(1), ...seen(2) },
+    })
+    expect(typesOf(events)).toEqual(['Hid', 'TargetLost'])
+  })
+  test('ダメージに倍率を掛け、端数を捨てる', () => {
+    const using = withFoe({ attacks: [{ count: 1, sides: 8, bonus: 0 }] })
+    const halved = { ...rules, combat: { ...rules.combat, coverDamageMultiplier: 0.5 } }
+    const { game } = perform(
+      fighting([{}, {}], {}, using),
+      round(cover(2), DEFEND),
+      { ...aiming(1), MonsterHits: [true], MonsterDamage: [5], ...seen(2) },
+      using,
+      halved,
+    )
+    expect(game.roster[0]?.hp).toBe(18)
+  })
+  test('種類への防御と、レベルの低下の回数は、かばう者で判定する', () => {
+    const using = withFoe({
+      ...{ kind: 'Undead', drain: 1, onHit: [], attacks: [{ count: 1, sides: 8, bonus: 0 }] },
+    })
+    const ring = { ...wielding('ring-pro-undead') }
+    const warded = perform(
+      fighting([ring, {}], {}, using),
+      round(cover(2), DEFEND),
+      { ...aiming(1), WardHolds: [true], ...seen(2) },
+      using,
+    )
+    expect(warded.events).toMatchObject([{ type: 'Covered' }, { type: 'AttackWarded', character: 1 }])
+    const drained = perform(
+      fighting([{ level: 5 }, { level: 5 }], { state: { drained: [2] } }, using),
+      round(cover(2), DEFEND),
+      { ...aiming(1), ...bitten, ...seen(2) },
+      using,
+    )
+    expect(drained.game.roster.map(({ level }) => level)).toEqual([4, 5])
+    expect(drained.game.combat?.drained).toEqual([2, 1])
+  })
   test('前列の FIGHTER だけが、生きている別の仲間を選べる', () => {
     expect(reasonOf(fighting([{}, THIEF]), round(DEFEND, cover(1)))).toBe('WrongClass')
     expect(reasonOf(fighting([{}, {}, {}, {}]), round(DEFEND, DEFEND, DEFEND, cover(1)))).toBe('NotInFront')
@@ -392,6 +490,19 @@ describe('REQ-148: 解呪', () => {
     expect(foesOf(game)).toEqual([group(8, 'Asleep')])
     expect(events).toMatchObject([{ type: 'Dispelled', character: 1, count: 2 }])
     expect(game.combat?.xp).toBe(0)
+  })
+  test('先に倒れた敵は、判定にも数にも含めない', () => {
+    const using = undead()
+    const { events } = perform(
+      fighting([{}, PRIEST], { groups: [group(2, 'Asleep', 'Asleep')] }, using),
+      round({ type: 'Fight', target: target() }, dispel()),
+      {
+        ...{ MemberInitiative: [0, 5], MemberHits: [true], MemberDamage: [1, 1], Dispels: [false] },
+        ...seen(2),
+      },
+      using,
+    )
+    expect(events.at(-1)).toMatchObject({ type: 'Dispelled', count: 0 })
   })
   test('全て消せば勝ち、経験値なしで宝箱が残る', () => {
     const { game, events } = perform(

@@ -203,7 +203,7 @@
         "frontRow": {
           "type": "integer",
           "minimum": 1,
-          "description": "前列の人数。打撃を受けるのは前列だけで、味方の武器の射程も前列と後列で違う"
+          "description": "前列の人数。打撃を受けるのは、原則として前列だけ（REQ-202）で、味方の武器の射程も前列と後列で違う"
         },
         "alwaysInFirstGroup": {
           "type": "integer",

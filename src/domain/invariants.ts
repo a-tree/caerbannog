@@ -28,7 +28,6 @@ type ScenarioView = DeepReadonly<Scenario>
 /**
  * スキーマで表せない規則を調べ、破られているものを全て返す。
  * 読み込んだデータと、テストでの全ての操作の後の状態に使う（docs/design/architecture.md）。
- * まだ調べないもの: 隠れている者の INV-30（Issue #10）
  */
 export function findViolations(game: Game, { rules, tables }: Data): Violation[] {
   const found: Violation[] = []

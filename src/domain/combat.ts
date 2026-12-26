@@ -382,10 +382,11 @@ function bite(
     hits++
     sum += rollDice(dice, { kind: 'MonsterDamage', monsterParty }, attack)
   }
-  const damage =
+  const damage = Math.floor(
     sum *
-    (target.status === 'Asleep' ? tables.combat.damage.asleepMultiplier : 1) *
-    (cover ? rules.combat.coverDamageMultiplier : 1)
+      (target.status === 'Asleep' ? tables.combat.damage.asleepMultiplier : 1) *
+      (cover ? rules.combat.coverDamageMultiplier : 1),
+  )
   const combat = combatOf(game)
   const hurt = loseHp(target, damage)
   const { member, drained, events } =

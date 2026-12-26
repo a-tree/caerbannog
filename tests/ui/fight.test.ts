@@ -103,6 +103,12 @@ test('REQ-151: かばえるのは、死亡していない、自分以外の仲�
   const [first] = roster
   if (!first) throw new Error('誰もいない')
   expect(allyItems({ ...game, roster }, first, tables).map(({ id }) => id)).toEqual(['2', '4'])
+  const five = fighting([orcs(true, 'Ok')], 5)
+  const combat = five.combat && { ...five.combat, hiddenCharacters: [2], exposedCharacters: [5] }
+  const [guard] = commanders(five)
+  if (!guard) throw new Error('誰もいない')
+  const labels = allyItems({ ...five, combat }, { ...guard, class: 'Fighter' }, tables).map((i) => i.label)
+  expect(labels).toEqual(['2人目（隠れている）', '3人目', '4人目（後列）', '5人目'])
   const orders = [{ character: 1, action: { type: 'Cover' as const, ally: 2 } }]
   expect(orderLines(game, orders, tables)).toEqual(['魔法使いティム: 2人目をかばう'])
 })

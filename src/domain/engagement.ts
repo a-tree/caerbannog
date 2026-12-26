@@ -36,7 +36,7 @@ export function engaged(game: Game): readonly MonstersView[] {
   })
 }
 
-/** 前列。敵に狙われ、武器が遠くまで届く者。並び順で、戦闘不能でない先頭の3人 */
+/** 前列。武器が遠くまで届き、隠れていなければ敵に狙われる者。並び順で、戦闘不能でない先頭の3人 */
 export const frontRow = (game: Game, { tables }: Pick<Context, 'tables'>): Game['roster'] =>
   membersInOrder(game)
     .filter((c) => !isDown(c))
