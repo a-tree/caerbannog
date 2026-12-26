@@ -528,6 +528,12 @@ function checkCombat(game: Game, { limits }: Data['rules'], report: Report): voi
   if (foes.flatMap(({ groups }) => groups).length > limits.enemyGroups) {
     report('INV-29', '戦闘に参加する敵のグループが多すぎる')
   }
+  const keyOf = (monsterParty: number, group: number) => `${monsterParty}/${group}`
+  const present = foes.flatMap(({ id, groups }) => groups.map((_, group) => keyOf(id, group)))
+  const lined = game.combat.line.map(({ monsterParty, group }) => keyOf(monsterParty, group))
+  if (present.toSorted().join() !== lined.toSorted().join()) {
+    report('INV-29', '敵のグループの並びに、過不足がある')
+  }
   const hiders = membersOf(game).filter((c) => !isDown(c) && (c.class === 'Thief' || c.class === 'Ninja'))
   if (game.combat.hiddenCharacters.some((id) => !hiders.some((c) => c.id === id))) {
     report('INV-30', '隠れられない者が隠れている')

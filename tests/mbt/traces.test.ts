@@ -408,6 +408,8 @@ function simplifyCombat(game: Game, before: Game, isWon: boolean): Game {
       participants: combat.participants.toSorted((a, b) => a - b),
       surprised: false,
       xp: 0,
+      line: combat.line.toSorted((a, b) => a.monsterParty - b.monsterParty || a.group - b.group),
+      beaten: [],
       fallen: [],
     },
     roster: game.roster.map((c) => {
@@ -431,7 +433,7 @@ function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { d
     throw new Error(`想定していない抽選: ${JSON.stringify(question)}`)
   }
   const chance: Dice['chance'] = (question) => {
-    if (question.kind === 'Identifies') return false
+    if (question.kind === 'Identifies' || question.kind === 'GroupAdvances') return false
     if (question.kind === 'Wake') return wakers.includes(question.character)
     if (question.kind === 'MonsterWakes') return wakes.includes(question.monsterParty - 100)
     if (question.kind === 'MonsterNotices') return sights.includes(question.monsterParty - 100)

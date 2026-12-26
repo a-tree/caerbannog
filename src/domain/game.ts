@@ -26,6 +26,8 @@ export type Phase =
 export interface CombatState {
   readonly round: number
   readonly participants: readonly number[]
+  /** 参加しているグループの並び。前から順に、組をまたいで並ぶ（REQ-206）。group は、その組の中の順番（0 から） */
+  readonly line: readonly { readonly monsterParty: number; readonly group: number }[]
   /** 友好的だった参加者。抜けたときに戻す（REQ-159） */
   readonly wasFriendly: readonly number[]
   readonly summoned: DeepReadonly<MonsterGroup[]>
@@ -43,6 +45,8 @@ export interface CombatState {
   readonly surprised: boolean
   /** 倒した敵の経験値の合計。抜けたときに分ける（REQ-89, 170） */
   readonly xp: number
+  /** 1体でも倒すか、解呪で消した組。全員に逃げられた組は、報酬を残さない（REQ-205） */
+  readonly beaten: readonly number[]
   /** 倒した組。全ての敵を倒したら、報酬になる（REQ-89） */
   readonly fallen: readonly FallenParty[]
 }

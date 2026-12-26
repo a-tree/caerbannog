@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Combat",
-  "description": "T-12 戦闘の計算（REQ-83, 91, 132〜134, 148, 202）。式は docs/design/combat.md。逃走の確率は rules.json の combat",
+  "description": "T-12 戦闘の計算（REQ-83, 91, 132〜134, 148, 202〜206）。式は docs/design/combat.md。逃走の確率は rules.json の combat",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,7 +14,11 @@
     "ward",
     "hiding",
     "backstab",
-    "dispel"
+    "dispel",
+    "breath",
+    "callHelp",
+    "runAway",
+    "advance"
   ],
   "properties": {
     "initiative": {
@@ -491,6 +495,123 @@
               }
             }
           }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "breath": {
+      "type": "object",
+      "description": "敵のブレス（REQ-203）。ダメージは、吐いた者の今の HP ÷ hpDivisor。耐性（T-03）と品（T-05 の resists）で、それぞれ半分になる",
+      "additionalProperties": false,
+      "required": ["percent", "hpDivisor", "sources"],
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "吐く確率（%）"
+        },
+        "hpDivisor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "HP を割る値"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "callHelp": {
+      "type": "object",
+      "description": "敵が仲間を呼ぶ（REQ-204）",
+      "additionalProperties": false,
+      "required": ["percent", "maxAlive", "heardPercentPerLevel", "maxCount", "sources"],
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "呼ぶ確率（%）"
+        },
+        "maxAlive": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "グループの生きている者が、この数以下のときだけ呼ぶ"
+        },
+        "heardPercentPerLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "呼ばれた仲間が来る確率（%）の、レベル1ごとの値"
+        },
+        "maxCount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "グループがこの数に達していれば、来ない"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "runAway": {
+      "type": "object",
+      "description": "敵が逃げ出す（REQ-205）",
+      "additionalProperties": false,
+      "required": ["percent", "sources"],
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "味方のレベルの合計が敵を上回るときに、逃げ出す確率（%）"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "advance": {
+      "type": "object",
+      "description": "敵のグループの前進（REQ-206）。確率は basePercent ＋ strengthPercent × 後ろの強さ ÷ 前の強さ。強さは、行動可能な者の HP − hpPerSpellLevel × 唱える呪文のレベルの合計",
+      "additionalProperties": false,
+      "required": [
+        "basePercent",
+        "strengthPercent",
+        "hpPerSpellLevel",
+        "minStrength",
+        "maxStrength",
+        "sources"
+      ],
+      "properties": {
+        "basePercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "基本の確率（%）"
+        },
+        "strengthPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "強さの比に掛ける確率（%）"
+        },
+        "hpPerSpellLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "呪文のレベル1ごとに、1体の強さから引く値"
+        },
+        "minStrength": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "強さの最小"
+        },
+        "maxStrength": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "強さの最大"
         },
         "sources": {
           "$ref": "#/$defs/Sources"

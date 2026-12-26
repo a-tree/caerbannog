@@ -1,3 +1,4 @@
+import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import type { FleeFailure } from '../domain/result.ts'
@@ -30,7 +31,11 @@ export function homecomingNews(events: readonly GameEvent[], game: Game, tables:
     type === 'HiderSpotted' ||
     type === 'Backstabbed' ||
     type === 'Covered' ||
-    type === 'Dispelled'
+    type === 'Dispelled' ||
+    type === 'Breathed' ||
+    type === 'CalledHelp' ||
+    type === 'FoeRanAway' ||
+    type === 'GroupAdvanced'
   return [
     ...newsOf(
       events.filter((event) => !isResult(event) && !isBlow(event)),
@@ -46,6 +51,15 @@ const FLEE_FAILURES: Record<FleeFailure, string> = {
   Unlucky: '逃げられなかった！',
   NoCell: '囲まれていて、逃げ場がない！',
   Held: 'トラバサミに挟まれていて、逃げられない！',
+}
+
+/** 吐く息の名前。毒や石化は起こさず、どれもダメージだけを与える（REQ-203） */
+const BREATHS: Record<Element, string> = {
+  Fire: '炎の息',
+  Cold: '冷気の息',
+  Poison: '毒の息',
+  LevelDrain: '死の息',
+  Petrify: '石の息',
 }
 
 function textOf(event: GameEvent, game: Game, tables: Tables): string | string[] | undefined {
@@ -149,6 +163,20 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
         ? `${attack}が、当たらなかった`
         : `${attack}。${event.hits}回当たって ${event.damage} のダメージ`
     }
+    case 'Breathed': {
+      const breath = `${foeName(event.foe, game, tables)}は${BREATHS[event.element]}を吐いた`
+      if (event.damages.length === 0) return `${breath}が、誰も傷つかなかった`
+      const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
+      return `${breath}！ ${damages.join('、')}のダメージを受けた`
+    }
+    case 'CalledHelp': {
+      const call = `${foeName(event.foe, game, tables)}は仲間を呼んだ`
+      return event.came ? `${call}。1体が加わった！` : `${call}が、何も来なかった`
+    }
+    case 'FoeRanAway':
+      return `${foeName(event.foe, game, tables)}は逃げ出した`
+    case 'GroupAdvanced':
+      return `${foeName(event.foe, game, tables)}が前に出てきた`
     case 'AttackWarded':
       return `${foeName(event.foe, game, tables)}は${nameOf(event.character)}に近づけない`
     case 'LevelDrained':
@@ -160,7 +188,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'FoeBeheaded':
       return `${nameOf(event.character)}は${foeName(event.foe, game, tables)}の首をはねた！`
     case 'TargetGone':
-      return `${nameOf(event.character)}の狙った敵は、もう倒れていた`
+      return `${nameOf(event.character)}の狙った敵は、もういなかった`
     case 'Hid':
       return `${nameOf(event.character)}は物陰に隠れた`
     case 'HideFailed':

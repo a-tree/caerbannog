@@ -294,5 +294,71 @@
         "url": "https://github.com/snafaru/Wizardry.Code"
       }
     ]
+  },
+  "breath": {
+    "percent": 60,
+    "hpDivisor": 2,
+    "sources": [
+      {
+        "fields": ["percent", "hpDivisor"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の BREATHES と COMBAT5 の DOBREATH）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  },
+  "callHelp": {
+    "percent": 75,
+    "maxAlive": 4,
+    "heardPercentPerLevel": 5,
+    "maxCount": 9,
+    "sources": [
+      {
+        "fields": ["percent", "maxAlive", "maxCount"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 と COMBAT5 の YELLHELP）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["heardPercentPerLevel"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT5 の YELLHELP）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "原典は、比べ方の違いで確率が 0.5% 高い。レベル × 5% ちょうどにした"
+      }
+    ]
+  },
+  "runAway": {
+    "percent": 65,
+    "sources": [
+      {
+        "fields": ["percent"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の RUNENMY）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      }
+    ]
+  },
+  "advance": {
+    "basePercent": 30,
+    "strengthPercent": 20,
+    "hpPerSpellLevel": 3,
+    "minStrength": 1,
+    "maxStrength": 1000,
+    "sources": [
+      {
+        "fields": ["strengthPercent", "hpPerSpellLevel", "minStrength", "maxStrength"],
+        "kind": "original",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の ADVANCE）",
+        "url": "https://github.com/snafaru/Wizardry.Code"
+      },
+      {
+        "fields": ["basePercent"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の ADVANCE）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "原典は、比べ方の違いで確率が 1% 高い。30% ちょうどにした"
+      }
+    ]
   }
 }

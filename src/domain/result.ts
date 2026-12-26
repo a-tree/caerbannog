@@ -1,3 +1,4 @@
+import type { Element } from '../generated/t09-monsters.ts'
 import type { Rules } from '../generated/rules.ts'
 import type { Attributes, Dungeon, Scenario } from '../generated/save-data.ts'
 import type { Dice } from './dice.ts'
@@ -161,6 +162,18 @@ export type GameEvent =
       readonly hits: number
       readonly damage: number
     }
+  /** ブレスを吐いた。damages は、ダメージを受けた者だけ（REQ-203） */
+  | {
+      readonly type: 'Breathed'
+      readonly foe: Foe
+      readonly element: Element
+      readonly damages: readonly { readonly character: number; readonly amount: number }[]
+    }
+  /** 仲間を呼んだ。came は、来たか（REQ-204） */
+  | { readonly type: 'CalledHelp'; readonly foe: Foe; readonly came: boolean }
+  | { readonly type: 'FoeRanAway'; readonly foe: Foe }
+  /** 1つ前のグループと入れ替わった（REQ-206） */
+  | { readonly type: 'GroupAdvanced'; readonly foe: Foe }
   /** 種類への防御の品で、打撃を防いだ（REQ-199） */
   | { readonly type: 'AttackWarded'; readonly foe: Foe; readonly character: number }
   // 打撃が当たった後に起きたこと。毒・麻痺・石化は、罠と同じ知らせを使う
