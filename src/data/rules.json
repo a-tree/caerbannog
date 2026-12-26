@@ -48,7 +48,8 @@
   },
   "duration": {
     "shortTurns": 20,
-    "longTurns": 200
+    "longTurns": 200,
+    "fadingTurns": 5
   },
   "range": {
     "throwing": 5,

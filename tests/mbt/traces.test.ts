@@ -265,6 +265,14 @@ const ACTIONS: Record<string, Run> = {
     return run(met.game, { type: 'PassFriendly' })
   },
   resolveRound: fight,
+  castBuffInCamp: ({ game }, after) => {
+    const { c: character, spell } = after.picks
+    if (character === undefined || spell === undefined) throw new Error('唱える者か、呪文が分からない')
+    const before = toGame(game)
+    const roster = before.roster.map((c) => ({ ...c, knownSpells: [spell] }))
+    const step = run({ ...before, roster }, { type: 'CastInCamp', character, spell }, firstLevel)
+    return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
+  },
   castLoktofeitInCamp: ({ game }, after) =>
     castKnowing('loktofeit', game, after, (character) => ({
       ...{ type: 'CastInCamp', character, spell: 'loktofeit' },
@@ -353,9 +361,10 @@ const ACTIONS: Record<string, Run> = {
   rejectNewGame: (before) => withSession(before, (session) => session.newGame({ confirmed: false })),
 }
 
-/** モデルは呪文のレベルを区別しないので、どの呪文もレベル1の MP で唱える */
+/** モデルは呪文のレベルを区別しないので、どの呪文もレベル1の MP で唱える。短ターンは、spec.qnt の SHORT_TURNS に合わせる */
 const firstLevel: Context = {
   ...context,
+  rules: { ...rules, duration: { ...rules.duration, shortTurns: 2 } },
   tables: {
     ...tables,
     spellLearning: {
@@ -536,17 +545,13 @@ const COMBAT_ACTIONS: Record<string, (before: ModelState, after: ModelState) => 
 /**
  * モデルは、奇襲と、倒した分の合計、宝箱を持たない。勝つと、モデルでは先頭の者がお金を 1 得て、実装では
  * 宝箱が残るか、お金を分ける（Issue #74）。報酬は tests/domain で確かめるので、増えたお金は比べない。経験値は、増えたかどうかだけを比べる。
- * 効果の期限（Issue #11）は、まだ作っていない。参加者と組の並び順は、意味を持たない
+ * 参加者と組の並び順は、意味を持たない
  */
 function simplifyCombat(game: Game, before: Game, isWon: boolean): Game {
   const byId = (a: { id: number }, b: { id: number }) => a.id - b.id
   const { dungeon, combat } = game
   return {
     ...game,
-    party: {
-      ...game.party,
-      activeEffects: game.party.activeEffects.filter(({ duration }) => duration !== 'ShortTurns'),
-    },
     dungeon: dungeon && {
       ...dungeon,
       floors: dungeon.floors.map((floor) => ({
@@ -638,7 +643,7 @@ function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState)
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
   8: ['move', 'restAndAmbush'],
-  11: [...['castBuffInCamp', 'placeMarker']],
+  11: ['placeMarker'],
 }
 
 const without = (all: readonly number[], removed: readonly number[]) =>

@@ -252,8 +252,11 @@ describe('REQ-76, 130: 撃たれた相手', () => {
         { spell: 'masopic', ...effect },
         { spell: 'lomilwa', ...effect },
       ])
-    const { game } = perform(aiming({}, { edit }), shoot(), answers, using)
+    const { game, events } = perform(aiming({}, { edit }), shoot(), answers, using)
     expect(game.party.activeEffects.map(({ spell }) => spell)).toEqual(['lomilwa'])
+    expect(events.filter(({ type }) => type === 'EffectEnded')).toEqual([
+      { type: 'EffectEnded', spell: 'masopic' },
+    ])
   })
 })
 

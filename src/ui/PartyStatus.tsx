@@ -1,10 +1,17 @@
+import type { Session } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import { currentArmorClass } from '../domain/spells.ts'
-import { rowOf, type Tables } from '../domain/tables.ts'
-import { conditionOf, shortClass, stealthOf } from './labels.ts'
+import type { Tables } from '../domain/tables.ts'
+import { conditionOf, effectLabel, shortClass, stealthOf } from './labels.ts'
+
+interface Props {
+  readonly game: Game
+  readonly session: Session
+  readonly tables: Tables
+}
 
 /** パーティの状態と、有効な効果。移動画面、街、キャンプに出す（docs/design/ui.md） */
-export function PartyStatus({ game, tables }: { readonly game: Game; readonly tables: Tables }) {
+export function PartyStatus({ game, session, tables }: Props) {
   const { party, roster } = game
   const members = party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
   if (members.length === 0) return <p>パーティに誰もいません</p>
@@ -34,11 +41,8 @@ export function PartyStatus({ game, tables }: { readonly game: Game; readonly ta
           ))}
         </tbody>
       </table>
-      {party.activeEffects.map(({ spell, remainingTurns }) => (
-        <p key={spell}>
-          効果: {rowOf(tables.spellLearning.spells, spell).name}
-          {remainingTurns !== null && ` 残り ${remainingTurns}`}
-        </p>
+      {party.activeEffects.map((effect) => (
+        <p key={effect.spell}>{effectLabel(effect, session.isFading(effect), tables)}</p>
       ))}
     </div>
   )

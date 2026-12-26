@@ -284,7 +284,7 @@
       "type": "object",
       "description": "効果の長さ（ターン）",
       "additionalProperties": false,
-      "required": ["shortTurns", "longTurns"],
+      "required": ["shortTurns", "longTurns", "fadingTurns"],
       "properties": {
         "shortTurns": {
           "type": "integer",
@@ -295,6 +295,11 @@
           "type": "integer",
           "minimum": 1,
           "description": "長ターン（REQ-94）"
+        },
+        "fadingTurns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "効果がもうすぐ切れると画面に示し始める、残りのターン（REQ-94）"
         }
       }
     },

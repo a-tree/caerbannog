@@ -92,6 +92,8 @@ export interface ModelState {
     hit: boolean
     /** 遠隔の KATINO の結果 */
     sleep: Tagged<'AllAsleep' | 'SomeAwake'> | undefined
+    /** キャンプで唱えた、続く呪文の ID */
+    spell: string | undefined
   }
 }
 
@@ -152,6 +154,7 @@ function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
     target: pick('target', 0),
     hit: pick('hit', false),
     sleep: pick<ModelState['picks']['sleep']>('sleep', undefined),
+    spell: SPELLS[pick<Tagged>('spell', { tag: '' } as Tagged).tag],
   }
 }
 

@@ -272,6 +272,14 @@ describe('REQ-158, 166: モンスターを避けて着いたマスのイベン�
   test('階段', () => {
     expect(accepted(arriveBeside('>'), DOWN, noDice, {}, [event])).toMatchObject(waiting)
   })
+  test('REQ-94: 続く効果は、着いたときに1だけ減り、ワープ先の登録では減らない', () => {
+    const effect = { spell: 'milwa', duration: 'LongTurns' as const, remainingTurns: 2 }
+    const game = arriveBeside('>', ({ save }) => (save.party.activeEffects = [effect]))
+    const arrived = accepted(game, DOWN, noDice, {}, [event])
+    const registered = advance(arrived, { dice: noDice, rules, tables, createDungeon: noDungeon }).game
+    for (const { party } of [arrived, registered])
+      expect(party.activeEffects).toEqual([{ ...effect, remainingTurns: 1 }])
+  })
   test('エレベーター', () => {
     const game = arriveBeside('E', ({ dungeon, at }) => {
       dungeon.elevators.push({

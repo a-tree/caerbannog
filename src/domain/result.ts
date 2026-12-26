@@ -79,7 +79,6 @@ export type Reason =
   | 'TooSudden'
   | 'NotUsable'
   | 'ItemNotUsableHere'
-  | 'PowerNotReady'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 /** 逃げられなかった理由。抽選に外れた、逃げるマスがない、トラバサミに挟まれている（REQ-87, 88） */
@@ -265,8 +264,10 @@ export type GameEvent =
     }
   | { readonly type: 'Healed'; readonly character: number; readonly amount: number }
   | { readonly type: 'Cured'; readonly character: number }
-  /** 冒険の間、続く */
+  /** 冒険の間か、決まったターンの間、続く */
   | { readonly type: 'SpellLasts'; readonly spell: string }
+  /** 続いていた効果の、期限が来た（REQ-94） */
+  | { readonly type: 'EffectEnded'; readonly spell: string }
   /** 今いる階の地図が分かった（REQ-95） */
   | { readonly type: 'FloorMapped' }
   /** 呪文で、同じ階の別の場所か、帰還手段へ移った（REQ-98, 138） */

@@ -151,13 +151,18 @@ describe('REQ-82: 接触', () => {
     expect(floorOf(game).monsters[0]).toMatchObject({ mode: 'Hostile', lostSightTurns: 0 })
     expect(events).toEqual([{ type: 'CombatStarted', surprised: true }])
   })
-  test('REQ-130: MASOPIC の効果だけが消える', () => {
-    const game = fighting({}, ({ save }) => {
+  test('REQ-130: MASOPIC の効果だけが消え、知らせる', () => {
+    const before = start([foe(4, 2)], ({ save }) => {
       save.party.activeEffects = ['masopic', 'litofeit'].map((spell) => ({
         ...{ spell, duration: 'WholeExpedition' as const, remainingTurns: null },
       }))
     })
+    const { game, events } = perform(before, RIGHT, unseen())
     expect(game.party.activeEffects.map(({ spell }) => spell)).toEqual(['litofeit'])
+    expect(events).toEqual([
+      expect.objectContaining({ type: 'CombatStarted' }),
+      { type: 'EffectEnded', spell: 'masopic' },
+    ])
   })
   test('角の斜め向こうの敵とは、戦闘にならない', () => {
     const corner = ['--------', '|<>|...|', '|..@...|', '--------']
@@ -352,6 +357,13 @@ describe('REQ-131: 友好的な相手', () => {
     expect(floorOf(game).items).toEqual([])
     const left = perform(start([friend], drop), { ...RIGHT, pickUp: false }).game
     expect(floorOf(perform(left, { type: 'PassFriendly' }).game).items).toHaveLength(1)
+  })
+  test('REQ-94: 続く効果は、出会ったときには減らず、入れ替わると1だけ減る', () => {
+    const effect = { spell: 'milwa', duration: 'LongTurns' as const, remainingTurns: 2 }
+    const met = meet(({ save }) => (save.party.activeEffects = [effect]))
+    expect(met.party.activeEffects).toEqual([effect])
+    const { game } = perform(met, { type: 'PassFriendly' })
+    expect(game.party.activeEffects).toEqual([{ ...effect, remainingTurns: 1 }])
   })
   test('やめるなら、何も変わらない', () => {
     expect(perform(meet(), { type: 'LeaveFriendly' }).game).toEqual(start([friend]))

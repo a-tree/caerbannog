@@ -21,7 +21,7 @@ test('REQ-49, 101: キャンプで使える呪文だけを出し、MP がなけ�
     ['Priest/1', true],
     ['Priest/3', false],
   ])
-  expect(spellItems(priest, 'Camp', 'Priest/1', tables).map(({ id }) => id)).toEqual(['dios'])
+  expect(spellItems(priest, 'Camp', 'Priest/1', tables).map(({ id }) => id)).toEqual(['dios', 'milwa'])
 })
 test('REQ-49: 唱えられない者には、理由を示す', () => {
   const reasons = [

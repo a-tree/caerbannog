@@ -9,13 +9,14 @@ import { canStepInto } from './route.ts'
 
 /** 戦闘に入るか、遠隔攻撃をすると消える呪文（REQ-130） */
 const BROKEN_BY_ATTACK = 'masopic'
-export const dropMasopic = (game: Game): Game => ({
-  ...game,
-  party: {
-    ...game.party,
-    activeEffects: game.party.activeEffects.filter(({ spell }) => spell !== BROKEN_BY_ATTACK),
-  },
-})
+/** MASOPIC の効果を消す。有効だったなら知らせる */
+export function dropMasopic(game: Game): Accepted {
+  const activeEffects = game.party.activeEffects.filter(({ spell }) => spell !== BROKEN_BY_ATTACK)
+  if (activeEffects.length === game.party.activeEffects.length) return accept(game)
+  return accept({ ...game, party: { ...game.party, activeEffects } }, [
+    { type: 'EffectEnded', spell: BROKEN_BY_ATTACK },
+  ])
+}
 
 /** 戦闘中の Game から、戦闘の状態を取り出す */
 export function combatOf({ combat }: Game): CombatState {
@@ -116,8 +117,9 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
   const met = changeParties(game, (party) =>
     party.id === id ? { ...pursue(strengthen(party), position), friendly: false } : party,
   )
+  const revealed = dropMasopic(met)
   const started: Game = {
-    ...dropMasopic(met),
+    ...revealed.game,
     mode: 'Combat',
     phase: { kind: 'Input' },
     consecutiveRests: 0,
@@ -139,7 +141,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       fallen: [],
     },
   }
-  return accept(identify(started, context), [{ type: 'CombatStarted', surprised }])
+  return accept(identify(started, context), [{ type: 'CombatStarted', surprised }, ...revealed.events])
 }
 
 /** 行動可能な者が1人ずつ、敵の正体を見破ろうとする（T-12） */

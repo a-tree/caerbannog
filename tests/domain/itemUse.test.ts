@@ -21,7 +21,7 @@ import {
   withFoe,
   type Answers,
 } from './fights.ts'
-import { addMember, data, freeze, gameIn, MODES, noDice, queuedDice, withPhase } from './games.ts'
+import { addMember, data, freeze, gameIn, MODES, noDice, queuedDice, rules, withPhase } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
 
 // アイテムを使う（REQ-49, 83, 91, 102, 179, 210〜212。Issue #91）
@@ -74,6 +74,17 @@ describe('キャンプで使う', () => {
       { spell: 'lomilwa', duration: 'WholeExpedition', remainingTurns: null },
     ])
   })
+  test('REQ-94: 隠れ身の薬は、呪文と同じ長さだけ続く', () => {
+    const events = [
+      used('sopic-potion'),
+      broke('sopic-potion'),
+      { type: 'SpellLasts' as const, spell: 'sopic' },
+    ]
+    const after = accepted(camp(holding('sopic-potion')), use(), dice({ ItemBreaks: [true] }), {}, events)
+    expect(after.party.activeEffects).toEqual([
+      { spell: 'sopic', duration: 'ShortTurns', remainingTurns: rules.duration.shortTurns },
+    ])
+  })
   test('REQ-210: 沈黙していても使える', () => {
     const after = accepted(
       camp({ ...holding('latumofis-potion'), silenced: true, poisoned: true }),
@@ -90,7 +101,6 @@ describe('キャンプで使う', () => {
     ['壊れたアイテム', camp(holding('broken-item')), use(), 'NotUsable'],
     ['戦闘だけの呪文', camp(wearing('ring-of-porfic')), use(), 'ItemNotUsableHere'],
     ['移動中と戦闘の呪文', camp(holding('halito-scroll')), use(), 'ItemNotUsableHere'],
-    ['まだ効果が決まっていない呪文', camp(holding('sopic-potion')), use(), 'PowerNotReady'],
     ['装備していない、戦闘だけの品', camp(holding('ring-of-porfic')), use(), 'ItemNotUsableHere'],
     ['使う者が動けない', camp({ ...holding('dios-potion'), status: 'Paralyzed' }), use(1), 'NotOk'],
     ['相手が死亡している', camp(holding('dios-potion'), { status: 'Dead', hp: 0 }), use(2), 'AllyDead'],
@@ -411,7 +421,7 @@ describe('戦闘で使う', () => {
     ['使う品でない', holding('long-sword'), useAt(), 'NotUsable'],
     ['装備していない', holding('ring-of-porfic'), use, 'NotEquipped'],
     ['REQ-211: 特別な力は使えない', wearing('lords-garb'), use, 'ItemNotUsableHere'],
-    ['まだ効果が決まっていない呪文', holding('sopic-potion'), use, 'PowerNotReady'],
+    ['キャンプだけの呪文', holding('sopic-potion'), use, 'ItemNotUsableHere'],
     ['狙う敵がいない', holding('halito-scroll'), useAt(1), 'NoTarget'],
     ['敵を選んでいない', holding('halito-scroll'), use, 'NoTarget'],
     ['仲間でない', holding('dios-potion'), useOn(99), 'NotInParty'],

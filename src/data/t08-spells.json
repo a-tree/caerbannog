@@ -177,6 +177,64 @@
       ]
     },
     {
+      "id": "sopic",
+      "usableIn": ["Camp"],
+      "target": "Party",
+      "field": null,
+      "duration": "ShortTurns",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": 0
+      },
+      "summary": "しばらくの間、敵に気づかれにくくなる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「短ターン有効」「長ターン有効」「冒険中有効」の印（docs/request.md）。移動画面でだけ働くので、キャンプで唱える"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "AC の変化ではなく、パーティの透明化にする（docs/request.md、REQ-79）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "basopic",
+      "usableIn": ["Camp"],
+      "target": "Party",
+      "field": null,
+      "duration": "LongTurns",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": 0
+      },
+      "summary": "長い間、透明な敵が見える",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「短ターン有効」「長ターン有効」「冒険中有効」の印（docs/request.md）。移動画面でだけ働くので、キャンプで唱える"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "本作独自の呪文。Rogue の Potion of See Invisible の効果（docs/request.md、REQ-81）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "melito",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
@@ -320,6 +378,35 @@
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
           "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "calific",
+      "usableIn": ["Camp"],
+      "target": "Party",
+      "field": null,
+      "duration": "WholeExpedition",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": 0
+      },
+      "summary": "冒険の間、罠と隠しドアを見つけやすくなる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「短ターン有効」「長ターン有効」「冒険中有効」の印（docs/request.md）。移動画面でだけ働くので、キャンプで唱える"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "罠と隠しドアの発見の確率を上げる（docs/request.md、REQ-54）"
         },
         {
           "fields": ["summary"],
@@ -482,6 +569,35 @@
       ]
     },
     {
+      "id": "litofeit",
+      "usableIn": ["Camp"],
+      "target": "Party",
+      "field": null,
+      "duration": "WholeExpedition",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": 0
+      },
+      "summary": "冒険の間、床の罠が作動しない",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「短ターン有効」「長ターン有効」「冒険中有効」の印（docs/request.md）。移動画面でだけ働くので、キャンプで唱える"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "床の罠を避ける（docs/request.md、REQ-56）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "madalto",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
@@ -588,6 +704,35 @@
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
           "note": "原典のこの版は、アンデッドにも効く。ほかの資料と MAKANITO に合わせ、効かないことにする"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "masopic",
+      "usableIn": ["Camp"],
+      "target": "Party",
+      "field": null,
+      "duration": "WholeExpedition",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": 0
+      },
+      "summary": "冒険の間、敵に気づかれず、透明な敵が見える（攻撃するか戦闘に入ると消える）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「短ターン有効」「長ターン有効」「冒険中有効」の印（docs/request.md）。移動画面でだけ働くので、キャンプで唱える"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "AC の変化ではなく、パーティの透明化と See Invisible の効果にする（docs/request.md、REQ-80, 81, 130）"
         },
         {
           "fields": ["summary"],
@@ -802,6 +947,35 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "milwa",
+      "usableIn": ["Combat", "Camp"],
+      "target": "Party",
+      "field": null,
+      "duration": "LongTurns",
+      "effect": {
+        "type": "Lasting",
+        "armorClass": 0
+      },
+      "summary": "長い間、暗闇を照らす",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「短ターン有効」「長ターン有効」「冒険中有効」の印（docs/request.md）。使える場面は LOMILWA と同じ"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "暗闇を照らす（docs/request.md）。長さのほかは LOMILWA と同じ"
         },
         {
           "fields": ["summary"],

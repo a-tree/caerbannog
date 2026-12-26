@@ -281,8 +281,11 @@ describe('REQ-76, 130: 当たった相手', () => {
     const effect = { duration: 'WholeExpedition' as const, remainingTurns: null }
     const edit = ({ save }: Parts) =>
       (save.party.activeEffects = ['masopic', 'lomilwa'].map((spell) => ({ spell, ...effect })))
-    const { game } = perform(aiming({}, { edit }), cast('halito', direction), answers, using)
+    const { game, events } = perform(aiming({}, { edit }), cast('halito', direction), answers, using)
     expect(game.party.activeEffects.map(({ spell }) => spell)).toEqual(['lomilwa'])
+    expect(events.filter(({ type }) => type === 'EffectEnded')).toEqual([
+      { type: 'EffectEnded', spell: 'masopic' },
+    ])
   })
 })
 

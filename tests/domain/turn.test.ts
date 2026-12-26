@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import type { Party } from '../../src/generated/save-data.ts'
 import { newGame, type Phase } from '../../src/domain/game.ts'
 import { advance, canAdvance, execute, type Command } from '../../src/domain/turn.ts'
 import { recordSeen } from '../../src/domain/vision.ts'
@@ -17,7 +18,7 @@ import {
   withPhase,
 } from './games.ts'
 
-// 効果の期限（REQ-94、Issue #11）と、モンスターの行動（Issue #9）に左右されないよう、どちらもない状態で調べる
+// 効果の期限（REQ-94）と、モンスターの行動（Issue #9）に左右されないよう、どちらもない状態で調べる
 const gameIn: typeof sampleIn = (mode, edit) =>
   sampleIn(mode, (game) => {
     if (mode !== 'Combat') game.dungeon?.floors.forEach((floor) => (floor.monsters = []))
@@ -109,6 +110,52 @@ describe('REQ-05: ターンを使う行動', () => {
     )
     // noDice なので、抽選が起きただけで失敗する
     expect(advance(before, context).game.roster).toEqual(before.roster)
+  })
+})
+
+describe('REQ-94: 効果の期限', () => {
+  const effect = (spell: string, duration: 'ShortTurns' | 'LongTurns', remainingTurns: number) => ({
+    ...{ spell, duration, remainingTurns },
+  })
+  const lomilwa = { spell: 'lomilwa', duration: 'WholeExpedition' as const, remainingTurns: null }
+  const wearing = (...effects: Party['activeEffects']) =>
+    freeze(gameIn('Exploration', (g) => (g.party.activeEffects = effects)))
+
+  test('ターンを使うたびに 1 減る。冒険の間の効果は変わらない', () => {
+    const before = wearing(effect('sopic', 'ShortTurns', 2), effect('milwa', 'LongTurns', 9), lomilwa)
+    const result = execute(before, WAIT, context)
+    if (result.type !== 'Accepted') throw new Error(result.reason)
+    expect(result.game.party.activeEffects).toEqual([
+      effect('sopic', 'ShortTurns', 1),
+      effect('milwa', 'LongTurns', 8),
+      lomilwa,
+    ])
+    expect(result.events).toEqual([])
+  })
+  test('残りがなくなったら消えて、知らせる', () => {
+    const before = wearing(effect('sopic', 'ShortTurns', 1), effect('milwa', 'LongTurns', 1), lomilwa)
+    expect(execute(before, WAIT, context)).toMatchObject({
+      game: { party: { activeEffects: [lomilwa] } },
+      events: [
+        { type: 'EffectEnded', spell: 'sopic' },
+        { type: 'EffectEnded', spell: 'milwa' },
+      ],
+    })
+  })
+  test('休憩でも減る', () => {
+    const before = wearing(effect('sopic', 'ShortTurns', 5))
+    const dice = scriptedDice(() => false)
+    expect(execute(before, { type: 'Rest' }, { ...context, dice })).toMatchObject({
+      game: { party: { activeEffects: [{ remainingTurns: 4 }] } },
+    })
+  })
+  test('キャンプに出入りしても減らず、拒否された操作でも減らない', () => {
+    const before = wearing(effect('sopic', 'ShortTurns', 1))
+    const camp = execute(before, { type: 'EnterCamp' }, context)
+    if (camp.type !== 'Accepted') throw new Error(camp.reason)
+    const left = execute(camp.game, LEAVE, context)
+    expect(left).toMatchObject({ game: { party: before.party }, events: [] })
+    expect(execute(before, LEAVE, context).type).toBe('Rejected')
   })
 })
 

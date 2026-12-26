@@ -336,7 +336,7 @@ export function Exploration(props: Props) {
           </div>
         )}
       </div>
-      <PartyStatus game={game} tables={tables} />
+      <PartyStatus {...{ game, session, tables }} />
       <Log lines={log} />
       <p className="prompt" aria-live="polite">
         {pending === 't' && `${game.roster.find(({ id }) => id === shooter)?.name ?? ''}: `}

@@ -1,4 +1,5 @@
 import { spellRange } from '../domain/fieldSpells.ts'
+import { isFading } from '../domain/spells.ts'
 import { createDice } from '../domain/dice.ts'
 import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
 import { findViolations, type Violation } from '../domain/invariants.ts'
@@ -63,6 +64,8 @@ export interface Session {
   readonly check: (command: Command) => Reason | null
   /** 移動画面で唱える呪文と、使う品の、届くマスの数（REQ-71） */
   readonly spellRange: (caster: { readonly level: number }) => number
+  /** 続く効果が、もうすぐ切れるか（REQ-94） */
+  readonly isFading: (effect: { readonly remainingTurns: number | null }) => boolean
   readonly newGame: (options: { readonly confirmed: boolean }) => SessionResult
   /** 受理は「ダウンロードを始めた」の意味。その後の取り消しは、ブラウザから分からない（REQ-115） */
   readonly save: () => SessionResult
@@ -121,6 +124,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       }
     },
     spellRange: (caster) => spellRange(caster, data.rules),
+    isFading: (effect) => isFading(effect, data.rules),
     check: (command) => {
       if (loading) return 'Busy'
       if (!state.game) return 'WrongMode'

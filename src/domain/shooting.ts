@@ -41,7 +41,8 @@ export function shoot(
   const { landsAt, target } = fly(floor, position, direction, rules.range.shooting)
   // 見えない相手のことは、教えない（REQ-81）。MASOPIC の効果は、撃つと消える（REQ-130）
   const isSeen = target !== undefined && visibleMonsters(game, tables).includes(target.id)
-  const fired = dropMasopic(withCharacters(game, spend(member, loaded.item)))
+  const revealed = dropMasopic(withCharacters(game, spend(member, loaded.item)))
+  const fired = revealed.game
   // 戦闘と同じく、先頭のグループの、並び順の番号で決まる1体を狙う
   const group = target?.groups[0]
   const index = game.party.members.indexOf(character) % (group?.members.length ?? 1)
@@ -49,6 +50,7 @@ export function shoot(
   if (!target || !group || !aimed) {
     return accept(dropAmmo(fired, landsAt, attack.ammo, tables), [
       { type: 'ShotMissed', character, seen: false },
+      ...revealed.events,
     ])
   }
 
@@ -66,6 +68,7 @@ export function shoot(
   if (hits === 0) {
     return accept(dropAmmo(fired, landsAt, attack.ammo, tables), [
       { type: 'ShotMissed', character, seen: isSeen },
+      ...revealed.events,
     ])
   }
 
@@ -81,6 +84,7 @@ export function shoot(
     ...killed.events,
     ...fallen.events,
     ...(isNoticed ? [{ type: 'Noticed' as const }] : []),
+    ...revealed.events,
   ])
 }
 

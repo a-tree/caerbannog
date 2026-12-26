@@ -112,6 +112,13 @@ describe('REQ-36: 大文字の移動', () => {
     expect(xOf(ran)).toBe(4)
     expect(ran.after?.turn).toBe(ran.before.turn + 2)
   })
+  test('REQ-94: 効果が切れたら止まる', () => {
+    const ran = run('Right', ({ save }) => {
+      save.party.activeEffects = [{ spell: 'milwa', duration: 'LongTurns', remainingTurns: 4 }]
+    })
+    expect(xOf(ran)).toBe(6)
+    expect(ran.events).toEqual([{ type: 'EffectEnded', spell: 'milwa' }])
+  })
   test('ドアのマスで止まる', () => {
     expect(xOf(run('Right', undefined, ['----------', '|<@.+...>|', '----------']))).toBe(4)
   })

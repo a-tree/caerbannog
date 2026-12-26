@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import type { Game } from '../../src/domain/game.ts'
-import { currentArmorClass } from '../../src/domain/spells.ts'
+import { currentArmorClass, isFading } from '../../src/domain/spells.ts'
 import type { Command } from '../../src/domain/turn.ts'
 import type { Character } from '../../src/generated/save-data.ts'
-import { addMember, gameIn, MODES, queuedDice, tables, withPhase } from './games.ts'
+import { addMember, gameIn, MODES, queuedDice, rules, tables, withPhase } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
 
 // キャンプで唱える呪文と、効果の解除（Issue #84）
@@ -62,13 +62,45 @@ describe('REQ-49, 93: キャンプで唱える', () => {
     ])
     expect(find(after, 1).mp.Priest[3]).toBe(1)
   })
-  test.each(['lomilwa', 'latumapic', 'maporfic'])('%s は冒険の間続き、重ねても1つのまま', (spell) => {
+  test.each([...['lomilwa', 'latumapic', 'maporfic', 'calific', 'litofeit', 'masopic']])(
+    '%s は冒険の間続き、重ねても1つのまま',
+    (spell) => {
+      const events = [told(spell), { type: 'SpellLasts' as const, spell }]
+      const once = accepted(camp(), cast(spell), undefined, {}, events)
+      const twice = accepted(once, cast(spell), undefined, {}, events)
+      for (const { party } of [once, twice])
+        expect(party.activeEffects).toEqual([{ spell, duration: 'WholeExpedition', remainingTurns: null }])
+    },
+  )
+})
+
+describe('REQ-94: 効果の期限', () => {
+  const { shortTurns, longTurns } = rules.duration
+  test.each([
+    ['sopic', 'ShortTurns', shortTurns],
+    ['milwa', 'LongTurns', longTurns],
+    ['basopic', 'LongTurns', longTurns],
+  ] as const)('%s は %s の間続く。重ねると、残りが初めからになる', (spell, duration, turns) => {
     const events = [told(spell), { type: 'SpellLasts' as const, spell }]
+    const fresh = [{ spell, duration, remainingTurns: turns }]
     const once = accepted(camp(), cast(spell), undefined, {}, events)
-    const twice = accepted(once, cast(spell), undefined, {}, events)
-    for (const { party } of [once, twice])
-      expect(party.activeEffects).toEqual([{ spell, duration: 'WholeExpedition', remainingTurns: null }])
+    expect(once.party.activeEffects).toEqual(fresh)
+    const worn = {
+      ...once,
+      party: { ...once.party, activeEffects: [{ spell, duration, remainingTurns: 3 }] },
+    }
+    expect(accepted(worn, cast(spell), undefined, {}, events).party.activeEffects).toEqual(fresh)
   })
+})
+
+// 5ターンは、人間が決めた目安（Issue #100）
+test.each([
+  [6, false],
+  [5, true],
+  [1, true],
+  [null, false],
+])('REQ-94: 残りが %s ターンの効果が、もうすぐ切れるかは %s', (remainingTurns, fading) => {
+  expect(isFading({ remainingTurns }, rules)).toBe(fading)
 })
 
 describe('REQ-101: 唱えられなければ拒否し、MP を減らさない', () => {
