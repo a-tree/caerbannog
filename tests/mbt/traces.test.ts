@@ -341,7 +341,8 @@ function fight({ game }: ModelState, after: ModelState): Step {
 }
 
 /**
- * 比べられないラウンドか。隠れる（Issue #10）と呪文（Issue #11）は、まだ作っていない。
+ * 比べられないラウンドか。呪文（Issue #11）は、まだ作っていない。
+ * 隠れることは、モデルでは見つからず、隠れていても狙われるので、tests/domain で確かめる。
  * 毒・麻痺・石化は、モデルではダメージなしで起きるが、実装ではダメージを受けたときだけなので、tests/domain で確かめる
  */
 function isIncomparableRound({ game }: ModelState, { game: next }: ModelState): boolean {

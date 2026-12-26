@@ -1,10 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Combat",
-  "description": "T-12 戦闘の計算（REQ-83, 91, 132）。式は docs/design/combat.md。逃走の確率は rules.json の combat",
+  "description": "T-12 戦闘の計算（REQ-83, 91, 132〜134, 148, 202）。式は docs/design/combat.md。逃走の確率は rules.json の combat",
   "type": "object",
   "additionalProperties": false,
-  "required": ["initiative", "hit", "damage", "reach", "identification", "beheading", "ward"],
+  "required": [
+    "initiative",
+    "hit",
+    "damage",
+    "reach",
+    "identification",
+    "beheading",
+    "ward",
+    "hiding",
+    "backstab",
+    "dispel"
+  ],
   "properties": {
     "initiative": {
       "type": "object",
@@ -298,6 +309,188 @@
           "minimum": 0,
           "maximum": 100,
           "description": "T-05 の protectsFrom の品を持つ者が、その種類の敵の打撃を防ぐ確率（%）"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "hiding": {
+      "type": "object",
+      "description": "隠れる（REQ-133, 202）。成功する確率は basePercent ＋ レベル ＋ 素早さ − 敵のレベル ＋ クラス。敵のレベルは、参加している敵の最大",
+      "additionalProperties": false,
+      "required": [
+        "basePercent",
+        "percentPerLevel",
+        "agilityBase",
+        "percentPerAgility",
+        "percentPerFoeLevel",
+        "minPercent",
+        "maxPercent",
+        "spotDivisor",
+        "classes",
+        "sources"
+      ],
+      "properties": {
+        "basePercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "基本の確率（%）"
+        },
+        "percentPerLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "レベル1ごとに足す確率（%）"
+        },
+        "agilityBase": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "確率の増減がない素早さ"
+        },
+        "percentPerAgility": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "素早さ1ごとの確率（%）"
+        },
+        "percentPerFoeLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "敵のレベル1ごとに引く確率（%）"
+        },
+        "minPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "確率の下限（%）"
+        },
+        "maxPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "確率の上限（%）"
+        },
+        "spotDivisor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "隠れている者がラウンドごとに見つかる確率は、隠れるのに失敗する確率 ÷ この値"
+        },
+        "classes": {
+          "type": "array",
+          "description": "隠れられるクラス",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "bonusPercent"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": ["Thief", "Ninja"],
+                "description": "クラス"
+              },
+              "bonusPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "クラスによって足す確率（%）"
+              }
+            }
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "backstab": {
+      "type": "object",
+      "description": "バックスタブ（REQ-134）",
+      "additionalProperties": false,
+      "required": ["classes", "sources"],
+      "properties": {
+        "classes": {
+          "type": "array",
+          "description": "クラスごとの強さ",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "hit", "damageMultiplier"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": ["Thief", "Ninja"],
+                "description": "クラス"
+              },
+              "hit": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "命中に足す値"
+              },
+              "damageMultiplier": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "ダメージに掛ける値"
+              }
+            }
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "dispel": {
+      "type": "object",
+      "description": "解呪（REQ-148）。確率は basePercent ＋ レベル − 敵のレベル − クラス",
+      "additionalProperties": false,
+      "required": ["basePercent", "percentPerLevel", "percentPerFoeLevel", "classes", "sources"],
+      "properties": {
+        "basePercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "基本の確率（%）"
+        },
+        "percentPerLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "レベル1ごとに足す確率（%）"
+        },
+        "percentPerFoeLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "敵のレベル1ごとに引く確率（%）"
+        },
+        "classes": {
+          "type": "array",
+          "description": "解呪できるクラス",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "minLevel", "penaltyPercent"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": ["Priest", "Bishop", "Lord"],
+                "description": "クラス"
+              },
+              "minLevel": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "使えるようになるレベル"
+              },
+              "penaltyPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "クラスによって引く確率（%）"
+              }
+            }
+          }
         },
         "sources": {
           "$ref": "#/$defs/Sources"

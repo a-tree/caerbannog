@@ -4,6 +4,7 @@ import type { MonsterParty } from '../../src/generated/save-data.ts'
 import {
   actionItems,
   aimItems,
+  allyItems,
   commanders,
   foeGroups,
   friendlyItems,
@@ -72,6 +73,38 @@ test('確認の一覧に、狙うグループの番号を示す', () => {
   ]
   const game = fighting([orcs(true, 'Ok'), orcs(true, 'Ok')], 2)
   expect(orderLines(game, orders, tables)).toEqual(['魔法使いティム: 戦う → 2', '2人目: 防御'])
+})
+test('REQ-133〜135, 148, 151: クラスでできる行動だけを出す。隠れている間は、戦う代わりにバックスタブになる', () => {
+  const game = fighting([orcs(true, 'Ok')], 4)
+  const idsOf = (id: number, change: Partial<Game['roster'][number]>, hidden: number[] = []) => {
+    const roster = game.roster.map((c) => (c.id === id ? { ...c, ...change } : c))
+    const combat = game.combat && { ...game.combat, hiddenCharacters: hidden }
+    const member = roster.find((c) => c.id === id)
+    if (!member) throw new Error(`${id} がいない`)
+    return actionItems({ ...game, roster, combat }, member, tables).map((item) =>
+      item.disabled === undefined ? item.id : `${item.id}×`,
+    )
+  }
+  expect(idsOf(1, { class: 'Mage' })).toEqual(['fight', 'defend', 'flee'])
+  expect(idsOf(1, { class: 'Thief' })).toEqual(['fight', 'hide', 'defend', 'flee'])
+  expect(idsOf(4, { class: 'Ninja' }, [4])).toEqual(['backstab', 'defend', 'flee'])
+  expect(idsOf(1, { class: 'Fighter' })).toEqual(['fight', 'cover', 'defend', 'flee'])
+  expect(idsOf(4, { class: 'Fighter' })).toEqual(['fight×', 'cover×', 'defend', 'flee'])
+  expect(idsOf(4, { class: 'Priest' })).toEqual(['fight×', 'dispel', 'defend', 'flee'])
+  expect(idsOf(1, { class: 'Bishop', level: 3 })).toEqual(['fight', 'dispel×', 'defend', 'flee'])
+})
+test('REQ-151: かばえるのは、死亡していない、自分以外の仲間', () => {
+  const game = fighting([orcs(true, 'Ok')], 4)
+  const roster = game.roster.map((c) => ({
+    ...c,
+    class: 'Fighter' as const,
+    status: c.id === 3 ? ('Dead' as const) : c.status,
+  }))
+  const [first] = roster
+  if (!first) throw new Error('誰もいない')
+  expect(allyItems({ ...game, roster }, first, tables).map(({ id }) => id)).toEqual(['2', '4'])
+  const orders = [{ character: 1, action: { type: 'Cover' as const, ally: 2 } }]
+  expect(orderLines(game, orders, tables)).toEqual(['魔法使いティム: 2人目をかばう'])
 })
 test('REQ-131: 「やめる」を先頭に置く。入れ替われなければ、理由を示す', () => {
   expect(friendlyItems(() => null).map(({ command, disabled }) => [command.type, disabled])).toEqual([

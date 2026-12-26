@@ -94,6 +94,8 @@ export type Question =
       readonly kind: 'MemberInitiative' | 'MemberHits' | 'MemberDamage' | 'Identifies' | 'IdentifiedGroup'
       readonly character: number
     }
+  // 隠れる、見つかる（1人ごと）、解呪（敵1体ごと）。character は、隠れるか解呪する味方
+  | { readonly kind: 'Hides' | 'Spotted' | 'Dispels'; readonly character: number }
   // 首切りと、種類への防御。character は、首をはねる味方か、打撃を受ける味方
   | { readonly kind: 'MemberBeheads' | 'MonsterBeheads' | 'WardHolds'; readonly character: number }
   | {

@@ -44,6 +44,12 @@ export const shortClass = (c: Member): string =>
 export const conditionOf = (c: Member): string =>
   [STATUSES[c.status], ...(c.poisoned ? ['毒'] : []), ...(c.silenced ? ['沈黙'] : [])].join(' ')
 
+/** 戦闘で、隠れているか、見つかって狙われているか（REQ-133, 202） */
+export function stealthOf({ combat }: Game, { id }: Member): readonly string[] {
+  if (combat?.hiddenCharacters.includes(id)) return ['隠れている']
+  return combat?.exposedCharacters.includes(id) ? ['見つかった'] : []
+}
+
 /** 名簿の1行 */
 export function summaryOf(c: Member, tables: Tables): string {
   const race = rowOf(tables.races.races, c.race).name

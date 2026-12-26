@@ -6,7 +6,7 @@ import { fitsClass, isCursedFor } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
 import { isValidName, normalizeName } from './name.ts'
-import { isDead, isWiped } from './party.ts'
+import { isDead, isDown, isWiped, membersOf } from './party.ts'
 import type { Context } from './result.ts'
 import { missingForGoal } from './scenario.ts'
 import { usedSlots } from './warp.ts'
@@ -528,5 +528,9 @@ function checkCombat(game: Game, { limits }: Data['rules'], report: Report): voi
   if (isWiped(game) || foes.length === 0) report('INV-16', '戦える者が、味方か敵にいない')
   if (foes.flatMap(({ groups }) => groups).length > limits.enemyGroups) {
     report('INV-29', '戦闘に参加する敵のグループが多すぎる')
+  }
+  const hiders = membersOf(game).filter((c) => !isDown(c) && (c.class === 'Thief' || c.class === 'Ninja'))
+  if (game.combat.hiddenCharacters.some((id) => !hiders.some((c) => c.id === id))) {
+    report('INV-30', '隠れられない者が隠れている')
   }
 }

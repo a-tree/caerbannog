@@ -29,7 +29,10 @@ export interface CombatState {
   /** 友好的だった参加者。抜けたときに戻す（REQ-159） */
   readonly wasFriendly: readonly number[]
   readonly summoned: DeepReadonly<MonsterGroup[]>
+  /** 隠れている者。敵に狙われない（REQ-133, 202） */
   readonly hiddenCharacters: readonly number[]
+  /** 前のラウンドで姿を現した者。このラウンドの間、後列でも狙われる（REQ-202） */
+  readonly exposedCharacters: readonly number[]
   /** 開始時に死亡していた者（REQ-109） */
   readonly deadAtStart: readonly number[]
   /** CombatOnly の呪文の ID */

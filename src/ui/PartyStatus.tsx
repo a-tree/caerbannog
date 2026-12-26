@@ -1,16 +1,11 @@
 import { armorClass } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import { conditionOf, shortClass } from './labels.ts'
+import { conditionOf, shortClass, stealthOf } from './labels.ts'
 
 /** パーティの状態と、有効な効果。移動画面、街、キャンプに出す（docs/design/ui.md） */
-export function PartyStatus({
-  game: { party, roster },
-  tables,
-}: {
-  readonly game: Game
-  readonly tables: Tables
-}) {
+export function PartyStatus({ game, tables }: { readonly game: Game; readonly tables: Tables }) {
+  const { party, roster } = game
   const members = party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
   if (members.length === 0) return <p>パーティに誰もいません</p>
   return (
@@ -34,7 +29,7 @@ export function PartyStatus({
               <td>
                 {c.hp}/{c.maxHp}
               </td>
-              <td>{conditionOf(c)}</td>
+              <td>{[conditionOf(c), ...stealthOf(game, c)].join(' ')}</td>
             </tr>
           ))}
         </tbody>

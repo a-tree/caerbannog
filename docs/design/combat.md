@@ -2,16 +2,17 @@
 
 何が起きるかの正は [requirements.md](../requirements/requirements.md) の「戦闘」、値の正は T-12（[t12-combat.json](../../src/data/t12-combat.json)）、T-03、T-05、T-09。ここには式と、行動を決める順を書く。式は、断りがなければ Wizardry I（Apple II 版の逆コンパイル）のもの。
 
-実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)。
+実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)。
 
 ## ラウンドの順
 
 1. 味方の行動の順番を、並び順に決める
 2. 敵の行動を、前のグループから順に決める。打撃が届くか、誰を狙うか、行動の順番
 3. 順番の小さい者から行動する。同じなら、味方（並び順）、敵（グループの順）の順
-4. 毒と、持っている品による HP の増減 → 全滅の判定 → 倒した敵を除く（全滅した組は階からも消え、そのマスは空く）→ 勝利の判定
-5. 続くなら、敵の HP の回復 → 正体を見破る判定
-6. `MonsterTurn` → `JoinCombat`（[ADR 0002](../adr/0002-game-state-transitions.md)）
+4. ラウンドの初めから隠れていた者が、見つかるかの判定
+5. 毒と、持っている品による HP の増減 → 全滅の判定 → 倒した敵を除く（全滅した組は階からも消え、そのマスは空く）→ 勝利の判定
+6. 続くなら、敵の HP の回復 → 正体を見破る判定
+7. `MonsterTurn` → `JoinCombat`（[ADR 0002](../adr/0002-game-state-transitions.md)）
 
 - 奇襲したときの最初のラウンドと、逃走に成功したラウンドでは、2 を行わない
 - 逃走に失敗したラウンドでは、1 を行わない
@@ -54,6 +55,21 @@
 - HP の増減する品は、毒の分と足し合わせてから、1回で増減させる
 - 敵の回復は、T-09 の `regeneration` ずつ。HP のダイスの最大（個数 × 面 ＋ 加算）を超えない
 
+## クラスごとの行動
+
+値は T-12 の `hiding`、`backstab`、`dispel`。
+
+| 項目 | 式 |
+| --- | --- |
+| 隠れる | 50% ＋ 3% × レベル ＋ 3% ×（素早さ − 10）− 2% × 敵のレベル ＋ クラス（NINJA は 15%）。5〜95% に収める。敵のレベルは、参加している敵の `hp.count` の最大 |
+| 見つかる | （100% − 隠れる確率）÷ 2。行動可能な敵が1体もいなければ、判定しない |
+| バックスタブ | THIEF は命中 ＋4 でダメージ2倍、NINJA は命中 ＋6 で3倍。打撃の回数、眠っている敵と種類への倍率、首切りは「戦う」と同じで、倍率は掛け合わせる |
+| 解呪 | 50% ＋ 5% × レベル − 10% × 敵のレベル − クラス（BISHOP は 20%、LORD は 40%）。1体ごとに判定する。下限と上限はない |
+
+- 敵が狙うのは「隠れていない前列」と「前のラウンドで姿を現した者」。誰もいなければ、敵は打撃をしない
+- 敵の打撃は、狙った者が隠れていれば無効 → かばう者がいれば、その者に替える → 種類への防御、の順に処理する
+- かばう者は行動の順番を持たず、ラウンドの初めから、行動できる間だけ効く。受けるダメージの倍率は [rules.json](../../src/data/rules.json) の `coverDamageMultiplier`
+
 ## 武器の射程
 
 Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `reach.unarmed`。
@@ -88,4 +104,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文、使う、隠れる、バックスタブ、かばう、解呪、召喚、敵の行動（ブレス、呪文、仲間を呼ぶ、逃げ出す、グループの前進）。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。呪文、使う、召喚、敵の行動（ブレス、呪文、仲間を呼ぶ、逃げ出す、グループの前進）。

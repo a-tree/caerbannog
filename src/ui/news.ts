@@ -23,7 +23,14 @@ export function homecomingNews(events: readonly GameEvent[], game: Game, tables:
     type === 'MonsterAttacked' ||
     type === 'TargetGone' ||
     type === 'AttackWarded' ||
-    type === 'FoeBeheaded'
+    type === 'FoeBeheaded' ||
+    type === 'Hid' ||
+    type === 'HideFailed' ||
+    type === 'TargetLost' ||
+    type === 'HiderSpotted' ||
+    type === 'Backstabbed' ||
+    type === 'Covered' ||
+    type === 'Dispelled'
   return [
     ...newsOf(
       events.filter((event) => !isResult(event) && !isBlow(event)),
@@ -154,6 +161,22 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}は${foeName(event.foe, game, tables)}の首をはねた！`
     case 'TargetGone':
       return `${nameOf(event.character)}の狙った敵は、もう倒れていた`
+    case 'Hid':
+      return `${nameOf(event.character)}は物陰に隠れた`
+    case 'HideFailed':
+      return `${nameOf(event.character)}は隠れられなかった`
+    case 'TargetLost':
+      return `${foeName(event.foe, game, tables)}は${nameOf(event.character)}を見失った`
+    case 'HiderSpotted':
+      return `隠れていた${nameOf(event.character)}が見つかった！`
+    case 'Backstabbed':
+      return `${nameOf(event.character)}は闇から襲いかかった！`
+    case 'Covered':
+      return `${nameOf(event.character)}は${nameOf(event.ally)}をかばった`
+    case 'Dispelled': {
+      const attempt = `${nameOf(event.character)}は${foeName(event.foe, game, tables)}に解呪を試みた`
+      return event.count === 0 ? `${attempt}が、効かなかった` : `${attempt}。${event.count}体を消し去った！`
+    }
     case 'Reinforced':
       return '別のモンスターが戦闘に加わった！'
     case 'Fled':

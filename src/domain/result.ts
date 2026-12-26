@@ -64,6 +64,12 @@ export type Reason =
   | 'OutOfReach'
   | 'NoAmmo'
   | 'NoTarget'
+  | 'AlreadyHidden'
+  | 'NotHidden'
+  | 'StillHidden'
+  | 'NotInFront'
+  | 'AllyDead'
+  | 'LevelTooLow'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 /** 逃げられなかった理由。抽選に外れた、逃げるマスがない、トラバサミに挟まれている（REQ-87, 88） */
@@ -165,6 +171,18 @@ export type GameEvent =
   | { readonly type: 'Beheaded'; readonly character: number }
   /** 味方が敵の首をはねた */
   | { readonly type: 'FoeBeheaded'; readonly character: number; readonly foe: Foe }
+  // クラスごとの行動（REQ-133, 134, 148, 151, 202）
+  | { readonly type: 'Hid' | 'HideFailed'; readonly character: number }
+  /** 狙っていた相手が、打撃の前に隠れた */
+  | { readonly type: 'TargetLost'; readonly foe: Foe; readonly character: number }
+  /** 隠れている者が、敵に見つかった */
+  | { readonly type: 'HiderSpotted'; readonly character: number }
+  /** 続けて MemberAttacked が並ぶ */
+  | { readonly type: 'Backstabbed'; readonly character: number }
+  /** character が ally への打撃を引き受けた。続けて、その打撃が並ぶ */
+  | { readonly type: 'Covered'; readonly character: number; readonly ally: number }
+  /** count は、消し去った数。効かなければ 0 */
+  | { readonly type: 'Dispelled'; readonly character: number; readonly foe: Foe; readonly count: number }
   | { readonly type: 'Reinforced' }
   | { readonly type: 'Fled' }
   /** 狙ったグループが、順番の来る前に全滅していた（REQ-91） */
