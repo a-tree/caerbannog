@@ -223,7 +223,10 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
       if (memberOf(now, id)?.status !== 'Ok') return accept(now)
       if (action.type === 'Hide') return hide(now, id, context)
       const { type, target } = action
-      if (type === 'Dispel') return dispel(now, id, target, context)
+      if (type === 'Dispel') {
+        const aimed = engaged(now).find((party) => party.id === target.monsterParty)
+        return settleBoss(dispel(now, id, target, context), aimed)
+      }
       return strike(now, id, place, target, numberOf(groups, target), type === 'Backstab', context)
     }
     return [{ order, act }]
@@ -301,13 +304,18 @@ function strike(
   return hp === 0 ? afterKill(struck, party, row.xp) : struck
 }
 
-/** 倒した者は、ラウンドの終わりまで hp 0 で残す。ボスなら、その時点で目的を果たす（REQ-143） */
+/** 倒した者は、ラウンドの終わりまで hp 0 で残す */
 function afterKill({ game, events }: Accepted, party: MonstersView, xp: number): Accepted {
   const combat = combatOf(game)
   const counted: Game = { ...game, combat: { ...combat, xp: combat.xp + xp } }
-  if (!party.boss || engaged(counted).some(({ id }) => id === party.id)) return accept(counted, events)
-  const defeated = defeatBoss(counted)
-  return accept(defeated.game, [...events, ...defeated.events])
+  return settleBoss(accept(counted, events), party)
+}
+
+/** party は、行動の前にいた相手。ボスのいる組で、もう誰も残っていなければ、その時点で目的を果たす（REQ-143） */
+function settleBoss(result: Accepted, party: MonstersView | undefined): Accepted {
+  if (!party?.boss || engaged(result.game).some(({ id }) => id === party.id)) return result
+  const defeated = defeatBoss(result.game)
+  return accept(defeated.game, [...result.events, ...defeated.events])
 }
 
 /** 狙う相手と順番を、ラウンドの初めに決める。狙うのは、隠れていない前列と、姿を現した者（REQ-202） */

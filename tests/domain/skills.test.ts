@@ -526,18 +526,48 @@ describe('REQ-148: 解呪', () => {
     expect(events).toMatchObject([{ type: 'Dispelled', count: 0 }])
     expect(foesOf(game)).toEqual([group(8, 'Asleep')])
   })
-  test('ボスのいる組には効かない', () => {
-    const start = fighting([PRIEST], { groups: [group(8, 'Asleep')] }, undead())
-    const { dungeon } = start
-    if (!dungeon) throw new Error('ダンジョンがない')
-    const floors = dungeon.floors.map((floor) => ({
-      ...floor,
-      monsters: floor.monsters.map((party) => ({ ...party, boss: true })),
-    }))
-    const { dice } = queuedDice({ ...acting, ...seen(1) })
-    const context = { dice, rules, tables: undead(), createDungeon: noDungeon }
-    const result = execute({ ...start, dungeon: { ...dungeon, floors } }, round(dispel()), context)
-    expect(result).toMatchObject({ type: 'Accepted', events: [{ type: 'Dispelled', count: 0 }] })
+  describe('ボスのいる組', () => {
+    /** m1 はアンデッド、m2 は違う */
+    const using = undead()
+    const facingBoss = (groups: Group[]) => {
+      const start = fighting([PRIEST], { groups }, using)
+      const { dungeon, scenario } = start
+      if (!dungeon || !scenario) throw new Error('ダンジョンがない')
+      const floors = dungeon.floors.map((floor) => ({
+        ...floor,
+        monsters: floor.monsters.map((party) => ({ ...party, boss: true, letter: rules.boss.letter })),
+      }))
+      const goal = { ...scenario.goal, boss: { monsterId: 'm2', defeated: false } }
+      return { ...start, dungeon: { ...dungeon, floors }, scenario: { ...scenario, goal } }
+    }
+    const lord = { ...group(8, 'Asleep'), monsterId: 'm2' }
+    const answers = { ...acting, Dispels: [true] }
+    test('手下のアンデッドは消せる。ボスが残っていれば、目的は果たしていない', () => {
+      const { game } = perform(
+        facingBoss([lord, group(8, 'Asleep')]),
+        round(dispel(1)),
+        { ...answers, ...seen(1) },
+        using,
+      )
+      expect(foesOf(game)).toEqual([lord])
+      expect(game.scenario?.status).toBe('Active')
+    })
+    test('最後の者を消したら、ボスを倒したことになる', () => {
+      const reward = {
+        ChestTrapKind: [0],
+        ChestGold: [2, 3],
+        ChestGoldMultiplier: [1],
+        ChestHasItem: [false],
+      }
+      const { game, events } = perform(
+        facingBoss([group(8, 'Asleep')]),
+        round(dispel()),
+        { ...answers, ...reward },
+        using,
+      )
+      expect(typesOf(events)).toEqual(['Dispelled', 'GoalFulfilled', 'CombatWon', 'ChestLeft'])
+      expect(game.scenario).toMatchObject({ status: 'GoalMet', goal: { boss: { defeated: true } } })
+    })
   })
   test('後列からも、どのグループにもできる。クラスとレベルが足りなければ拒否する', () => {
     const groups = [1, 2, 3, 4].map(() => group(8, 'Asleep'))
