@@ -1,21 +1,31 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import type { Game } from '../domain/game.ts'
+import type { GameEvent } from '../domain/turn.ts'
 import { Members } from './Members.tsx'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf } from './messages.ts'
+import { addLines, homecomingNews, newsOf } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { Reorder, reorderItem } from './Reorder.tsx'
 import { CampSpells, CancelEffects } from './CampSpells.tsx'
 import type { TownProps } from './Town.tsx'
+import { TrailContext } from './trail.ts'
 
 interface Props extends TownProps {
   readonly onScenario: () => void
   readonly onSystem: () => void
+  /** 移動画面のメッセージ */
+  readonly log: readonly string[]
+  readonly onLog: (log: readonly string[]) => void
+  /** 呪文で、別のマスに着いた */
+  readonly onLand: () => void
 }
 
 /** キャンプ（REQ-49） */
 export function Camp(props: Props) {
-  const { game, session, tables, onMessage, onScenario, onSystem } = props
+  const { game, session, tables, onMessage, onScenario, onSystem, log, onLog, onLand } = props
+  const trail = useContext(TrailContext)
   const [place, setPlace] = useState<'Camp' | keyof typeof SCREENS>('Camp')
   const go = (next: typeof place) => {
     onMessage('')
@@ -24,12 +34,25 @@ export function Camp(props: Props) {
   const leave = () => {
     onMessage(messageOf(session.dispatch({ type: 'LeaveCamp' })))
   }
+  /** 呪文で、キャンプを出た（REQ-98） */
+  const depart = (events: readonly GameEvent[], after: Game) => {
+    trail.clear()
+    if (after.mode === 'Town') {
+      onLog([])
+      onMessage(homecomingNews(events, after, tables).join('。'))
+      return
+    }
+    onMessage('')
+    onLog(addLines(log, newsOf(events, after, tables)))
+    onLand()
+  }
   const screen = () => {
     if (place !== 'Camp') {
       const Screen = SCREENS[place]
       return (
         <Screen
           {...{ game, session, tables, onMessage }}
+          onDepart={depart}
           onClose={() => {
             go('Camp')
           }}

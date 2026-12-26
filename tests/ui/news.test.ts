@@ -341,6 +341,13 @@ test('REQ-95: 階の地図が分かったことを知らせる', () => {
   ])
 })
 
+test('REQ-98, 138: 呪文で移ったことを知らせる', () => {
+  expect(news({ type: 'Relocated', to: 'RandomCell' }, { type: 'Relocated', to: 'ReturnPoint' })).toEqual([
+    'パーティは別の場所へ飛んだ',
+    'パーティは帰り道へ運ばれた',
+  ])
+})
+
 test('街に戻ったときも、品が壊れたことは知らせる', () => {
   const user = { character: 1 } as const
   const lines = homecomingNews(

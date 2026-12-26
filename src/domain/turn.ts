@@ -15,6 +15,7 @@ import { executeInn, type InnCommand } from './inn.ts'
 import { enterDungeon, executeMovement, swapWith, type MovementCommand } from './movement.ts'
 import { deadMembers, hasAbleMember, isDead } from './party.ts'
 import { canSee } from './pursuit.ts'
+import { followThrough, type Relocation } from './relocation.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
@@ -96,7 +97,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'Wait':
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
-      return settle(game, { ...accept(game), next: 'Stay' }, context)
+      return settle(deadMembers(game), { ...accept(game), next: 'Stay' }, context)
     case 'Search':
     case 'Shoot':
     case 'CastInField':
@@ -105,7 +106,9 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
       const result = useSkill(game, command, context)
-      return result.type === 'Rejected' ? result : settle(game, { ...result, next: 'Stay' }, context)
+      return result.type === 'Rejected'
+        ? result
+        : settle(deadMembers(game), { ...result, next: 'Stay' }, context)
     }
     // 行動可能な者がいなくてもできる（REQ-168）
     case 'Rest':
@@ -129,12 +132,13 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       const met = command.type === 'Move' ? meet(game, command, context) : undefined
       if (met) return met
       const result = act(game, command, context)
-      return result.type === 'Rejected' ? result : settle(game, result, context)
+      return result.type === 'Rejected' ? result : settle(deadMembers(game), result, context)
     }
     case 'ResolveRound': {
       if (game.mode !== 'Combat') return reject('WrongMode')
       const result = fightRound(game, command.actions, context)
-      return result.type === 'Rejected' ? result : endRound(game, result, context)
+      if (result.type === 'Rejected') return result
+      return 'next' in result ? settle(result.deadBefore, result, context) : endRound(game, result, context)
     }
     case 'Flee': {
       if (game.mode !== 'Combat') return reject('WrongMode')
@@ -142,7 +146,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       const fled = tryFlee(game, context)
       return typeof fled === 'string'
         ? endRound(game, failToFlee(game, fled, context), context)
-        : settle(game, fled, context)
+        : settle(deadMembers(game), fled, context)
     }
     case 'StartCreation':
     case 'ChangeClass':
@@ -175,8 +179,13 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return reorder(game, command)
     case 'CastInCamp':
-    case 'CancelEffect':
-      return game.mode === 'Camp' ? executeCampSpell(game, command, context) : reject('WrongMode')
+    case 'CancelEffect': {
+      if (game.mode !== 'Camp') return reject('WrongMode')
+      const released = executeCampSpell(game, command, context)
+      if (released.type === 'Rejected') return released
+      const result = followThrough(released, context)
+      return 'next' in result ? leaveCampBySpell(result, context) : result
+    }
   }
 }
 
@@ -195,7 +204,7 @@ function answerFriendly(
       return startCombat(asked, monsterParty, false, context)
     case 'PassFriendly': {
       const result = swapWith(asked, monsterParty, pickUp, context)
-      return result.type === 'Rejected' ? result : settle(asked, result, context)
+      return result.type === 'Rejected' ? result : settle(deadMembers(asked), result, context)
     }
   }
 }
@@ -250,9 +259,8 @@ function act(
   }
 }
 
-/** 着いた後を片付けて、turn を進める。before は操作の前。全滅するか街に戻るなら、ターンの終わりの処理はしない */
-function settle(before: Game, { game, events, next }: Arrival, context: Context): Accepted {
-  const deadBefore = deadMembers(before)
+/** 着いた後を片付けて、turn を進める。deadBefore は、操作の前（呪文で戦闘を抜けたなら、その直前）の deadMembers。全滅するか街に戻るなら、ターンの終わりの処理はしない */
+function settle(deadBefore: readonly number[], { game, events, next }: Arrival, context: Context): Accepted {
   const rested = { ...game, consecutiveRests: 0 }
   const advanced = { ...rested, turn: rested.turn + 1 }
   const home = wipeOut(advanced, deadBefore, context)
@@ -266,6 +274,17 @@ function settle(before: Game, { game, events, next }: Arrival, context: Context)
   // 毒か品で全滅したら、もう登録する場所にいない
   if (next === 'Stay' || ended.game.mode === 'Town') return accept(ended.game, told)
   return accept({ ...ended.game, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, told)
+}
+
+/** キャンプの呪文で着いた後を片付ける。turn は進まず、モンスターも行動しない */
+function leaveCampBySpell({ game, events, next, deadBefore }: Relocation, context: Context): Accepted {
+  const rested = { ...game, consecutiveRests: 0 }
+  const home =
+    wipeOut(rested, deadBefore, context) ?? (next === 'Town' ? returnToTown(rested, context) : undefined)
+  if (home) return accept(home.game, [...events, ...home.events])
+  const seen = recordSeen(rested, context.tables)
+  if (typeof next === 'string') return accept(seen, events)
+  return accept({ ...seen, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: false } }, events)
 }
 
 /** Hostile のモンスターパーティに見られているか（REQ-126） */

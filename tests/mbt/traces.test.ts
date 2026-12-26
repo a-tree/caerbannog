@@ -263,6 +263,32 @@ const ACTIONS: Record<string, Run> = {
     return run(met.game, { type: 'PassFriendly' })
   },
   resolveRound: fight,
+  castLoktofeitInCamp: ({ game }, after) =>
+    castKnowing('loktofeit', game, after, (character) => ({
+      ...{ type: 'CastInCamp', character, spell: 'loktofeit' },
+    })),
+  // モデルの WrongClass は、実装では、その呪文を覚えていないことにあたる
+  rejectCastLoktofeit: ({ game }, { picks: { c } }) => {
+    if (c === undefined) throw new Error('唱える者が分からない')
+    const before = toGame(game)
+    const isPriest = game.roster.get(c)?.class.tag === 'Priest'
+    const start = {
+      ...before,
+      roster: before.roster.map((m) => ({ ...m, knownSpells: isPriest ? ['loktofeit'] : [] })),
+    }
+    const { result } = run(start, { type: 'CastInCamp', character: c, spell: 'loktofeit' }, firstLevel)
+    const isUnknown = result.type === 'Rejected' && result.reason === 'SpellUnknown'
+    return { result: isUnknown ? { type: 'Rejected', reason: 'WrongClass' as const } : result, game: before }
+  },
+  // ほかの者は防御する。敵より先に唱える
+  castMalorInCombat: ({ game }, after) =>
+    castKnowing('malor', game, after, (character, start) => ({
+      type: 'ResolveRound',
+      actions: ableMembers(start).map(({ id }) => ({
+        character: id,
+        action: id === character ? { type: 'Cast', spell: 'malor' } : { type: 'Defend' },
+      })),
+    })),
   flee: ({ game }, after) => {
     const { dest } = after.picks
     if (!dest) throw new Error('逃げた先が分からない')
@@ -330,6 +356,45 @@ const ACTIONS: Record<string, Run> = {
     ),
   newGame: (before) => withSession(before, (session) => session.newGame({ confirmed: true })),
   rejectNewGame: (before) => withSession(before, (session) => session.newGame({ confirmed: false })),
+}
+
+/** モデルは呪文のレベルを区別しないので、どの呪文もレベル1の MP で唱える */
+const firstLevel: Context = {
+  ...context,
+  tables: {
+    ...tables,
+    spellLearning: {
+      ...tables.spellLearning,
+      spells: tables.spellLearning.spells.map((row) => ({ ...row, level: 1 })),
+    },
+  },
+}
+/** 1つの呪文だけを全員に覚えさせて唱える */
+function castKnowing(
+  spell: string,
+  game: ModelState['game'],
+  after: ModelState,
+  commandOf: (character: number, start: Game) => Command,
+): Step {
+  const { c: character, dest } = after.picks
+  if (character === undefined) throw new Error('唱える者が分からない')
+  const before = toGame(game)
+  const start = { ...before, roster: before.roster.map((c) => ({ ...c, knownSpells: [spell] })) }
+  const dice: Dice = {
+    chance: ({ kind }) => {
+      if (kind === 'MonsterHits') return false
+      throw new Error(`想定していない抽選: ${kind}`)
+    },
+    pick: ({ kind }, candidates) => {
+      const cell = candidates.find((c) => JSON.stringify(c) === JSON.stringify(dest))
+      const chosen = kind === 'TeleportCell' ? cell : candidates[0]
+      if (chosen === undefined) throw new Error(`着いた先が、候補にない: ${JSON.stringify(candidates)}`)
+      return chosen
+    },
+    roll: ({ kind }, min, max) => (kind === 'MonsterInitiative' ? max : min),
+  }
+  const step = run(start, commandOf(character, start), { ...firstLevel, dice, createDungeon: shapeOf(after) })
+  return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
 }
 
 /** 比べる前に、覚えている呪文を元に戻す。モデルは、覚えている呪文を区別しない */
@@ -457,6 +522,7 @@ const COMBAT_ACTIONS: Record<string, (before: ModelState, after: ModelState) => 
   resolveRound: isIncomparableRound,
   fleeFails: isIncomparableRound,
   flee: hasFoeBeyondWall,
+  castMalorInCombat: () => false,
   joinCombat: hasFoeBeyondWall,
   reinforcementWaits: hasFoeBeyondWall,
 }
@@ -554,10 +620,7 @@ function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState)
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
   8: ['move', 'restAndAmbush'],
-  11: [
-    ...['castBuffInCamp', 'castLoktofeitInCamp', 'castMalorInCombat', 'placeMarker'],
-    'rejectCastLoktofeit',
-  ],
+  11: [...['castBuffInCamp', 'placeMarker']],
 }
 
 const without = (all: readonly number[], removed: readonly number[]) =>
@@ -737,8 +800,11 @@ describe('モデルと同じ結果になる', () => {
     } else if (after.action in COMBAT_ACTIONS) {
       const old = toGame(before.game)
       const isWon = after.action === 'resolveRound' && after.game.mode.tag === 'Exploration'
-      expect(simplifyCombat(forgetUnmodeled(game), old, isWon)).toEqual(
-        simplifyCombat(toGame(after.game), old, isWon),
+      // モデルでは、呪文で着いたマスのイベントA が、お金も与える。実装では品だけ（REQ-104）
+      const getsGold =
+        isWon || after.game.scenario.occurredEvents.length > before.game.scenario.occurredEvents.length
+      expect(simplifyCombat(forgetUnmodeled(game), old, getsGold)).toEqual(
+        simplifyCombat(toGame(after.game), old, getsGold),
       )
       if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
     } else if (after.action === 'changeClass') {

@@ -25,6 +25,7 @@ import { attackOf, delayOf, memberHitChance, monsterHitChance, reachChance } fro
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
+import { followThrough, type Relocation } from './relocation.ts'
 import { giveRewards, recordFallen } from './reward.ts'
 import {
   accept,
@@ -158,8 +159,8 @@ function actionProblem(
 
 // --- ラウンド ------------------------------------------------------------------
 
-/** 双方の行動。毒と勝敗の判定（closeRound）は、呼ぶ側が続けて行う */
-export function fightRound(game: Game, actions: Actions, context: Context): Accepted | Rejected {
+/** 双方の行動。毒と勝敗の判定（closeRound）は、呼ぶ側が続けて行う。呪文で抜けたら、着いた結果を返す */
+export function fightRound(game: Game, actions: Actions, context: Context): Accepted | Relocation | Rejected {
   const able = ableMembers(game).map(({ id }) => id)
   for (const { character, action } of actions) {
     const member = memberOf(game, character)
@@ -176,10 +177,10 @@ export function fightRound(game: Game, actions: Actions, context: Context): Acce
 /** 1人か1体の行動。order の小さい順に行う */
 interface Turn {
   readonly order: number
-  readonly act: (game: Game) => Accepted
+  readonly act: (game: Game) => Accepted | Relocation
 }
 
-function resolve(game: Game, actions: Actions, context: Context): Accepted {
+function resolve(game: Game, actions: Actions, context: Context): Accepted | Relocation {
   const stances: Stances = {
     defending: new Set(actions.filter(({ action }) => action.type === 'Defend').map((a) => a.character)),
     covers: membersInOrder(game).flatMap(({ id }) => {
@@ -198,6 +199,8 @@ function resolve(game: Game, actions: Actions, context: Context): Accepted {
   let current: Game = { ...game, combat: { ...combatOf(game), exposedCharacters: [] } }
   for (const { act } of turns) {
     const result = act(current)
+    // 呪文で抜けたので、残りの者は行動しない
+    if ('next' in result) return { ...result, events: [...events, ...result.events] }
     current = revealDown(result.game)
     events.push(...result.events)
   }
@@ -226,16 +229,17 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
     if (!action || action.type === 'Defend' || action.type === 'Cover') return []
     const rolled = dice.roll({ kind: 'MemberInitiative', character: id }, 0, memberSides - 1)
     const order = Math.min(memberMax, Math.max(memberMin, rolled + delayOf(attributes.agility, tables)))
-    const act = (now: Game): Accepted => {
+    const act = (now: Game): Accepted | Relocation => {
       // 順番が来る前に、行動できなくなった（REQ-91）
       if (memberOf(now, id)?.status !== 'Ok') return accept(now)
       if (action.type === 'Hide') return hide(now, id, context)
       if (action.type === 'Cast' || action.type === 'Use') {
-        const result =
+        const released =
           action.type === 'Cast'
             ? cast(now, id, place, action, context)
             : useInCombat(now, id, place, action, context)
-        return engaged(now).reduce(settleBoss, result)
+        const result = followThrough(released, context)
+        return 'next' in result ? result : engaged(now).reduce(settleBoss, result)
       }
       const { type, target } = action
       if (type === 'Dispel') {

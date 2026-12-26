@@ -49,8 +49,8 @@ interface Props {
   /** 直近のメッセージ。キャンプやシステムメニューから戻っても残す */
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
-  /** 戦闘を抜けたところか。今いるマスのメニュー（REQ-176）を、もう一度出す */
-  readonly afterCombat: boolean
+  /** 戦闘を抜けたか、キャンプの呪文で着いたところか。今いるマスのメニュー（REQ-176）を出す */
+  readonly landed: boolean
   readonly onResume: () => void
   /** ダンジョンを出るときのメッセージ */
   readonly onMessage: (text: string) => void
@@ -70,13 +70,13 @@ const PROMPTS: Record<NonNullable<Pending>, string> = {
 
 /** 移動画面（REQ-34、docs/design/ui.md） */
 export function Exploration(props: Props) {
-  const { game, session, tables, log, onLog, afterCombat, onResume, onMessage, onSystem, onHelp } = props
+  const { game, session, tables, log, onLog, landed, onResume, onMessage, onSystem, onHelp } = props
   const [pending, setPending] = useState<Pending>(null)
-  /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで。戦闘を抜けたところなら Fought */
-  const [arrival, setArrival] = useState<'Walked' | 'Fought' | null>(afterCombat ? 'Fought' : null)
+  /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで。ほかの画面から着いたところなら Landed */
+  const [arrival, setArrival] = useState<'Walked' | 'Landed' | null>(landed ? 'Landed' : null)
   const arrived = arrival !== null
-  // 戦闘の続きの Enter で、エレベーターに乗らないようにする。宝箱は、先頭の「調べる」のままでよい
-  const initial = arrival === 'Fought' ? ('leave' as const) : undefined
+  // 戦闘や呪文の続きの Enter で、エレベーターに乗らないようにする。宝箱は、先頭の「調べる」のままでよい
+  const initial = arrival === 'Landed' ? ('leave' as const) : undefined
   /** 施錠ドアを通ろうとした場所と方向。その場のメニュー（REQ-177）を閉じるまで */
   const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)
   /** 解除しようとした場所と罠。担当者を選ぶメニューを閉じるまで */

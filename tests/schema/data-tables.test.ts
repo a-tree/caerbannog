@@ -579,6 +579,12 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       expect({ target, usableIn }, id).toEqual({ target: 'Floor', usableIn: ['Camp'] })
       continue
     }
+    // 抜ける呪文は、パーティを移す（REQ-98, 138）
+    if (effect.type === 'Relocate') {
+      expect(target, id).toBe('Party')
+      expect(usableIn, id).not.toContain('Exploration')
+      continue
+    }
     const isAid = ['Caster', 'Ally', 'Party'].includes(target)
     if (effect.type === 'Heal' || effect.type === 'Lasting') expect(isAid, id).toBe(true)
     else if (effect.type === 'ArmorClass') expect((effect.change ?? 0) < 0, id).toBe(isAid)
