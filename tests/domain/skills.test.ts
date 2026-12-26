@@ -529,7 +529,7 @@ describe('REQ-148: 解呪', () => {
   describe('ボスのいる組', () => {
     /** m1 はアンデッド、m2 は違う */
     const using = undead()
-    const facingBoss = (groups: Group[]) => {
+    const facingBoss = (groups: Group[], monsterId = 'm2') => {
       const start = fighting([PRIEST], { groups }, using)
       const { dungeon, scenario } = start
       if (!dungeon || !scenario) throw new Error('ダンジョンがない')
@@ -537,7 +537,7 @@ describe('REQ-148: 解呪', () => {
         ...floor,
         monsters: floor.monsters.map((party) => ({ ...party, boss: true, letter: rules.boss.letter })),
       }))
-      const goal = { ...scenario.goal, boss: { monsterId: 'm2', defeated: false } }
+      const goal = { ...scenario.goal, boss: { monsterId, defeated: false } }
       return { ...start, dungeon: { ...dungeon, floors }, scenario: { ...scenario, goal } }
     }
     const lord = { ...group(8, 'Asleep'), monsterId: 'm2' }
@@ -552,7 +552,13 @@ describe('REQ-148: 解呪', () => {
       expect(foesOf(game)).toEqual([lord])
       expect(game.scenario?.status).toBe('Active')
     })
-    test('最後の者を消したら、ボスを倒したことになる', () => {
+    test('ボス自身は、アンデッドでも消せない', () => {
+      const boss = facingBoss([group(8, 'Asleep')], 'm1')
+      const { game, events } = perform(boss, round(dispel()), { ...acting, ...seen(1) }, using)
+      expect(events).toMatchObject([{ type: 'Dispelled', count: 0 }])
+      expect(foesOf(game)).toEqual([group(8, 'Asleep')])
+    })
+    test('ボスが先に倒れ、最後の手下を消したら、ボスを倒したことになる', () => {
       const reward = {
         ChestTrapKind: [0],
         ChestGold: [2, 3],

@@ -156,7 +156,7 @@ export function dispelProblem(member: Member, { tables }: TablesOnly): 'WrongCla
   return member.level < row.minLevel ? 'LevelTooLow' : null
 }
 
-/** グループのアンデッドを、1体ずつ消し去ろうとする。経験値は入らない */
+/** グループのアンデッドを、1体ずつ消し去ろうとする。経験値は入らない。ボス自身には効かない */
 export function dispel(
   game: Game,
   id: number,
@@ -175,8 +175,9 @@ export function dispel(
   const penalty = classes.find((row) => row.id === member.class)?.penaltyPercent ?? 0
   const percent = basePercent + percentPerLevel * member.level - percentPerFoeLevel * hp.count - penalty
   const probability = Math.min(100, Math.max(0, percent)) / 100
+  const isBoss = party.boss && found.monsterId === game.scenario?.goal.boss?.monsterId
   const gone =
-    kind === 'Undead'
+    kind === 'Undead' && !isBoss
       ? found.members.flatMap((other, index) =>
           other.hp > 0 && dice.chance({ kind: 'Dispels', character: id }, probability) ? [index] : [],
         )
