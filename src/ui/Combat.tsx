@@ -122,12 +122,14 @@ export function Combat(props: Props) {
   /** 呪文のレベル → 呪文 → 相手 の順に選ぶ */
   const spellMenu = (caster: (typeof members)[number]) => {
     if (!spell) {
+      const levels = spellLevelItems(caster, tables)
       return (
         <Menu
           key={`spell-level/${round}`}
           name={`spell-level/${round}`}
           title={`${caster.name}: どのレベルの呪文を唱えますか？`}
-          items={spellLevelItems(caster, tables)}
+          items={levels}
+          initial={levels.find(({ disabled }) => disabled === undefined)?.id}
           onChoose={(page) => {
             setSpell({ page })
           }}
@@ -160,12 +162,14 @@ export function Combat(props: Props) {
       )
     }
     const onAlly = rowOf(tables.spells.spells, id).target === 'Ally'
+    const targets = onAlly ? patientItems(game) : groupItems(game, tables)
     return (
       <Menu
         key={`spell-target/${id}/${round}`}
         name={`spell-target/${id}/${round}`}
         title={`${caster.name}: ${onAlly ? '誰に' : 'どの敵に'}唱えますか？`}
-        items={onAlly ? patientItems(game) : groupItems(game, tables)}
+        items={targets}
+        initial={targets.find(({ disabled }) => disabled === undefined)?.id}
         onChoose={(chosen) => {
           const target = groups[Number(chosen)]?.target
           if (onAlly) order({ type: 'Cast', spell: id, ally: Number(chosen) })

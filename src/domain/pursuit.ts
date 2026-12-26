@@ -10,8 +10,8 @@ export type MonsterView = MonstersView['groups'][number]['members'][number]
 
 export const hasMember = ({ groups }: MonstersView, test: (member: MonsterView) => boolean): boolean =>
   groups.some(({ members }) => members.some(test))
-/** 全員が眠っているなら、何も見えない */
-export const isAwake = ({ status }: MonsterView): boolean => status !== 'Asleep'
+/** 眠っている者と麻痺している者は、何も見ていない（REQ-208） */
+export const isAwake = ({ status }: MonsterView): boolean => status === 'Ok'
 
 /** パーティのいるマス to が見える所にいるか。明るさにはよらない（REQ-75, 126） */
 export const canSee = (

@@ -5,6 +5,7 @@ import {
   changeParties,
   combatOf,
   creditKill,
+  engaged,
   groupsOf,
   isBossKind,
   type FoeGroupView,
@@ -24,7 +25,7 @@ import {
   type Reason,
   type SpellStatus,
 } from './result.ts'
-import { isHidden } from './skills.ts'
+import { expose, isHidden } from './skills.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { loseHp } from './wipe.ts'
 
@@ -73,6 +74,10 @@ export function castProblem(
   return pointsFor(member, spell, tables) === 0 ? 'NoPoints' : null
 }
 
+/** 声に出せない理由。不意を突いたラウンドには、唱えられない */
+export const voiceProblem = (game: Game, { silenced }: Member): 'TooSudden' | 'Silenced' | null =>
+  game.combat?.surprised ? 'TooSudden' : silenced ? 'Silenced' : null
+
 /** 指示を選べない理由。相手も調べる */
 export function orderProblem(
   game: Game,
@@ -80,7 +85,7 @@ export function orderProblem(
   { spell, target, ally }: SpellOrder,
   context: Pick<Context, 'tables'>,
 ): Reason | null {
-  const problem = castProblem(member, spell, context)
+  const problem = castProblem(member, spell, context) ?? voiceProblem(game, member)
   if (problem) return problem
   const scope = spellOf(spell, context.tables)?.target
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
@@ -110,13 +115,19 @@ export function currentArmorClass(game: Game, member: Member, tables: Tables): n
   return armorClass(member, tables) + inCombat + lasting
 }
 
+/** 戦闘の間、効いている呪文を覚える */
+function withEffect(game: Game, spell: string): Game {
+  const combat = combatOf(game)
+  if (combat.effects.includes(spell)) return game
+  return { ...game, combat: { ...combat, effects: [...combat.effects, spell] } }
+}
+
 /** 戦闘の間の AC の増減を加える */
 function changeMembersAc(game: Game, members: readonly Member[], spell: string, change: number): Accepted {
   const combat = combatOf(game)
   const characters = members.map(({ id }) => id)
   const acChanges = [...combat.acChanges, ...characters.map((character) => ({ character, change }))]
-  const effects = combat.effects.includes(spell) ? combat.effects : [...combat.effects, spell]
-  return accept({ ...game, combat: { ...combat, acChanges, effects } }, [
+  return accept(withEffect({ ...game, combat: { ...combat, acChanges } }, spell), [
     { type: 'MembersAcChanged', characters, change },
   ])
 }
@@ -153,8 +164,10 @@ export function cast(game: Game, id: number, place: number, order: SpellOrder, c
   const spent = spendPoint(game, member, row.id, tables)
   // 順番が来る前に黙らされた。原典と同じく、MP は減る
   if (member.silenced) return accept(spent, [told, { type: 'SpellInaudible' }])
+  // 敵にかけると、姿を現す（REQ-202）
+  const seen = isAimedAtFoes && isHidden(spent, id) ? expose(spent, id) : spent
   const result = isAimedAtFoes
-    ? affectFoes(spent, foes, row, place, context)
+    ? affectFoes(seen, foes, row, place, context)
     : aidMembers(spent, row, row.target === 'Ally' ? order.ally : id, context)
   return accept(result.game, [told, ...result.events])
 }
@@ -223,6 +236,7 @@ function affectFoes(
     if (effect.type === 'ArmorClass') {
       const { change } = effect
       current = changeLine(current, view, (entry) => ({ ...entry, acChange: (entry.acChange ?? 0) + change }))
+      current = withEffect(current, spell.id)
       events.push({ type: 'FoesExposed', foe, change })
       continue
     }
@@ -275,6 +289,7 @@ function affectFoe(
       return { ...member, hp: Math.max(0, member.hp - (isEased ? halve(full) : full)) }
     }
     case 'LeaveHp':
+      if (isBoss) return member
       return { ...member, hp: Math.min(member.hp, rollDice(dice, { kind: 'SpellAmount' }, effect.dice)) }
     case 'Perish': {
       // 必ず倒す呪文は、解呪と同じく、ボス自身には効かない
@@ -315,11 +330,27 @@ const halve = (damage: number): number => Math.ceil(damage / 2)
 
 // --- 敵が唱える -----------------------------------------------------------------
 
-/** ラウンドの初めに、唱える呪文を決める。唱えないなら null。沈黙していても唱えようとする */
+/** 敵が唱える指示。aimed は、1人を狙う呪文の相手 */
+export interface FoeSpellOrder {
+  readonly type: 'Cast'
+  readonly spell: string
+  readonly school: School
+  readonly aimed?: number
+}
+
+/** ラウンドの初めに、唱える呪文と狙う者を決める。唱えないか、狙える者がいなければ null。沈黙していても唱えようとする */
 export function chooseFoeSpell(
+  game: Game,
   { monsterParty, found, entry }: FoeGroupView,
   { dice, tables }: Context,
-): { readonly spell: string; readonly school: School } | null {
+): FoeSpellOrder | null {
+  const aim = (spell: string, school: School): FoeSpellOrder | null => {
+    const order = { type: 'Cast', spell, school } as const
+    if (rowOf(tables.spells.spells, spell).target !== 'Foe') return order
+    const seen = membersInOrder(game).filter((member) => !isDead(member) && !isHidden(game, member.id))
+    if (seen.length === 0) return null
+    return { ...order, aimed: dice.pick({ kind: 'FoeSpellTarget', monsterParty }, seen).id }
+  }
   const { mageSpells, priestSpells } = rowOf(tables.monsters.monsters, found.monsterId)
   const { foeSpells } = tables.combat
   const casts = (level: number): boolean =>
@@ -335,10 +366,10 @@ export function chooseFoeSpell(
   if (casts(mage)) {
     const lower = { kind: 'FoeSpellLower', monsterParty } as const
     while (mage > 1 && dice.chance(lower, foeSpells.mageLowerPercent / 100)) mage--
-    return { spell: choose(foeSpells.mage, mage), school: 'Mage' }
+    return aim(choose(foeSpells.mage, mage), 'Mage')
   }
   const priest = priestSpells - (entry.tired?.Priest ?? 0)
-  return casts(priest) ? { spell: choose(foeSpells.priest, priest), school: 'Priest' } : null
+  return casts(priest) ? aim(choose(foeSpells.priest, priest), 'Priest') : null
 }
 
 /** 唱える。行動できることは、呼ぶ側が確かめておく */
@@ -346,7 +377,7 @@ export function castByFoe(
   game: Game,
   caster: Target,
   index: number,
-  { spell, school }: { readonly spell: string; readonly school: School },
+  { spell, school, aimed }: FoeSpellOrder,
   context: Context,
 ): Accepted {
   const { dice, tables } = context
@@ -354,6 +385,13 @@ export function castByFoe(
   const row = rowOf(tables.spells.spells, spell)
   if (!view) return accept(game)
   const { monsterParty, found } = view
+  const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
+  const target = aimed === undefined ? undefined : memberOf(game, aimed)
+  // 狙った者が、先に死亡したか、隠れた。打撃と同じ（REQ-91, 202）
+  if (target && isDead(target)) return accept(game)
+  if (target && isHidden(game, target.id))
+    return accept(game, [{ type: 'TargetLost', foe, character: target.id }])
+  const targets = target ? [target] : membersInOrder(game).filter((member) => !isDead(member))
   const alive = found.members.filter(({ hp }) => hp > 0).length
   const tires = dice.chance({ kind: 'FoeTires', monsterParty }, 1 / (alive + tables.combat.foeSpells.restDie))
   const after = !tires
@@ -362,29 +400,15 @@ export function castByFoe(
         const tired = entry.tired ?? { Mage: 0, Priest: 0 }
         return { ...entry, tired: { ...tired, [school]: tired[school] + 1 } }
       })
-  const told: GameEvent = {
-    type: 'FoeSpellCast',
-    foe: { monsterId: found.monsterId, identified: found.identified },
-    spell,
-  }
+  const told: GameEvent = { type: 'FoeSpellCast', foe, spell }
   if (found.members[index]?.silenced) return accept(after, [told, { type: 'SpellInaudible' }])
-  const result = affectMembers(after, monsterParty, row, context)
+  const result = affectMembers(after, targets, row, context)
   return accept(result.game, [told, ...result.events])
 }
 
-/** 味方に効果を及ぼす。グループを狙う呪文は、死亡していない全員に当たる。1人を狙う呪文は、隠れている者を狙えない */
-function affectMembers(game: Game, monsterParty: number, spell: SpellRow, context: Context): Accepted {
-  const { dice } = context
+/** 味方に効果を及ぼす。グループを狙う呪文は、隠れている者を含む、死亡していない全員に当たる */
+function affectMembers(game: Game, targets: readonly Member[], spell: SpellRow, context: Context): Accepted {
   const { effect } = spell
-  const living = membersInOrder(game).filter((member) => !isDead(member))
-  const seen = living.filter(({ id }) => !isHidden(game, id))
-  const targets =
-    spell.target !== 'Foe'
-      ? living
-      : seen.length === 0
-        ? []
-        : [dice.pick({ kind: 'FoeSpellTarget', monsterParty }, seen)]
-  if (targets.length === 0) return accept(game, [{ type: 'SpellFailed' }])
   if (effect.type === 'ArmorClass') return changeMembersAc(game, targets, spell.id, effect.change)
   if (effect.type === 'Inflict') return inflictMembers(game, targets, effect, context)
   if (effect.type !== 'Damage' && effect.type !== 'LeaveHp')
@@ -451,4 +475,38 @@ function inflictMembers(
     { type: INFLICTED[status], characters },
     ...(status === 'Dead' ? characters.map((character) => ({ type: 'Died' as const, character })) : []),
   ])
+}
+
+// --- 沈黙が解ける -----------------------------------------------------------------
+
+/** ラウンドの終わりに、ラウンドの初め（before）から沈黙していた者の声が、確率で戻る（REQ-207） */
+export function regainVoices(game: Game, before: Game, { dice, rules }: Context): Accepted {
+  const chance = rules.wakePercent.voice / 100
+  const wasSilenced = (id: number) => memberOf(before, id)?.silenced ?? false
+  const voiced = membersInOrder(game).filter(
+    (member) =>
+      member.silenced &&
+      !isDead(member) &&
+      wasSilenced(member.id) &&
+      dice.chance({ kind: 'VoiceReturns', character: member.id }, chance),
+  )
+  // ラウンドの途中では、敵の並びは変わらない
+  const earlier = new Map(engaged(before).map((party) => [party.id, party]))
+  const heard = changeParties(game, (party) => {
+    const old = earlier.get(party.id)
+    if (!old) return party
+    const groups = party.groups.map((group, i) => {
+      const members = group.members.map((member, j) => {
+        const isHushed = member.silenced && member.hp > 0 && old.groups[i]?.members[j]?.silenced
+        const returns = isHushed && dice.chance({ kind: 'VoiceReturnsToFoe', monsterParty: party.id }, chance)
+        return returns ? { ...member, silenced: false } : member
+      })
+      return { ...group, members }
+    })
+    return { ...party, groups }
+  })
+  return accept(
+    withCharacters(heard, ...voiced.map((member) => ({ ...member, silenced: false }))),
+    voiced.map(({ id }) => ({ type: 'VoiceReturned', character: id })),
+  )
 }

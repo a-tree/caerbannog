@@ -15,8 +15,7 @@ import type { Game } from './game.ts'
 import { isDead, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
 import { resistChance } from './resistance.ts'
-import { castByFoe, chooseFoeSpell } from './spells.ts'
-import type { School } from '../generated/t07-spell-learning.ts'
+import { castByFoe, chooseFoeSpell, type FoeSpellOrder } from './spells.ts'
 import { accept, type Accepted, type Context, type Foe, type GameEvent } from './result.ts'
 import { rowOf } from './tables.ts'
 import { loseHp } from './wipe.ts'
@@ -25,8 +24,7 @@ import { loseHp } from './wipe.ts'
 
 /** 打撃の代わりに行うこと */
 export type FoeAction =
-  /** 唱える呪文も、ラウンドの初めに決める */
-  | { readonly type: 'Cast'; readonly spell: string; readonly school: School }
+  | FoeSpellOrder
   | { readonly type: 'Breathe'; readonly element: Element }
   | { readonly type: 'CallHelp' | 'RunAway' }
 
@@ -42,8 +40,8 @@ export function chooseFoeAction(
 ): FoeAction | null {
   const { dice, tables } = context
   const { monsterParty, found } = view
-  const spell = chooseFoeSpell(view, context)
-  if (spell) return { type: 'Cast', ...spell }
+  const spell = chooseFoeSpell(game, view, context)
+  if (spell) return spell
   const { breath, callsHelp, flees } = rowOf(tables.monsters.monsters, found.monsterId)
   const { combat } = tables
   if (breath && dice.chance({ kind: 'MonsterBreathes', monsterParty }, combat.breath.percent / 100))
@@ -154,26 +152,26 @@ function callHelp(
 /** 後ろのグループから順に、1つ前と入れ替わろうとする（REQ-206）。続けて前へ出ることもある。別の組とも入れ替わる */
 export function advanceGroups(game: Game, { dice, tables }: Context): Accepted {
   const { basePercent, strengthPercent } = tables.combat.advance
-  const line = groupsOf(game).map((entry) => ({ entry, strength: strengthOf(entry, tables) }))
+  const line = groupsOf(game).map((view) => ({ view, strength: strengthOf(view, tables) }))
   const advanced = new Set<FoeGroupView>()
   for (let i = line.length - 1; i > 0; i--) {
     const [front, back] = [line[i - 1], line[i]]
     // 行動できる者のいないグループは、前へ出ない
-    if (!front || !back?.entry.found.members.some(({ status }) => status === 'Ok')) continue
+    if (!front || !back?.view.found.members.some(({ status }) => status === 'Ok')) continue
     const percent = basePercent + Math.floor((strengthPercent * back.strength) / front.strength)
-    const { monsterParty } = back.entry
+    const { monsterParty } = back.view
     if (!dice.chance({ kind: 'GroupAdvances', monsterParty }, Math.min(100, percent) / 100)) continue
     line.splice(i - 1, 2, back, front)
-    advanced.add(back.entry)
+    advanced.add(back.view)
   }
   // 続けて前へ出ても、知らせは、着いた所で1つにする
-  const events = line.flatMap(({ entry }, i): GameEvent[] => {
-    const { monsterId, identified } = entry.found
-    return advanced.has(entry)
+  const events = line.flatMap(({ view }, i): GameEvent[] => {
+    const { monsterId, identified } = view.found
+    return advanced.has(view)
       ? [{ type: 'GroupAdvanced', foe: { monsterId, identified }, groupNumber: i + 1 }]
       : []
   })
-  const order = line.map(({ entry }) => entry.entry)
+  const order = line.map(({ view }) => view.entry)
   return accept({ ...game, combat: { ...combatOf(game), line: order } }, events)
 }
 

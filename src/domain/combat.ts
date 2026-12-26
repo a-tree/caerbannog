@@ -49,7 +49,7 @@ import {
   revealDown,
   spotHiders,
 } from './skills.ts'
-import { cast, currentArmorClass, orderProblem, type SpellOrder } from './spells.ts'
+import { cast, currentArmorClass, orderProblem, regainVoices, type SpellOrder } from './spells.ts'
 import { rowOf } from './tables.ts'
 import { loseHp } from './wipe.ts'
 
@@ -266,8 +266,8 @@ function strike(
   const row = rowOf(tables.monsters.monsters, found.monsterId)
   const attack = attackOf(member, tables)
   const backstab = stabs ? backstabOf(member, tables) : { hit: 0, damageMultiplier: 1 }
-  const acChange =
-    combatOf(game).line.find((g) => g.monsterParty === monsterParty && g.group === group)?.acChange ?? 0
+  const lined = groupsOf(game).find((g) => g.monsterParty === monsterParty && g.group === group)
+  const acChange = lined?.entry.acChange ?? 0
   const chance = memberHitChance(attack.hit + backstab.hit, row.ac + acChange, groupNumber, tables)
   let hits = 0
   let sum = 0
@@ -422,13 +422,17 @@ function bite(
   ])
 }
 
-/** 倒した者を除き、敵が残っていなければ勝利に、残っていれば敵の HP を回復し、グループを前進させる（REQ-89, 201, 206）。全滅していないことを、呼ぶ側が確かめておく */
-export function closeRound(game: Game, context: Context): Accepted {
+/** 声が戻る判定をして、倒した者を除き、敵が残っていなければ勝利に、残っていれば敵の HP を回復し、グループを前進させる（REQ-89, 201, 206）。before は、ラウンドの初めの状態。全滅していないことを、呼ぶ側が確かめておく */
+export function closeRound(game: Game, before: Game, context: Context): Accepted {
   // 毒で倒れた者も、姿を現す（REQ-160）
-  const swept = sweep(revealDown(game))
+  const revealed = revealDown(game)
+  const goesOn = groupsOf(revealed).some(({ found }) => hasAlive(found))
+  // 勝ったなら、続く MonsterTurn で判定する
+  const heard = goesOn ? regainVoices(revealed, before, context) : accept(revealed)
+  const swept = sweep(heard.game)
   if (engaged(swept).length > 0) {
     const advanced = advanceGroups(regenerate(swept, context), context)
-    return accept(identify(advanced.game, context), advanced.events)
+    return accept(identify(advanced.game, context), [...heard.events, ...advanced.events])
   }
   const left = leaveCombat(swept)
   const { fallen } = combatOf(swept)

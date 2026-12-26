@@ -429,9 +429,10 @@
     "sources": [
       {
         "fields": ["percent", "mageLowerPercent", "favoredPercent", "restDie", "mage", "priest"],
-        "kind": "original",
+        "kind": "adjusted",
         "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の ENEMYSPL）",
-        "url": "https://github.com/snafaru/Wizardry.Code"
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "MAGE のレベル6の other は、資料の改造 WC021 の値（元の版は ZILWAN）。レベルが下がるのは、選んだときでなく唱えたとき"
       }
     ]
   }

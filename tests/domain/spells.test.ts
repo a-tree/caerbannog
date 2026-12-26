@@ -37,7 +37,7 @@ const CASTER: Partial<Character> = {
   ...{ class: 'Bishop', knownSpells: tables.spellLearning.spells.map(({ id }) => id) },
   ...{ mp: points(), maxMp: points(9) },
 }
-const at = (at = 0) => ({ monsterParty: FOE, group: at })
+const at = (index = 0) => ({ monsterParty: FOE, group: index })
 const castAt = (spell: string, index = 0): CombatAction => ({ type: 'Cast', spell, target: at(index) })
 const castOn = (spell: string, ally: number): CombatAction => ({ type: 'Cast', spell, ally })
 const cast = (spell: string): CombatAction => ({ type: 'Cast', spell })
@@ -56,6 +56,8 @@ const wait = (game: Game, answers: Answers, using: Tables) => {
   const { dice, asked } = queuedDice(answers)
   return { ...advance(freeze(game), { ...data, tables: using, dice }), asked }
 }
+const zilwan = tables.spells.spells.find(({ id }) => id === 'zilwan')?.effect
+const ZILWAN_DICE = zilwan?.type === 'Damage' ? zilwan.dice.count : NaN
 const hpOfFoes = (game: Game) => foesOf(game)?.map(({ members }) => members.map(({ hp }) => hp))
 const problemOf = (game: Game, action: CombatAction, using: Tables = PLAIN) => {
   const result = execute(freeze(game), round(action), { ...data, tables: using, dice: noDice })
@@ -156,6 +158,15 @@ describe('ダメージの呪文', () => {
     expect(askedFor(asked, 'FoeUnaffected')).toEqual([0.5, 0.5])
   })
   test('ZILWAN はアンデッドにだけ効く', () => {
+    const undead = withFoe({ kind: 'Undead', resists: [], spellImmunity: 0 })
+    const ghost = fighting([CASTER], { groups: [group(200)], using: undead })
+    const hurt = perform(
+      ghost,
+      round(castAt('zilwan')),
+      { ...then(1), SpellAmount: Array.from({ length: ZILWAN_DICE }, () => 1) },
+      undead,
+    )
+    expect(hpOfFoes(hurt.game)).toEqual([[200 - ZILWAN_DICE]])
     const game = fighting([CASTER], { groups: [group(9)], using: PLAIN })
     expect(hpOfFoes(perform(game, round(castAt('zilwan')), then(1), PLAIN).game)).toEqual([[9]])
   })
@@ -400,23 +411,41 @@ describe('敵の呪文', () => {
     )
     expect(typesOf(events)).toEqual(['FoeSpellCast', 'Silenced', 'SpellCast', 'SpellInaudible'])
     expect(after.roster[0]).toMatchObject({ silenced: true, mp: { Mage: [2, 3, 3, 3, 3, 3, 3] } })
-    const later = wait(after, { VoiceReturns: [true] }, using)
+    // REQ-207: 沈黙したラウンドには判定せず、次のラウンドの終わりから判定する
+    const waited = wait(after, {}, using).game
+    const later = perform(
+      ready(waited),
+      round(DEFEND),
+      {
+        FoeCasts: [false],
+        MonsterTarget: [0],
+        MonsterInitiative: [2],
+        MonsterHits: [false],
+        VoiceReturns: [true],
+        ...seen(),
+      },
+      using,
+    )
     expect(later.game.roster[0]?.silenced).toBe(false)
-    expect(typesOf(later.events)).toEqual(['VoiceReturned'])
+    expect(typesOf(later.events)).toEqual(['MonsterAttacked', 'VoiceReturned'])
+    expect(askedFor(later.asked, 'VoiceReturns')).toEqual([0.3])
   })
   test('黙っている敵も唱えようとするが、声にならない。REQ-207: 沈黙は確率で解ける', () => {
     const using = caster(1)
     const silent = { ...group(9), members: [{ hp: 9, status: 'Ok' as const, silenced: true }] }
     const game = fighting([{}], { groups: [silent], using })
-    const { game: after, events } = perform(
+    const {
+      game: after,
+      events,
+      asked,
+    } = perform(
       game,
       round(DEFEND),
-      casts({ FoeSpellFavored: [true], ...seen() }),
+      casts({ FoeSpellFavored: [true], VoiceReturnsToFoe: [true], ...seen() }),
       using,
     )
     expect(typesOf(events)).toEqual(['FoeSpellCast', 'SpellInaudible'])
-    const { game: later, asked } = wait(after, { VoiceReturnsToFoe: [true] }, using)
-    expect(foesOf(later)?.[0]?.members[0]?.silenced).toBe(false)
+    expect(foesOf(after)?.[0]?.members[0]?.silenced).toBe(false)
     expect(askedFor(asked, 'VoiceReturnsToFoe')).toEqual([0.3])
   })
   test('唱えるうちに疲れると、使える呪文のレベルが下がり、なくなれば打撃になる', () => {
@@ -464,5 +493,205 @@ describe('敵の呪文', () => {
     expect(askedFor(asked, 'FoeSpellTarget')).toEqual([2])
     expect(after.roster[1]).toMatchObject({ status: 'Dead', hp: 0 })
     expect(typesOf(events)).toEqual(['FoeSpellCast', 'HeartStopped', 'Died'])
+  })
+})
+
+describe('決まりの境目', () => {
+  const level1 = (change = {}) =>
+    withFoe({
+      sleepable: true,
+      resists: [],
+      spellImmunity: 0,
+      hp: { count: 1, sides: 8, bonus: 0 },
+      ...change,
+    })
+  const caster = (mage: number, priest = 0) => withFoe({ mageSpells: mage, priestSpells: priest })
+  const casts = (extra: Answers): Answers => ({
+    ...{ FoeCasts: [true], MonsterInitiative: [9], FoeTires: [false] },
+    ...extra,
+  })
+
+  test('REQ-82: 不意を突いたラウンドには、敵にも味方にも唱えられない', () => {
+    const game = fighting([CASTER], { groups: [group(9)], using: PLAIN, state: { surprised: true } })
+    expect(problemOf(game, castAt('halito'))).toBe('TooSudden')
+    expect(problemOf(game, castOn('dios', 1))).toBe('TooSudden')
+  })
+  test('REQ-91: 順番の前に、狙った仲間が死亡したら、唱えず、MP も減らない', () => {
+    const using = caster(0)
+    const game = fighting([{ hp: 1 }, CASTER], { groups: [group(9)], using })
+    const { game: after, events } = perform(
+      game,
+      round(DEFEND, castOn('dios', 1)),
+      {
+        ...{ MemberInitiative: [9], MonsterInitiative: [2], MonsterTarget: [0] },
+        ...{ MonsterHits: [true], MonsterDamage: [4], ...seen() },
+      },
+      using,
+    )
+    expect(typesOf(events)).toEqual(['MonsterAttacked', 'Died', 'AllyGone'])
+    expect(after.roster[1]?.mp).toEqual(points())
+  })
+  test('REQ-202: 隠れている者は、敵に唱えると姿を現し、味方に唱えても隠れたまま', () => {
+    const game = fighting([{ ...CASTER, class: 'Ninja' }], {
+      ...{ groups: [group(90)], using: PLAIN, state: { hiddenCharacters: [1] } },
+    })
+    const quiet = { MemberInitiative: [0], ...seen() }
+    const attacked = perform(game, round(castAt('halito')), { ...quiet, SpellAmount: [1] }, PLAIN).game
+    expect(attacked.combat).toMatchObject({ hiddenCharacters: [], exposedCharacters: [1] })
+    const aided = perform(game, round(cast('porfic')), { ...quiet, Spotted: [false] }, PLAIN).game
+    expect(aided.combat).toMatchObject({ hiddenCharacters: [1], exposedCharacters: [] })
+  })
+  test.each(['badi', 'lakanito', 'mabadi'])('%s は、ボス自身に効かない', (spell) => {
+    const boss = fighting([CASTER], { groups: [group(90, ['Ok'], 'm2')], using: PLAIN, boss: true })
+    expect(hpOfFoes(perform(boss, round(castAt(spell)), then(1), PLAIN).game)).toEqual([[90]])
+  })
+  test.each(['badi', 'lakanito'])('%s は、アンデッドに効かず、ほかの敵は倒す', (spell) => {
+    const undead = level1({ kind: 'Undead' })
+    const game = fighting([CASTER], { groups: [group(9)], joined: [group(9, ['Ok'], 'm2')], using: undead })
+    const twice = { ...then(2), MonsterTarget: [0, 0], MonsterInitiative: [9, 9] }
+    expect(hpOfFoes(perform(game, round(castAt(spell)), twice, undead).game)).toEqual([[9]])
+    const answers = { ...then(1), MonsterTarget: [0, 0], MonsterInitiative: [9, 9], FoeWithstands: [false] }
+    const { events } = perform(game, round(castAt(spell)), answers, level1())
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'FoesAfflicted', status: 'Dead', count: 1 }),
+    )
+  })
+  test('麻痺した敵は、眠りに変わらない。MONTINO は、状態を変えずに黙らせる', () => {
+    const game = fighting([CASTER], { groups: [group(9, ['Paralyzed'])], using: level1() })
+    const able = { MemberInitiative: [0], ...seen() }
+    const drowsy = perform(game, round(castAt('katino')), able, level1()).game
+    expect(foesOf(drowsy)?.[0]?.members[0]?.status).toBe('Paralyzed')
+    const mute = perform(game, round(castAt('montino')), { ...able, FoeWithstands: [false] }, level1()).game
+    expect(foesOf(mute)?.[0]?.members).toEqual([{ hp: 9, status: 'Paralyzed', silenced: true }])
+  })
+  test('敵のグループの AC も、唱えるたびに足される。効いている呪文として覚える', () => {
+    const game = fighting([CASTER], { groups: [group(90)], using: PLAIN })
+    const once = perform(game, round(castAt('morlis')), then(1), PLAIN).game
+    const twice = perform(ready(once), round(castAt('dilto')), then(1), PLAIN).game
+    expect(twice.combat?.line).toEqual([{ ...at(), acChange: 5 }])
+    expect(twice.combat?.effects).toEqual(['morlis', 'dilto'])
+  })
+  test('MAPORFIC は、パーティにいない者には効かない', () => {
+    const game = fighting([CASTER, {}], { groups: [group(9)], using: PLAIN })
+    const [first, second] = game.roster
+    if (!first || !second) throw new Error('仲間がいない')
+    const away: Game = {
+      ...game,
+      party: {
+        ...game.party,
+        members: [1],
+        activeEffects: [{ spell: 'maporfic', duration: 'WholeExpedition', remainingTurns: null }],
+      },
+    }
+    const change = (member: Character | typeof first) =>
+      currentArmorClass(away, member, PLAIN) - currentArmorClass(game, member, PLAIN)
+    expect([change(first), change(second)]).toEqual([-2, 0])
+  })
+  test('治すものがなければ、何も起きない。MP は減る', () => {
+    const game = fighting([CASTER], { groups: [group(9)], using: PLAIN })
+    const { game: after, events } = perform(
+      game,
+      round(castOn('dios', 1)),
+      { ...then(1), SpellAmount: [8] },
+      PLAIN,
+    )
+    expect(typesOf(events).slice(0, 2)).toEqual(['SpellCast', 'SpellFailed'])
+    expect(after.roster[0]?.mp.Priest[0]).toBe(2)
+  })
+  test('敵の DILTO で、死亡していない全員の AC が悪くなる', () => {
+    const using = caster(2)
+    const game = fighting([{}, { status: 'Dead', hp: 0 }, {}], { groups: [group(9)], using })
+    const actions = [1, 3].map((character) => ({ character, action: DEFEND }))
+    const { game: after } = perform(
+      game,
+      { type: 'ResolveRound', actions },
+      casts({ FoeSpellLower: [false], FoeSpellFavored: [true], ...seen(2) }),
+      using,
+    )
+    expect(after.combat?.acChanges).toEqual([1, 3].map((character) => ({ character, change: 2 })))
+  })
+  test('敵の MABADI は、耐性で防ぐと、減る分が半分になる。HP が 1〜8 の者は増えない', () => {
+    const using = caster(0, 7)
+    const mabadi = (hp: number, resisted: boolean) => {
+      const answers = casts({ FoeSpellTarget: [0], SpellResisted: [resisted], SpellAmount: [5], ...seen() })
+      return hpsOf(
+        perform(fighting([{ hp }], { groups: [group(9)], using }), round(DEFEND), answers, using).game,
+      )
+    }
+    expect([mabadi(50, false), mabadi(50, true), mabadi(3, false)]).toEqual([[5], [27], [3]])
+  })
+  test('敵の呪文のダメージで倒れたら知らせる。狙った者が先に死亡したら、狙い直さない', () => {
+    const using = caster(0, 1)
+    const game = fighting([{ hp: 1 }, {}], { groups: [group(9, ['Ok', 'Ok'])], using })
+    const { game: after, events } = perform(
+      game,
+      round(DEFEND, DEFEND),
+      {
+        ...{ FoeCasts: [true, true], FoeSpellTarget: [0, 0], MonsterInitiative: [5, 6] },
+        ...{ FoeTires: [false], SpellResisted: [false], SpellAmount: [8], ...seen() },
+      },
+      using,
+    )
+    expect(typesOf(events)).toEqual(['FoeSpellCast', 'SpellHurt', 'Died'])
+    expect(hpsOf(after)).toEqual([0, 50])
+  })
+  test('1人を狙う呪文は、狙った者が先に隠れたら外れる。全員が隠れていれば唱えない', () => {
+    const using = caster(0, 1)
+    const game = fighting([{ class: 'Thief' }], { groups: [group(9)], using })
+    const hidden = perform(
+      game,
+      round({ type: 'Hide' }),
+      {
+        FoeCasts: [true],
+        FoeSpellTarget: [0],
+        MemberInitiative: [0],
+        MonsterInitiative: [9],
+        Hides: [true],
+        ...seen(),
+      },
+      using,
+    )
+    expect(typesOf(hidden.events)).toEqual(['Hid', 'TargetLost'])
+    const next = perform(
+      ready(hidden.game),
+      round(DEFEND),
+      { FoeCasts: [true], Spotted: [false], ...seen() },
+      using,
+    )
+    expect(next.events).toEqual([])
+  })
+  test('敵の KATINO は、麻痺や石化を、眠りに変えない', () => {
+    const using = caster(1)
+    const game = fighting([{}, { status: 'Paralyzed' }, { status: 'Petrified' }], {
+      groups: [group(9)],
+      using,
+    })
+    const answers = casts({ FoeSpellFavored: [true], SpellResisted: [true], ...seen() })
+    const { game: after } = perform(game, round(DEFEND), answers, using)
+    expect(after.roster.map(({ status }) => status)).toEqual(['Ok', 'Paralyzed', 'Petrified'])
+  })
+  test('PRIEST の呪文も、唱えるうちに疲れる', () => {
+    const using = caster(0, 2)
+    const game = fighting([{}], { groups: [group(9)], using })
+    const answers = casts({ FoeTires: [true], SpellResisted: [true], ...seen() })
+    const tired = perform(game, round(DEFEND), answers, using).game
+    expect(tired.combat?.line).toEqual([{ ...at(), tired: { Mage: 0, Priest: 1 } }])
+    const next = casts({ FoeSpellTarget: [0], SpellResisted: [false], SpellAmount: [1], ...seen() })
+    expect(perform(ready(tired), round(DEFEND), next, using).events[0]).toMatchObject({ spell: 'badios' })
+  })
+  test('呪文への耐性は 75% まで', () => {
+    const using = caster(0, 2)
+    const game = fighting([{ class: 'Priest', level: 60 }], { groups: [group(9)], using })
+    const { asked } = perform(game, round(DEFEND), casts({ SpellResisted: [true], ...seen() }), using)
+    expect(askedFor(asked, 'SpellResisted')).toEqual([0.75])
+  })
+  test('REQ-207: 死亡した者の声は、戻るかを判定しない。戦闘を抜けた後も、確率で戻る', () => {
+    const using = caster(0)
+    const game = fighting([{ silenced: true }, { silenced: true, status: 'Dead', hp: 0 }], {
+      ...{ groups: [group(9)], using },
+    })
+    const once = perform(game, round(DEFEND), { ...miss, VoiceReturns: [false], ...seen() }, using).game
+    const fled = perform(ready(once), { type: 'Flee' }, { FleeSucceeds: [true], FleeCell: [0] }, using).game
+    expect(typesOf(wait(fled, { VoiceReturns: [true] }, using).events)).toEqual(['VoiceReturned'])
   })
 })

@@ -13,6 +13,7 @@ import {
   spellItems,
   spellLevelItems,
 } from '../../src/ui/fight.ts'
+import { CURSOR_KEYS } from '../../src/ui/menu.ts'
 import { newsOf } from '../../src/ui/news.ts'
 import { character } from '../schema/sample.ts'
 import { gameIn, tables } from '../domain/games.ts'
@@ -173,4 +174,29 @@ test('REQ-83, 101: 呪文は、系統とレベル、呪文、相手の順に選�
   expect(
     orderLines(game, [{ character: 1, action: { type: 'Cast', spell: 'dios', ally: 2 } }], tables)[0],
   ).toMatch(/DIOS → 2人目$/)
+})
+
+test('REQ-83, 101: 呪文のキーは重ならず、カーソルと「戻る」のキーを使わない。唱えられない理由を示す', () => {
+  const game = fighting([orcs(true, 'Ok')])
+  const [first] = commanders(game)
+  if (!first) throw new Error('行動できる者がいない')
+  const full = Array.from({ length: 7 }, () => 1)
+  const sage = {
+    ...first,
+    knownSpells: tables.spellLearning.spells.map(({ id }) => id),
+    mp: { Mage: full, Priest: full },
+  }
+  const levels = spellLevelItems(sage, tables)
+  expect(levels.length).toBeGreaterThan(7)
+  for (const items of [levels, ...levels.map(({ id }) => spellItems(sage, id, tables))]) {
+    const keys = items.map(({ key }) => key)
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(keys.filter((key) => CURSOR_KEYS.has(key) || key === 'q' || key === '')).toEqual([])
+  }
+  expect(spellItems({ ...sage, silenced: true }, 'Mage/1', tables)[0]?.disabled).toContain('沈黙')
+  const spent = { ...sage, mp: { Mage: full.map(() => 0), Priest: full } }
+  expect(spellItems(spent, 'Mage/1', tables)[0]?.disabled).toContain('MP')
+  const sudden = { ...game, combat: game.combat && { ...game.combat, surprised: true } }
+  expect(actionItems(sudden, sage, tables).find(({ id }) => id === 'cast')?.disabled).toContain('不意')
+  expect(actionItems(game, sage, tables).find(({ id }) => id === 'cast')?.disabled).toBeUndefined()
 })

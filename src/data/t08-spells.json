@@ -19,7 +19,7 @@
         "immuneKinds": [],
         "needsSleepable": true
       },
-      "summary": "敵1グループを眠らせる",
+      "summary": "敵1グループを眠らせる（レベル5以上には効かない）",
       "sources": [
         {
           "fields": ["usableIn", "target", "duration"],
@@ -224,7 +224,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "属性に強い相手には半分になる（原典は、ダイスの数がおよそ半分になる）"
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
         },
         {
           "fields": ["summary"],
@@ -257,9 +257,10 @@
         },
         {
           "fields": ["effect"],
-          "kind": "original",
+          "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
-          "url": "https://github.com/snafaru/Wizardry.Code"
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
         },
         {
           "fields": ["summary"],
@@ -324,7 +325,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "属性に強い相手には半分になる（原典は、ダイスの数がおよそ半分になる）"
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
         },
         {
           "fields": ["summary"],
@@ -360,7 +361,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "属性に強い相手には半分になる（原典は、ダイスの数がおよそ半分になる）"
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
         },
         {
           "fields": ["summary"],
@@ -432,7 +433,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "属性に強い相手には半分になる（原典は、ダイスの数がおよそ半分になる）"
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
         },
         {
           "fields": ["summary"],
@@ -451,7 +452,7 @@
         "maxLevel": 7,
         "immuneKinds": ["Undead"]
       },
-      "summary": "レベル7以下の敵を全て窒息させる",
+      "summary": "レベル7以下の敵を全て窒息させる（アンデッドには効かない）",
       "sources": [
         {
           "fields": ["usableIn", "target", "duration"],
@@ -487,7 +488,7 @@
         "immuneKinds": ["Undead"],
         "needsSleepable": false
       },
-      "summary": "敵1グループを窒息させる",
+      "summary": "敵1グループを窒息させる（アンデッドには効かない）",
       "sources": [
         {
           "fields": ["usableIn", "target", "duration"],
@@ -632,9 +633,10 @@
         },
         {
           "fields": ["effect"],
-          "kind": "original",
+          "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
-          "url": "https://github.com/snafaru/Wizardry.Code"
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
         },
         {
           "fields": ["summary"],
@@ -790,7 +792,7 @@
         "immuneKinds": [],
         "needsSleepable": false
       },
-      "summary": "敵1グループを黙らせ、呪文を封じる",
+      "summary": "敵1グループを黙らせ、呪文を封じる（レベル10以上には効かない）",
       "sources": [
         {
           "fields": ["usableIn", "target", "duration"],
@@ -826,7 +828,7 @@
         "immuneKinds": [],
         "needsSleepable": false
       },
-      "summary": "敵1グループを麻痺させる",
+      "summary": "敵1グループを麻痺させる（レベル10以上には効かない）",
       "sources": [
         {
           "fields": ["usableIn", "target", "duration"],
@@ -835,10 +837,10 @@
         },
         {
           "fields": ["effect"],
-          "kind": "original",
+          "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "資料の改造 WC014 の値。元の版では、10% × レベルで、効いても何も起きない"
+          "note": "資料の改造 WC014 の値（50% ＋ 5% × レベルで防ぐ）。元の版では、効いても何も起きない"
         },
         {
           "fields": ["summary"],
@@ -1214,7 +1216,7 @@
         "immuneKinds": ["Undead"],
         "needsSleepable": false
       },
-      "summary": "敵1体の心臓を止める",
+      "summary": "敵1体の心臓を止める（アンデッドとレベル10以上には効かない）",
       "sources": [
         {
           "fields": ["usableIn", "target", "duration"],
@@ -1297,7 +1299,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "属性に強い相手には半分になる（原典は、ダイスの数がおよそ半分になる）"
+          "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
         },
         {
           "fields": ["summary"],
@@ -1317,7 +1319,7 @@
         "full": true,
         "cures": ["Asleep", "Paralyzed", "Petrified", "Poisoned"]
       },
-      "summary": "味方1人の HP を全て回復し、死のほかを治す",
+      "summary": "味方1人の HP を全て回復し、沈黙と死のほかを治す",
       "sources": [
         {
           "fields": ["usableIn", "target", "duration"],
@@ -1395,9 +1397,10 @@
         },
         {
           "fields": ["effect"],
-          "kind": "original",
+          "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
-          "url": "https://github.com/snafaru/Wizardry.Code"
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
         },
         {
           "fields": ["summary"],
@@ -1433,7 +1436,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
-          "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた"
+          "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた。炎なのは、V の別名（FIRE WIND）からの推定"
         },
         {
           "fields": ["summary"],
@@ -1466,9 +1469,10 @@
         },
         {
           "fields": ["effect"],
-          "kind": "original",
+          "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
-          "url": "https://github.com/snafaru/Wizardry.Code"
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "原典では、属性のない呪文に強い敵がいて、ダイスの数が半分 ＋ 1個になる。本作では、どの敵にも同じダメージになる"
         },
         {
           "fields": ["summary"],

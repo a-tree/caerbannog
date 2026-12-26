@@ -75,6 +75,7 @@ export type Reason =
   | 'NoPoints'
   | 'Silenced'
   | 'NotUsableHere'
+  | 'TooSudden'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 /** 逃げられなかった理由。抽選に外れた、逃げるマスがない、トラバサミに挟まれている（REQ-87, 88） */

@@ -8,6 +8,7 @@ import {
   data,
   freeze,
   gameIn,
+  noDice,
   noDungeon,
   queuedDice,
   rules,
@@ -35,6 +36,8 @@ const group = (monsterId: string, ...statuses: Status[]): MonsterParty['groups']
   ...{ monsterId, identified: false },
   members: statuses.map((status) => ({ hp: 3, status, silenced: false })),
 })
+/** 麻痺が解けない */
+const STIFF = { ParalysisEnds: [false] }
 /** 徘徊しているモンスターパーティ */
 const foe = (x: number, y: number, change: Partial<MonsterParty> = {}, id = FOE): MonsterParty => ({
   ...monster(id, x, y),
@@ -150,7 +153,7 @@ describe('REQ-74: 徘徊', () => {
   })
   test('動けない者だけのモンスターパーティは、動かない', () => {
     const stiff = foe(8, 2, { groups: [group('m1', 'Paralyzed')] })
-    expect(act(waiting(SPLIT, [stiff])).foes).toEqual([stiff])
+    expect(act(waiting(SPLIT, [stiff]), STIFF).foes).toEqual([stiff])
   })
   test('REQ-87: 逃げられた直後の者は、1回だけ動けない', () => {
     const dazed = hunter(1, 3, { dazed: true })
@@ -254,10 +257,10 @@ describe('REQ-75: 視認', () => {
   })
   test('ドアに立つと、部屋の壁沿いのパーティを見落とす', () => {
     const rows = ['-----------', '|<>.|@....|', '|...|.....|', '|...|.....|', '|...+.....|', '-----------']
-    const game = waiting(rows, [foe(4, 4, { groups: [group('m1', 'Paralyzed')] })])
+    const game = waiting(rows, [foe(4, 4)])
     // 視認の抽選も起きない
-    act(partyAt(game, 5, 1))
-    act(partyAt(game, 8, 4), { MonsterNotices: [false] })
+    act(partyAt(game, 5, 1), { Wander: [STAY] })
+    act(partyAt(game, 8, 4), { Wander: [STAY], MonsterNotices: [false] })
   })
   test('動いた後のマスから見る', () => {
     // ドアのマスに出ると、部屋の中が見える
@@ -286,12 +289,9 @@ describe('REQ-75: 視認', () => {
     })
     expect(foes[0]?.mode).toBe('Hostile')
   })
-  test('麻痺した者は、動けないが気づく', () => {
+  test('REQ-208: 麻痺した者は、動けず、気づかない', () => {
     const stiff = foe(8, 3, { groups: [group('m1', 'Paralyzed')] })
-    expect(act(waiting(HALL, [stiff]), { MonsterNotices: [true] }).foes[0]).toMatchObject({
-      x: 8,
-      mode: 'Hostile',
-    })
+    expect(act(waiting(HALL, [stiff]), STIFF).foes).toEqual([stiff])
   })
   test('INV-28: 友好的な相手は、見えていても Hostile にならない', () => {
     const friend = foe(8, 3, { friendly: true })
@@ -387,7 +387,7 @@ describe('REQ-77: 追跡', () => {
   })
   test('隣にいても、全員が麻痺していれば、戦闘に入れない', () => {
     const near = hunter(2, 2, { lastSeen: { x: 1, y: 2 }, groups: [group('m1', 'Paralyzed')] })
-    const { game, foes } = act(waiting(HALL, [near]))
+    const { game, foes } = act(waiting(HALL, [near]), STIFF)
     expect(foes).toEqual([near])
     expect(game.mode).toBe('Exploration')
   })
@@ -417,7 +417,7 @@ describe('REQ-77: 追跡', () => {
       [hunter(5, 5), foe(4, 4, { groups: [group('m1', 'Paralyzed')] }, FOE + 1)],
       withSpells('masopic'),
     )
-    for (let i = 0; i < 5 && gapTo(game, { x: 2, y: 2 }) > 1; i++) game = again(game).game
+    for (let i = 0; i < 5 && gapTo(game, { x: 2, y: 2 }) > 1; i++) game = again(game, STIFF).game
     expect(gapTo(game, { x: 2, y: 2 })).toBe(1)
   })
   test.each(['Left', 'Right', 'Up', 'Down'] as const)('%s へ向かう追跡も、まっすぐ進む', (direction) => {
@@ -508,7 +508,7 @@ describe('REQ-78: 見失った後', () => {
     const lastSeen = { x: 6, y: 1 }
     const block = foe(8, 1, { groups: [group('m1', 'Paralyzed')] }, FOE + 1)
     const wait = (lostSightTurns: number) =>
-      act(waiting(rows, [hunter(9, 1, { lastSeen, lostSightTurns }), block])).foes[0]
+      act(waiting(rows, [hunter(9, 1, { lastSeen, lostSightTurns }), block]), STIFF).foes[0]
     expect(wait(3)).toMatchObject({ x: 9, lostSightTurns: 4 })
     expect(wait(LIMIT - 1)).toEqual(foe(9, 1))
   })
@@ -558,9 +558,52 @@ describe('REQ-172: モンスターの目覚め', () => {
   })
   test('眠り以外の状態は、目覚めても変わらない', () => {
     const sleeping = foe(8, 3, { mode: 'IdleAsleep', groups: [group('m1', 'Asleep', 'Paralyzed')] })
-    expect(act(waiting(HALL, [sleeping]), { MonsterWakes: [true] }).foes[0]?.groups).toEqual([
+    expect(act(waiting(HALL, [sleeping]), { MonsterWakes: [true], ...STIFF }).foes[0]?.groups).toEqual([
       group('m1', 'Ok', 'Paralyzed'),
     ])
+  })
+  test('REQ-208: 麻痺は、レベル × 7%（50% まで）の確率で解け、次のターンから動く', () => {
+    const using = (count: number) => ({
+      ...tables,
+      monsters: {
+        ...tables.monsters,
+        monsters: tables.monsters.monsters.map((row) =>
+          row.id === 'm1' ? { ...row, hp: { ...row.hp, count } } : row,
+        ),
+      },
+    })
+    const stiff = hunter(8, 2, { groups: [group('m1', 'Paralyzed')] })
+    const game = waiting(HALL, [stiff])
+    for (const [level, chance] of [
+      [3, 0.21],
+      [8, 0.5],
+    ] as const) {
+      const { dice, asked } = queuedDice({ ParalysisEnds: [true] })
+      const context = { dice, rules, tables: using(level), createDungeon: noDungeon }
+      const [freed] = floorOf(advance(freeze(game), context).game).monsters
+      expect(asked[0]?.[1]).toBeCloseTo(chance)
+      expect(freed).toMatchObject({ x: 8, groups: [group('m1', 'Ok')] })
+    }
+  })
+  test('REQ-126, 208: 全員が麻痺しているモンスターの前では、キャンプに入れる', () => {
+    const reasonFor = (status: Status) => {
+      const game = withPhase(waiting(HALL, [hunter(8, 2, { groups: [group('m1', status)] })]), {
+        kind: 'Input',
+      })
+      return execute(freeze(game), { type: 'EnterCamp' }, { ...data, dice: noDice, createDungeon: noDungeon })
+    }
+    expect(reasonFor('Ok')).toEqual({ type: 'Rejected', reason: 'SeenByHostile' })
+    expect(reasonFor('Paralyzed').type).toBe('Accepted')
+  })
+  test('REQ-207: 戦っていないモンスターの沈黙も、確率で解ける', () => {
+    const [mute] = [hunter(8, 2)].map((party) => ({
+      ...party,
+      groups: party.groups.map((g) => ({ ...g, members: g.members.map((m) => ({ ...m, silenced: true })) })),
+    }))
+    if (!mute) throw new Error('敵がいない')
+    const { foes, asked } = act(waiting(HALL, [mute]), { VoiceReturnsToFoe: [true] })
+    expect(foes[0]?.groups).toEqual([group('m1', 'Ok')])
+    expect(asked).toEqual([['VoiceReturnsToFoe', 0.3]])
   })
   test('起きているモンスターパーティの中の眠った者は、1体ずつ判定する。ほかの者は行動する', () => {
     const mixed = hunter(8, 2, { groups: [group('m1', 'Ok', 'Asleep', 'Asleep')] })

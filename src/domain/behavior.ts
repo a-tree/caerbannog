@@ -11,6 +11,7 @@ import {
   pursue,
   wake,
   type MonstersView,
+  type MonsterView,
 } from './pursuit.ts'
 import { canEngage, startCombat } from './engagement.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
@@ -66,9 +67,11 @@ function actOne(
   context: Context,
 ): Acted {
   const { dazed } = before
-  const rested = { ...regainVoice(stir(before, context), context), dazed: false }
-  // 目覚めた者は、次の turn から行動する（REQ-172）
   const isFighting = game.combat?.participants.includes(before.id)
+  const stirred = unfreeze(stir(before, context), context)
+  // 戦っている者の声は、ラウンドの終わりに判定してある（REQ-207）
+  const rested = { ...(isFighting ? stirred : regainVoice(stirred, context)), dazed: false }
+  // 目覚めた者は、次の turn から行動する（REQ-172）
   if (isFighting || dazed || before.mode === 'IdleAsleep' || !hasMember(before, isAwake)) {
     return { party: rested, attacks: false }
   }
@@ -88,6 +91,8 @@ function actOne(
   return { party: look(before, moved, sees, game, context), attacks: false }
 }
 
+const isAsleep = ({ status }: MonsterView): boolean => status === 'Asleep'
+
 /** 眠っている者の目覚め（REQ-172） */
 function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): MonstersView {
   const question = { kind: 'MonsterWakes', monsterParty: party.id } as const
@@ -95,10 +100,28 @@ function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): M
     if (!dice.chance(question, wakePercent.idleParty / 100)) return party
     return { ...changeMonsters(party, wake), mode: 'IdleWandering' }
   }
-  if (!hasMember(party, (member) => !isAwake(member))) return party
+  if (!hasMember(party, isAsleep)) return party
   return changeMonsters(party, (member) =>
-    !isAwake(member) && dice.chance(question, wakePercent.individual / 100) ? wake(member) : member,
+    isAsleep(member) && dice.chance(question, wakePercent.individual / 100) ? wake(member) : member,
   )
+}
+
+/** 麻痺が、レベルに応じた確率で解ける（REQ-208） */
+function unfreeze(party: MonstersView, { dice, rules: { wakePercent }, tables }: Context): MonstersView {
+  const isFrozen = ({ status }: MonsterView) => status === 'Paralyzed'
+  if (!hasMember(party, isFrozen)) return party
+  const question = { kind: 'ParalysisEnds', monsterParty: party.id } as const
+  const groups = party.groups.map((group) => {
+    const { hp } = rowOf(tables.monsters.monsters, group.monsterId)
+    const percent = Math.min(wakePercent.paralyzedMax, wakePercent.paralyzedPerLevel * hp.count)
+    const members = group.members.map((member) =>
+      isFrozen(member) && dice.chance(question, percent / 100)
+        ? { ...member, status: 'Ok' as const }
+        : member,
+    )
+    return { ...group, members }
+  })
+  return { ...party, groups }
 }
 
 /** 沈黙している者の声が、確率で戻る（REQ-207） */

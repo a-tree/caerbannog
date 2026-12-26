@@ -65,6 +65,7 @@ const REASONS: Record<Reason, string> = {
   SpellUnknown: 'その呪文を覚えていません',
   NoPoints: 'そのレベルの MP が残っていません',
   Silenced: '沈黙していて、呪文を唱えられません',
+  TooSudden: '不意を突いたラウンドには、呪文を唱えられません',
   NotUsableHere: 'その呪文は、ここでは唱えられません',
   InvalidOrder: '全員を1度ずつ選んでください',
   SeenByHostile: '敵に見られているので、キャンプに入れません',

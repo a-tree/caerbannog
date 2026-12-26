@@ -48,7 +48,7 @@ export interface CombatState {
   readonly exposedCharacters: readonly number[]
   /** 開始時に死亡していた者（REQ-109） */
   readonly deadAtStart: readonly number[]
-  /** CombatOnly の呪文の ID */
+  /** 効いている、戦闘の間だけの呪文の ID。味方と敵の、どちらにかけたものも入る */
   readonly effects: readonly string[]
   /** 呪文による、味方の AC の増減。唱えるたびに足す */
   readonly acChanges: readonly { readonly character: number; readonly change: number }[]

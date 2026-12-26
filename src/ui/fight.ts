@@ -1,3 +1,4 @@
+import type { School } from '../generated/t07-spell-learning.ts'
 import { backstabProblem, strikeProblem, type CombatAction, type CombatCommand } from '../domain/combat.ts'
 import { frontRow, groupsOf, type Target } from '../domain/engagement.ts'
 import { definitionOf } from '../domain/equipment.ts'
@@ -6,11 +7,10 @@ import { attackOf } from '../domain/melee.ts'
 import { isDead, isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/skills.ts'
-import { castProblem, combatSpells } from '../domain/spells.ts'
+import { castProblem, combatSpells, voiceProblem } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import type { MenuItem } from './menu.ts'
-import type { School } from '../generated/t07-spell-learning.ts'
 import { conditionOf } from './labels.ts'
 import { disabledBy } from './messages.ts'
 
@@ -74,7 +74,7 @@ export function actionItems(game: Game, member: Member, tables: Tables): MenuIte
       ? [
           {
             ...{ id: 'cast' as const, key: 'm', label: '呪文' },
-            disabled: member.silenced ? disabledBy('Silenced') : undefined,
+            disabled: disabledBy(voiceProblem(game, member)),
           },
         ]
       : []),

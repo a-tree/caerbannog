@@ -169,12 +169,21 @@ describe('REQ-204: 仲間を呼ぶ', () => {
     expect(askedFor(asked, 'HelpComes')[0]).toBeCloseTo(0.05)
   })
   test('沈黙した者に呼ばれた者も、沈黙している', () => {
+    // 来たばかりの者は、声が戻るかを判定しない
+    const VOICELESS = { VoiceReturnsToFoe: [false, false, false, false] }
     const calling = group(1, ['Ok', 'Paralyzed', 'Paralyzed', 'Paralyzed'])
     const groups = [{ ...calling, members: calling.members.map((m) => ({ ...m, silenced: true })) }]
     const { game } = perform(
       fighting([{}], { groups, using: CALLER }),
       round(DEFEND),
-      { MonsterCalls: [true], MonsterInitiative: [5], HelpComes: [true], MonsterHp: [7], ...seen() },
+      {
+        MonsterCalls: [true],
+        MonsterInitiative: [5],
+        HelpComes: [true],
+        MonsterHp: [7],
+        ...VOICELESS,
+        ...seen(),
+      },
       CALLER,
     )
     expect(foesOf(game)?.[0]?.members.at(-1)).toEqual({ hp: 7, status: 'Ok', silenced: true })

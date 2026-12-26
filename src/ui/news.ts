@@ -25,38 +25,100 @@ const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent):
   event.foe.monsterId === before.foe.monsterId &&
   event.foe.identified === before.foe.identified
 
-/** 戦闘の呪文の知らせ */
-const SPELL_NEWS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
-  ...(['SpellCast', 'FoeSpellCast', 'SpellInaudible', 'SpellFailed', 'SpellLasts', 'AllyGone'] as const),
-  ...(['FoesHurt', 'FoesAfflicted', 'FoesExposed', 'MembersAcChanged', 'Healed', 'Cured'] as const),
-  ...(['SpellHurt', 'Silenced', 'HeartStopped'] as const),
-])
+/** 街に戻った知らせは1つの文につなげて出すので、省くもの。最後のラウンドの、一打や呪文ずつ */
+const IS_BLOW: Record<GameEvent['type'], boolean> = {
+  VoiceReturned: true,
+  MemberAttacked: true,
+  MonsterAttacked: true,
+  TargetGone: true,
+  Breathed: true,
+  CalledHelp: true,
+  FoeRanAway: true,
+  GroupAdvanced: true,
+  AttackWarded: true,
+  FoeBeheaded: true,
+  Hid: true,
+  HideFailed: true,
+  TargetLost: true,
+  HiderSpotted: true,
+  Backstabbed: true,
+  Covered: true,
+  Dispelled: true,
+  SpellCast: true,
+  FoeSpellCast: true,
+  SpellInaudible: true,
+  AllyGone: true,
+  FoesHurt: true,
+  FoesAfflicted: true,
+  FoesExposed: true,
+  MembersAcChanged: true,
+  Healed: true,
+  Cured: true,
+  SpellLasts: true,
+  SpellHurt: true,
+  Silenced: true,
+  HeartStopped: true,
+  SpellFailed: true,
+  ItemPickedUp: false,
+  ItemLeft: false,
+  KeyItemFound: false,
+  ConditionAchieved: false,
+  CurseDetected: false,
+  TrapSprung: false,
+  Hurt: false,
+  ArrowMissed: false,
+  Poisoned: false,
+  FellAsleep: false,
+  Paralyzed: false,
+  Petrified: false,
+  StillHeld: false,
+  HoldEnded: false,
+  OneTimeEventOccurred: false,
+  RepeatableEventOccurred: false,
+  WarpRegistered: false,
+  GoalFulfilled: false,
+  GoalIncomplete: false,
+  ScenarioCompleted: false,
+  AbrielUnlocked: false,
+  Died: false,
+  PartyWiped: false,
+  Noticed: false,
+  WokeUp: false,
+  CombatStarted: false,
+  LevelDrained: false,
+  LifeDrained: false,
+  Beheaded: false,
+  Reinforced: false,
+  Fled: false,
+  FleeFailed: false,
+  CombatWon: false,
+  AllFoesFled: false,
+  ChestLeft: false,
+  XpGained: false,
+  HiddenDoorFound: false,
+  TrapFound: false,
+  NothingFound: false,
+  DoorUnlocked: false,
+  UnlockFailed: false,
+  TrapDisarmed: false,
+  DisarmFailed: false,
+  ChestInspected: false,
+  InspectFailed: false,
+  GoldFound: false,
+  ChestEmpty: false,
+  CursedItemEquipped: false,
+  LeveledUp: false,
+  SpellLearned: false,
+  AttributeChanged: false,
+  DiedOfOldAge: false,
+}
 
 /** 街に戻ったときの知らせ。戻るきっかけになったことを先に、達成を後に並べる */
 export function homecomingNews(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
   const isResult = ({ type }: GameEvent) => type === 'ScenarioCompleted' || type === 'AbrielUnlocked'
-  // 1つの文につなげて出すので、最後のラウンドの一打ずつは省く
-  const isBlow = ({ type }: GameEvent) =>
-    type === 'MemberAttacked' ||
-    type === 'MonsterAttacked' ||
-    type === 'TargetGone' ||
-    type === 'AttackWarded' ||
-    type === 'FoeBeheaded' ||
-    type === 'Hid' ||
-    type === 'HideFailed' ||
-    type === 'TargetLost' ||
-    type === 'HiderSpotted' ||
-    type === 'Backstabbed' ||
-    type === 'Covered' ||
-    type === 'Dispelled' ||
-    type === 'Breathed' ||
-    type === 'CalledHelp' ||
-    type === 'FoeRanAway' ||
-    type === 'GroupAdvanced' ||
-    SPELL_NEWS.has(type)
   return [
     ...newsOf(
-      events.filter((event) => !isResult(event) && !isBlow(event)),
+      events.filter((event) => !isResult(event) && !IS_BLOW[event.type]),
       game,
       tables,
     ),
