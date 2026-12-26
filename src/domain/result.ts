@@ -77,6 +77,8 @@ export type Reason =
   | 'Silenced'
   | 'NotUsableHere'
   | 'TooSudden'
+  | 'NotUsable'
+  | 'ItemNotUsableHere'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 /** 逃げられなかった理由。抽選に外れた、逃げるマスがない、トラバサミに挟まれている（REQ-87, 88） */
@@ -225,6 +227,17 @@ export type GameEvent =
   | { readonly type: 'SpellMissed' }
   /** 沈黙していて、声にならなかった */
   | { readonly type: 'SpellInaudible' }
+  /** 品を使った（REQ-102, 179）。効果は、続く知らせになる */
+  | { readonly type: 'ItemUsed'; readonly character: number; readonly definitionId: string }
+  /** 使った品が壊れて、becomes の品に変わった */
+  | {
+      readonly type: 'ItemBroke'
+      readonly character: number
+      readonly definitionId: string
+      readonly becomes: string
+    }
+  // 特別な力（REQ-179）
+  | { readonly type: 'BecameNinja' | 'MaxHpGained'; readonly character: number }
   /** 狙った仲間が、順番の来る前に死亡していた（REQ-91） */
   | { readonly type: 'AllyGone'; readonly character: number }
   /** amounts は、グループの1体ごとのダメージ。効かなければ 0 */

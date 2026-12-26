@@ -7,6 +7,7 @@ import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
 import type { GameEvent } from '../domain/turn.ts'
 import { foeName } from './fight.ts'
+import { ATTRIBUTE_NAMES, classNameOf } from './labels.ts'
 import { partName, warpName } from './scenarioText.ts'
 
 // ダンジョンで起きたことの知らせ。game は起きた後の状態
@@ -54,6 +55,10 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   Lulled: true,
   FoesRecovered: true,
   AllyGone: true,
+  ItemUsed: true,
+  ItemBroke: true,
+  BecameNinja: false,
+  MaxHpGained: false,
   FoesHurt: true,
   FoesAfflicted: true,
   FoesExposed: true,
@@ -154,6 +159,9 @@ const AFFLICTIONS: Record<SpellStatus, string> = {
   Paralyzed: 'を麻痺させた',
   Dead: 'を倒した！',
 }
+
+/** 使った品が壊れて残る、使い道のない品 */
+const BROKEN_ITEM = 'broken-item'
 
 function textOf(event: GameEvent, game: Game, tables: Tables): string | string[] | undefined {
   const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
@@ -327,7 +335,24 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'SpellLasts':
       return '呪文の力がパーティを包んだ'
     case 'AllyGone':
-      return `${nameOf(event.character)}の呪文は、間に合わなかった`
+      return `${nameOf(event.character)}は助けようとしたが、間に合わなかった`
+    case 'ItemUsed':
+      return `${nameOf(event.character)}は${itemOf(event.definitionId)}を使った`
+    case 'ItemBroke': {
+      const name = itemOf(event.definitionId)
+      // 1回きりの品は、壊れるのが当たり前なので知らせない
+      if (definitionOf(event.definitionId, tables).breaks?.chance === 100 && event.becomes === BROKEN_ITEM)
+        return undefined
+      return event.becomes === BROKEN_ITEM
+        ? `${name}は壊れてしまった`
+        : `${name}は力を失い、${itemOf(event.becomes)}になった`
+    }
+    case 'BecameNinja':
+      return `${nameOf(event.character)}は${classNameOf('Ninja', tables)}になった！`
+    case 'MaxHpGained':
+      return `${nameOf(event.character)}の HP の上限が 1 増えた`
+    case 'AttributeChanged':
+      return `${nameOf(event.character)}の${ATTRIBUTE_NAMES[event.attribute]}が 1 ${event.change > 0 ? '増えた' : '減った'}`
     case 'FoesHurt': {
       const name = targetName(event.foe)
       if (event.amounts.every((amount) => amount === 0)) return `${name}には効かなかった`
@@ -386,7 +411,6 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'CursedItemEquipped':
     case 'LeveledUp':
     case 'SpellLearned':
-    case 'AttributeChanged':
     case 'DiedOfOldAge':
       return undefined
   }

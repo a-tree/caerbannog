@@ -13,7 +13,7 @@ interface Props extends TownProps {
   readonly onSystem: () => void
 }
 
-/** キャンプ（REQ-49）。アイテムの使用は Issue #11 で作る */
+/** キャンプ（REQ-49） */
 export function Camp(props: Props) {
   const { game, session, tables, onMessage, onScenario, onSystem } = props
   const [place, setPlace] = useState<'Camp' | keyof typeof SCREENS>('Camp')
@@ -78,7 +78,7 @@ const SCREENS = { Members, Reorder, Spells: CampSpells, Effects: CancelEffects }
 const MEMBERS: MenuItem<'Members'> = {
   id: 'Members',
   key: 'm',
-  label: '仲間を見る（装備・受け渡し・捨てる）',
+  label: '仲間を見る（装備・使う・受け渡し・捨てる）',
 }
 const SPELLS: MenuItem<'Spells'> = { id: 'Spells', key: 'z', label: '呪文を唱える' }
 const EFFECTS: MenuItem<'Effects'> = { id: 'Effects', key: 'e', label: '呪文の効果を消す' }
