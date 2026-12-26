@@ -12,8 +12,18 @@ import { partName, warpName } from './scenarioText.ts'
 // ダンジョンで起きたことの知らせ。game は起きた後の状態
 
 export function newsOf(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
-  return events.flatMap((event) => textOf(event, game, tables) ?? [])
+  return events.flatMap((event, i) =>
+    repeatsHarmlessBreath(events[i - 1], event) ? [] : (textOf(event, game, tables) ?? []),
+  )
 }
+
+/** 誰も傷つけないブレスが、同じ種類の敵から続いたか。弱い敵の群れで、ほかの知らせが流れないように、1行にする */
+const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent): boolean =>
+  event.type === 'Breathed' &&
+  before?.type === 'Breathed' &&
+  event.damages.length + before.damages.length === 0 &&
+  event.foe.monsterId === before.foe.monsterId &&
+  event.foe.identified === before.foe.identified
 
 /** 街に戻ったときの知らせ。戻るきっかけになったことを先に、達成を後に並べる */
 export function homecomingNews(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
@@ -176,7 +186,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'FoeRanAway':
       return `${foeName(event.foe, game, tables)}は逃げ出した`
     case 'GroupAdvanced':
-      return `${foeName(event.foe, game, tables)}が前に出てきた`
+      return `${foeName(event.foe, game, tables)}が前から ${event.groupNumber} 番目に出てきた`
     case 'AttackWarded':
       return `${foeName(event.foe, game, tables)}は${nameOf(event.character)}に近づけない`
     case 'LevelDrained':
@@ -211,6 +221,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return 'うまく逃げた'
     case 'FleeFailed':
       return FLEE_FAILURES[event.cause]
+    case 'AllFoesFled':
+      return '敵は全て逃げ去った'
     case 'CombatWon':
       return '戦闘に勝利した！'
     case 'ChestLeft':

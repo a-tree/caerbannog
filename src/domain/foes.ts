@@ -11,7 +11,6 @@ import {
   type FoeGroupView,
   type Target,
 } from './engagement.ts'
-import { oddsOf } from './flee.ts'
 import type { Game } from './game.ts'
 import { isDead, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
@@ -23,18 +22,13 @@ import { loseHp } from './wipe.ts'
 // 打撃のほかの、敵の行動: ブレス、仲間を呼ぶ、逃げ出す、グループの前進（REQ-203〜206）。式は docs/design/combat.md
 
 /** 打撃の代わりに行うこと */
-export type FoeAction = 'Breathe' | 'CallHelp' | 'RunAway'
+export type FoeAction =
+  { readonly type: 'Breathe'; readonly element: Element } | { readonly type: 'CallHelp' | 'RunAway' }
 
 const aliveIn = ({ members }: MonstersView['groups'][number]): number =>
   members.filter(({ hp }) => hp > 0).length
 
-/** 味方のレベルの合計が、敵を上回っているか。逃げやすさ（REQ-87）と同じ比べ方 */
-export function isOutmatched(game: Game, context: Pick<Context, 'tables'>): boolean {
-  const { ownLevels, foeLevels } = oddsOf(game, context)
-  return ownLevels > foeLevels
-}
-
-/** 1体の行動を、ラウンドの初めに決める。null なら打撃を行う。outmatched は、ラウンドの初めの isOutmatched */
+/** 1体の行動を、ラウンドの初めに決める。null なら打撃を行う。outmatched は、ラウンドの初めに、味方が強いか */
 export function chooseFoeAction(
   game: Game,
   { monsterParty, found }: FoeGroupView,
@@ -44,13 +38,13 @@ export function chooseFoeAction(
   const { breath, callsHelp, flees } = rowOf(tables.monsters.monsters, found.monsterId)
   const { combat } = tables
   if (breath && dice.chance({ kind: 'MonsterBreathes', monsterParty }, combat.breath.percent / 100))
-    return 'Breathe'
+    return { type: 'Breathe', element: breath }
   if (
     callsHelp &&
     aliveIn(found) <= combat.callHelp.maxAlive &&
     dice.chance({ kind: 'MonsterCalls', monsterParty }, combat.callHelp.percent / 100)
   )
-    return 'CallHelp'
+    return { type: 'CallHelp' }
   if (
     flees &&
     outmatched &&
@@ -58,7 +52,7 @@ export function chooseFoeAction(
     !isBossKind(game, monsterParty, found.monsterId) &&
     dice.chance({ kind: 'MonsterRunsAway', monsterParty }, combat.runAway.percent / 100)
   )
-    return 'RunAway'
+    return { type: 'RunAway' }
   return null
 }
 
@@ -75,11 +69,9 @@ export function performFoeAction(
   const actor = found?.members[index]
   if (!party || !found || actor?.status !== 'Ok' || actor.hp === 0) return accept(game)
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
-  switch (action) {
-    case 'Breathe': {
-      const { breath } = rowOf(context.tables.monsters.monsters, found.monsterId)
-      return breath ? breathe(game, foe, breath, actor.hp, context) : accept(game)
-    }
+  switch (action.type) {
+    case 'Breathe':
+      return breathe(game, foe, action.element, actor.hp, context)
     case 'CallHelp':
       return callHelp(game, party, target.group, actor.silenced, foe, context)
     case 'RunAway':
@@ -152,20 +144,24 @@ function callHelp(
 export function advanceGroups(game: Game, { dice, tables }: Context): Accepted {
   const { basePercent, strengthPercent } = tables.combat.advance
   const line = groupsOf(game).map((entry) => ({ entry, strength: strengthOf(entry, tables) }))
-  const events: GameEvent[] = []
+  const advanced = new Set<FoeGroupView>()
   for (let i = line.length - 1; i > 0; i--) {
     const [front, back] = [line[i - 1], line[i]]
     // 行動できる者のいないグループは、前へ出ない
     if (!front || !back?.entry.found.members.some(({ status }) => status === 'Ok')) continue
     const percent = basePercent + Math.floor((strengthPercent * back.strength) / front.strength)
-    const { monsterParty, found } = back.entry
+    const { monsterParty } = back.entry
     if (!dice.chance({ kind: 'GroupAdvances', monsterParty }, Math.min(100, percent) / 100)) continue
     line.splice(i - 1, 2, back, front)
-    events.push({
-      type: 'GroupAdvanced',
-      foe: { monsterId: found.monsterId, identified: found.identified },
-    })
+    advanced.add(back.entry)
   }
+  // 続けて前へ出ても、知らせは、着いた所で1つにする
+  const events = line.flatMap(({ entry }, i): GameEvent[] => {
+    const { monsterId, identified } = entry.found
+    return advanced.has(entry)
+      ? [{ type: 'GroupAdvanced', foe: { monsterId, identified }, groupNumber: i + 1 }]
+      : []
+  })
   const order = line.map(({ entry: { monsterParty, group } }) => ({ monsterParty, group }))
   return accept({ ...game, combat: { ...combatOf(game), line: order } }, events)
 }

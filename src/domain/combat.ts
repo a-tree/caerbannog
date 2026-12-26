@@ -17,8 +17,8 @@ import {
   type Target,
 } from './engagement.ts'
 import { armorClass, memberOf } from './equipment.ts'
-import { fleeCells, fleePercent, oddsOf } from './flee.ts'
-import { advanceGroups, chooseFoeAction, isOutmatched, performFoeAction } from './foes.ts'
+import { fleeCells, fleePercent, oddsOf, outmatches } from './flee.ts'
+import { advanceGroups, chooseFoeAction, performFoeAction } from './foes.ts'
 import type { Game } from './game.ts'
 import { attackOf, delayOf, memberHitChance, monsterHitChance, reachChance } from './melee.ts'
 import type { MovementCommand } from './movement.ts'
@@ -320,7 +320,7 @@ function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
     .filter((c) => front.includes(c) || (exposedCharacters.includes(c.id) && !isDown(c)))
     .map(({ id }) => id)
     .filter((id) => !isHidden(game, id))
-  const outmatched = isOutmatched(game, context)
+  const outmatched = outmatches(oddsOf(game, context))
   return groupsOf(game).flatMap((entry, i) => {
     const { monsterParty, group, found } = entry
     const rollOrder = () => dice.roll({ kind: 'MonsterInitiative', monsterParty }, monsterMin, monsterMax)
@@ -425,8 +425,14 @@ export function closeRound(game: Game, context: Context): Accepted {
     return accept(identify(advanced.game, context), advanced.events)
   }
   const left = leaveCombat(swept)
-  const rewarded = giveRewards(left.game, combatOf(swept).fallen, context)
-  return accept(rewarded.game, [{ type: 'CombatWon' }, ...left.events, ...rewarded.events])
+  const { fallen } = combatOf(swept)
+  const rewarded = giveRewards(left.game, fallen, context)
+  const isBeaten = fallen.length > 0
+  return accept(rewarded.game, [
+    { type: isBeaten ? 'CombatWon' : 'AllFoesFled' },
+    ...left.events,
+    ...rewarded.events,
+  ])
 }
 
 /** 参加している敵の HP の回復。T-09 のダイスの最大を超えない */

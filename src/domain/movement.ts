@@ -209,6 +209,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   Fled: false,
   FleeFailed: false,
   CombatWon: false,
+  AllFoesFled: false,
   ChestLeft: false,
   XpGained: false,
   HiddenDoorFound: false,

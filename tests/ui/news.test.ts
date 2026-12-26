@@ -214,7 +214,8 @@ test('REQ-203〜206: 敵のブレス、仲間を呼ぶこと、逃げ出すこ�
       { type: 'CalledHelp', foe, came: true },
       { type: 'CalledHelp', foe, came: false },
       { type: 'FoeRanAway', foe },
-      { type: 'GroupAdvanced', foe },
+      { type: 'GroupAdvanced', foe, groupNumber: 2 },
+      { type: 'AllFoesFled' },
     ),
   ).toEqual([
     `オークは炎の息を吐いた！ ${NAME}は7のダメージを受けた`,
@@ -222,6 +223,12 @@ test('REQ-203〜206: 敵のブレス、仲間を呼ぶこと、逃げ出すこ�
     'オークは仲間を呼んだ。1体が加わった！',
     'オークは仲間を呼んだが、何も来なかった',
     'オークは逃げ出した',
-    'オークが前に出てきた',
+    'オークが前から 2 番目に出てきた',
+    '敵は全て逃げ去った',
   ])
+})
+test('誰も傷つけないブレスが続いたら、1行にまとめる', () => {
+  const harmless = (monsterId: string) =>
+    ({ type: 'Breathed', foe: { monsterId, identified: true }, element: 'LevelDrain', damages: [] }) as const
+  expect(news(harmless('orc'), harmless('orc'), harmless('kobold'))).toHaveLength(2)
 })

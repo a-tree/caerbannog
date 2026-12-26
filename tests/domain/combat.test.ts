@@ -605,6 +605,9 @@ describe('REQ-84, 85, 90: ラウンドの後の移動画面と増援', () => {
     expect(game.phase.kind).toBe('JoinPhase')
     const joined = step(game).game
     expect(joined.combat?.participants).toEqual([FOE, FOE + 2])
+    // 加わった組は、並びの最後になる
+    expect(joined.combat?.line.at(0)?.monsterParty).toBe(FOE)
+    expect(joined.combat?.line.at(-1)?.monsterParty).toBe(FOE + 2)
     const waited = canAdvance(joined, rules) ? step(joined).game : joined
     expect(waited).toMatchObject({ phase: { kind: 'Input' }, combat: { participants: [FOE, FOE + 2] } })
   })

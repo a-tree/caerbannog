@@ -172,8 +172,8 @@ export type GameEvent =
   /** 仲間を呼んだ。came は、来たか（REQ-204） */
   | { readonly type: 'CalledHelp'; readonly foe: Foe; readonly came: boolean }
   | { readonly type: 'FoeRanAway'; readonly foe: Foe }
-  /** 1つ前のグループと入れ替わった（REQ-206） */
-  | { readonly type: 'GroupAdvanced'; readonly foe: Foe }
+  /** 前へ出て、前から groupNumber 番目（1 から）になった（REQ-206） */
+  | { readonly type: 'GroupAdvanced'; readonly foe: Foe; readonly groupNumber: number }
   /** 種類への防御の品で、打撃を防いだ（REQ-199） */
   | { readonly type: 'AttackWarded'; readonly foe: Foe; readonly character: number }
   // 打撃が当たった後に起きたこと。毒・麻痺・石化は、罠と同じ知らせを使う
@@ -202,6 +202,8 @@ export type GameEvent =
   | { readonly type: 'TargetGone'; readonly character: number }
   | { readonly type: 'FleeFailed'; readonly cause: FleeFailure }
   | { readonly type: 'CombatWon' }
+  /** 1体も倒さないうちに、全員に逃げられて戦闘が終わった（REQ-205） */
+  | { readonly type: 'AllFoesFled' }
   /** 倒した組が残した宝箱の数（REQ-89） */
   | { readonly type: 'ChestLeft'; readonly count: number }
   /** 1人あたりの経験値（REQ-89, 170） */

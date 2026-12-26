@@ -246,6 +246,17 @@ describe('REQ-204: 仲間を呼ぶ', () => {
     expect(askedFor(asked, 'MonsterCalls')).toEqual([0.75])
     expect(askedFor(asked, 'HelpComes')[0]).toBeCloseTo(0.05)
   })
+  test('沈黙した者に呼ばれた者も、沈黙している', () => {
+    const calling = group(1, ['Ok', 'Paralyzed', 'Paralyzed', 'Paralyzed'])
+    const groups = [{ ...calling, members: calling.members.map((m) => ({ ...m, silenced: true })) }]
+    const { game } = perform(
+      fighting([{}], { groups, using: CALLER }),
+      round(DEFEND),
+      { MonsterCalls: [true], MonsterInitiative: [5], HelpComes: [true], MonsterHp: [7], ...seen() },
+      CALLER,
+    )
+    expect(foesOf(game)?.[0]?.members.at(-1)).toEqual({ hp: 7, status: 'Ok', silenced: true })
+  })
   test('来る確率は、レベルごとに 5% 高い。来ないこともある', () => {
     const using = withFoe({ callsHelp: true, hp: { count: 11, sides: 8, bonus: 0 } })
     const game = fighting([{}], { groups: [group(5)], using })
@@ -282,6 +293,26 @@ describe('REQ-204: 仲間を呼ぶ', () => {
   })
 })
 
+describe('打撃のほかの行動を選ぶ順', () => {
+  const all = withFoe({ breath: 'Fire', callsHelp: true, flees: true })
+  const kinds = ['MonsterBreathes', 'MonsterCalls', 'MonsterRunsAway']
+  const choosing = (answers: Answers) => {
+    const game = fighting([{ level: 9 }], { groups: [group(5)], using: all })
+    const { asked } = perform(game, round(DEFEND), { ...answers, ...seen() }, all)
+    return asked.map(([kind]) => kind).filter((kind) => kinds.includes(kind))
+  }
+  test('ブレス、仲間を呼ぶ、逃げ出すの順に判定し、決まったら残りは判定しない', () => {
+    const order = { MonsterInitiative: [5] }
+    expect(choosing({ ...order, MonsterBreathes: [true], Resist: [false] })).toEqual(kinds.slice(0, 1))
+    expect(
+      choosing({ ...order, MonsterBreathes: [false], MonsterCalls: [true], HelpComes: [false] }),
+    ).toEqual(kinds.slice(0, 2))
+    expect(
+      choosing({ ...miss, MonsterBreathes: [false], MonsterCalls: [false], MonsterRunsAway: [false] }),
+    ).toEqual(kinds)
+  })
+})
+
 describe('REQ-205: 逃げ出す', () => {
   const flee: Answers = { MonsterRunsAway: [true], MonsterInitiative: [5] }
   const xp = COWARD.monsters.monsters.find(({ id }) => id === 'm1')?.xp ?? 0
@@ -305,7 +336,7 @@ describe('REQ-205: 逃げ出す', () => {
     const game = fighting([{ level: 3 }], { groups: [group(5)], using: COWARD })
     const { game: after, events } = perform(game, round(DEFEND), flee, COWARD)
     expect(after.mode).toBe('Exploration')
-    expect(typesOf(events)).toEqual(['FoeRanAway', 'CombatWon'])
+    expect(typesOf(events)).toEqual(['FoeRanAway', 'AllFoesFled'])
     expect(floorOf(after)).toMatchObject({ monsters: [], chests: [] })
     expect(after.roster[0]).toMatchObject({ xp: 0 })
   })
@@ -356,6 +387,44 @@ describe('REQ-205: 逃げ出す', () => {
       UNDEAD_COWARD,
     )
     expect(typesOf(events)).toEqual(['Dispelled', 'FoeRanAway', 'CombatWon', 'ChestLeft'])
+  })
+  const slay: Answers = { MemberInitiative: [0], MemberHits: [true], MemberDamage: [1, 1] }
+  const allFlee: Answers = { MonsterRunsAway: [true, true], MonsterInitiative: [8, 9] }
+  test('報酬は組ごとに決まる。全員に逃げられた組からは、出ない', () => {
+    const game = fighting([{ level: 3 }], { groups: [group(1)], joined: [group(5)], using: COWARD })
+    const { game: after } = winning(game, round(FIGHT), { ...slay, ...allFlee }, COWARD)
+    expect(after.mode).toBe('Exploration')
+    expect(floorOf(after).chests).toHaveLength(1)
+  })
+  test('前のラウンドで倒していても、報酬が残る', () => {
+    const game = fighting([{ level: 3 }], { groups: [group(1, ['Ok', 'Ok'])], using: COWARD })
+    const first = perform(
+      game,
+      round(FIGHT),
+      {
+        ...{ ...slay, MonsterRunsAway: [false, false], MonsterTarget: [0, 0], MonsterInitiative: [8, 9] },
+        ...{ MonsterHits: [false], ...seen() },
+      },
+      COWARD,
+    ).game
+    const next: Game = { ...first, phase: { kind: 'Input' } }
+    const { events } = winning(next, round(DEFEND), flee, COWARD)
+    expect(typesOf(events)).toEqual(['FoeRanAway', 'CombatWon', 'XpGained', 'ChestLeft'])
+  })
+  test('解呪が1体にも効かなければ、倒したことにならない', () => {
+    const game = fighting([{ class: 'Priest', level: 3 }], { groups: [group(5)], using: UNDEAD_COWARD })
+    const answers = { ...flee, MemberInitiative: [0], Dispels: [false] }
+    const { events } = winning(game, round(DISPEL), answers, UNDEAD_COWARD)
+    expect(typesOf(events)).toEqual(['Dispelled', 'FoeRanAway', 'AllFoesFled'])
+  })
+  test('REQ-143: ボスを倒した後、最後の手下に逃げられても、目的を果たす', () => {
+    const game = fighting([{ level: 3 }], {
+      ...{ groups: [group(1, ['Ok'], 'm2'), group(9)], using: COWARD, boss: true },
+    })
+    const answers = { ...slay, MonsterRunsAway: [true], MonsterTarget: [0], MonsterInitiative: [9, 8] }
+    const { game: after } = winning(game, round(FIGHT), answers, COWARD)
+    expect(after.mode).toBe('Exploration')
+    expect(after.scenario?.goal.boss?.defeated).toBe(true)
   })
   test('ボス自身は逃げず、手下は逃げる', () => {
     const using: Tables = {
@@ -419,7 +488,7 @@ describe('REQ-206: グループの前進', () => {
       [FOE, 1],
       [FOE, 0],
     ])
-    expect(events.at(-1)).toMatchObject({ type: 'GroupAdvanced', foe: { monsterId: 'm2' } })
+    expect(events.at(-1)).toMatchObject({ type: 'GroupAdvanced', foe: { monsterId: 'm2' }, groupNumber: 1 })
   })
   test('前のグループが皆眠っていれば、必ず入れ替わる。眠ったグループは、前へ出ない', () => {
     const { asked } = wait(
@@ -441,11 +510,13 @@ describe('REQ-206: グループの前進', () => {
     expect(askedFor(asked, 'GroupAdvances')).toEqual([0.5])
   })
   test('後ろから順に判定し、続けて前へ出ることもある', () => {
-    const { game } = wait(
+    const { game, events } = wait(
       { groups: [group(9), group(9), group(9, ['Ok'], 'm2')] },
       { ...attacks(3), GroupAdvances: [true, true] },
     )
     expect(lineOf(game).map(([, at]) => at)).toEqual([2, 0, 1])
+    // 続けて動いても、知らせは1つ
+    expect(events.filter(({ type }) => type === 'GroupAdvanced')).toMatchObject([{ groupNumber: 1 }])
   })
   test('後から加わった別の組とも入れ替わる。前の番号から届く範囲も変わる', () => {
     const { game } = wait(
@@ -488,6 +559,29 @@ describe('REQ-206: グループの前進', () => {
       PLAIN,
     )
     expect(groupsOf(game).map(({ found }) => found.monsterId)).toEqual(['m3', 'm2'])
+  })
+  test('敵の打撃が届く確率も、入れ替わった並びによる', () => {
+    const { asked } = wait(
+      {
+        groups: [group(3, ['Ok', 'Ok', 'Ok', 'Ok']), group(3, ['Paralyzed'], 'm2')],
+        state: { line: [1, 0].map((at) => ({ monsterParty: FOE, group: at })) },
+      },
+      { ...attacks(3), MonsterReaches: [false] },
+    )
+    expect(askedFor(asked, 'MonsterReaches')).toEqual([0.6])
+  })
+  test('敵の回復の後に前進し、その並びで正体を見破る', () => {
+    const using = withFoe({ regeneration: 5, hp: { count: 5, sides: 8, bonus: 0 } })
+    const groups = [group(10, ['Ok'], 'm2'), group(10)].map((g) => ({ ...g, identified: false }))
+    const { game, asked } = perform(
+      fighting([{}], { groups, using }),
+      round(DEFEND),
+      { ...attacks(2), GroupAdvances: [true], Identifies: [true], IdentifiedGroup: [0] },
+      using,
+    )
+    // 30% ＋ 20% × 15 ÷ 10
+    expect(askedFor(asked, 'GroupAdvances')).toEqual([0.6])
+    expect(foesOf(game)?.map(({ identified }) => identified)).toEqual([false, true])
   })
   test('勝ったときは、前進しない', () => {
     const using = COWARD

@@ -61,7 +61,7 @@ export const isBossKind = (game: Game, monsterParty: number, monsterId: string):
   engaged(game).some(({ id, boss }) => id === monsterParty && boss) &&
   monsterId === game.scenario?.goal.boss?.monsterId
 
-/** 1体でも倒したことを覚える */
+/** 1体でも倒したことを、この戦闘の間だけ覚える */
 export function markBeaten(game: Game, monsterParty: number): Game {
   const combat = combatOf(game)
   if (combat.beaten.includes(monsterParty)) return game
