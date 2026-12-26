@@ -126,6 +126,17 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   DiedOfOldAge: false,
 }
 
+/** 街に戻ったことを知らせる。移動画面のメッセージは消す */
+export function tellHomecoming(
+  events: readonly GameEvent[],
+  game: Game,
+  tables: Tables,
+  to: { readonly onLog: (log: readonly string[]) => void; readonly onMessage: (text: string) => void },
+): void {
+  to.onLog([])
+  to.onMessage(homecomingNews(events, game, tables).join('。'))
+}
+
 /** 街に戻ったときの知らせ。戻るきっかけになったことを先に、達成を後に並べる */
 export function homecomingNews(events: readonly GameEvent[], game: Game, tables: Tables): string[] {
   const isResult = ({ type }: GameEvent) => type === 'ScenarioCompleted' || type === 'AbrielUnlocked'

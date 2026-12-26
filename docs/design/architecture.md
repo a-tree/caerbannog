@@ -43,7 +43,7 @@ flowchart LR
 | --- | --- | --- |
 | `Input` | - | 操作を待つ |
 | `MonsterPhase` / `JoinPhase` | - | `MonsterTurn` / `JoinCombat` を待つ |
-| `WarpChoice` | `warp`、`monstersNext`（選んだ後に `MonsterTurn` があるか。キャンプの MALOR で着いたときはない） | ワープ先の登録を待つ。枠に空きがあれば `advance` が登録し、一杯なら選択を待つ（REQ-139, 161） |
+| `WarpChoice` | `warp`、`monstersNext`（選んだ後に `MonsterTurn` があるか。キャンプの呪文で着いたときはない） | ワープ先の登録を待つ。枠に空きがあれば `advance` が登録し、一杯なら選択を待つ（REQ-139, 161） |
 | `FriendlyChoice` | `monsterParty`、`pickUp`（`m` で入ったか。入れ替わった後に拾うかを決める） | 「戦う / 見逃す / やめる」を待つ（REQ-131） |
 | `BonusAllocation` | `name`、`race`、`alignment`、`bonus`（決まったボーナス点） | 作成の途中で、配分とクラスを待つ（REQ-18） |
 

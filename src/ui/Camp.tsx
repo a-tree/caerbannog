@@ -5,7 +5,7 @@ import { Members } from './Members.tsx'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf } from './messages.ts'
-import { addLines, homecomingNews, newsOf } from './news.ts'
+import { addLines, newsOf, tellHomecoming } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { Reorder, reorderItem } from './Reorder.tsx'
 import { CampSpells, CancelEffects } from './CampSpells.tsx'
@@ -38,8 +38,7 @@ export function Camp(props: Props) {
   const depart = (events: readonly GameEvent[], after: Game) => {
     trail.clear()
     if (after.mode === 'Town') {
-      onLog([])
-      onMessage(homecomingNews(events, after, tables).join('。'))
+      tellHomecoming(events, after, tables, { onLog, onMessage })
       return
     }
     onMessage('')

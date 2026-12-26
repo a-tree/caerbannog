@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import type { CombatAction } from '../../src/domain/combat.ts'
 import type { Game } from '../../src/domain/game.ts'
+import { cast } from '../../src/domain/spells.ts'
 import type { Command } from '../../src/domain/turn.ts'
 import type { Character, Dungeon, Position } from '../../src/generated/save-data.ts'
 import { lock, putKeyItem } from './dungeons.ts'
-import { DEFEND, fighting, FIGHT, FOE, group, perform, round, seen, withFoe } from './fights.ts'
-import { addMember, noDice, queuedDice } from './games.ts'
+import { DEFEND, fighting, FIGHT, FOE, foesOf, group, perform, round, seen, withFoe } from './fights.ts'
+import { addMember, noDice, noDungeon, queuedDice, rules } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
@@ -69,6 +70,17 @@ describe('REQ-98: キャンプの LOKTOFEIT', () => {
     const before = camp(['---------', '|<..@..W|', '|......>|', '---------'], undefined, PLAIN)
     const after = accepted(before, RETURN, noDice, {}, [told('loktofeit'), TO_EXIT])
     expect(after.party.position).toEqual(spot(1, 1))
+  })
+  test('左右も同じなら、上を選ぶ', () => {
+    const before = camp(['-------', '|..<..|', '|..@..|', '|>.W..|', '-------'], undefined, PLAIN)
+    const after = accepted(before, RETURN, noDice, {}, [told('loktofeit'), TO_EXIT])
+    expect(after.party.position).toEqual(spot(3, 1))
+  })
+  test('REQ-173: 着いたマスの品は拾わない', () => {
+    const item = { id: 1500, definitionId: 'dagger', quantity: 1, curseKnown: false }
+    const before = camp(ROOM, ({ floor }) => (floor.items = [{ x: 1, y: 1, item }]), PLAIN)
+    const after = accepted(before, RETURN, noDice, {}, [told('loktofeit'), TO_EXIT])
+    expect(floorOf(after).items).toEqual(floorOf(before).items)
   })
   test('REQ-158: 上り階段にモンスターがいれば、最も近い空きマスに着く', () => {
     const before = camp(ROOM, ({ floor }) => (floor.monsters = [monster(1600, 1, 1)]), PLAIN)
@@ -189,7 +201,7 @@ describe('戦闘から抜ける', () => {
     expect(events).toEqual([told('loktofeit'), TO_EXIT])
     expect(game).toMatchObject({ mode: 'Exploration', combat: null, party: { position: spot(1, 1) } })
   })
-  test('REQ-159, 170: 倒した分の経験値を得る。報酬は残らず、残った敵は HP を引き継ぐ', () => {
+  test('REQ-170: 倒した分の経験値を得る。報酬は残らない。倒したグループは消え、残った敵は HP を引き継ぐ', () => {
     const before = battle([CASTER, {}], [group(1), group(8, ['Ok'], 'm2')])
     const { game, events } = run(before, [LOKTOFEIT, FIGHT], {
       ...{ MemberInitiative: [8, 0], MonsterInitiative: [9, 9], MonsterTarget: [0, 0] },
@@ -197,7 +209,33 @@ describe('戦闘から抜ける', () => {
     })
     const share = Math.floor((using.monsters.monsters.find(({ id }) => id === 'm1')?.xp ?? 0) / 2)
     expect(events.slice(1)).toEqual([told('loktofeit'), TO_EXIT, { type: 'XpGained', amount: share }])
-    expect(floorOf(game)).toMatchObject({ chests: [], monsters: [{ id: FOE }] })
+    expect(floorOf(game).chests).toEqual([])
+    expect(foesOf(game)).toEqual([group(8, ['Ok'], 'm2')])
+  })
+  test('REQ-171: 同じグループの倒した者も消える。残りが全員眠っていれば、IdleAsleep に戻る', () => {
+    // 並び順の2人目は、2体目を狙う
+    const before = battle([CASTER, {}], [group(1, ['Asleep', 'Ok'])])
+    const { game } = run(before, [LOKTOFEIT, FIGHT], {
+      ...{ MemberInitiative: [8, 0], MonsterInitiative: [9], MonsterTarget: [0] },
+      ...{ MemberHits: [true], MemberDamage: [2, 2] },
+    })
+    expect(floorOf(game).monsters).toMatchObject([{ id: FOE, mode: 'IdleAsleep' }])
+    expect(foesOf(game)).toEqual([group(1, ['Asleep'])])
+  })
+  test('REQ-159: 友好的だった相手は、友好的な徘徊に戻る', () => {
+    const before = battle([CASTER], [group(8)], { wasFriendly: [FOE] })
+    const { game } = run(before, [LOKTOFEIT], inOrder(0))
+    expect(floorOf(game).monsters).toMatchObject([{ id: FOE, mode: 'IdleWandering', friendly: true }])
+  })
+  test('REQ-98: 街へのワープ地点に着けば、turn が1進んで街に戻る', () => {
+    const before = battle([CASTER])
+    const dungeon = structuredClone(before.dungeon) as Dungeon
+    dungeon.floors[0]?.repeatableEvents.push({
+      ...{ x: 3, y: 3, definitionId: 'town-warp', effect: 'TownWarp', warpDestinationId: null },
+    })
+    const { game, events } = run({ ...before, dungeon }, [LOKTOFEIT], inOrder(0))
+    expect(events).toEqual([told('loktofeit'), TO_EXIT])
+    expect(game).toMatchObject({ mode: 'Town', combat: null, turn: before.turn + 1 })
   })
   test('もう敵が全て倒れていれば、唱えずに勝つ。MP は減らない', () => {
     const before = battle([CASTER, {}], [group(1)])
@@ -209,7 +247,7 @@ describe('戦闘から抜ける', () => {
     expect(events).toContainEqual({ type: 'CombatWon' })
     expect(find(game, 1).mp.Mage).toEqual(points(2))
   })
-  test('REQ-91: 飛べるマスがなければ、MP だけが減り、戦闘が続く', () => {
+  test('飛べるマスがなければ、MP だけが減り、戦闘が続く', () => {
     const before = battle([CASTER])
     const crowded = everywhere(before)
     const { game, events } = run(crowded, [MALOR], { ...inOrder(0), MonsterHits: [false], ...seen(1) })
@@ -217,7 +255,7 @@ describe('戦闘から抜ける', () => {
     expect(game.mode).toBe('Combat')
     expect(find(game, 1).mp.Mage[6]).toBe(1)
   })
-  test('REQ-109, 166: 着いたマスの罠で全滅しても、戦闘中に死亡した者は死亡したまま', () => {
+  test('REQ-110, 166: 着いたマスの罠で全滅しても、ラウンドの初めに死亡していた者は死亡したまま', () => {
     const before = battle([{ ...CASTER, hp: 1 }, {}])
     const game: Game = {
       ...withTrap(before),
@@ -231,7 +269,30 @@ describe('戦闘から抜ける', () => {
     expect(after).toMatchObject({ mode: 'Town', turn: before.turn + 1 })
     expect([find(after, 1).status, find(after, 2).status]).toEqual(['Ok', 'Dead'])
   })
-  test('REQ-91: 沈黙させられていれば、抜けられない', () => {
+  test('REQ-110: 同じラウンドで、抜ける前に死亡した者は、着いたマスの罠で全滅すれば HP 1 で戻る', () => {
+    const before = battle([{ ...CASTER, hp: 1 }, { hp: 1 }])
+    const { game: after } = run(withTrap(before), [MALOR, DEFEND], {
+      ...{ MemberInitiative: [8], MonsterInitiative: [2], MonsterTarget: [1] },
+      ...{ MonsterHits: [true], MonsterDamage: [4] },
+      ...{ TeleportCell: [0], TrapTarget: [0], TrapHits: [true], TrapDamage: [1] },
+    })
+    expect(after.mode).toBe('Town')
+    expect([1, 2].map((id) => find(after, id))).toMatchObject([
+      { status: 'Ok', hp: 1 },
+      { status: 'Ok', hp: 1 },
+    ])
+  })
+  test('順番の前に黙らされたら、MP だけが減り、抜けられない', () => {
+    const before = battle([CASTER])
+    const member = find(before, 1)
+    const silenced: Game = { ...before, roster: [{ ...member, silenced: true }] }
+    const order = { type: 'Cast', spell: 'malor' } as const
+    const context = { dice: noDice, rules, tables: using }
+    const result = cast(silenced, 1, 0, order, { ...context, createDungeon: noDungeon })
+    expect(result).toMatchObject({ type: 'Accepted', events: [told('malor'), { type: 'SpellInaudible' }] })
+    expect(result.type === 'Accepted' && find(result.game, 1).mp.Mage[6]).toBe(1)
+  })
+  test('REQ-101: 沈黙していれば、唱える指示を選べない', () => {
     const before = battle([CASTER, {}])
     expectRejected(
       { ...before, roster: before.roster.map((c) => ({ ...c, silenced: true })) },
@@ -259,7 +320,7 @@ describe('戦闘から抜ける', () => {
   const rewardless = {
     ...{ ChestTrapKind: [0], ChestGold: [2, 3], ChestGoldMultiplier: [1], ChestHasItem: [false] },
   }
-  /** 敵の倒れたマスでない、最初に選ばれるマスに、罠を置く */
+  /** (1,1)〜(3,1) をモンスターでふさぎ、先頭の候補になる (4,1) に罠を置く */
   function withTrap(game: Game): Game {
     const dungeon = structuredClone(game.dungeon) as Dungeon
     dungeon.floors[0]?.traps.push({ x: 4, y: 1, trapType: 'arrow', state: 'Hidden', dropsTo: null })

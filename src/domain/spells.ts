@@ -188,10 +188,14 @@ export function cast(game: Game, id: number, place: number, order: SpellOrder, c
 /** MP か品を使った結果。fizzled なら、効果は起きない */
 type Payment = Accepted & { readonly fizzled: boolean }
 
-/** 呪文を唱えたか、品を使った結果。relocates があれば、呼ぶ側が続けてパーティを移す（relocation.ts の followThrough） */
-export interface Released extends Accepted {
-  readonly relocates?: Effect<'Relocate'>['to']
+/** パーティを移す呪文を唱えたか、品を使った。移すことは、呼ぶ側が続けて行う（relocation.ts の followThrough） */
+export interface Relocating {
+  readonly type: 'Relocating'
+  readonly paid: Accepted
+  readonly to: Effect<'Relocate'>['to']
 }
+/** 呪文を唱えたか、品を使った結果 */
+export type Released = Accepted | Relocating
 
 /** 戦闘で、呪文の効果を及ぼす。品を使ったとき（itemUse.ts）と共通。相手がいなくなっていれば、行動せず、MP も品も使わない（REQ-91） */
 export function release(
@@ -213,7 +217,7 @@ export function release(
 
   const paid = pay()
   if (paid.fizzled) return paid
-  if (row.effect.type === 'Relocate') return { ...accept(paid.game, paid.events), relocates: row.effect.to }
+  if (row.effect.type === 'Relocate') return { type: 'Relocating', paid, to: row.effect.to }
   // 敵にかけると、姿を現す（REQ-202）
   const seen = isAimedAtFoes && isHidden(paid.game, id) ? expose(paid.game, id) : paid.game
   const result = isAimedAtFoes
@@ -490,7 +494,8 @@ export function executeCampSpell(
   if (unfit) return reject(unfit)
   const spent = spendPoint(game, member, spell, tables)
   const told: GameEvent = { type: 'SpellCast', character, spell }
-  if (row.effect.type === 'Relocate') return { ...accept(spent, [told]), relocates: row.effect.to }
+  if (row.effect.type === 'Relocate')
+    return { type: 'Relocating', paid: accept(spent, [told]), to: row.effect.to }
   const result = aidMembers(spent, row, ally, context)
   return accept(result.game, [told, ...result.events])
 }

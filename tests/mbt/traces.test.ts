@@ -712,10 +712,11 @@ const UNTRACED = [
   ...['roundWithoutCommand', 'rejectTactic', 'cancelEffect'],
   'rejectRangedAttack',
   'rejectCastSpell',
+  'castLoktofeitInCombat',
   // まだ作っていない（Issue #11）
   ...['rejectPlaceMarker', 'removeMarker', 'removeWarp'],
   ...['rejectRemoveWarp', 'castMalorInCamp', 'rejectCastMalor', 'castAbriel'],
-  ...['rejectCastAbriel', 'castLoktofeitInCombat'],
+  'rejectCastAbriel',
 ]
 /** 操作でない action。ほかの action を組み合わせるものと、開始の状態 */
 const isHelper = (action: string) =>

@@ -186,12 +186,22 @@ export function besieging(game: Game): readonly MonstersView[] {
   )
 }
 
-/** 戦闘を抜ける。倒した組を階から除き、経験値を分ける（REQ-89, 159, 160, 170, 171） */
+/** 倒した者と、全員を倒したグループを除く。ラウンドの途中では、倒した者を hp 0 で残している */
+export const withoutFallen = (party: MonstersView): MonstersView => ({
+  ...party,
+  groups: party.groups
+    .map((group) => ({ ...group, members: group.members.filter(({ hp }) => hp > 0) }))
+    .filter(({ members }) => members.length > 0),
+})
+
+/** 戦闘を抜ける。倒した敵を階から除き、経験値を分ける（REQ-89, 159, 160, 170, 171） */
 export function leaveCombat(game: Game): Accepted {
   const combat = combatOf(game)
-  const left = changeParties(game, (party) => {
-    if (!combat.participants.includes(party.id)) return party
-    if (!isAlive(party)) return undefined
+  const left = changeParties(game, (found) => {
+    if (!combat.participants.includes(found.id)) return found
+    // 呪文では、ラウンドの途中で抜ける
+    const party = withoutFallen(found)
+    if (party.groups.length === 0) return undefined
     const isAsleep = !hasMember(party, ({ status }) => status !== 'Asleep')
     const friendly = combat.wasFriendly.includes(party.id)
     if (!isAsleep && !friendly) return party

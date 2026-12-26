@@ -15,7 +15,7 @@ import { executeInn, type InnCommand } from './inn.ts'
 import { enterDungeon, executeMovement, swapWith, type MovementCommand } from './movement.ts'
 import { deadMembers, hasAbleMember, isDead } from './party.ts'
 import { canSee } from './pursuit.ts'
-import { followThrough, type Relocation } from './relocation.ts'
+import { followThrough } from './relocation.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
@@ -138,7 +138,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       if (game.mode !== 'Combat') return reject('WrongMode')
       const result = fightRound(game, command.actions, context)
       if (result.type === 'Rejected') return result
-      return 'next' in result ? settle(result.deadBefore, result, context) : endRound(game, result, context)
+      return 'next' in result ? settle(deadMembers(game), result, context) : endRound(game, result, context)
     }
     case 'Flee': {
       if (game.mode !== 'Combat') return reject('WrongMode')
@@ -184,7 +184,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       const released = executeCampSpell(game, command, context)
       if (released.type === 'Rejected') return released
       const result = followThrough(released, context)
-      return 'next' in result ? leaveCampBySpell(result, context) : result
+      return 'next' in result ? leaveCampBySpell(deadMembers(game), result, context) : result
     }
   }
 }
@@ -259,7 +259,7 @@ function act(
   }
 }
 
-/** 着いた後を片付けて、turn を進める。deadBefore は、操作の前（呪文で戦闘を抜けたなら、その直前）の deadMembers。全滅するか街に戻るなら、ターンの終わりの処理はしない */
+/** 着いた後を片付けて、turn を進める。deadBefore は、操作の前の deadMembers（REQ-110）。全滅するか街に戻るなら、ターンの終わりの処理はしない */
 function settle(deadBefore: readonly number[], { game, events, next }: Arrival, context: Context): Accepted {
   const rested = { ...game, consecutiveRests: 0 }
   const advanced = { ...rested, turn: rested.turn + 1 }
@@ -277,7 +277,11 @@ function settle(deadBefore: readonly number[], { game, events, next }: Arrival, 
 }
 
 /** キャンプの呪文で着いた後を片付ける。turn は進まず、モンスターも行動しない */
-function leaveCampBySpell({ game, events, next, deadBefore }: Relocation, context: Context): Accepted {
+function leaveCampBySpell(
+  deadBefore: readonly number[],
+  { game, events, next }: Arrival,
+  context: Context,
+): Accepted {
   const rested = { ...game, consecutiveRests: 0 }
   const home =
     wipeOut(rested, deadBefore, context) ?? (next === 'Town' ? returnToTown(rested, context) : undefined)

@@ -23,7 +23,7 @@ import { MapView } from './MapView.tsx'
 import { usableItems } from './itemMenu.ts'
 import { Menu } from './Menu.tsx'
 import { messageOf } from './messages.ts'
-import { addLines, addOnce, homecomingNews, newsOf } from './news.ts'
+import { addLines, addOnce, newsOf, tellHomecoming } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { patientItems, spellItems, spellLevelItems } from './spellMenu.ts'
 import { TrailContext } from './trail.ts'
@@ -104,8 +104,7 @@ export function Combat(props: Props) {
     const { game: after, events } = session.getState()
     if (!after) return
     if (after.mode === 'Town') {
-      onLog([])
-      onMessage(homecomingNews(events, after, tables).join('。'))
+      tellHomecoming(events, after, tables, { onLog, onMessage })
       return
     }
     say(...newsOf(events, after, tables))
