@@ -324,7 +324,12 @@ function revive(game: Game, member: Member, effect: Effect<'Revive'>, { dice, ta
     return accept(withCharacters(game, { ...member, status }), [{ type: 'RevivalFailed', character, status }])
   }
   const weaker = { ...attributes, vitality: attributes.vitality - 1 }
-  const revived: Member = { ...member, status: 'Ok', hp: effect.full ? maxHp : 1, attributes: weaker }
+  const hp = effect.full ? maxHp : 1
+  // 毒も沈黙も残さない。残すと、HP 1 で生き返っても、次のターンに毒で死ぬ
+  const revived: Member = {
+    ...member,
+    ...{ status: 'Ok', hp, attributes: weaker, poisoned: false, silenced: false },
+  }
   return accept(withCharacters(game, revived), [
     { type: 'Revived', character },
     { type: 'AttributeChanged', character, attribute: 'vitality', change: -1 },

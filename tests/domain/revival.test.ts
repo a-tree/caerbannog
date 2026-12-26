@@ -53,10 +53,17 @@ describe('生き返る', () => {
       expect(after.turn).toBe(before.turn)
     },
   )
-  test('毒は治らない', () => {
+  // 原典では、毒は HP がなくなったときに消え、沈黙は戦闘の間だけ。残すと、DI の HP 1 では次のターンに必ず死ぬ
+  test('毒も沈黙も残らない', () => {
     const { dice } = queuedDice({ RevivalSucceeds: [true] })
-    const after = accepted(camp('Dead', 10, { poisoned: true }), cast('di', 2), dice, {}, revived('di'))
-    expect(find(after, 2).poisoned).toBe(true)
+    const after = accepted(
+      camp('Dead', 10, { poisoned: true, silenced: true }),
+      cast('di', 2),
+      dice,
+      {},
+      revived('di'),
+    )
+    expect(find(after, 2)).toMatchObject({ status: 'Ok', hp: 1, poisoned: false, silenced: false })
   })
   test('生命力 4 なら、3 になって生き返る', () => {
     const { dice } = queuedDice({ RevivalSucceeds: [true] })
