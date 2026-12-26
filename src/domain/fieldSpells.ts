@@ -10,7 +10,7 @@ import { castProblem, spendPoint } from './spells.ts'
 import { rowOf } from './tables.ts'
 import { distance, hasLineOfSight, seesInvisible, visibleMonsters } from './vision.ts'
 
-// 移動画面で唱える呪文（契約の CastSpellInField）。今あるのは、敵にかけるものだけ。効果は戦闘と同じ
+// 移動画面で唱える呪文（契約の CastSpellInField）と、品の呪文（itemUse.ts）の効果。今あるのは、敵にかけるものだけ。効果は戦闘と同じ
 
 /** 方向を決めて唱える。戦闘には入らない（REQ-68） */
 export interface FieldSpellCommand {
@@ -26,33 +26,49 @@ type Field = NonNullable<SpellRow['field']>
 export const spellRange = ({ level }: { readonly level: number }, { range }: Context['rules']): number =>
   range.spellBase + Math.floor(level / range.spellLevelDivisor)
 
-/** 唱える（REQ-64, 66, 67, 72）。turn は呼ぶ側が進める */
+/** 唱える（REQ-64, 72）。turn は呼ぶ側が進める */
 export function castInField(
   game: Game,
   { character, spell, direction }: FieldSpellCommand,
   context: Context,
 ): Accepted | Rejected {
-  const { rules, tables } = context
+  const { tables } = context
   const member = memberOf(game, character)
   if (!member) return reject('NotInParty')
   if (member.status !== 'Ok') return reject('NotOk')
   const problem = castProblem(member, spell, 'Exploration', context)
   if (problem) return reject(problem)
-  const row = rowOf(tables.spells.spells, spell)
+  const paid = accept(spendPoint(game, member, spell, tables), [{ type: 'SpellCast', character, spell }])
+  return hurl(game, paid, { member, row: rowOf(tables.spells.spells, spell), direction }, context)
+}
+
+interface Throw {
+  /** 唱えるか、品を使う者 */
+  readonly member: Game['roster'][number]
+  readonly row: SpellRow
+  readonly direction: Direction
+}
+/** 呪文の効果を、まっすぐ飛ばす（REQ-66, 67）。paid は、MP か品を使った後の状態と知らせ。見え方は、使う前の game による */
+export function hurl(
+  game: Game,
+  paid: Accepted,
+  { member, row, direction }: Throw,
+  context: Context,
+): Accepted {
+  const { rules, tables } = context
   const { field } = row
-  if (!field) throw new Error(`${spell} の、移動画面での対象がない`)
+  if (!field) throw new Error(`${row.id} の、移動画面での対象がない`)
 
   const { position, floor } = placeOf(game)
   const { landsAt, target } = fly(floor, position, direction, spellRange(member, rules))
   // 当たらなくても、MASOPIC の効果は消える（REQ-130）
-  const spent = dropMasopic(spendPoint(game, member, spell, tables))
-  const told: GameEvent = { type: 'SpellCast', character, spell }
-  if (!target) return accept(spent, [told, { type: 'SpellMissed' }])
+  const spent = dropMasopic(paid.game)
+  if (!target) return accept(spent, [...paid.events, { type: 'SpellMissed' }])
 
   const isNear = (party: MonstersView) =>
     distance(landsAt, party) <= rules.range.areaRadius && hasLineOfSight(floor, landsAt, party)
   const others = field.area ? floor.monsters.filter((party) => party !== target && isNear(party)) : []
-  const place = game.party.members.indexOf(character)
+  const place = game.party.members.indexOf(member.id)
   // 見えない相手のことは、教えない（REQ-81）。MASOPIC の消える前の見え方による
   const visible = visibleMonsters(game, tables)
   const hits = [target, ...others].map((party) => ({
@@ -71,7 +87,7 @@ export function castInField(
   const cleared = fallen.length > 0 ? clearParties(shared.game, fallen, context) : accept(shared.game)
   const isNoticed = hits.some(({ party, left, isSeen }) => isSeen && hasNoticed(party, left))
   return accept(cleared.game, [
-    told,
+    ...paid.events,
     ...hits.flatMap(({ events }) => events),
     ...shared.events,
     ...cleared.events,
@@ -82,7 +98,7 @@ export function castInField(
 interface Bolt {
   readonly row: SpellRow
   readonly field: Field
-  /** 唱えた者の、並び順の番号 */
+  /** 唱えるか、品を使った者の、並び順の番号 */
   readonly place: number
   /** パーティのいるマス */
   readonly position: Cell

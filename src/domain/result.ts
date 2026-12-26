@@ -220,7 +220,7 @@ export type GameEvent =
   | { readonly type: 'FoeSpellCast'; readonly foe: Foe; readonly spell: string }
   /** 眠らせる呪文を、もう全員が眠っている組に唱えた */
   | { readonly type: 'AlreadyAsleep'; readonly seen: boolean }
-  /** 移動画面で眠らせる呪文を唱えた結果。all なら全員が眠り、追ってこない（REQ-129） */
+  /** 移動画面で眠らせる呪文を唱えたか、品を使った結果。all なら全員が眠り、追ってこない（REQ-129） */
   | { readonly type: 'Lulled'; readonly all: boolean }
   /** 移動画面でかけた弱体化が切れた（REQ-209） */
   | { readonly type: 'FoesRecovered' }

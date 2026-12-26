@@ -15,12 +15,12 @@ import {
   foeGroups,
   groupItems,
   orderLines,
-  usableItems,
   type ActionId,
   type Orders,
 } from './fight.ts'
 import { Log } from './Log.tsx'
 import { MapView } from './MapView.tsx'
+import { usableItems } from './itemMenu.ts'
 import { Menu } from './Menu.tsx'
 import { messageOf } from './messages.ts'
 import { addLines, addOnce, homecomingNews, newsOf } from './news.ts'
@@ -168,7 +168,7 @@ export function Combat(props: Props) {
         order({ type: 'Use', item, ...chosen })
       })
     }
-    const items = usableItems(user, tables)
+    const items = usableItems(user, 'Combat', tables)
     return (
       <Menu
         key={`item/${round}`}

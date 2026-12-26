@@ -134,7 +134,7 @@ describe('移動画面のキー', () => {
     expect(fieldAction('t', 'Enter', { repeat: true })).toEqual({ type: 'Ignored' })
     expect(fieldAction(null, 't', { repeat: true })).toEqual({ type: 'Ignored' })
   })
-  test.each(['m', '^', 't', 'z', '?', '/'] as const)(
+  test.each(['m', '^', 't', 'z', 'a', '?', '/'] as const)(
     'REQ-178: Esc は、%s の途中なら待つのをやめ、待っていなければシステムメニューを出す',
     (pending) => {
       expect(fieldAction(pending, 'Escape')).toEqual({ type: 'Pending', pending: null })
@@ -148,6 +148,15 @@ describe('移動画面のキー', () => {
     expect(fieldAction('z', 'Enter')).toEqual({ type: 'Command', command: { type: 'Wait' } })
     expect(fieldAction('z', 'z')).toEqual({ type: 'Unknown' })
     expect(fieldAction(null, 'z', { repeat: true })).toEqual({ type: 'Ignored' })
+  })
+  test('REQ-65, 213: a で使う者と品を選び、続けて方向か Enter を押す', () => {
+    expect(fieldAction(null, 'a')).toEqual({ type: 'ChooseItem' })
+    expect(fieldAction('a', 'l')).toEqual({ type: 'UseItem', direction: 'Right' })
+    expect(fieldAction('a', 'ArrowUp')).toEqual({ type: 'UseItem', direction: 'Up' })
+    expect(fieldAction('a', 'Enter')).toEqual({ type: 'Command', command: { type: 'Wait' } })
+    expect(fieldAction('a', 'a')).toEqual({ type: 'Unknown' })
+    expect(fieldAction('a', 'Enter', { repeat: true })).toEqual({ type: 'Ignored' })
+    expect(fieldAction(null, 'a', { repeat: true })).toEqual({ type: 'Ignored' })
   })
   test('REQ-06: 使わないキーは操作にしない。Enter だけでも turn は進まない', () => {
     expect(fieldAction(null, 'Enter')).toEqual({ type: 'Unknown' })

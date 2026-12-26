@@ -9,7 +9,7 @@ import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/s
 import { spellsFor, voiceProblem } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { spellIn, itemProblem } from '../domain/itemUse.ts'
+import { usableItems } from './itemMenu.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 
@@ -48,20 +48,6 @@ type Member = Game['roster'][number]
 export const commanders = (game: Game): readonly Member[] =>
   membersInOrder(game).filter(({ status }) => status === 'Ok')
 
-/** 戦闘で使える品の選択肢。使う品でないものと、戦闘では使えないものは出さない。id はアイテムの番号 */
-export const usableItems = (member: Member, tables: Tables): MenuItem[] =>
-  member.inventory
-    .flatMap(({ item }) => {
-      const problem = itemProblem(member, item.id, 'Combat', { tables })
-      const row = spellIn(member, item.id, tables)
-      if (!row || problem === 'NotUsable' || problem === 'ItemNotUsableHere') return []
-      return [{ item, summary: row.summary, disabled: disabledBy(problem) }]
-    })
-    .map(({ item, summary, disabled }, i) => ({
-      ...{ id: String(item.id), key: String(i + 1), label: `${itemName(item, tables)}: ${summary}` },
-      disabled,
-    }))
-
 export type ActionId = 'fight' | 'cast' | 'use' | 'backstab' | 'hide' | 'cover' | 'dispel' | 'defend' | 'flee'
 /** 1人の行動の選択肢。クラスでできないことは出さない。逃げるのは、パーティ全体（REQ-87） */
 export function actionItems(game: Game, member: Member, tables: Tables): MenuItem<ActionId>[] {
@@ -91,7 +77,7 @@ export function actionItems(game: Game, member: Member, tables: Tables): MenuIte
           },
         ]
       : []),
-    ...(usableItems(member, tables).length > 0
+    ...(usableItems(member, 'Combat', tables).length > 0
       ? [{ id: 'use' as const, key: 'u', label: 'アイテムを使う' }]
       : []),
     ...(canHide && !hiding ? [{ id: 'hide' as const, key: 's', label: '隠れる' }] : []),

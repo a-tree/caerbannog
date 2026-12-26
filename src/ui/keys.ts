@@ -46,7 +46,7 @@ export function readKey(event: KeyInput): KeyReading {
 }
 
 /** 移動画面で、続きの入力を待っているキー。なければ null */
-export type Pending = 'm' | '^' | 't' | 'z' | '?' | '/' | null
+export type Pending = 'm' | '^' | 't' | 'z' | 'a' | '?' | '/' | null
 
 /** Pending と Ignored のほかは、どれも待ちを終える */
 export type FieldAction =
@@ -61,6 +61,9 @@ export type FieldAction =
   /** 唱える者と呪文を選ぶ。続けて、方向を待つ（REQ-64） */
   | { readonly type: 'ChooseSpell' }
   | { readonly type: 'Cast'; readonly direction: Direction }
+  /** 使う者と品を選ぶ。続けて、方向を待つ（REQ-213） */
+  | { readonly type: 'ChooseItem' }
+  | { readonly type: 'UseItem'; readonly direction: Direction }
   | { readonly type: 'Pending'; readonly pending: Pending }
   /** key の意味を答える（REQ-50, 51） */
   | { readonly type: 'Describe'; readonly what: 'Command' | 'Symbol'; readonly key: string }
@@ -116,7 +119,7 @@ export function fieldAction(
 const repeats = (action: FieldAction): boolean =>
   action.type === 'Command' && (action.command.type === 'Move' || action.command.type === 'Rest')
 
-function operate(pending: 'm' | '^' | 't' | 'z' | null, key: string): FieldAction {
+function operate(pending: Exclude<Pending, '?' | '/'>, key: string): FieldAction {
   if (key === 'Escape') return pending ? { type: 'Pending', pending: null } : { type: 'SystemMenu' }
   const direction = DIRECTIONS.get(key)
   if (pending === '^') {
@@ -125,14 +128,15 @@ function operate(pending: 'm' | '^' | 't' | 'z' | null, key: string): FieldActio
   }
   if (pending === 't' && direction) return { type: 'Shoot', direction }
   if (pending === 'z' && direction) return { type: 'Cast', direction }
+  if (pending === 'a' && direction) return { type: 'UseItem', direction }
   if (direction) {
     return { type: 'Command', command: { type: 'Move', direction, pickUp: pending !== 'm' } }
   }
-  if (pending === 'm' || pending === 't' || pending === 'z')
-    return key === 'Enter' ? { type: 'Command', command: { type: 'Wait' } } : UNKNOWN
+  if (pending) return key === 'Enter' ? { type: 'Command', command: { type: 'Wait' } } : UNKNOWN
 
   if (key === 't') return { type: 'ChooseShooter' }
   if (key === 'z') return { type: 'ChooseSpell' }
+  if (key === 'a') return { type: 'ChooseItem' }
   if (key === 'm' || key === '^' || key === '?' || key === '/') return { type: 'Pending', pending: key }
   const command = COMMAND_KEYS.get(key)
   if (command) return { type: 'Command', command }

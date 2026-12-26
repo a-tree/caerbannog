@@ -1,4 +1,6 @@
+import type { Direction } from './cells.ts'
 import { definitionOf, fitsClass, isCursedFor, memberOf, withCharacters } from './equipment.ts'
+import { hurl } from './fieldSpells.ts'
 import type { Game } from './game.ts'
 import { isDead, membersInOrder } from './party.ts'
 import {
@@ -13,14 +15,14 @@ import {
 import { aidMembers, aimProblem, release, spellOf, type Aim } from './spells.ts'
 import type { Tables } from './tables.ts'
 
-// アイテムを使う（REQ-49, 83, 102, 179, 210〜212）。規則は docs/design/town-rules.md の「使う品」。
+// アイテムを使う（REQ-49, 83, 102, 179, 210〜213）。規則は docs/design/town-rules.md の「使う品」。
 // 呪文の品（T-05 の spell）と、特別な力（invoke）がある。沈黙していても、不意を突いたラウンドにも使える
 
 type Member = Game['roster'][number]
 type Invoke = NonNullable<Tables['items']['items'][number]['invoke']>
 
 /** 使う場面 */
-export type UsePlace = 'Combat' | 'Camp' | 'Town'
+export type UsePlace = 'Combat' | 'Camp' | 'Exploration' | 'Town'
 
 /** 戦闘で使う指示。item は、アイテムの番号 */
 export interface UseOrder extends Aim {
@@ -35,6 +37,14 @@ export interface UseItemCommand {
   readonly ally?: number
 }
 
+/** 移動画面で、方向を決めて使う（契約の UseItemInField） */
+export interface FieldItemCommand {
+  readonly type: 'UseItemInField'
+  readonly character: number
+  readonly item: number
+  readonly direction: Direction
+}
+
 /** その品を、その場面で使えない理由。相手は調べない */
 export function itemProblem(
   { inventory }: Member,
@@ -46,7 +56,7 @@ export function itemProblem(
   if (!entry) return 'NoItem'
   const { spell, invoke, slot } = definitionOf(entry.item.definitionId, tables)
   // 特別な力は、ダンジョンではキャンプだけ（REQ-211）
-  if (invoke !== null) return place === 'Combat' ? 'ItemNotUsableHere' : null
+  if (invoke !== null) return place === 'Camp' || place === 'Town' ? null : 'ItemNotUsableHere'
   if (spell === null) return 'NotUsable'
   const row = spellOf(spell, tables)
   if (!row) return 'PowerNotReady'
@@ -114,6 +124,22 @@ export function useItem(
       ? invokePower(worn.game, character, invoke, tables)
       : accept(worn.game)
   return accept(result.game, [...worn.events, ...result.events])
+}
+
+/** 移動画面で、離れた敵に使う（REQ-213）。turn は呼ぶ側が進める */
+export function useInField(
+  game: Game,
+  { character, item, direction }: FieldItemCommand,
+  context: Context,
+): Accepted | Rejected {
+  const member = memberOf(game, character)
+  if (!member) return reject('NotInParty')
+  if (member.status !== 'Ok') return reject('NotOk')
+  const problem = itemProblem(member, item, 'Exploration', context)
+  if (problem) return reject(problem)
+  const row = spellIn(member, item, context.tables)
+  if (!row) throw new Error(`${item} に呪文がない`)
+  return hurl(game, wearOut(game, member, item, context), { member, row, direction }, context)
 }
 
 function heldBy({ id, inventory }: Member, item: number, tables: Tables) {
