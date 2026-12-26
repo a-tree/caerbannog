@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { CombatAction } from '../../src/domain/combat.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { cast } from '../../src/domain/spells.ts'
-import type { Command } from '../../src/domain/turn.ts'
+import { advance, type Command } from '../../src/domain/turn.ts'
 import type { Character, Dungeon, Position } from '../../src/generated/save-data.ts'
 import { lock, putKeyItem } from './dungeons.ts'
 import { DEFEND, fighting, FIGHT, FOE, foesOf, group, perform, round, seen, withFoe } from './fights.ts'
@@ -189,12 +189,24 @@ describe('戦闘から抜ける', () => {
       party: { position: spot(1, 1) },
     })
     expect(find(game, 1).mp.Mage).toEqual([2, 2, 2, 2, 2, 2, 1])
-    // 相手は残り、追ってくる
+    // 相手は残り、1ターン止まってから追ってくる（REQ-214）
     expect(floorOf(game).monsters).toEqual([
-      expect.objectContaining({ id: FOE, mode: 'Hostile', dazed: false }),
+      expect.objectContaining({ id: FOE, mode: 'Hostile', dazed: true }),
     ])
     // 18 マスから、今いるマスと敵のマスを除く
     expect(asked).toContainEqual(['TeleportCell', 16])
+  })
+  test('REQ-214: 敵の隣に着いても、続く MonsterTurn では襲われない。その次からは襲われる', () => {
+    const next = (game: Game, answers: Parameters<typeof queuedDice>[0] = {}) =>
+      advance(game, { dice: queuedDice(answers).dice, rules, tables: using, createDungeon: noDungeon }).game
+    // 候補の4つ目は、敵のいる (4,2) の上
+    const escaped = run(battle([CASTER]), [MALOR], { ...inOrder(0), TeleportCell: [3] }).game
+    expect(escaped.party.position).toEqual(spot(4, 1))
+    const spared = next(escaped)
+    expect(spared).toMatchObject({ mode: 'Exploration', phase: { kind: 'Input' } })
+    expect(floorOf(spared).monsters).toMatchObject([{ id: FOE, x: 4, y: 2, dazed: false }])
+    const attacked = next({ ...spared, phase: { kind: 'MonsterPhase' } }, seen(1))
+    expect(attacked).toMatchObject({ mode: 'Combat', combat: { participants: [FOE] } })
   })
   test('REQ-98: LOKTOFEIT は、上り階段へ移る', () => {
     const { game, events } = run(battle([CASTER]), [LOKTOFEIT], inOrder(0))

@@ -12,6 +12,7 @@ import {
   frontRow,
   groupsOf,
   identify,
+  escapeCombat,
   leaveCombat,
   startCombat,
   withHp,
@@ -497,10 +498,7 @@ export function tryFlee(game: Game, context: Context): Arrival | FleeFailure {
   if (!context.dice.chance({ kind: 'FleeSucceeds' }, percent / 100)) return 'Unlucky'
   const to = context.dice.pick({ kind: 'FleeCell' }, cells)
 
-  const participants = new Set(combatOf(game).participants)
-  const left = leaveCombat(
-    changeParties(game, (party) => (participants.has(party.id) ? { ...party, dazed: true } : party)),
-  )
+  const left = escapeCombat(game)
   const opened = openDoor(left.game, to)
   if (opened.type === 'Rejected') throw new Error('通れないドアへ逃げようとした')
   const { depth } = placeOf(game).position

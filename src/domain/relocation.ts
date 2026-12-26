@@ -1,7 +1,7 @@
 import type { Position } from '../generated/save-data.ts'
 import { arrive, landingAt, type Arrival } from './arrival.ts'
 import { placeOf, type Cell } from './cells.ts'
-import { leaveCombat } from './engagement.ts'
+import { escapeCombat } from './engagement.ts'
 import type { Game } from './game.ts'
 import { safePlaces } from './judgement.ts'
 import { accept, type Accepted, type Context } from './result.ts'
@@ -27,7 +27,7 @@ interface Destination {
 
 function relocate(game: Game, to: Effect<'Relocate'>['to'], context: Context): Arrival | undefined {
   // 倒した組のいたマスも空く
-  const left = game.combat ? leaveCombat(game) : accept({ ...game, mode: 'Exploration' })
+  const left = game.combat ? escapeCombat(game) : accept({ ...game, mode: 'Exploration' })
   const target = to === 'RandomCell' ? randomCell(left.game, context) : nearestReturnPoint(left.game)
   if (!target) return undefined
   const events = [{ type: 'Relocated' as const, to }, ...left.events]

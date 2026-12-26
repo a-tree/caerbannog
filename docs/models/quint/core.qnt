@@ -257,8 +257,8 @@ module core {
   pure def besieging(es: int -> Enemy, fighting: Set[int], repelling: bool): Set[int] = MONSTERS.exclude(fighting).filter(m =>
     es.get(m).alive and es.get(m).mode == Hostile and not(es.get(m).asleep) and es.get(m).range == Adjacent
       and not(m == UNDEAD and repelling))
-  /** 逃げられた直後の敵。次に来るこの MonsterTurn だけ動けない [REQ-87] */
-  val dazed: Set[int] = if (lastAction == "Flee") prevParticipants else Set()
+  /** 逃走か呪文で抜けられた直後の敵。次に来るこの MonsterTurn だけ動けない [REQ-87][REQ-214] */
+  val dazed: Set[int] = if (Set("Flee", "SpellExit").contains(lastAction)) prevParticipants else Set()
   // attacker は、隣にいてパーティのマスへ入ろうとした Hostile（0 なら誰もしない）
   // 眠っている者は、参加中の敵も逃げられた直後の敵も、確率で目覚める。wakers は目覚めた味方 [REQ-172]
   action monsterTurn(closer: Set[int], stirs: Set[int], attacker: int, wakers: Set[int]): bool = {

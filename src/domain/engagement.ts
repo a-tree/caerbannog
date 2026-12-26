@@ -194,6 +194,14 @@ export const withoutFallen = (party: MonstersView): MonstersView => ({
     .filter(({ members }) => members.length > 0),
 })
 
+/** 逃走か呪文で戦闘を抜ける。参加していた敵は、続く MonsterTurn で動けない（REQ-87, 214） */
+export function escapeCombat(game: Game): Accepted {
+  const participants = new Set(combatOf(game).participants)
+  return leaveCombat(
+    changeParties(game, (party) => (participants.has(party.id) ? { ...party, dazed: true } : party)),
+  )
+}
+
 /** 戦闘を抜ける。倒した敵を階から除き、経験値を分ける（REQ-89, 159, 160, 170, 171） */
 export function leaveCombat(game: Game): Accepted {
   const combat = combatOf(game)

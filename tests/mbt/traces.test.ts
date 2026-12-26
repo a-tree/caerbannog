@@ -145,6 +145,7 @@ const ACTIONS: Record<string, Run> = {
       { ...using, createDungeon: () => structuredClone(dungeon) as Dungeon },
     )
   },
+  rejectStartScenario: ({ game }) => run(toGame(game), { type: 'StartScenario' }),
   abandonScenario: ({ game }) => run(toGame(game), { type: 'AbandonScenario', confirmed: true }),
   rejectAbandonScenario: (before, after) =>
     run(toGame(before.game), {
@@ -192,8 +193,9 @@ const ACTIONS: Record<string, Run> = {
   },
   // モデルは、HP が必ず 1 回復する
   rest: ({ game }) => run(toGame(game), { type: 'Rest' }, { ...context, dice: scriptedDice(() => true) }),
-  enterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
-  rejectEnterCamp: ({ game }) => run(toGame(game), { type: 'EnterCamp' }),
+  // 仕切りの向こうの Hostile には、見られていない
+  enterCamp: ({ game }) => run(withWalls(toGame(game)), { type: 'EnterCamp' }),
+  rejectEnterCamp: ({ game }) => run(withWalls(toGame(game)), { type: 'EnterCamp' }),
   leaveCamp: ({ game }) => run(toGame(game), { type: 'LeaveCamp' }),
   // モデルの回復は、HP が 1 増える
   castHealInCamp: ({ game }, after) => {
@@ -280,15 +282,8 @@ const ACTIONS: Record<string, Run> = {
     const isUnknown = result.type === 'Rejected' && result.reason === 'SpellUnknown'
     return { result: isUnknown ? { type: 'Rejected', reason: 'WrongClass' as const } : result, game: before }
   },
-  // ほかの者は防御する。敵より先に唱える
-  castMalorInCombat: ({ game }, after) =>
-    castKnowing('malor', game, after, (character, start) => ({
-      type: 'ResolveRound',
-      actions: ableMembers(start).map(({ id }) => ({
-        character: id,
-        action: id === character ? { type: 'Cast', spell: 'malor' } : { type: 'Defend' },
-      })),
-    })),
+  castMalorInCombat: ({ game }, after) => castInRound('malor', game, after),
+  castLoktofeitInCombat: ({ game }, after) => castInRound('loktofeit', game, after),
   flee: ({ game }, after) => {
     const { dest } = after.picks
     if (!dest) throw new Error('逃げた先が分からない')
@@ -396,6 +391,16 @@ function castKnowing(
   const step = run(start, commandOf(character, start), { ...firstLevel, dice, createDungeon: shapeOf(after) })
   return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
 }
+
+/** 戦闘で唱える。ほかの者は防御する。敵より先に唱える */
+const castInRound = (spell: string, game: ModelState['game'], after: ModelState): Step =>
+  castKnowing(spell, game, after, (character, start) => ({
+    type: 'ResolveRound',
+    actions: ableMembers(start).map(({ id }) => ({
+      character: id,
+      action: id === character ? { type: 'Cast', spell } : { type: 'Defend' },
+    })),
+  }))
 
 /** 比べる前に、覚えている呪文を元に戻す。モデルは、覚えている呪文を区別しない */
 const forgetSpells = (before: Game) => (c: Game['roster'][number]) => ({
@@ -523,6 +528,7 @@ const COMBAT_ACTIONS: Record<string, (before: ModelState, after: ModelState) => 
   fleeFails: isIncomparableRound,
   flee: hasFoeBeyondWall,
   castMalorInCombat: () => false,
+  castLoktofeitInCombat: () => false,
   joinCombat: hasFoeBeyondWall,
   reinforcementWaits: hasFoeBeyondWall,
 }
@@ -568,6 +574,18 @@ function simplifyCombat(game: Game, before: Game, isWon: boolean): Game {
     }),
   }
 }
+
+/** イベントA が起きたか。モデルでは、先頭の者がお金も得る。実装では品だけ（REQ-104）なので、お金は比べない */
+const hasNewEvent = (before: ModelState, after: ModelState): boolean =>
+  after.game.scenario.occurredEvents.length > before.game.scenario.occurredEvents.length
+/** 増えたお金を比べない */
+const ignoreGains = (game: Game, before: Game): Game => ({
+  ...game,
+  roster: game.roster.map((c) => ({
+    ...c,
+    gold: Math.min(c.gold, before.roster.find(({ id }) => id === c.id)?.gold ?? 0),
+  })),
+})
 
 /** お金と、未開封の宝箱の数。勝つと、必ずどちらかが増える（REQ-89） */
 const wealthOf = ({ roster, dungeon }: Game): number =>
@@ -706,13 +724,12 @@ test('トレースの全ての操作が、実装済みか、作る Issue が決�
 
 /** モデルにあるが、トレースに出てこない操作。tests/domain などの、ふつうのテストで確かめる */
 const UNTRACED = [
-  ...['rejectAddToParty', 'rejectBuyItem', 'rejectRestAtInn', 'rejectEnterDungeon', 'rejectStartScenario'],
+  ...['rejectAddToParty', 'rejectBuyItem', 'rejectRestAtInn', 'rejectEnterDungeon'],
   ...['healAtTemple', 'restAtInn', 'rejectPassFriendly', 'rejectUseStairs', 'rejectWithoutAble'],
   ...['pickUpItem', 'rejectPickUp', 'registerWarpOverMarker', 'registerWarpOverWarp', 'declineWarp'],
   ...['roundWithoutCommand', 'rejectTactic', 'cancelEffect'],
   'rejectRangedAttack',
   'rejectCastSpell',
-  'castLoktofeitInCombat',
   // まだ作っていない（Issue #11）
   ...['rejectPlaceMarker', 'removeMarker', 'removeWarp'],
   ...['rejectRemoveWarp', 'castMalorInCamp', 'rejectCastMalor', 'castAbriel'],
@@ -796,14 +813,12 @@ describe('モデルと同じ結果になる', () => {
       const expected = toGame(after.game)
       expect(game.scenario?.status).toBe(expected.scenario?.status)
       expect({ ...forgetUnmodeled(game), scenario: null }).toEqual({ ...expected, scenario: null })
-    } else if (after.action === 'monsterTurn') {
+    } else if (['monsterTurn', 'enterCamp', 'rejectEnterCamp'].includes(after.action)) {
       expect(forgetUnmodeled(game)).toEqual(forgetUnmodeled(withWalls(toGame(after.game))))
     } else if (after.action in COMBAT_ACTIONS) {
       const old = toGame(before.game)
       const isWon = after.action === 'resolveRound' && after.game.mode.tag === 'Exploration'
-      // モデルでは、呪文で着いたマスのイベントA が、お金も与える。実装では品だけ（REQ-104）
-      const getsGold =
-        isWon || after.game.scenario.occurredEvents.length > before.game.scenario.occurredEvents.length
+      const getsGold = isWon || hasNewEvent(before, after)
       expect(simplifyCombat(forgetUnmodeled(game), old, getsGold)).toEqual(
         simplifyCombat(toGame(after.game), old, getsGold),
       )
@@ -821,7 +836,9 @@ describe('モデルと同じ結果になる', () => {
     } else if (after.action === 'buyItem') {
       expect(countItems(game)).toEqual(countItems(toGame(after.game)))
     } else {
-      expect(forgetUnmodeled(game)).toEqual(toGame(after.game))
+      const old = toGame(before.game)
+      const comparable = (g: Game) => (hasNewEvent(before, after) ? ignoreGains(g, old) : g)
+      expect(comparable(forgetUnmodeled(game))).toEqual(comparable(toGame(after.game)))
     }
   })
 })
