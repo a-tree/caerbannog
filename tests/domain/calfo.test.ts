@@ -80,6 +80,13 @@ describe('REQ-71: 届き方', () => {
     expect(trapStates(after)).toEqual([reaches ? 'Discovered' : 'Hidden'])
     expect(find(after, 1).mp.Priest[1]).toBe(1)
   })
+  test('暗闇で見えていない宝箱にも効く', () => {
+    const dark = game([chest(4)], ({ floor }) => {
+      floor.lighting = floor.lighting.map((row) => row.replaceAll('L', 'Z'))
+      floor.explored = floor.explored.map((row) => row.replaceAll(/./g, '0'))
+    })
+    expect(trapStates(accepted(dark, cast(), noDice, {}, found('gas-bomb')))).toEqual(['Discovered'])
+  })
   test('ドアに遮られる', () => {
     const rows = ['---------', '|@..+..>|', '|<..|...|', '---------']
     expect(trapStates(accepted(game([chest(5)], undefined, rows), cast(), noDice, {}, MISSED))).toEqual([
