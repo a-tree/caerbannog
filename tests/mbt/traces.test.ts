@@ -4,7 +4,7 @@ import { createSession, type Ports, type SessionResult } from '../../src/applica
 import { createDice, type Dice, type Question } from '../../src/domain/dice.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
-import { forget } from '../../src/domain/pursuit.ts'
+import { calm } from '../../src/domain/pursuit.ts'
 import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
 import {
   advance,
@@ -33,9 +33,18 @@ import { readTraces, toGame, withWalls, type ModelState } from './model.ts'
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
 // ステップごとに移すので、まだ作っていない操作がトレースの途中にあっても、残りを確かめられる
 
+/** モデルの、退魔の効くモンスター（docs/models/quint/spec.qnt の UNDEAD）。どの PRIEST よりも弱い */
+const UNDEAD = 'm3'
+
 /** モデルの目印と弾は、どちらも1個 1 のお金。弾は、矢と太矢を区別しない仮の行 */
 const tables: Tables = freeze({
   ...realTables,
+  monsters: {
+    ...realTables.monsters,
+    monsters: realTables.monsters.monsters.map((row) =>
+      row.id === UNDEAD ? { ...row, kind: 'Undead' as const, hp: { ...row.hp, count: 0 } } : row,
+    ),
+  },
   items: {
     items: realTables.items.items.flatMap((row) =>
       row.id === 'marker'
@@ -56,9 +65,6 @@ interface Step {
   game: Game
 }
 type Run = (before: ModelState, after: ModelState) => Step | Promise<Step>
-
-/** モデルの、退魔の効くモンスター（docs/models/quint/spec.qnt の UNDEAD） */
-const UNDEAD = 3
 
 const context: Context = { dice: noDice, rules, tables, createDungeon: noDungeon }
 /** モデルでは、どのモンスターも友好的になりうる */
@@ -629,21 +635,13 @@ function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { d
 
 /**
  * 実装とモデルの違いのため、比べられない monsterTurn か。違いは次のとおり
- * - 退魔（Issue #9）は、まだ作っていない
  * - モデルのドアは、マスを占めない。実装では、隣の部屋まで1ターン多くかかる
  * - 見失った相手は、モデルでは今の居場所へ、実装では最後に見た場所へ向かう（ADR 0002）
  */
-function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState): boolean {
+function isIncomparable({ game }: ModelState, { picks }: ModelState): boolean {
   const sideOf = (x: number) => (x === 0 ? 'Left' : 'Right')
-  const hasPriest = game.party.some((id) => {
-    const member = game.roster.get(id)
-    return (
-      member?.class.tag === 'Priest' && [member.status.tag, next.roster.get(id)?.status.tag].includes('Ok')
-    )
-  })
   return [...game.monsters].some(([id, { position, mode, asleep }]) => {
     if (position.depth !== game.position.depth || asleep) return false
-    if (id === UNDEAD && hasPriest) return true
     const side = sideOf(position.x)
     if (mode.tag === 'Hostile') return side !== sideOf(game.position.x)
     return sideOf(position.x + (picks.wanders.get(id)?.[0] ?? 0)) !== side
@@ -676,12 +674,12 @@ function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
   return { ...expected, roster: expected.roster.map(keep) }
 }
 
-/** モデルは、見た所の記録、最後に見た場所、続けて休憩した回数を持たない */
+/** モデルは、見た所の記録、最後に見た場所、怒り（REQ-241）、続けて休憩した回数を持たない */
 function forgetUnmodeled(game: Game): Game {
   const floors = game.dungeon?.floors.map((floor) => ({
     ...floor,
     explored: floor.explored.map((row) => '0'.repeat(row.length)),
-    monsters: floor.monsters.map(forget),
+    monsters: floor.monsters.map(calm),
   }))
   return { ...game, consecutiveRests: 0, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
 }
@@ -783,7 +781,6 @@ describe('モデルと同じ結果になる', () => {
     expect(Object.keys(ACTIONS).filter((action) => !seen.has(action))).toEqual([])
   })
 
-  // 退魔（#9）を作ったら、isIncomparable の対応する条件を外す
   test('戦闘の、主な結果のどれも比べている', () => {
     const rounds = covered.filter(({ after }) => ['resolveRound', 'fleeFails'].includes(after.action))
     const count = (matches: (before: ModelState['game'], after: ModelState) => boolean) =>

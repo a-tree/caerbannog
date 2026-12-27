@@ -16,6 +16,7 @@ import treasures from '../../src/data/t13-treasures.json' with { type: 'json' }
 import rules from '../../src/data/rules.json' with { type: 'json' }
 import parts from '../../src/data/t14-scenario-parts.json' with { type: 'json' }
 import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
+import priesthood from '../../src/data/t16-priesthood.json' with { type: 'json' }
 
 // 全てのデータ表が、同じ名前のスキーマに合うことを確かめる（docs/design/data-tables.md）
 
@@ -721,4 +722,10 @@ test('REQ-146: 呪文への耐性は PRIEST > LORD = MAGE > BISHOP = SAMURAI = N
   expect([percent('Samurai'), percent('Ninja')]).toEqual([percent('Bishop'), percent('Bishop')])
   expect(percent('Fighter')).toBe(percent('Thief'))
   expect(percent('Bishop') - percent('Fighter')).toBeGreaterThan(percent('Priest') - percent('Bishop'))
+})
+
+test('REQ-148, 149: 退魔のクラスの差が、戦闘の解呪を使えるようになるレベルの差と同じ', () => {
+  expect(priesthood.repel.classes).toEqual(
+    combat.dispel.classes.map(({ id, minLevel }) => ({ id, levelPenalty: minLevel - 1 })),
+  )
 })

@@ -71,11 +71,11 @@ export function shoot(
   }
 
   const left = survivorsOf(withHp(target, 0, index, hp))
-  const provoked = left && chase(changeMonsters(left, wake), position)
-  const shot = changeParties(fired, (party) => (party.id === target.id ? provoked : party))
+  const chasing = left && chase(changeMonsters(left, wake), position)
+  const shot = changeParties(fired, (party) => (party.id === target.id ? chasing : party))
   const killed = hp === 0 ? shareXp(shot, row.xp) : accept(shot)
-  const fallen = provoked ? accept(killed.game) : clearParties(killed.game, [target], context)
-  const isNoticed = isSeen && hasNoticed(target, provoked)
+  const fallen = chasing ? accept(killed.game) : clearParties(killed.game, [target], context)
+  const isNoticed = isSeen && hasNoticed(target, chasing)
   return accept(fallen.game, [
     { type: 'ShotHit', character, foe, damage, killed: hp === 0 && !beheaded },
     ...(beheaded ? [{ type: 'FoeBeheaded' as const, character, foe }] : []),

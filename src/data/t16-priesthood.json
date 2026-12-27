@@ -1,0 +1,25 @@
+{
+  "repel": {
+    "classes": [
+      {
+        "id": "Priest",
+        "levelPenalty": 0
+      },
+      {
+        "id": "Bishop",
+        "levelPenalty": 3
+      },
+      {
+        "id": "Lord",
+        "levelPenalty": 8
+      }
+    ],
+    "sources": [
+      {
+        "fields": ["classes"],
+        "kind": "new",
+        "note": "移動画面の退魔は本作独自。差は、戦闘の解呪を使えるようになるレベル（T-12 の dispel の minLevel。1、4、9）の差に合わせた（2026-12-27 に人間が決めた）"
+      }
+    ]
+  }
+}

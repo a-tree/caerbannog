@@ -16,6 +16,7 @@ import combat from './data/t12-combat.json'
 import treasures from './data/t13-treasures.json'
 import scenarioParts from './data/t14-scenario-parts.json'
 import exploration from './data/t15-exploration.json'
+import priesthood from './data/t16-priesthood.json'
 import type { Races } from './generated/t01-races.ts'
 import type { ClassRequirements } from './generated/t02-class-requirements.ts'
 import type { ClassAbilities } from './generated/t03-class-abilities.ts'
@@ -30,6 +31,7 @@ import type { Combat } from './generated/t12-combat.ts'
 import type { Treasures } from './generated/t13-treasures.ts'
 import type { ScenarioParts } from './generated/t14-scenario-parts.ts'
 import type { Exploration } from './generated/t15-exploration.ts'
+import type { Priesthood } from './generated/t16-priesthood.ts'
 import { newRngState } from './infrastructure/rng-seed.ts'
 import { downloadSave, parseSaveFile } from './infrastructure/save-file.ts'
 import { App } from './ui/App.tsx'
@@ -54,6 +56,7 @@ const tables = {
   treasures: treasures as Treasures,
   scenarioParts: scenarioParts as ScenarioParts,
   exploration: exploration as Exploration,
+  priesthood: priesthood as Priesthood,
 }
 const session = createSession(
   { newRngState, download: downloadSave, parse: parseSaveFile },
