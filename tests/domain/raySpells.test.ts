@@ -17,7 +17,6 @@ import {
   type Row,
   type Status,
 } from './fights.ts'
-import { tables } from './games.ts'
 import { floorOf, scenarioWithMonsters, walkIn } from './walks.ts'
 
 // REQ-230: 無作為の光線の呪文（VASKYRE、MAWXIWTZ）
@@ -114,6 +113,20 @@ describe('REQ-230: VASKYRE', () => {
     const { game } = castOnce(VASKYRE, [still(90, 1)], answers)
     expect(membersOf(game)).toEqual([{ hp: 90, status: 'Paralyzed', silenced: false }])
   })
+  test.each([
+    ['沈黙', RAY.silence, { silenced: true }],
+    ['麻痺', RAY.paralysis, { status: 'Paralyzed' }],
+  ] as const)('すでに%sしている者に同じ光線が当たると、選び直さず、無駄になる', (_name, ray, state) => {
+    const member = { hp: 90, status: 'Asleep' as const, silenced: false, ...state }
+    const { asked, game, events } = castOnce(VASKYRE, [{ ...group(90), members: [member] }], {
+      RayDrawn: [ray],
+      ...('silenced' in state ? { VoiceReturnsToFoe: [false] } : {}),
+    })
+    expect(askedFor(asked, 'RayDrawn')).toEqual([6])
+    expect(askedFor(asked, 'FoeWithstands')).toEqual([])
+    expect(membersOf(game)?.[0]).toMatchObject(state)
+    expect(events).toContainEqual({ type: 'FoesHurt', foe, amounts: [0], killed: 0 })
+  })
   test('石化と即死は倒し、経験値になる', () => {
     const answers = { RayDrawn: [RAY.stone, RAY.death, RAY.fire], FoeWithstands: [false, false] }
     const { game, events } = castOnce(VASKYRE, [still(90, 3)], { ...answers, SpellAmount: ones(8) })
@@ -136,8 +149,9 @@ describe('REQ-230: VASKYRE', () => {
     ['silence', true],
   ] as const)('%s がボス自身に効くかは %s', (ray, works) => {
     const answers = { RayDrawn: [RAY[ray]], ...(works ? { FoeWithstands: [true] } : {}) }
-    const { asked } = castOnce(VASKYRE, [still(90, 1, 'm2')], answers, { boss: true })
+    const { asked, game } = castOnce(VASKYRE, [still(90, 1, 'm2')], answers, { boss: true })
     expect(askedFor(asked, 'FoeWithstands')).toHaveLength(works ? 1 : 0)
+    expect(membersOf(game)?.[0]?.hp).toBe(90)
   })
   test('ダメージと状態を、グループごとに分けて知らせる。ダメージは、受けた者の分だけ', () => {
     const { events } = castOnce(VASKYRE, [still(5, 4)], {
@@ -163,6 +177,20 @@ describe('REQ-230: MAWXIWTZ', () => {
     expect(askedFor(asked, 'RayDrawn')).toEqual([6, 5, 6, 5])
     expect(membersOf(game)).toEqual([{ hp: 66, status: 'Asleep', silenced: false }])
     expect(membersOf(game, 1)).toEqual([{ hp: 90, status: 'Paralyzed', silenced: true }])
+  })
+  test('敵の壁は、グループの数によらず、1回だけ判定する', () => {
+    const using = ofLevel(1)
+    const game = fighting([CASTER], { groups: [still(90, 1), still(90, 1, 'm2')], using })
+    if (!game.combat) throw new Error('戦闘中でない')
+    const walled = {
+      ...game,
+      combat: { ...game.combat, barriers: { ...game.combat.barriers, foeScreen: 20 } },
+    }
+    const answers = { MemberInitiative: [0], Identifies: [false], BarrierHolds: [true] }
+    const { asked, game: after } = perform(walled, round(MAWXIWTZ), answers, using)
+    expect(askedFor(asked, 'BarrierHolds')).toHaveLength(1)
+    expect(askedFor(asked, 'RayDrawn')).toEqual([])
+    expect(after.combat?.barriers.foeScreen).toBe(13)
   })
   test('1本目で倒れた者には、2本目を起こさない', () => {
     const { asked, events } = castOnce(MAWXIWTZ, [still(12, 1), still(90, 1, 'm2')], {
@@ -192,6 +220,17 @@ describe('REQ-230: MAWXIWTZ', () => {
       { type: 'FoesAfflicted', foe, status: 'Dead', count: 1 },
     ])
   })
+})
+
+test('黙らせてから炎で倒した者は、ダメージだけを知らせる', () => {
+  const { events } = castOnce(MAWXIWTZ, [still(12, 1), still(90, 1, 'm2')], {
+    RayDrawn: [RAY.silence, 0, RAY.silence, 2],
+    SpellAmount: ones(12),
+    FoeWithstands: [false, true, true],
+  })
+  const told = events.filter(({ type }) => type === 'FoesHurt' || type === 'FoesAfflicted')
+  expect(told[0]).toEqual({ type: 'FoesHurt', foe, amounts: [12], killed: 1 })
+  expect(told.some(({ type }) => type === 'FoesAfflicted')).toBe(false)
 })
 
 describe('REQ-64, 66, 67, 230: 移動画面', () => {
@@ -224,6 +263,17 @@ describe('REQ-64, 66, 67, 230: 移動画面', () => {
     expect(silenced(game)).toEqual([[true, false], [false]])
     expect(floorOf(game).monsters.map(({ mode }) => mode)).toEqual(['Hostile', 'IdleWandering'])
   })
+  test('倒した分は経験値になり、全滅した組は階から消える', () => {
+    const answers = {
+      RayDrawn: [RAY.stone, RAY.stone, RAY.silence, 2],
+      FoeWithstands: [false, false, true, true],
+      ...{ ChestTrapKind: [0], ChestGold: [2, 3], ChestGoldMultiplier: [1], ChestHasItem: [false] },
+    }
+    const before = field()
+    const { game } = perform(before, cast('mawxiwtz'), answers, ofLevel(1))
+    expect(floorOf(game).monsters.map(({ id }) => id)).toEqual([FOE + 1])
+    expect((game.roster[0]?.xp ?? 0) - (before.roster[0]?.xp ?? 0)).toBeGreaterThanOrEqual(90)
+  })
   test('MAWXIWTZ は、組の全体と、隣の組にも当たる', () => {
     const answers = {
       RayDrawn: [RAY.silence, 2, RAY.silence, 2, RAY.silence, 2],
@@ -232,13 +282,4 @@ describe('REQ-64, 66, 67, 230: 移動画面', () => {
     const { game } = perform(field(), cast('mawxiwtz'), answers, ofLevel(1))
     expect(silenced(game)).toEqual([[true, true], [true]])
   })
-})
-
-test('T-08: 光線の数は一覧より少なく、敵が唱えない', () => {
-  const rows = tables.spells.spells.flatMap(({ effect }) => (effect.type === 'Rays' ? [effect] : []))
-  expect(rows).toHaveLength(2)
-  for (const { count, rays } of rows) {
-    expect(count).toBeLessThanOrEqual(rays.length)
-    for (const ray of rays) if (ray.type === 'Inflict') expect(ray.memberResist).toBeNull()
-  }
 })

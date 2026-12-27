@@ -620,6 +620,16 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
   }
 })
 
+test('REQ-230: 光線の数は一覧の数を超えず、敵が唱える値を持たない', () => {
+  const rows = effects.spells.filter(({ effect }) => effect.type === 'Rays')
+  expect(rows.map(({ id }) => id)).toEqual(['vaskyre', 'mawxiwtz'])
+  for (const { effect } of rows) {
+    const rays = effect.rays ?? []
+    expect(effect.count).toBeLessThanOrEqual(rays.length)
+    for (const ray of rays) if (ray.type === 'Inflict') expect(ray.memberResist).toBeNull()
+  }
+})
+
 test('REQ-102: 品が起こす呪文は、全て T-08 にある', () => {
   const known = effects.spells.map(({ id }) => id)
   expect(items.items.flatMap(({ spell }) => (spell && !known.includes(spell) ? [spell] : []))).toEqual([])
