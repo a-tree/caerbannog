@@ -46,6 +46,7 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
   if (dungeon && !scenario) report('REF', 'シナリオがないのに形状がある')
   if (dungeon && scenario) {
     checkFloors(dungeon, scenario, report)
+    checkCharmed(game, dungeon, report)
     checkStunned(dungeon, report)
     checkTraps(dungeon, tables, report)
     checkPlacement(dungeon, scenario, report)
@@ -372,6 +373,15 @@ function checkStunned({ floors }: DungeonView, report: Report): void {
   const foes = floors.flatMap(({ monsters }) => monsters.flatMap(({ groups }) => groups))
   if (foes.some(({ members }) => members.some((m) => m.stunned && m.status !== 'Paralyzed')))
     report('SHAPE', '麻痺していないモンスターに、解けにくい麻痺の印がある')
+}
+
+/** 魅了は、参加している戦闘の間だけ（INV-32） */
+function checkCharmed({ combat }: Game, { floors }: DungeonView, report: Report): void {
+  for (const party of floors.flatMap(({ monsters }) => monsters)) {
+    const isCharmed = party.groups.some(({ members }) => members.some(({ status }) => status === 'Charmed'))
+    if (isCharmed && !combat?.participants.includes(party.id))
+      report('INV-32', `戦っていない ${party.id} が、魅了されている`)
+  }
 }
 
 function checkTraps({ floors }: DungeonView, { traps }: Data['tables'], report: Report): void {

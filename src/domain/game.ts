@@ -31,6 +31,16 @@ export interface LinedGroup {
   readonly acChange?: number
   /** 唱え続けて下がった、呪文のレベル。なければ 0 */
   readonly tired?: Readonly<Record<School, number>>
+  /** BACORTU で周りにできた、呪文を妨げる場の強さ（REQ-221）。なければ 0 */
+  readonly fizzle?: number
+}
+
+/** 魔法の壁と、パーティにかかった呪文を妨げる場の強さ。なければ 0（REQ-219〜223） */
+export interface Barriers {
+  readonly partyScreen: number
+  readonly partyFizzle: number
+  /** 参加している敵の全体を守る */
+  readonly foeScreen: number
 }
 
 /** 召喚したモンスターの組。味方として戦う（REQ-100） */
@@ -58,6 +68,7 @@ export interface CombatState {
   readonly acChanges: readonly { readonly character: number; readonly change: number }[]
   /** PONTI で、打撃の回数が増えた者。1回分ごとに1つ並ぶ */
   readonly hasted: readonly number[]
+  readonly barriers: Barriers
   /** この戦闘で、レベルを下げられた者（REQ-197） */
   readonly drained: readonly number[]
   /** 奇襲したか。最初のラウンドが終わると false になる */

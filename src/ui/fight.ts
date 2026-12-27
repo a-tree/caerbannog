@@ -35,10 +35,20 @@ export interface FoeGroup {
 }
 /** 参加している敵のグループ。前から順に並ぶ */
 export const foeGroups = (game: Game, tables: Tables): FoeGroup[] =>
-  groupsOf(game).map(({ monsterParty, group, found }) => ({
+  groupsOf(game).map(({ monsterParty, group, found, entry }) => ({
     target: { monsterParty, group },
-    label: groupLabel(found, game, tables),
+    label: `${groupLabel(found, game, tables)}${entry.fizzle ? ' 呪文を妨げる場' : ''}`,
   }))
+/** 魔法の壁と、パーティにかかった呪文を妨げる場の一覧。強さは示さない */
+export function barrierLines({ combat }: Game): string[] {
+  if (!combat) return []
+  const { partyScreen, partyFizzle, foeScreen } = combat.barriers
+  return [
+    ...(foeScreen > 0 ? ['敵: 魔法の壁'] : []),
+    ...(partyScreen > 0 ? ['パーティ: 魔法の壁'] : []),
+    ...(partyFizzle > 0 ? ['パーティ: 呪文を妨げる場'] : []),
+  ]
+}
 /** 召喚したモンスターの組。いなければ undefined */
 export function summonedLabel(game: Game, tables: Tables): string | undefined {
   const group = summonedGroup(game)

@@ -168,8 +168,8 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": ["Asleep", "Silenced", "Paralyzed", "Stunned", "Dead"],
-                    "description": "Stunned は、解けにくい麻痺（REQ-208）"
+                    "enum": ["Asleep", "Silenced", "Paralyzed", "Stunned", "Distracted", "Dead"],
+                    "description": "Stunned は、解けにくい麻痺（REQ-208）。Distracted は、呪文・ブレス・仲間を呼ぶことができない（REQ-225）"
                   },
                   "foeResist": {
                     "type": "object",
@@ -407,6 +407,84 @@
                       "perVitality": {
                         "type": "integer",
                         "minimum": 0
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "唱えた側を守る魔法の壁の強さに、術者のレベルを加える（REQ-219, 220）",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "Screen"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "グループの周りの、呪文を妨げる場の強さに、術者のレベルを加える（REQ-221, 222）",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "Fizzle"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "敵の魔法の壁と、パーティにかかった呪文を妨げる場を消す（REQ-224）",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "Dissolve"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "戦闘では魅了して行動させず、移動画面では組を友好的にする。効く確率は、術者のレベルで決まる（REQ-226, 227）",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "Charm"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "使える呪文のレベルを、どちらの系統も下げる。重ねると足し合わせる（REQ-228）",
+                "additionalProperties": false,
+                "required": ["type", "levels", "foeResist"],
+                "properties": {
+                  "type": {
+                    "const": "Sap"
+                  },
+                  "levels": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "1回で下がるレベル"
+                  },
+                  "foeResist": {
+                    "type": "object",
+                    "description": "敵が防ぐ確率（basePercent ＋ percentPerLevel × T-09 の hp.count）",
+                    "additionalProperties": false,
+                    "required": ["basePercent", "percentPerLevel"],
+                    "properties": {
+                      "basePercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "percentPerLevel": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
                       }
                     }
                   }

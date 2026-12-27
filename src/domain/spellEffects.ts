@@ -1,4 +1,5 @@
 import { rollDice } from './dice.ts'
+import { hindranceChance } from './barriers.ts'
 import type { MonstersView, MonsterView } from './pursuit.ts'
 import type { Context, Foe, GameEvent } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -15,6 +16,8 @@ export interface AimedGroup {
   readonly group: Group
   /** ボス自身か。必ず倒す呪文が効かない */
   readonly isBoss: boolean
+  /** 唱えたか、品を使った者のレベル */
+  readonly casterLevel: number
   /** 知らせに出す名前。見えない相手なら null（REQ-81） */
   readonly foe: Foe | null
 }
@@ -30,20 +33,22 @@ interface Affected {
 
 /** 1つのグループに効果を及ぼす。place は、1体だけを狙う呪文の、唱えた者の並び順の番号。全員に当たるなら null */
 export function affectGroup(
-  { monsterParty, group, isBoss, foe }: AimedGroup,
+  { monsterParty, group, isBoss, casterLevel, foe }: AimedGroup,
   effect: SpellRow['effect'],
   place: number | null,
-  context: Pick<Context, 'dice' | 'tables'>,
+  context: Pick<Context, 'dice' | 'rules' | 'tables'>,
 ): Affected {
   const row = rowOf(context.tables.monsters.monsters, group.monsterId)
   const alive = group.members.flatMap(({ hp }, index) => (hp > 0 ? [index] : []))
   const aimed = place === null ? alive : alive.slice(place % alive.length).slice(0, 1)
   const members = group.members.map((member, index) =>
-    aimed.includes(index) ? affectFoe(member, row, effect, isBoss, monsterParty, context) : member,
+    aimed.includes(index)
+      ? affectFoe(member, row, effect, { isBoss, casterLevel, monsterParty }, context)
+      : member,
   )
   const killed = aimed.filter((index) => members[index]?.hp === 0).length
   const affected = { group: { ...group, members }, killed, xp: killed * row.xp }
-  const status = effect.type === 'Inflict' ? effect.status : effect.type === 'Perish' ? 'Dead' : null
+  const status = statusOf(effect)
   if (status) {
     const count = aimed.filter((index) => members[index] !== group.members[index]).length
     return { ...affected, event: { type: 'FoesAfflicted', foe, status, count } }
@@ -52,15 +57,22 @@ export function affectGroup(
   return { ...affected, event: { type: 'FoesHurt', foe, amounts, killed } }
 }
 
+/** 知らせに出す、起きる状態。ダメージの呪文なら null */
+function statusOf(effect: SpellRow['effect']) {
+  if (effect.type === 'Inflict') return effect.status
+  if (effect.type === 'Perish') return 'Dead'
+  if (effect.type === 'Charm') return 'Charmed'
+  return effect.type === 'Sap' ? 'Sapped' : null
+}
+
 type MonsterRow = Tables['monsters']['monsters'][number]
 /** 効かなければ、元のままの値を返す */
 function affectFoe(
   member: MonsterView,
   row: MonsterRow,
   effect: SpellRow['effect'],
-  isBoss: boolean,
-  monsterParty: number,
-  { dice }: Pick<Context, 'dice'>,
+  { isBoss, casterLevel, monsterParty }: Pick<AimedGroup, 'isBoss' | 'casterLevel' | 'monsterParty'>,
+  { dice, rules }: Pick<Context, 'dice' | 'rules'>,
 ): MonsterView {
   switch (effect.type) {
     case 'Damage': {
@@ -83,7 +95,20 @@ function affectFoe(
       return survives ? member : { ...member, hp: 0 }
     }
     case 'Inflict':
-      return inflictFoe(member, row, effect, isBoss, monsterParty, dice)
+      return inflictFoe(member, row, effect, isBoss, monsterParty, { dice, rules })
+    case 'Charm': {
+      // 眠っているか麻痺している者は、そのままの方が不利なので、変えない
+      if (member.status !== 'Ok') return member
+      const chance = hindranceChance(casterLevel, row.hp.count, rules)
+      return dice.chance({ kind: 'FoeCharmed', monsterParty }, chance)
+        ? { ...member, status: 'Charmed' }
+        : member
+    }
+    case 'Sap': {
+      if (withstands(row, effect.foeResist, monsterParty, dice)) return member
+      const levels = (member.sapped?.levels ?? 0) + effect.levels
+      return { ...member, sapped: { levels, remainingTurns: rules.duration.shortTurns } }
+    }
     case 'Heal':
     case 'ArmorClass':
     case 'Lasting':
@@ -94,6 +119,9 @@ function affectFoe(
     case 'Haste':
     case 'Revive':
     case 'Summon':
+    case 'Screen':
+    case 'Fizzle':
+    case 'Dissolve':
       throw new Error(`${effect.type} は、敵にかけられない`)
   }
 }
@@ -104,7 +132,7 @@ function inflictFoe(
   { status, foeResist, onlyKind, immuneKinds, needsSleepable }: Effect<'Inflict'>,
   isBoss: boolean,
   monsterParty: number,
-  dice: Context['dice'],
+  { dice, rules }: Pick<Context, 'dice' | 'rules'>,
 ): MonsterView {
   const isSame =
     status === 'Silenced'
@@ -120,11 +148,22 @@ function inflictFoe(
     immuneKinds.includes(row.kind) ||
     (status === 'Dead' && isBoss)
   if (isSame || isDeeper || isImmune) return member
-  const percent = foeResist.basePercent + foeResist.percentPerLevel * row.hp.count
-  if (dice.chance({ kind: 'FoeWithstands', monsterParty }, Math.min(100, percent) / 100)) return member
+  if (withstands(row, foeResist, monsterParty, dice)) return member
   if (status === 'Silenced') return { ...member, silenced: true }
+  if (status === 'Distracted') return { ...member, distracted: rules.duration.shortTurns }
   if (status === 'Stunned') return { ...member, status: 'Paralyzed', stunned: true }
   return status === 'Dead' ? { ...member, hp: 0 } : { ...member, status }
+}
+
+/** レベルによる確率で、敵が防ぐか */
+function withstands(
+  { hp }: MonsterRow,
+  { basePercent, percentPerLevel }: Effect<'Inflict'>['foeResist'],
+  monsterParty: number,
+  dice: Context['dice'],
+): boolean {
+  const percent = Math.min(100, basePercent + percentPerLevel * hp.count)
+  return dice.chance({ kind: 'FoeWithstands', monsterParty }, percent / 100)
 }
 
 /** 端数は切り上げる。ブレスと同じ */

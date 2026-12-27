@@ -171,6 +171,18 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 - ラウンドの終わりに、倒れた者を除き、麻痺が解けるかを判定し（REQ-208 と同じ確率）、HP を回復する（REQ-201 と同じ）
 - 逃走の確率と、敵が逃げ出すかの強さ比べには、数えない
 
+## 妨害の呪文
+
+壁と場は [barriers.ts](../../src/domain/barriers.ts)。値は [rules.json](../../src/data/rules.json) の `hindrance` と `wakePercent`。
+
+- 魔法の壁（パーティ、敵の全体）と、パーティにかかった場の強さは `combat.barriers`、敵のグループにかかった場は `combat.line` の `fizzle` に持つ
+- 判定の順は、沈黙 → 場 → 壁 → 1人・1体ごとの耐性や無効化。強さが 0 なら判定しない
+- 壁は、呪文かブレスの1回ごとに判定し、全体の呪文でも1回だけ。防がなければ、ふつうに効く
+- 敵は、T-12 の `foeSpells` でレベルを選んだ後、その行に `barrier` があり、その壁か場がまだなければ、`barrierPercent` の確率でそれを唱える。召喚したモンスターは唱えない
+- 移動画面でかけた BACORTU は、`MonsterGroup.fizzled`（強さと残りのターン）に持ち、戦闘に入るか加わるときに `combat.line` へ移す
+- 魅了は、モンスターの `status` を `Charmed` にする。`Ok` でないので行動しない
+- KANTIOS は `distracted`（残りのターン）、HAKANIDO は `sapped`（下がったレベルと残りのターン）に、1体ごとに持つ。戦っている組では、残りを減らさない
+
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。T-08 にまだない呪文（CORTU などの V 独自の仕組みの呪文、願いの呪文、キャンプの MALOR など）。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。T-08 にまだない呪文（VASKYRE、MAWXIWTZ、願いの呪文、キャンプの MALOR など）。

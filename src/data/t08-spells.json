@@ -490,6 +490,36 @@
       ]
     },
     {
+      "id": "cortu",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "field": null,
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "Screen"
+      },
+      "summary": "敵の呪文とブレスを防ぐ、魔法の壁を張る（重ねると強まる）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式のマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。術者のレベルの合計で決める（人間が決定、2026-12-27、Issue #108）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "calific",
       "usableIn": ["Camp"],
       "target": "Party",
@@ -510,6 +540,45 @@
           "fields": ["effect"],
           "kind": "new",
           "note": "罠と隠しドアの発見の確率を上げる（docs/request.md、REQ-54）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "kantios",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "field": { "target": "FoeGroup", "area": false },
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Distracted",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 5
+        },
+        "memberResist": null,
+        "onlyKind": null,
+        "immuneKinds": [],
+        "needsSleepable": false
+      },
+      "summary": "敵1グループの気を散らし、呪文・ブレス・仲間を呼ぶことを封じる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式のマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。防ぐ確率は仮の値"
         },
         {
           "fields": ["summary"],
@@ -808,6 +877,66 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "bacortu",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "field": { "target": "FoeGroup", "area": false },
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "Fizzle"
+      },
+      "summary": "敵1グループの呪文を失敗させる場を作る（重ねると強まる）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式のマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。術者のレベルの合計で決める（人間が決定、2026-12-27、Issue #108）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "palios",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Dissolve"
+      },
+      "summary": "敵の魔法の壁と、パーティの呪文を妨げる場を消す",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式のマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料では、壁は大きく弱まる。消えることにした（人間が決定、2026-12-27、Issue #108）"
         },
         {
           "fields": ["summary"],
@@ -1416,6 +1545,36 @@
       ]
     },
     {
+      "id": "katu",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "field": { "target": "FoeGroup", "area": false },
+      "duration": "Instant",
+      "effect": {
+        "type": "Charm"
+      },
+      "summary": "敵1グループを魅了して動きを止める。移動画面では、友好的にする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式のマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。効く確率は、術者のレベルで決める（人間が決定、2026-12-27、Issue #108）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "matu",
       "usableIn": ["Combat"],
       "target": "Party",
@@ -1599,6 +1758,41 @@
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
           "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "hakanido",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "Foe",
+      "field": { "target": "Foe", "area": false },
+      "duration": "Instant",
+      "effect": {
+        "type": "Sap",
+        "levels": 2,
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 5
+        }
+      },
+      "summary": "敵1体の、使える呪文のレベルを 2 下げる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式のマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に、下がるレベルと確率はない。仮の値"
         },
         {
           "fields": ["summary"],

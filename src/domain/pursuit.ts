@@ -53,6 +53,26 @@ export const changeMonsters = (
 export const wake = (member: MonsterView): MonsterView =>
   member.status === 'Asleep' ? { ...member, status: 'Ok' } : member
 
+/** 妨害の呪文の効果を消す。魅了が解けた者は、動けるようになる（REQ-229） */
+export function clearHindrance(member: MonsterView): MonsterView {
+  const { distracted, sapped, ...rest } = member
+  if (member.status !== 'Charmed' && distracted === undefined && !sapped) return member
+  return { ...rest, status: rest.status === 'Charmed' ? 'Ok' : rest.status }
+}
+/** 移動画面でかけた妨害の残りを、1ターン減らす。0 なら消す（REQ-229） */
+export function fadeHindrance(member: MonsterView): MonsterView {
+  const { distracted, sapped, ...rest } = member
+  if (distracted === undefined && !sapped) return member
+  return {
+    ...rest,
+    ...(distracted !== undefined && distracted > 1 && { distracted: distracted - 1 }),
+    ...(sapped &&
+      sapped.remainingTurns > 1 && {
+        sapped: { ...sapped, remainingTurns: sapped.remainingTurns - 1 },
+      }),
+  }
+}
+
 type GroupView = MonstersView['groups'][number]
 /** 移動画面でかけた弱体化の、残りのターンを決める（REQ-209）。0 なら消す */
 export function weakenFor(group: GroupView, change: number, remainingTurns: number): GroupView {
@@ -60,8 +80,14 @@ export function weakenFor(group: GroupView, change: number, remainingTurns: numb
   if (remainingTurns > 0) return { ...rest, weakened: { change, remainingTurns } }
   return weakened ? rest : group
 }
-/** 弱体化を、全てのグループから消す */
+/** 移動画面でかけた、呪文を妨げる場の残りのターンを決める（REQ-229）。0 なら消す */
+export function fizzleFor(group: GroupView, strength: number, remainingTurns: number): GroupView {
+  const { fizzled, ...rest } = group
+  if (remainingTurns > 0) return { ...rest, fizzled: { strength, remainingTurns } }
+  return fizzled ? rest : group
+}
+/** 弱体化と場を、全てのグループから消す */
 export const strengthen = (monsters: MonstersView): MonstersView => ({
   ...monsters,
-  groups: monsters.groups.map((group) => weakenFor(group, 0, 0)),
+  groups: monsters.groups.map((group) => fizzleFor(weakenFor(group, 0, 0), 0, 0)),
 })

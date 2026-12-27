@@ -55,7 +55,7 @@ test('REQ-64, 81: 移動画面の呪文。見えない相手は、名前を伏�
     '見えない何かには効かなかった',
     'モンスターは全員眠っている',
     'まだ眠っていないモンスターがいる',
-    '弱まっていたモンスターの守りが、元に戻った',
+    '弱まっていたモンスターが、元に戻った',
     '見えない何かに 3、4 のダメージ。1体を倒した！',
     '見えない何か 2体を眠らせた',
     '見えない何かの守りが 3 弱まった',
@@ -414,5 +414,27 @@ test('REQ-100, 217, 218: 召喚したモンスターのしたことを、敵と�
     '味方のオークは炎の息を吐いた！ オークに 5、3 のダメージ。1体を倒した！',
     '味方のオークは全滅した',
     '味方のオークは去っていった',
+  ])
+})
+
+test('REQ-219〜229: 妨害の呪文の結果を知らせる', () => {
+  const texts = newsOf(
+    [
+      { type: 'BarrierRaised', barrier: 'FoeScreen' },
+      { type: 'ScreenHeld', barrier: 'PartyScreen' },
+      { type: 'SpellFizzled', barrier: 'PartyFizzle' },
+      { type: 'BarrierGone', barrier: 'FoeFizzle' },
+      { type: 'PartyCharmed', outcome: 'Resisted', seen: false },
+    ],
+    gameIn('Exploration'),
+    tables,
+  )
+  expect(texts).toEqual([
+    '魔法の壁が敵を包んだ',
+    '魔法の壁が防いだ',
+    '呪文は場に妨げられ、かき消えた',
+    '敵の周りの、呪文を妨げる場が消えた',
+    // 効いたかどうかは教えない（REQ-81）
+    '見えない何かに当たった',
   ])
 })

@@ -358,6 +358,7 @@ describe('敵の呪文', () => {
       round(DEFEND, DEFEND),
       casts({
         FoeSpellLower: [true, false],
+        FoeSpellBarrier: [false],
         FoeSpellFavored: [true],
         SpellResisted: [false, true],
         SpellAmount: [1, 2, 2, 3, 3, 3],

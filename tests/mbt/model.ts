@@ -373,6 +373,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             effects: model.activeEffects
               .filter((e) => e.duration.tag === 'CombatOnly')
               .map((e) => SPELLS[e.spell.tag] ?? ''),
+            barriers: { partyScreen: 0, partyFizzle: 0, foeScreen: 0 },
             drained: [],
             acChanges: [],
             hasted: [],

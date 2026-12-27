@@ -1,5 +1,7 @@
 import type { Game } from './game.ts'
 import { definitionOf, isMisaligned } from './equipment.ts'
+import type { MonsterView } from './pursuit.ts'
+import type { Context } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 
 // 打撃の計算（T-12）。式は docs/design/combat.md
@@ -101,3 +103,7 @@ export function reachChance(groupNumber: number, index: number, { combat: { reac
   if (index < reach.alwaysInFirstGroup - (groupNumber - 1)) return 1
   return Math.min(1, (reach.otherPercent + reach.otherPercentPerGroup * groupNumber) / 100)
 }
+
+/** 魅了されている敵の、悪くなる AC（REQ-226） */
+export const charmedAc = ({ status }: MonsterView, { hindrance }: Context['rules']): number =>
+  status === 'Charmed' ? hindrance.charmedArmorClass : 0

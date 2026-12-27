@@ -23,7 +23,7 @@ import { memberOf } from './equipment.ts'
 import { fleeCells, fleePercent, oddsOf, outmatches } from './flee.ts'
 import { advanceGroups, chooseFoeAction, performFoeAction } from './foes.ts'
 import type { Game } from './game.ts'
-import { attackOf, delayOf, memberHitChance, monsterHitChance, reachChance } from './melee.ts'
+import { attackOf, charmedAc, delayOf, memberHitChance, monsterHitChance, reachChance } from './melee.ts'
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
@@ -289,7 +289,7 @@ function strike(
   { monsterParty, group }: Target,
   groupNumber: number,
   stabs: boolean,
-  { dice, tables }: Context,
+  { dice, rules, tables }: Context,
 ): Accepted {
   const member = memberOf(game, id)
   if (!member) return accept(game)
@@ -303,7 +303,7 @@ function strike(
   const attack = attackOf(member, tables)
   const backstab = stabs ? backstabOf(member, tables) : { hit: 0, damageMultiplier: 1 }
   const lined = groupsOf(game).find((g) => g.monsterParty === monsterParty && g.group === group)
-  const acChange = lined?.entry.acChange ?? 0
+  const acChange = (lined?.entry.acChange ?? 0) + charmedAc(target, rules)
   const chance = memberHitChance(attack.hit + backstab.hit, row.ac + acChange, groupNumber, tables)
   const times = currentAttacks(game, member, tables)
   const { hits, damage, beheaded, hp } = landBlows(
@@ -356,7 +356,7 @@ function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
     const rollOrder = () => dice.roll({ kind: 'MonsterInitiative', monsterParty }, monsterMin, monsterMax)
     return found.members.flatMap(({ status }, index) => {
       if (status !== 'Ok') return []
-      const action = chooseFoeAction(game, entry, outmatched, context)
+      const action = chooseFoeAction(game, entry, index, outmatched, context)
       if (action) {
         const act = (now: Game): Accepted => {
           const actor = engaged(now).find((party) => party.id === monsterParty)

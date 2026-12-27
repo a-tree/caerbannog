@@ -1,9 +1,18 @@
+import { hindranceChance } from './barriers.ts'
 import { inspectFrom } from './chest.ts'
 import { placeOf, type Cell, type Direction } from './cells.ts'
 import { changeParties, dropMasopic, isBossKind, shareXp } from './engagement.ts'
 import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
-import { changeMonsters, forget, hasMember, wake, weakenFor, type MonstersView } from './pursuit.ts'
+import {
+  changeMonsters,
+  fizzleFor,
+  forget,
+  hasMember,
+  wake,
+  weakenFor,
+  type MonstersView,
+} from './pursuit.ts'
 import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { affectGroup, type SpellRow } from './spellEffects.ts'
@@ -85,7 +94,12 @@ export function hurl(
   const hits = [target, ...others].map((party) => ({
     party,
     isSeen: visible.includes(party.id),
-    ...strike(game, party, { row, field, place, position, isSeen: visible.includes(party.id) }, context),
+    ...strike(
+      game,
+      party,
+      { row, field, place, casterLevel: member.level, position, isSeen: visible.includes(party.id) },
+      context,
+    ),
   }))
 
   const leftOf = new Map(hits.map(({ party, left }) => [party.id, left]))
@@ -112,6 +126,7 @@ interface Bolt {
   readonly field: Field
   /** 唱えるか、品を使った者の、並び順の番号 */
   readonly place: number
+  readonly casterLevel: number
   /** パーティのいるマス */
   readonly position: Cell
   /** 当たる組が見えているか */
@@ -125,14 +140,11 @@ interface Struck {
 }
 
 /** 1つのモンスターパーティに当てる。全体の呪文でなければ、先頭のグループだけに効く（REQ-66） */
-function strike(
-  game: Game,
-  party: MonstersView,
-  { row, field, place, position, isSeen }: Bolt,
-  context: Context,
-): Struck {
+function strike(game: Game, party: MonstersView, bolt: Bolt, context: Context): Struck {
   const { rules, tables } = context
+  const { row, field, place, casterLevel, position, isSeen } = bolt
   const { effect } = row
+  if (effect.type === 'Charm') return befriend(party, bolt, context)
   const lulls = effect.type === 'Inflict' && effect.status === 'Asleep'
   // 気づかれずに編成を調べられないように、名前もグループの数も教えない
   if (lulls && isAllAsleep(party)) {
@@ -142,15 +154,19 @@ function strike(
   let xp = 0
   const groups = party.groups.map((group, i) => {
     if (i > 0 && field.target !== 'AllFoes') return group
-    const { monsterId, identified, weakened } = group
+    const { monsterId, identified, weakened, fizzled } = group
     const { invisible } = rowOf(tables.monsters.monsters, monsterId)
     const foe = isSeen && (seesInvisible(game) || !invisible) ? { monsterId, identified } : null
     if (effect.type === 'ArmorClass') {
       events.push({ type: 'FoesExposed', foe, change: effect.change })
       return weakenFor(group, (weakened?.change ?? 0) + effect.change, rules.duration.shortTurns)
     }
+    if (effect.type === 'Fizzle') {
+      events.push({ type: 'FoesFizzled', foe })
+      return fizzleFor(group, (fizzled?.strength ?? 0) + casterLevel, rules.duration.shortTurns)
+    }
     const isBoss = isBossKind(game, party.id, monsterId)
-    const aimed = { monsterParty: party.id, group, isBoss, foe }
+    const aimed = { monsterParty: party.id, group, isBoss, casterLevel, foe }
     const result = affectGroup(aimed, effect, field.target === 'Foe' ? place : null, context)
     events.push(result.event)
     xp += result.xp
@@ -160,6 +176,29 @@ function strike(
   // やり過ごせるかを知らせる。見えない相手のことは、教えない（REQ-81）
   if (lulls && left && isSeen) events.push({ type: 'Lulled', all: isAllAsleep(left) })
   return { left: left && react(left, lulls, position), xp, events }
+}
+
+/** 魅了して、友好的にする（REQ-227）。効かなければ、ほかの呪文と同じく追ってくる */
+function befriend(
+  party: MonstersView,
+  { casterLevel, position, isSeen: seen }: Bolt,
+  { dice, rules, tables }: Context,
+): Struck {
+  const told = (outcome: 'Befriended' | 'Resisted' | 'Already') =>
+    [{ type: 'PartyCharmed', outcome, seen }] as const
+  if (party.friendly) return { left: party, xp: 0, events: told('Already') }
+  const level = Math.max(
+    ...party.groups.map(({ monsterId }) => rowOf(tables.monsters.monsters, monsterId).hp.count),
+  )
+  const chance = hindranceChance(casterLevel, level, rules)
+  if (party.boss || !dice.chance({ kind: 'FoeCharmed', monsterParty: party.id }, chance))
+    return { left: react(party, false, position), xp: 0, events: told('Resisted') }
+  const mode = party.mode === 'IdleAsleep' ? party.mode : 'IdleWandering'
+  return {
+    left: { ...forget(party), mode, friendly: true, lostSightTurns: 0 },
+    xp: 0,
+    events: told('Befriended'),
+  }
 }
 
 /** 全員が眠っているか。麻痺した者は、意識があるとみなす */

@@ -22,6 +22,7 @@
     "monster",
     "combat",
     "summon",
+    "hindrance",
     "experience",
     "boss",
     "scenario"
@@ -430,6 +431,8 @@
         "individual",
         "idleParty",
         "voice",
+        "charmed",
+        "distracted",
         "paralyzedPerLevel",
         "paralyzedMax",
         "stunnedMultiplier"
@@ -452,6 +455,18 @@
           "minimum": 0,
           "maximum": 100,
           "description": "沈黙が解ける確率。1人・1体ごとに判定する。戦闘では、沈黙したラウンドには判定しない"
+        },
+        "charmed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "モンスターの魅了が解ける確率（REQ-226）。1体ごとに判定する。かけたラウンドには判定しない"
+        },
+        "distracted": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "戦闘中に、KANTIOS が解ける確率（REQ-225）。1体ごとに判定する。かけたラウンドには判定しない"
         },
         "paralyzedPerLevel": {
           "type": "number",
@@ -589,6 +604,45 @@
           "minimum": 0,
           "maximum": 100,
           "description": "逃走の確率の上限"
+        }
+      }
+    },
+    "hindrance": {
+      "type": "object",
+      "description": "妨害の呪文（REQ-219〜229）。確率は basePercent ＋ percentPerLevel ×（強さ − 相手のレベル）",
+      "additionalProperties": false,
+      "required": [
+        "basePercent",
+        "percentPerLevel",
+        "minPercent",
+        "maxPercent",
+        "breathWear",
+        "charmedArmorClass"
+      ],
+      "properties": {
+        "basePercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "強さと相手のレベルが同じときの確率"
+        },
+        "percentPerLevel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "差 1 ごとに変わる確率"
+        },
+        "minPercent": { "type": "number", "minimum": 0, "maximum": 100, "description": "確率の下限" },
+        "maxPercent": { "type": "number", "minimum": 0, "maximum": 100, "description": "確率の上限" },
+        "breathWear": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "ブレスで壁が弱まる量の、同じ強さの呪文に対する倍率"
+        },
+        "charmedArmorClass": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "魅了された敵の、打撃を受けるときに悪くなる AC"
         }
       }
     },

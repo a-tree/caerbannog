@@ -1,0 +1,123 @@
+import { combatOf, type Target } from './engagement.ts'
+import type { Barriers, Game, LinedGroup } from './game.ts'
+import { accept, type Accepted, type BarrierName, type Context } from './result.ts'
+import { rowOf, type Tables } from './tables.ts'
+
+// 魔法の壁（CORTU）と、呪文を妨げる場（BACORTU）。REQ-219〜224。式は docs/design/combat.md
+
+/** 強さ strength が、レベル level の相手に勝つ確率（0〜1）。KATU の効く確率にも使う */
+export function hindranceChance(strength: number, level: number, { hindrance }: Context['rules']): number {
+  const { basePercent, percentPerLevel, minPercent, maxPercent } = hindrance
+  const percent = basePercent + percentPerLevel * (strength - level)
+  return Math.min(maxPercent, Math.max(minPercent, percent)) / 100
+}
+
+export const spellLevelOf = (spell: string, { spellLearning }: Tables): number =>
+  rowOf(spellLearning.spells, spell).level
+
+/** 壁が、レベル level の者のブレスで弱まる量。同じ強さの呪文のレベルを、レベルから決める */
+export function breathWearOf(level: number, { rules }: Pick<Context, 'rules'>): number {
+  const spellLevel = Math.min(7, Math.max(1, Math.ceil(level / 2)))
+  return spellLevel * rules.hindrance.breathWear
+}
+
+/** 呪文かブレスを、受けた結果。held なら、完全に防いだか、失敗させた */
+export interface Withstood extends Accepted {
+  readonly held: boolean
+}
+/** 呪文かブレスの強さ。level は、唱えたか吐いた者のレベル。wear は、壁か場が弱まる量 */
+export interface Force {
+  readonly level: number
+  readonly wear: number
+}
+
+/** 強さを判定して、弱める。keep は、残りの強さを Game に戻す */
+function test(
+  game: Game,
+  barrier: BarrierName,
+  strength: number,
+  { level, wear }: Force,
+  keep: (left: number) => Game,
+  { dice, rules }: Context,
+): Withstood {
+  if (strength === 0) return { ...accept(game), held: false }
+  const held = dice.chance({ kind: 'BarrierHolds' }, hindranceChance(strength, level, rules))
+  const left = Math.max(0, strength - wear)
+  const told = barrier === 'PartyFizzle' || barrier === 'FoeFizzle' ? 'SpellFizzled' : 'ScreenHeld'
+  return {
+    ...accept(keep(left), [
+      ...(held ? [{ type: told, barrier } as const] : []),
+      ...(left === 0 ? [{ type: 'BarrierGone' as const, barrier }] : []),
+    ]),
+    held,
+  }
+}
+
+const NAMES = {
+  partyScreen: 'PartyScreen',
+  partyFizzle: 'PartyFizzle',
+  foeScreen: 'FoeScreen',
+} as const satisfies Record<keyof Barriers, BarrierName>
+
+const withBarrier = (game: Game, key: keyof Barriers, strength: number): Game => {
+  const combat = combatOf(game)
+  return { ...game, combat: { ...combat, barriers: { ...combat.barriers, [key]: strength } } }
+}
+
+/** 壁を張るか、パーティに場をかける。重ねると足し合わせる */
+export const raise = (game: Game, key: keyof Barriers, level: number): Accepted =>
+  accept(withBarrier(game, key, combatOf(game).barriers[key] + level), [
+    { type: 'BarrierRaised', barrier: NAMES[key] },
+  ])
+
+/** 壁か、パーティにかかった場を、呪文かブレスが受ける */
+export const testBarrier = (game: Game, key: keyof Barriers, force: Force, context: Context): Withstood =>
+  test(game, NAMES[key], combatOf(game).barriers[key], force, (left) => withBarrier(game, key, left), context)
+
+/** 1つのグループの、並びの中の持ち物を変える */
+export function changeLine(
+  game: Game,
+  { monsterParty, group }: Target,
+  change: (entry: LinedGroup) => LinedGroup,
+): Game {
+  const combat = combatOf(game)
+  const line = combat.line.map((entry) =>
+    entry.monsterParty === monsterParty && entry.group === group ? change(entry) : entry,
+  )
+  return { ...game, combat: { ...combat, line } }
+}
+
+/** 敵のグループに場をかける */
+export const fizzleGroup = (game: Game, target: Target, level: number): Game =>
+  changeLine(game, target, (entry) => ({ ...entry, fizzle: (entry.fizzle ?? 0) + level }))
+
+/** 敵のグループの場の中で、唱える */
+export const testFizzle = (
+  game: Game,
+  { entry }: { readonly entry: LinedGroup },
+  force: Force,
+  context: Context,
+): Withstood =>
+  test(
+    game,
+    'FoeFizzle',
+    entry.fizzle ?? 0,
+    force,
+    (left) =>
+      changeLine(game, entry, ({ fizzle: _, ...rest }) => (left > 0 ? { ...rest, fizzle: left } : rest)),
+    context,
+  )
+
+/** 敵の壁と、パーティにかかった場を消す（PALIOS） */
+export function dissolve(game: Game): Accepted {
+  const { foeScreen, partyFizzle } = combatOf(game).barriers
+  const gone = [
+    ...(foeScreen > 0 ? ['FoeScreen' as const] : []),
+    ...(partyFizzle > 0 ? ['PartyFizzle' as const] : []),
+  ]
+  if (gone.length === 0) return accept(game, [{ type: 'SpellFailed' }])
+  return accept(
+    withBarrier(withBarrier(game, 'foeScreen', 0), 'partyFizzle', 0),
+    gone.map((barrier) => ({ type: 'BarrierGone', barrier })),
+  )
+}

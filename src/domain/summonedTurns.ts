@@ -1,5 +1,6 @@
 import type { School } from '../generated/t07-spell-learning.ts'
 import type { Element } from '../generated/t09-monsters.ts'
+import { breathWearOf, testBarrier } from './barriers.ts'
 import { memberBeheadingChance } from './afflictions.ts'
 import { landMonsterBlows } from './blows.ts'
 import {
@@ -13,11 +14,11 @@ import {
   type Target,
 } from './engagement.ts'
 import type { Game, SummonedGroup } from './game.ts'
-import { monsterHitChance } from './melee.ts'
+import { charmedAc, monsterHitChance } from './melee.ts'
 import type { MonsterView } from './pursuit.ts'
 import { accept, type Accepted, type ClashOutcome, type Context, type Foe } from './result.ts'
 import { halve } from './spellEffects.ts'
-import { affectFoes, pickMonsterSpell, tireOf } from './spells.ts'
+import { hurlAtFoes, pickMonsterSpell, tireOf } from './spells.ts'
 import { SUMMONED_PARTY, summonedGroup, withSummoned } from './summoning.ts'
 import { rowOf, type Tables } from './tables.ts'
 
@@ -48,7 +49,7 @@ export function actAsSummoned(
 
   const row = rowOf(tables.monsters.monsters, group.monsterId)
   const aim = (views: readonly FoeGroupView[]) => dice.pick({ kind: 'SummonedAims', ...question }, views)
-  const spell = pickMonsterSpell(row, group.tired, SUMMONED_PARTY, context)
+  const spell = pickMonsterSpell(row, group.tired, SUMMONED_PARTY, () => false, context)
   if (spell) return castAsSummoned(game, group, spell, foes, aim, context)
   const { breath } = row
   if (breath && dice.chance({ kind: 'MonsterBreathes', ...question }, tables.combat.breath.percent / 100))
@@ -74,11 +75,11 @@ function castAsSummoned(
   const place =
     row.target === 'Foe' ? context.dice.pick({ kind: 'ClashTarget', ...question }, [...alive.keys()]) : 0
   const tired = tireOf(group.tired, school, group.members, SUMMONED_PARTY, context)
-  const result = affectFoes(
+  const result = hurlAtFoes(
     withSummoned(game, { ...group, ...(tired && { tired }) }),
     views,
     row,
-    place,
+    { place, casterLevel: rowOf(context.tables.monsters.monsters, group.monsterId).hp.count },
     context,
   )
   return accept(result.game, [{ type: 'SummonedCast', monsterId: group.monsterId, spell }, ...result.events])
@@ -91,21 +92,24 @@ function breatheAsSummoned(
   element: Element,
   hp: number,
   view: FoeGroupView,
-  { tables }: Context,
+  context: Context,
 ): Accepted {
+  const { tables } = context
+  const level = rowOf(tables.monsters.monsters, monsterId).hp.count
+  const wall = testBarrier(game, 'foeScreen', { level, wear: breathWearOf(level, context) }, context)
   const { monsterParty, found } = view
+  const breath = { type: 'SummonedBreathed', monsterId, element, foe: nameOf(found) } as const
+  if (wall.held) return accept(wall.game, [{ ...breath, amounts: [], killed: 0 }, ...wall.events])
   const { resists, xp } = rowOf(tables.monsters.monsters, found.monsterId)
   const full = Math.floor(hp / tables.combat.breath.hpDivisor)
   const damage = resists.some((other) => other === element) ? halve(full) : full
   const members = found.members.map((m) => ({ ...m, hp: Math.max(0, m.hp - damage) }))
   const alive = found.members.filter((m) => m.hp > 0)
   const killed = alive.filter((m) => m.hp <= damage).length
-  const burnt = withGroup(game, view, { ...found, members })
+  const burnt = withGroup(wall.game, view, { ...found, members })
   return accept(killed > 0 ? creditKill(burnt, monsterParty, killed * xp) : burnt, [
-    {
-      ...{ type: 'SummonedBreathed', monsterId, element, foe: nameOf(found), killed },
-      amounts: alive.map((m) => Math.min(m.hp, damage)),
-    },
+    { ...breath, amounts: alive.map((m) => Math.min(m.hp, damage)), killed },
+    ...wall.events,
   ])
 }
 
@@ -121,10 +125,16 @@ function strikeAsSummoned(
   const { monsters } = context.tables.monsters
   const index = pickVictim(found.members, SUMMONED_PARTY, context)
   const row = rowOf(monsters, found.monsterId)
+  const victim = found.members[index]
   const clash = strikeMonster(
     rowOf(monsters, summoned.monsterId),
     SUMMONED_PARTY,
-    { members: found.members, index, row, acChange: entry.acChange ?? 0 },
+    {
+      members: found.members,
+      index,
+      row,
+      acChange: (entry.acChange ?? 0) + (victim ? charmedAc(victim, context.rules) : 0),
+    },
     isBossKind(game, monsterParty, found.monsterId),
     context,
   )

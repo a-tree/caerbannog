@@ -1,7 +1,7 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import type { ClashOutcome, FleeFailure, Foe, SpellStatus } from '../domain/result.ts'
+import type { BarrierName, ClashOutcome, FleeFailure, Foe, SpellStatus } from '../domain/result.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
@@ -60,6 +60,13 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   AlreadyAsleep: true,
   Lulled: true,
   FoesRecovered: true,
+  BarrierRaised: true,
+  FoesFizzled: true,
+  ScreenHeld: true,
+  SpellFizzled: true,
+  BarrierGone: true,
+  FoeDistracted: true,
+  PartyCharmed: true,
   AllyGone: true,
   ItemUsed: true,
   ItemBroke: false,
@@ -183,13 +190,33 @@ const BREATHS: Record<Element, string> = {
   Petrify: '石の息',
 }
 
-const AFFLICTIONS: Record<SpellStatus, string> = {
+const AFFLICTIONS: Record<SpellStatus | 'Charmed' | 'Sapped', string> = {
   Asleep: 'を眠らせた',
   Silenced: 'を黙らせた',
   Paralyzed: 'を麻痺させた',
   Stunned: 'を石のように固まらせた',
   Dead: 'を倒した！',
+  Distracted: 'の気を散らした',
+  Charmed: 'を魅了した',
+  Sapped: 'の魔力を奪った',
 }
+
+/** 魔法の壁と、呪文を妨げる場。順に、張られた、消えた */
+const BARRIERS: Record<BarrierName, { readonly raised: string; readonly gone: string }> = {
+  PartyScreen: { raised: '魔法の壁がパーティを包んだ', gone: 'パーティの魔法の壁が消えた' },
+  FoeScreen: { raised: '魔法の壁が敵を包んだ', gone: '敵の魔法の壁が消えた' },
+  PartyFizzle: {
+    raised: '呪文を妨げる場がパーティを包んだ！',
+    gone: 'パーティの周りの、呪文を妨げる場が消えた',
+  },
+  FoeFizzle: { raised: '呪文を妨げる場が敵を包んだ', gone: '敵の周りの、呪文を妨げる場が消えた' },
+}
+/** 移動画面で KATU をかけた結果 */
+const CHARM_OUTCOMES = {
+  Befriended: 'モンスターは友好的になった',
+  Resisted: 'モンスターには効かなかった',
+  Already: 'モンスターは、もともと友好的だ',
+} as const
 
 /** モンスターどうしの打撃で、相手に起きたこと */
 const CLASH_OUTCOMES: Record<ClashOutcome, string> = {
@@ -323,6 +350,20 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       const outcome = event.outcome === null ? '' : CLASH_OUTCOMES[event.outcome]
       return `${attack}。${event.hits}回当たって ${event.damage} のダメージ${outcome}`
     }
+    case 'BarrierRaised':
+      return BARRIERS[event.barrier].raised
+    case 'BarrierGone':
+      return BARRIERS[event.barrier].gone
+    case 'FoesFizzled':
+      return `呪文を妨げる場が${targetName(event.foe)}を包んだ`
+    case 'ScreenHeld':
+      return '魔法の壁が防いだ'
+    case 'SpellFizzled':
+      return '呪文は場に妨げられ、かき消えた'
+    case 'FoeDistracted':
+      return `${targetName(event.foe)}は気が散っていて、何もできなかった`
+    case 'PartyCharmed':
+      return event.seen ? CHARM_OUTCOMES[event.outcome] : '見えない何かに当たった'
     case 'Summoned':
       return `${event.count}体の${rowOf(tables.monsters.monsters, event.monsterId).name}が現れ、味方についた！ 次のラウンドから戦う`
     case 'GateClosed':
@@ -390,7 +431,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'Lulled':
       return event.all ? 'モンスターは全員眠っている' : 'まだ眠っていないモンスターがいる'
     case 'FoesRecovered':
-      return '弱まっていたモンスターの守りが、元に戻った'
+      return '弱まっていたモンスターが、元に戻った'
     case 'SpellMissed':
       return '何にも当たらなかった'
     case 'SpellInaudible':
