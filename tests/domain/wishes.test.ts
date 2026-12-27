@@ -99,7 +99,26 @@ describe('REQ-232: 代償', () => {
     expect(caster.xp).toBeLessThan(9_999_999)
     expect(caster.mp.Mage).toEqual([3, 3, 3, 3, 3, 3, 2])
     expect(caster.knownSpells).toContain('mahaman')
-    expect(events).toContainEqual({ type: 'LevelSpent', character: 1, level: 9 })
+    expect(events).toContainEqual({ type: 'LevelSpent', character: 1, level: 9, maxHp: 45 })
+  })
+  test('順番の前に沈黙したら、MP だけが減る', () => {
+    const using = withFoe({ mageSpells: 0, priestSpells: 2, breath: null, callsHelp: false, flees: false })
+    const game = fighting([CASTER], { groups: [BITER], using })
+    const row = using.combat.foeSpells.priest[1]
+    const favored = row?.favored === 'montino'
+    expect([row?.favored, row?.other]).toContain('montino')
+    const answers: Answers = {
+      ...{ ...QUIET, MemberInitiative: [9], MonsterInitiative: [2], FoeCasts: [true] },
+      ...{
+        ...(row?.favored !== row?.other && { FoeSpellFavored: [favored] }),
+        FoeTires: [false],
+        SpellResisted: [false],
+        Withstands: [false],
+      },
+    }
+    const { game: after } = perform(game, round(mahaman('Shield')), answers, using)
+    expect(find(after, 1)).toMatchObject({ level: 10, silenced: true })
+    expect(find(after, 1).mp.Mage[6]).toBe(2)
   })
   test('場に妨げられたら、MP だけが減る', () => {
     const state = { barriers: { partyScreen: 0, partyFizzle: 9, foeScreen: 0 } }
@@ -112,7 +131,24 @@ describe('REQ-232: 代償', () => {
   })
 })
 
+/** 先に動く敵。1体がパーティの先頭を打つ */
+const BITER = group(90)
+const BITE: Answers = { MonsterTarget: [0], MonsterInitiative: [2], MonsterHits: [true], MonsterDamage: [1] }
+
 describe('REQ-233, 99: 唱えられない者', () => {
+  test('順番の前にレベル1に下げられたら、唱えず、MP も減らない', () => {
+    const using = withFoe({
+      mageSpells: 0,
+      priestSpells: 0,
+      drain: 1,
+      attacks: [{ count: 1, sides: 8, bonus: 0 }],
+    })
+    const game = fighting([{ ...CASTER, level: 2 }], { groups: [BITER], using })
+    const answers = { ...QUIET, ...BITE, MemberInitiative: [9] }
+    const { game: after, events } = perform(game, round(mahaman('Shield')), answers, using)
+    expect(find(after, 1)).toMatchObject({ level: 1, mp: points(3) })
+    expect(events).toContainEqual({ type: 'WishUnspoken', character: 1, cause: 'LevelTooLow' })
+  })
   test('レベル1の者は選べない。レベル2なら選べる', () => {
     const at = (level: number) => fighting([{ ...CASTER, level }], { groups: [still(5)], using: PLAIN })
     expect(refusal(at(1), mahaman('Shield'))).toBe('LevelTooLow')
@@ -174,15 +210,58 @@ describe('REQ-234: 願いの選び方', () => {
     for (const action of [HAMAN, mahaman('HealAll'), mahaman('RaiseAll')]) {
       const { game: after, events } = perform(game, round(action), QUIET, PLAIN)
       expect(find(after, 1)).toMatchObject({ level: 10, mp: points(3) })
-      expect(events).toContainEqual({ type: 'WishUnspoken', character: 1 })
+      expect(events).toContainEqual({ type: 'WishUnspoken', character: 1, cause: 'NothingToGrant' })
     }
+  })
+  test('行動できない敵と、呪文を使い切った敵には、沈黙を数えない', () => {
+    const using = only('haman', 'SilenceFoes', CASTING)
+    const game = fighting([CASTER], { groups: [still(90)], using })
+    const lined = (change: object): Game => ({
+      ...game,
+      combat: game.combat && { ...game.combat, line: game.combat.line.map((e) => ({ ...e, ...change })) },
+    })
+    for (const change of [{ felled: true }, { tired: { Mage: 3, Priest: 0 } }]) {
+      const { events } = perform(lined(change), round(HAMAN), QUIET, using)
+      expect(typesOf(events)).toContain('WishUnspoken')
+    }
+    const some = perform(
+      lined({ tired: { Mage: 2, Priest: 0 } }),
+      round(HAMAN),
+      { ...QUIET, WishGranted: [0] },
+      using,
+    )
+    expect(typesOf(some.events)).toContain('FoesAfflicted')
+  })
+  test('先に勝っていたら、HAMAN は何も払わず、MAHAMAN は選んだ願いを叶える', () => {
+    const victory: Answers = {
+      ...{ MemberInitiative: [0, 5], ChestTrapKind: [0], ChestGold: [2, 3] },
+      ...{ ChestGoldMultiplier: [1], ChestHasItem: [false] },
+    }
+    const after = (second: CombatAction) => {
+      const members = [CASTER, { ...CASTER, hp: 20 }]
+      const game = fighting(members, { groups: [still(90)], using: PLAIN })
+      return find(perform(game, round(mahaman('SlayGroup', 0), second), victory, PLAIN).game, 2)
+    }
+    expect(after(HAMAN)).toMatchObject({ level: 10, hp: 20, mp: points(3) })
+    expect(after(mahaman('HealAll'))).toMatchObject({ level: 9, hp: 45 })
+  })
+  test('REQ-217: 召喚した組が倒れたラウンドにも、ABRIEL は召喚を選ばない', () => {
+    const using = only('abriel', 'SummonDemon')
+    const game = fighting([CASTER], {
+      groups: [still(5)],
+      using,
+      state: { summoned: [group(0, ['Ok'], 'm2')] },
+    })
+    const answers = { ...QUIET }
+    const { events } = perform(game, round(ABRIEL), answers, using)
+    expect(typesOf(events)).toEqual(expect.arrayContaining(['WishUnspoken', 'SummonedFell']))
   })
   test('ABRIEL は、召喚した組が残っていれば、召喚を選ばない', () => {
     const using = only('abriel', 'SummonDemon')
     const state = { summoned: [group(20, ['Paralyzed'], 'm2')] }
     const game = fighting([CASTER], { groups: [still(5)], using, state })
     const { events } = perform(game, round(ABRIEL), { ...QUIET, ParalysisEnds: [false] }, using)
-    expect(events).toContainEqual({ type: 'WishUnspoken', character: 1 })
+    expect(events).toContainEqual({ type: 'WishUnspoken', character: 1, cause: 'NothingToGrant' })
   })
 })
 
@@ -254,6 +333,21 @@ describe('味方への願い', () => {
     expect(game.combat?.deadAtStart).toEqual([2, 3, 4])
     expect(after.combat?.deadAtStart).toEqual([4])
   })
+  test('REQ-91: このラウンドに死亡して生き返った者は、選んであった行動をしない', () => {
+    const using = withFoe({
+      mageSpells: 0,
+      priestSpells: 0,
+      onHit: [],
+      drain: 0,
+      attacks: [{ count: 1, sides: 8, bonus: 0 }],
+    })
+    const game = fighting([{ hp: 1 }, CASTER], { groups: [BITER], using })
+    const fight: CombatAction = { type: 'Fight', target: { monsterParty: FOE, group: 0 } }
+    const answers = { ...BITE, MemberInitiative: [9, 4], Identifies: [false, false] }
+    const { game: after, events } = perform(game, round(fight, mahaman('RaiseAll')), answers, using)
+    expect(find(after, 1)).toMatchObject({ status: 'Ok', hp: 50 })
+    expect(typesOf(events)).not.toContain('MemberAttacked')
+  })
 })
 
 describe('敵への願い（REQ-235）', () => {
@@ -309,10 +403,29 @@ describe('敵への願い（REQ-235）', () => {
     expect(foesOf(after)?.map(({ monsterId }) => monsterId)).toEqual(['m1'])
   })
   test('ボス自身にも効き、目的を果たす', () => {
-    const groups = [still(90, 1, 'm2'), still(90)]
-    const game = fighting([CASTER], { groups, using: PLAIN, boss: true })
-    const first = perform(game, round(mahaman('SlayGroup', 0)), QUIET, PLAIN).game
-    expect(foesOf(first)?.map(({ monsterId }) => monsterId)).toEqual(['m1'])
+    const game = fighting([CASTER], { groups: [still(90, 1, 'm2')], using: PLAIN, boss: true })
+    const answers: Answers = {
+      ...{ MemberInitiative: [0], ChestTrapKind: [0], ChestGold: [2, 3] },
+      ...{ ChestGoldMultiplier: [1], ChestHasItem: [false] },
+    }
+    const { game: after } = perform(game, round(mahaman('SlayGroup', 0)), answers, PLAIN)
+    expect(after.mode).toBe('Exploration')
+    expect(after.scenario?.goal.boss?.defeated).toBe(true)
+  })
+  test('ABRIEL の全滅は、指示に相手が付いていても、無作為に選ぶ', () => {
+    const using = only('abriel', 'SlayGroup')
+    const game = fighting([CASTER], { groups: [still(90, 1, 'm2'), still(90)], using })
+    const aimed = { ...ABRIEL, target: { monsterParty: FOE, group: 1 } } as CombatAction
+    const answers = { ...QUIET, WishGranted: [0], WishedGroup: [0] }
+    const { game: after } = perform(game, round(aimed), answers, using)
+    expect(foesOf(after)?.map(({ monsterId }) => monsterId)).toEqual(['m1'])
+  })
+  test('REQ-202: 敵への願いは姿を現し、味方への願いは隠れたまま', () => {
+    const state = { hiddenCharacters: [1] }
+    const game = fighting([{ ...CASTER, class: 'Ninja' }], { groups: [still(90)], using: CASTING, state })
+    const cast = (wish: WishName) => perform(game, round(mahaman(wish)), QUIET, CASTING).game.combat
+    expect(cast('SilenceFoes')).toMatchObject({ hiddenCharacters: [], exposedCharacters: [1] })
+    expect(cast('Shield')).toMatchObject({ hiddenCharacters: [1], exposedCharacters: [] })
   })
   test('FellFoes は、全ての敵を、戦闘が終わるまで行動不能にする', () => {
     const using = only('abriel', 'FellFoes')
@@ -323,6 +436,7 @@ describe('敵への願い（REQ-235）', () => {
     }
     const felled = perform(game, round(ABRIEL), answers, using).game
     expect(membersOf(felled)?.map(({ status }) => status)).toEqual(['Paralyzed', 'Paralyzed'])
+    expect(felled.combat?.line[0]?.felled).toBe(true)
     // 麻痺が解けるか（ParalysisEnds）を聞かれない
     const { game: next } = monstersAct(felled, using)
     expect(membersOf(next)?.map(({ status }) => status)).toEqual(['Paralyzed', 'Paralyzed'])

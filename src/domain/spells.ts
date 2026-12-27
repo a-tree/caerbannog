@@ -195,7 +195,7 @@ export function release(
   // 同じラウンドに、先に呼び出された
   if (row.effect.type === 'Summon' && summonProblem(game))
     return accept(game, [{ type: 'GateClosed', character: id }])
-  if (row.effect.type === 'Wish') return makeWish(game, id, row.effect, aim, pay, context)
+  if (row.effect.type === 'Wish') return makeWish(game, id, row.id, row.effect, aim, pay, context)
   const foes = foesAimedAt(game, row, aim.target)
   const isAimedAtFoes = row.target === 'Foe' || row.target === 'FoeGroup' || row.target === 'AllFoes'
   if (isAimedAtFoes && foes.length === 0) return accept(game, [{ type: 'TargetGone', character: id }])
@@ -223,20 +223,26 @@ export function release(
 function makeWish(
   game: Game,
   id: number,
+  spell: string,
   effect: Effect<'Wish'>,
   aim: Aim,
   pay: () => Payment,
   context: Context,
 ): Accepted {
   const member = memberOf(game, id)
+  if (!member) return accept(game)
+  // 順番の前に、敵にレベルを下げられた
+  if (!canWish(member)) return accept(game, [{ type: 'WishUnspoken', character: id, cause: 'LevelTooLow' }])
+  if (effect.chosen && wishProblem(game, effect, aim.wish, aim.target) === 'NoTarget')
+    return accept(game, [{ type: 'TargetGone', character: id }])
   const wishes = wishesFor(game, effect, aim, context)
-  if (!member || !canWish(member) || wishes.length === 0)
-    return accept(game, [{ type: 'WishUnspoken', character: id }])
+  if (wishes.length === 0)
+    return accept(game, [{ type: 'WishUnspoken', character: id, cause: 'NothingToGrant' }])
   const paid = pay()
   if (paid.fizzled) return paid
-  const wish = effect.chosen ? wishes[0] : context.dice.pick({ kind: 'WishGranted' }, wishes)
-  if (!wish) return paid
-  const granted = grantWish(paid.game, id, wish, aim.target, context)
+  const wish = (effect.chosen ? aim.wish : undefined) ?? context.dice.pick({ kind: 'WishGranted' }, wishes)
+  const target = effect.chosen ? aim.target : undefined
+  const granted = grantWish(paid.game, { character: id, spell }, wish, target, context)
   const spent = payLevel(granted.game, id, context)
   return accept(spent.game, [...paid.events, ...granted.events, ...spent.events])
 }
@@ -527,7 +533,7 @@ export function castByFoe(
   const power = (school === 'Mage' ? mageSpells : priestSpells) - sapped
   if (sapped > 0 && spellLevelOf(spell, tables) > power) return accept(game, [{ type: 'FoeOutOfPower', foe }])
   // 狙った者が、先に死亡したか、隠れた。打撃と同じ（REQ-91, 202）
-  if (target && isDead(target)) return accept(game)
+  if (target && (isDead(target) || combatOf(game).risen.includes(target.id))) return accept(game)
   if (target && isHidden(game, target.id))
     return accept(game, [{ type: 'TargetLost', foe, character: target.id }])
   const targets = target ? [target] : membersInOrder(game).filter((member) => !isDead(member))

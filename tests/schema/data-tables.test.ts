@@ -645,7 +645,8 @@ test('REQ-230: 光線の数は一覧の数を超えず、敵が唱える値を�
 })
 
 test('REQ-102: 品が起こす呪文は、全て T-08 にある', () => {
-  const known = effects.spells.map(({ id }) => id)
+  // 願いの代償（レベル）を、品で払う決まりはない
+  const known = effects.spells.flatMap(({ id, effect }) => (effect.type === 'Wish' ? [] : [id]))
   expect(items.items.flatMap(({ spell }) => (spell && !known.includes(spell) ? [spell] : []))).toEqual([])
 })
 

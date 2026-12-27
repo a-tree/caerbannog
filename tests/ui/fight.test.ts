@@ -243,14 +243,18 @@ test('REQ-100, 216: 召喚したモンスターを示し、残っているうち
 })
 
 test('REQ-233, 234: MAHAMAN だけが願いを選ばせる。レベル1なら、願いの呪文を選べない', () => {
-  expect(wishItems('haman', tables)).toBeUndefined()
-  expect(wishItems('halito', tables)).toBeUndefined()
-  const wishes = wishItems('mahaman', tables) ?? []
+  const game = fighting([orcs(true, 'Ok'), orcs(true, 'Ok')])
+  expect(wishItems(game, 'haman', tables)).toBeUndefined()
+  expect(wishItems(game, 'halito', tables)).toBeUndefined()
+  const wishes = wishItems(game, 'mahaman', tables) ?? []
   expect(wishes).toHaveLength(7)
   const keys = wishes.map(({ key }) => key)
   expect(new Set(keys).size).toBe(7)
   expect(keys.filter((key) => CURSOR_KEYS.has(key) || key === 'q')).toEqual([])
-  const game = fighting([orcs(true, 'Ok'), orcs(true, 'Ok')])
+  // 死者がいないことだけを知らせ、選べるままにする
+  const raise = wishes.find(({ id }) => id === 'RaiseAll')
+  expect(raise?.label).toContain('今は、効く相手がいない')
+  expect(raise?.disabled).toBeUndefined()
   const [first] = game.roster
   if (!first) throw new Error('見本に人がいない')
   const disabledAt = (level: number) => {

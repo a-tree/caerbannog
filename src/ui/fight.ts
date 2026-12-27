@@ -9,7 +9,7 @@ import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/s
 import { levelProblem, spellsFor, voiceProblem } from '../domain/spells.ts'
 import { summonedGroup, summonProblem } from '../domain/summoning.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import type { WishName } from '../domain/wishes.ts'
+import { hasPatient, type WishName } from '../domain/wishes.ts'
 import type { Command } from '../domain/turn.ts'
 import { usableItems } from './itemMenu.ts'
 import { listKey } from './labels.ts'
@@ -78,23 +78,27 @@ export const combatSpellItems = (game: Game, caster: Member, page: string, table
     return { ...item, disabled: disabledBy(problem) }
   })
 
+const hintOf = (game: Game, wish: WishName): string =>
+  (wish === 'HealAll' || wish === 'CureAll' || wish === 'RaiseAll') && !hasPatient(game, wish)
+    ? '（今は、効く相手がいない）'
+    : ''
 const WISHES: Record<WishName, string> = {
-  HealAll: '全員の HP を全快させる',
+  HealAll: '死者を除く全員の HP を全快させる',
   CureAll: '死者を除く全員の、毒や麻痺などを治す',
-  SilenceFoes: '全ての敵を黙らせる',
+  SilenceFoes: '全ての敵を黙らせる（しばらくすると解ける）',
   StripImmunity: '全ての敵の、呪文を無効にする力をなくす',
-  Shield: '全員の守りを強める',
+  Shield: '全員の AC を戦闘の間だけ良くする',
   SlayGroup: '敵の1グループを滅ぼす',
   RaiseAll: '死者と灰になった者を生き返らせる',
   FellFoes: '全ての敵を行動できなくする',
   SummonDemon: '最も強い悪魔を呼び出す',
-  PerfectArmor: '全員の守りを最高にする',
+  PerfectArmor: '全員の AC を最良にする',
 }
-/** 唱える者が選ぶ願い（REQ-234）。選ばない呪文なら undefined */
-export function wishItems(spell: string, tables: Tables): MenuItem<WishName>[] | undefined {
+/** 唱える者が選ぶ願い（REQ-234）。選ばない呪文なら undefined。癒やす相手がいなくても、順番までに変わることがあるので、選べるままにして知らせる。敵に効かないことは、正体が分かってしまうので知らせない */
+export function wishItems(game: Game, spell: string, tables: Tables): MenuItem<WishName>[] | undefined {
   const { effect } = rowOf(tables.spells.spells, spell)
   if (effect.type !== 'Wish' || !effect.chosen) return undefined
-  return effect.wishes.map((id, i) => ({ id, key: listKey(i), label: WISHES[id] }))
+  return effect.wishes.map((id, i) => ({ id, key: listKey(i), label: `${WISHES[id]}${hintOf(game, id)}` }))
 }
 
 export type Orders = Extract<CombatCommand, { type: 'ResolveRound' }>['actions']

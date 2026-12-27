@@ -73,6 +73,8 @@ export interface CombatState {
   /** PONTI で、打撃の回数が増えた者。1回分ごとに1つ並ぶ */
   readonly hasted: readonly number[]
   readonly barriers: Barriers
+  /** このラウンドに、願いで生き返った者。次のラウンドまで行動せず、前から狙っていた打撃も受けない（REQ-91） */
+  readonly risen: readonly number[]
   /** この戦闘で、レベルを下げられた者（REQ-197） */
   readonly drained: readonly number[]
   /** 奇襲したか。最初のラウンドが終わると false になる */

@@ -6,7 +6,7 @@ import type { Game } from '../domain/game.ts'
 import type { Aim as SpellAim } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import type { WishName } from '../domain/wishes.ts'
+import { scopeOf, type WishName } from '../domain/wishes.ts'
 import { spellIn } from '../domain/itemUse.ts'
 import {
   actionItems,
@@ -227,7 +227,7 @@ export function Combat(props: Props) {
           title={`${caster.name}: どの呪文を唱えますか？`}
           items={combatSpellItems(game, caster, page, tables)}
           onChoose={(chosen) => {
-            const sole = wishItems(chosen, tables)
+            const sole = wishItems(game, chosen, tables)
               ? undefined
               : aimWithoutAsking(rowOf(tables.spells.spells, chosen).target)
             if (sole) order({ type: 'Cast', spell: chosen, ...sole })
@@ -238,7 +238,7 @@ export function Combat(props: Props) {
         />
       )
     }
-    const wishes = wishItems(id, tables)
+    const wishes = wishItems(game, id, tables)
     if (wishes) {
       const orderWish = (chosen: WishName, aimed: SpellAim) => {
         order({ type: 'Cast', spell: id, wish: chosen, ...aimed })
@@ -251,10 +251,10 @@ export function Combat(props: Props) {
         <Menu
           key={`wish/${id}/${round}`}
           name={`wish/${id}/${round}`}
-          title={`${caster.name}: 何を願いますか？（レベルが1つ下がります）`}
+          title={`${caster.name}: 何を願いますか？（レベルが1つ下がり、HP の上限も減ります）`}
           items={wishes}
           onChoose={(chosen) => {
-            const sole = aimWithoutAsking(chosen === 'SlayGroup' ? 'FoeGroup' : 'Party')
+            const sole = aimWithoutAsking(scopeOf(chosen))
             if (sole) orderWish(chosen, sole)
             else setSpell({ page, id, wish: chosen })
           }}
