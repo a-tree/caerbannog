@@ -585,7 +585,7 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       expect({ target, usableIn }, id).toEqual({ target: 'Door', usableIn: ['Exploration'] })
       continue
     }
-    // 宝箱の罠を見破る呪文も、移動画面だけで使う（REQ-192）
+    // 宝箱の罠を見破る呪文も、移動画面だけで使う（REQ-215）
     if (effect.type === 'XRay') {
       expect({ target, usableIn }, id).toEqual({ target: 'Chest', usableIn: ['Exploration'] })
       continue

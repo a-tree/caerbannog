@@ -158,6 +158,15 @@ describe('REQ-67: 「範囲あり」', () => {
     expect([hps(game), hps(game, 1)]).toEqual([[[8]], [[8], [8]]])
     expect(floorOf(game).monsters.map(({ mode }) => mode)).toEqual(['Hostile', 'Hostile'])
   })
+  test('LOKARA は、隣の組も全体を倒す。アンデッドのグループは残る', () => {
+    const undead = withRow(weakBoth, 'm2', { kind: 'Undead' })
+    const answers = { FoeWithstands: [true, false, false] }
+    const { game } = perform(aiming({}, beside(6, 3)), cast('lokara'), answers, undead)
+    expect(floorOf(game).monsters.map(({ groups }) => groups.map(({ monsterId }) => monsterId))).toEqual([
+      ['m1'],
+      ['m2'],
+    ])
+  })
   test('隣でなければ、効かない', () => {
     const { game } = perform(
       aiming({}, beside(7, 2)),

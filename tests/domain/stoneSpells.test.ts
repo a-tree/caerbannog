@@ -39,6 +39,13 @@ const CASTER: Partial<Character> = {
 type Kind = Tables['monsters']['monsters'][number]['kind']
 const ofLevel = (count: number, kind: Kind = 'Animal') =>
   withFoe({ kind, hp: { count, sides: 8, bonus: 0 }, xp: 90 })
+const withKind = (base: Tables, id: string, kind: Kind): Tables => ({
+  ...base,
+  monsters: {
+    ...base.monsters,
+    monsters: base.monsters.monsters.map((row) => (row.id === id ? { ...row, kind } : row)),
+  },
+})
 const castAt = (spell: string): CombatAction => ({
   ...{ type: 'Cast', spell, target: { monsterParty: FOE, group: 0 } },
 })
@@ -113,9 +120,18 @@ describe('倒す呪文', () => {
       expect(foesOf(game)?.[0]?.members).toHaveLength(1)
     }
   })
-  test.each(['bolatu', 'lokara', 'bakadi'])('%s は、ボス自身には効かない', (spell) => {
-    const { asked } = castOnce(castAt(spell), [still(9, 1, 'm2')], ofLevel(1), { boss: true })
-    expect(asked.some(([kind]) => kind === 'FoeWithstands')).toBe(false)
+  test.each<[string, boolean]>([
+    ['bolatu', false],
+    ['lokara', false],
+    ['mogato', false],
+    ['bakadi', false],
+    ['rokdo', true],
+  ])('%s がボス自身に効くかは %s', (spell, works) => {
+    const base = ofLevel(1)
+    const using = withKind(base, 'm2', spell === 'mogato' ? 'Demon' : 'Animal')
+    const withstood = works ? [true] : []
+    const { asked } = castOnce(castAt(spell), [still(9, 1, 'm2')], using, { boss: true, withstood })
+    expect(asked.some(([kind]) => kind === 'FoeWithstands')).toBe(works)
   })
 })
 
@@ -187,6 +203,25 @@ describe('PONTI', () => {
     const second = find(twice, 2)
     expect(currentArmorClass(twice, second, FOUND) - currentArmorClass(start, second, FOUND)).toBe(-2)
     expect(find(twice, 1).mp.Mage[1]).toBe(1)
+  })
+  test('唱えた次のラウンドから、バックスタブの回数も増える', () => {
+    const thief: Partial<Character> = { ...CASTER, class: 'Thief' }
+    const start = fighting([thief], {
+      ...{ groups: [still(99, 1)], using: FOUND, state: { hiddenCharacters: [1] } },
+    })
+    const cast = perform(start, round(ponti), { ...START, ...SEEN }, FOUND).game
+    const stab: CombatAction = { type: 'Backstab', target: { monsterParty: FOE, group: 0 } }
+    const answers = { ...START, ...SEEN, MemberHits: [false, false] }
+    const after = perform({ ...cast, phase: { kind: 'Input' } }, round(stab), answers, FOUND)
+    expect(askedFor(after.asked, 'MemberHits')).toHaveLength(2)
+  })
+  test('打撃が上限に達していれば、AC だけが良くなり、増えたとは知らせない', () => {
+    const hasted = Array.from({ length: 9 }, () => 1)
+    const game = fighting([CASTER], { groups: [still(99, 1)], using: FOUND, state: { hasted } })
+    const { events, game: after } = perform(game, round(ponti), { ...START, ...SEEN }, FOUND)
+    expect(events.map(({ type }) => type)).toContain('MembersAcChanged')
+    expect(events.map(({ type }) => type)).not.toContain('Hastened')
+    expect(after.combat?.hasted).toEqual(hasted)
   })
   test.each([
     [[], 1],
