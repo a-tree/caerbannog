@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
 import { chestHere, isTrapKnown } from '../domain/chest.ts'
@@ -100,11 +100,14 @@ export function Exploration(props: Props) {
   const spentKey = useRef<string | null>(null)
   const { dungeon, position, floor } = placeOf(game)
   const trail = useContext(TrailContext)
-  // 街やキャンプを出たら、メニューで合わせていた位置を忘れる
-  useEffect(() => {
+  // 街やキャンプを出たら、メニューで合わせていた位置を忘れる。
+  // useEffect で消すと、最初から出ているメニュー（宝箱など）が先に登録した位置まで忘れる
+  useLayoutEffect(() => {
     trail.clear()
+  }, [trail])
+  useEffect(() => {
     onResume()
-  }, [trail, onResume])
+  }, [onResume])
 
   const say = (...lines: readonly string[]) => {
     onLog(addLines(log, lines))
