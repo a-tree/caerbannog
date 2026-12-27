@@ -8,6 +8,7 @@ import type { CombatState, Game } from '../../src/domain/game.ts'
 import { createDungeon } from '../../src/domain/generation.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { createScenario } from '../../src/domain/scenario.ts'
+import { spellOf } from '../../src/domain/spellEffects.ts'
 import { rowOf, type Tables } from '../../src/domain/tables.ts'
 import { advance, execute } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty, Scenario } from '../../src/generated/save-data.ts'
@@ -441,17 +442,83 @@ describe('REQ-142, REQ-247: 最初の ABRIEL', () => {
     expect(events.filter(({ type }) => type === 'BarrierGone')).toHaveLength(1)
     expect(game.combat?.immuneUntil).toBeNull()
   })
-  test('敵の呪文無効化をなくす願いが叶っていれば、働かない', () => {
-    const { game } = open()
-    if (!game.combat) throw new Error('戦闘中でない')
-    const stripped = ready({ ...game, combat: { ...game.combat, decrees: ['stripped'] } })
-    const { events } = perform(
-      stripped,
-      round(spell('halito')),
-      { MemberInitiative: [0], ...idle, SpellAmount: [1], ...seen(1) },
+  const wisher: Partial<Character> = { ...mage, knownSpells: ['mahaman', 'halito'] }
+  const wishing = (wish: 'StripImmunity' | 'SilenceFoes'): CombatAction => ({
+    ...{ type: 'Cast', spell: 'mahaman', wish },
+  })
+  test('先に呪文無効化をなくす願いが叶っていれば、効果がないと知らせる', () => {
+    const { game, events } = perform(
+      facing([boss(), minions], { state: { ...first, decrees: ['stripped'] } }),
+      round(DEFEND),
+      { MonsterInitiative: [1], ...seen(1) },
       USING,
     )
-    expect(typesOf(events)).toContain('FoesHurt')
+    expect(typesOf(events)).toEqual(['FoeSpellCast', 'SpellFailed'])
+    expect(game.combat).toMatchObject({ bossWishes: 1, immuneUntil: null })
+  })
+  test('呪文無効化をなくす願いは、無効化に防がれず、無効化を消す', () => {
+    const { game, events } = perform(
+      ready(open([wisher]).game),
+      round(wishing('StripImmunity')),
+      { MemberInitiative: [0], ...idle, ...seen(1) },
+      USING,
+    )
+    expect(events.filter(({ type }) => type === 'BarrierGone')).toHaveLength(1)
+    expect(game.combat?.immuneUntil).toBeNull()
+  })
+  test('敵を沈黙させる願いは、ABRIEL のほかに呪文を使わないボスにも叶う', () => {
+    const { events, game } = perform(
+      facing([boss(), minions], { members: [wisher], state: first }),
+      round(wishing('SilenceFoes')),
+      { MemberInitiative: [0], MonsterInitiative: [9], ...seen(1) },
+      USING,
+    )
+    expect(typesOf(events)).toContain('SpellInaudible')
+    expect(game.combat?.immuneUntil).toBeNull()
+  })
+  test('ボスのほかのグループと、品の呪文と、AC を変える呪文も防ぐ', () => {
+    const user: Partial<Character> = {
+      ...{ ...mage, knownSpells: ['morlis', 'halito'] },
+      inventory: [
+        {
+          item: { id: 1700, definitionId: 'halito-scroll', quantity: 1, curseKnown: false },
+          equipped: false,
+        },
+      ],
+    }
+    const target = { monsterParty: FOE, group: 1 }
+    const actions: CombatAction[] = [
+      { type: 'Cast', spell: 'halito', target },
+      { type: 'Cast', spell: 'morlis', target },
+      { type: 'Use', item: 1700, target },
+    ]
+    for (const action of actions) {
+      const { events } = perform(
+        ready(open([user]).game),
+        round(action),
+        { MemberInitiative: [0], ...idle, ...seen(1), ...(action.type === 'Use' && { ItemBreaks: [false] }) },
+        USING,
+      )
+      expect(events).toContainEqual({ type: 'ScreenHeld', barrier: 'FoeImmunity' })
+    }
+  })
+  test('奇襲した最初のラウンドには唱えず、次のラウンドに唱える。期限は、唱えたラウンドから数える', () => {
+    const start = facing([boss(), minions], { state: { ...first, surprised: true } })
+    const calm = perform(start, round(DEFEND), seen(1), USING).game
+    expect(calm.combat).toMatchObject({ bossWishes: 0, immuneUntil: null })
+    const cast = { MonsterInitiative: [1], ...seen(1) }
+    const { game } = perform(ready(calm), round(DEFEND), cast, USING)
+    expect(game.combat?.immuneUntil).toBe(game.combat?.round)
+  })
+  test('逃走に失敗したラウンドも、期限に数える', () => {
+    const { game, events } = perform(
+      ready(open().game),
+      { type: 'Flee' },
+      { FleeSucceeds: [false], ...idle, ...seen(1) },
+      USING,
+    )
+    expect(events).toContainEqual({ type: 'BarrierGone', barrier: 'FoeImmunity' })
+    expect(game.combat?.immuneUntil).toBeNull()
   })
   test('順番の前に麻痺したら、唱えたことにならない。沈黙させられたら、唱えたことになる', () => {
     for (const [id, count] of [
@@ -543,6 +610,66 @@ describe('REQ-248〜250: ボスの素早さ、届き方、かわす確率', () =
       )
       expect(askedFor(asked, 'MonsterTarget')).toEqual([count])
     }
+  })
+  test('後列に届くボスは、後ろのグループからでも必ず届き、隠れた者は狙わない', () => {
+    const minions = ['m3', 'm4', 'm5'].map((id) => group(8, ['Asleep'], id))
+    const { asked } = perform(
+      facing([...minions, boss()], {
+        members: [...party.slice(1), { class: 'Thief' }],
+        state: { hiddenCharacters: [6] },
+      }),
+      round(...party.map(() => DEFEND)),
+      {
+        ...{ MonsterInitiative: [5], MonsterTarget: [0], MonsterHits: [false], ...seen(6) },
+        Spotted: [false],
+      },
+      like({ ...silent, reachesBack: true }),
+    )
+    expect(askedFor(asked, 'MonsterReaches')).toEqual([])
+    expect(askedFor(asked, 'MonsterTarget')).toEqual([5])
+  })
+  test('判定のない MAWXIWTZ の沈黙も、かわす確率で防ぐ', () => {
+    const points = { Mage: [9, 9, 9, 9, 9, 9, 9], Priest: [0, 0, 0, 0, 0, 0, 0] }
+    const mage: Partial<Character> = {
+      ...{ class: 'Mage', level: 13, knownSpells: ['mawxiwtz'], mp: points, maxMp: points },
+    }
+    const rays = spellOf('mawxiwtz', tables)?.effect
+    if (rays?.type !== 'Rays') throw new Error('光線でない')
+    const silence = rays.rays.findIndex((ray) => ray.type === 'Inflict' && ray.status === 'Silenced')
+    // 1本だけにした光線
+    const using = like({ ...silent, dodgePercent: 50 })
+    const spells = using.spells.spells.map((row) =>
+      row.id === 'mawxiwtz' ? { ...row, effect: { ...rays, count: 1 } } : row,
+    )
+    const { asked, game } = perform(
+      facing([boss()], { members: [mage] }),
+      round({ type: 'Cast', spell: 'mawxiwtz' }),
+      {
+        ...{ MemberInitiative: [0], RayDrawn: [silence], FoeWithstands: [true] },
+        ...{ MonsterInitiative: [9], MonsterTarget: [0], MonsterHits: [false], ...seen(1) },
+      },
+      { ...using, spells: { ...using.spells, spells } },
+    )
+    expect(askedFor(asked, 'FoeWithstands')).toEqual([0.5])
+    expect(foesOf(game)?.[0]?.members[0]?.silenced).toBe(false)
+  })
+  test('移動画面で唱えた状態の呪文も、かわす', () => {
+    const points = { Mage: [9, 9, 9, 9, 9, 9, 9], Priest: [0, 0, 0, 0, 0, 0, 0] }
+    const { game } = walkIn(
+      ['--------', '|<>....|', '|.@....|', '--------'],
+      ({ floor, first, scenario }) => {
+        Object.assign(first, { class: 'Mage', level: 13, status: 'Ok', knownSpells: ['rokdo'] })
+        Object.assign(first, { mp: points, maxMp: points })
+        const groups = [boss()]
+        floor.monsters = [{ ...monster(FOE, 5, 2), mode: 'IdleWandering', letter: 'R', boss: true, groups }]
+        scenario.goal.boss = { monsterId: 'm2', defeated: false }
+        scenario.goal.definitionId = 'beast'
+      },
+      { scenario: scenarioWithMonsters() },
+    )
+    const order = { type: 'CastInField', character: 1, spell: 'rokdo', direction: 'Right' } as const
+    const { asked } = perform(game, order, { FoeWithstands: [true] }, like({ dodgePercent: 50 }))
+    expect(askedFor(asked, 'FoeWithstands')).toEqual([0.5])
   })
   test('状態の呪文を防ぐ確率は、かわす確率を下回らない', () => {
     const points = { Mage: [9, 9, 9, 9, 9, 9, 9], Priest: [0, 0, 0, 0, 0, 0, 0] }

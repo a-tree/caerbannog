@@ -32,18 +32,18 @@ const MOST_WISHES = 2
 type BossWish = 'SilenceParty' | 'CallDemon' | 'PerfectArmor' | 'HealBoss' | 'RaiseMinions'
 const WISHES: readonly BossWish[] = ['SilenceParty', 'CallDemon', 'PerfectArmor', 'HealBoss', 'RaiseMinions']
 
+/** ABRIEL を唱えるボスで、まだ唱える分が残っているか */
+export const mayWish = (game: Game, { monsterParty, found }: FoeGroupView, tables: Tables): boolean =>
+  combatOf(game).bossWishes < MOST_WISHES &&
+  bossTraits(game, monsterParty, found.monsterId, tables)?.castsAbriel === true
+
 /** このラウンドに唱えるか。声が出て、気が散っていなければ、最初の1回は必ず唱える。2回目は、効果のあるものがあるときだけ、抽選する */
 export function wantsBossWish(game: Game, view: FoeGroupView, index: number, context: Context): boolean {
   const { monsterParty, found } = view
   const boss = found.members[index]
-  const { bossWishes } = combatOf(game)
-  if (
-    bossWishes >= MOST_WISHES ||
-    !bossTraits(game, monsterParty, found.monsterId, context.tables)?.castsAbriel
-  )
-    return false
+  if (!mayWish(game, view, context.tables)) return false
   if (!boss || boss.silenced || boss.distracted !== undefined) return false
-  if (bossWishes === 0) return true
+  if (combatOf(game).bossWishes === 0) return true
   if (usefulWishes(game, view, index, context).length === 0) return false
   return context.dice.chance({ kind: 'BossWishes', monsterParty }, context.rules.boss.abrielPercent / 100)
 }

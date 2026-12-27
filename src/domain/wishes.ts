@@ -1,4 +1,6 @@
 import { drain } from './afflictions.ts'
+import { areFoesImmune, endImmunity } from './barriers.ts'
+import { mayWish } from './bossWish.ts'
 import {
   combatOf,
   creditKill,
@@ -106,10 +108,12 @@ function isUseful(
         (view) =>
           !view.entry.felled &&
           !view.entry.hushed &&
-          view.found.members.some((m) => m.hp > 0 && canCast(view, m, tables)),
+          view.found.members.some(
+            (m) => m.hp > 0 && (canCast(view, m, tables) || mayWish(game, view, tables)),
+          ),
       )
     case 'StripImmunity':
-      return groups.some((view) => isImmune(view, tables))
+      return areFoesImmune(game) || groups.some((view) => isImmune(view, tables))
     case 'SlayGroup':
       return target ? aliveGroupAt(game, target) !== undefined : !isOver
     case 'FellFoes':
@@ -197,7 +201,10 @@ function decree(game: Game, name: Decree, tables: Tables): Accepted {
   const enacted = enactOn(game, aliveGroups(game), name, tables)
   const combat = combatOf(enacted.game)
   const decrees = [...combat.decrees.filter((other) => other !== name), name]
-  return accept({ ...enacted.game, combat: { ...combat, decrees } }, enacted.events)
+  const decreed = { ...enacted.game, combat: { ...combat, decrees } }
+  // ボスの ABRIEL の呪文無効化も、なくなる（REQ-247）
+  const exposed = name === 'stripped' ? endImmunity(decreed) : accept(decreed)
+  return accept(exposed.game, [...enacted.events, ...exposed.events])
 }
 
 /** 必ず成功し、生命力も下がらない。続けて全滅したら、この戦闘で死亡した者として扱う（REQ-109） */
