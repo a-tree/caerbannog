@@ -65,41 +65,7 @@
             "description": "効果",
             "anyOf": [
               {
-                "type": "object",
-                "description": "ダメージ。属性に強い相手には半分になる",
-                "additionalProperties": false,
-                "required": ["type", "dice", "element", "onlyKind"],
-                "properties": {
-                  "type": {
-                    "const": "Damage"
-                  },
-                  "dice": {
-                    "$ref": "#/$defs/Dice"
-                  },
-                  "element": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": ["Fire", "Cold"]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "属性"
-                  },
-                  "onlyKind": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/MonsterKind"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "この種類の敵にだけ効く"
-                  }
-                }
+                "$ref": "#/$defs/Damage"
               },
               {
                 "type": "object",
@@ -150,107 +116,7 @@
                 }
               },
               {
-                "type": "object",
-                "description": "状態を起こす。1人・1体ごとに防ぐかを判定する",
-                "additionalProperties": false,
-                "required": [
-                  "type",
-                  "status",
-                  "foeResist",
-                  "memberResist",
-                  "onlyKind",
-                  "immuneKinds",
-                  "needsSleepable"
-                ],
-                "properties": {
-                  "type": {
-                    "const": "Inflict"
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": ["Asleep", "Silenced", "Paralyzed", "Stunned", "Distracted", "Dead"],
-                    "description": "Stunned は、解けにくい麻痺（REQ-208）。Distracted は、呪文・ブレス・仲間を呼ぶことができない（REQ-225）"
-                  },
-                  "foeResist": {
-                    "type": "object",
-                    "description": "敵が防ぐ確率（basePercent ＋ percentPerLevel × T-09 の hp.count）",
-                    "additionalProperties": false,
-                    "required": ["basePercent", "percentPerLevel"],
-                    "properties": {
-                      "basePercent": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100
-                      },
-                      "percentPerLevel": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100
-                      }
-                    }
-                  },
-                  "memberResist": {
-                    "description": "味方が防ぐ確率。敵が唱えない呪文は null",
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "description": "レベルで決まる",
-                        "additionalProperties": false,
-                        "required": ["type", "percentPerLevel"],
-                        "properties": {
-                          "type": {
-                            "const": "Level"
-                          },
-                          "percentPerLevel": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100
-                          }
-                        }
-                      },
-                      {
-                        "type": "object",
-                        "description": "T-03 の resistance で決まる",
-                        "additionalProperties": false,
-                        "required": ["type", "category"],
-                        "properties": {
-                          "type": {
-                            "const": "Category"
-                          },
-                          "category": {
-                            "type": "string",
-                            "enum": ["Poison", "Petrify", "Wand", "Breath", "Silence"]
-                          }
-                        }
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "onlyKind": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/MonsterKind"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "この種類の敵にだけ効く"
-                  },
-                  "immuneKinds": {
-                    "type": "array",
-                    "description": "効かない種類",
-                    "items": {
-                      "$ref": "#/$defs/MonsterKind"
-                    }
-                  },
-                  "needsSleepable": {
-                    "type": "boolean",
-                    "description": "T-09 の sleepable の敵にだけ効くか"
-                  }
-                }
+                "$ref": "#/$defs/Inflict"
               },
               {
                 "type": "object",
@@ -515,6 +381,37 @@
                     "description": "呼び出すモンスターの種類（T-09 の kind）"
                   }
                 }
+              },
+              {
+                "type": "object",
+                "description": "1体ごとに、rays から count 種類を、重ならないように同じ確率で選び、選んだ順に起こす。倒れたら、残りは起こさない（REQ-230）",
+                "additionalProperties": false,
+                "required": ["type", "count", "rays"],
+                "properties": {
+                  "type": {
+                    "const": "Rays"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "1体に当たる光線の数。rays の数を超えない"
+                  },
+                  "rays": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "光線の効果。敵は唱えないので、memberResist は null",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/Damage"
+                        },
+                        {
+                          "$ref": "#/$defs/Inflict"
+                        }
+                      ]
+                    }
+                  }
+                }
               }
             ]
           },
@@ -654,6 +551,146 @@
         "Enchanted"
       ],
       "description": "モンスターの種類（T-09）"
+    },
+    "Damage": {
+      "type": "object",
+      "description": "ダメージ。属性に強い相手には半分になる",
+      "additionalProperties": false,
+      "required": ["type", "dice", "element", "onlyKind"],
+      "properties": {
+        "type": {
+          "const": "Damage"
+        },
+        "dice": {
+          "$ref": "#/$defs/Dice"
+        },
+        "element": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["Fire", "Cold"]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "属性"
+        },
+        "onlyKind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonsterKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "この種類の敵にだけ効く"
+        }
+      }
+    },
+    "Inflict": {
+      "type": "object",
+      "description": "状態を起こす。1人・1体ごとに防ぐかを判定する",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "status",
+        "foeResist",
+        "memberResist",
+        "onlyKind",
+        "immuneKinds",
+        "needsSleepable"
+      ],
+      "properties": {
+        "type": {
+          "const": "Inflict"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Asleep", "Silenced", "Paralyzed", "Stunned", "Distracted", "Dead"],
+          "description": "Stunned は、解けにくい麻痺（REQ-208）。Distracted は、呪文・ブレス・仲間を呼ぶことができない（REQ-225）"
+        },
+        "foeResist": {
+          "type": "object",
+          "description": "敵が防ぐ確率（basePercent ＋ percentPerLevel × T-09 の hp.count）",
+          "additionalProperties": false,
+          "required": ["basePercent", "percentPerLevel"],
+          "properties": {
+            "basePercent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "percentPerLevel": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        "memberResist": {
+          "description": "味方が防ぐ確率。敵が唱えない呪文は null",
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "レベルで決まる",
+              "additionalProperties": false,
+              "required": ["type", "percentPerLevel"],
+              "properties": {
+                "type": {
+                  "const": "Level"
+                },
+                "percentPerLevel": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            },
+            {
+              "type": "object",
+              "description": "T-03 の resistance で決まる",
+              "additionalProperties": false,
+              "required": ["type", "category"],
+              "properties": {
+                "type": {
+                  "const": "Category"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": ["Poison", "Petrify", "Wand", "Breath", "Silence"]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "onlyKind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonsterKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "この種類の敵にだけ効く"
+        },
+        "immuneKinds": {
+          "type": "array",
+          "description": "効かない種類",
+          "items": {
+            "$ref": "#/$defs/MonsterKind"
+          }
+        },
+        "needsSleepable": {
+          "type": "boolean",
+          "description": "T-09 の sleepable の敵にだけ効くか"
+        }
+      }
     }
   }
 }

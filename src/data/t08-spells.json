@@ -552,7 +552,10 @@
       "id": "kantios",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
-      "field": { "target": "FoeGroup", "area": false },
+      "field": {
+        "target": "FoeGroup",
+        "area": false
+      },
       "duration": "Instant",
       "effect": {
         "type": "Inflict",
@@ -812,6 +815,110 @@
       ]
     },
     {
+      "id": "vaskyre",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "field": {
+        "target": "FoeGroup",
+        "area": false
+      },
+      "duration": "Instant",
+      "effect": {
+        "type": "Rays",
+        "count": 1,
+        "rays": [
+          {
+            "type": "Damage",
+            "dice": {
+              "count": 8,
+              "sides": 8,
+              "bonus": 0
+            },
+            "element": "Fire",
+            "onlyKind": null
+          },
+          {
+            "type": "Damage",
+            "dice": {
+              "count": 8,
+              "sides": 8,
+              "bonus": 0
+            },
+            "element": "Cold",
+            "onlyKind": null
+          },
+          {
+            "type": "Inflict",
+            "status": "Silenced",
+            "foeResist": {
+              "basePercent": 0,
+              "percentPerLevel": 10
+            },
+            "memberResist": null,
+            "onlyKind": null,
+            "immuneKinds": [],
+            "needsSleepable": false
+          },
+          {
+            "type": "Inflict",
+            "status": "Paralyzed",
+            "foeResist": {
+              "basePercent": 0,
+              "percentPerLevel": 10
+            },
+            "memberResist": null,
+            "onlyKind": null,
+            "immuneKinds": [],
+            "needsSleepable": false
+          },
+          {
+            "type": "Inflict",
+            "status": "Dead",
+            "foeResist": {
+              "basePercent": 0,
+              "percentPerLevel": 10
+            },
+            "memberResist": null,
+            "onlyKind": null,
+            "immuneKinds": [],
+            "needsSleepable": false
+          },
+          {
+            "type": "Inflict",
+            "status": "Dead",
+            "foeResist": {
+              "basePercent": 0,
+              "percentPerLevel": 10
+            },
+            "memberResist": null,
+            "onlyKind": null,
+            "immuneKinds": ["Undead"],
+            "needsSleepable": false
+          }
+        ]
+      },
+      "summary": "敵1グループの1体ごとに、炎・冷気・沈黙・麻痺・石化・即死のどれかが起きる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料には「虹色の光線。効果は無作為で、おおむね壊滅的」とだけある。効果の一覧と数値は、人間が決めた（2026-12-27、Issue #110）。5つ目は石化、6つ目は即死"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "madalto",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
@@ -889,7 +996,10 @@
       "id": "bacortu",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
-      "field": { "target": "FoeGroup", "area": false },
+      "field": {
+        "target": "FoeGroup",
+        "area": false
+      },
       "duration": "CombatOnly",
       "effect": {
         "type": "Fizzle"
@@ -1268,6 +1378,110 @@
       ]
     },
     {
+      "id": "mawxiwtz",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "AllFoes",
+      "field": {
+        "target": "AllFoes",
+        "area": true
+      },
+      "duration": "Instant",
+      "effect": {
+        "type": "Rays",
+        "count": 2,
+        "rays": [
+          {
+            "type": "Damage",
+            "dice": {
+              "count": 12,
+              "sides": 8,
+              "bonus": 0
+            },
+            "element": "Fire",
+            "onlyKind": null
+          },
+          {
+            "type": "Damage",
+            "dice": {
+              "count": 12,
+              "sides": 8,
+              "bonus": 0
+            },
+            "element": "Cold",
+            "onlyKind": null
+          },
+          {
+            "type": "Inflict",
+            "status": "Silenced",
+            "foeResist": {
+              "basePercent": 0,
+              "percentPerLevel": 10
+            },
+            "memberResist": null,
+            "onlyKind": null,
+            "immuneKinds": [],
+            "needsSleepable": false
+          },
+          {
+            "type": "Inflict",
+            "status": "Paralyzed",
+            "foeResist": {
+              "basePercent": 0,
+              "percentPerLevel": 10
+            },
+            "memberResist": null,
+            "onlyKind": null,
+            "immuneKinds": [],
+            "needsSleepable": false
+          },
+          {
+            "type": "Inflict",
+            "status": "Dead",
+            "foeResist": {
+              "basePercent": 0,
+              "percentPerLevel": 10
+            },
+            "memberResist": null,
+            "onlyKind": null,
+            "immuneKinds": [],
+            "needsSleepable": false
+          },
+          {
+            "type": "Inflict",
+            "status": "Dead",
+            "foeResist": {
+              "basePercent": 0,
+              "percentPerLevel": 10
+            },
+            "memberResist": null,
+            "onlyKind": null,
+            "immuneKinds": ["Undead"],
+            "needsSleepable": false
+          }
+        ]
+      },
+      "summary": "全ての敵の1体ごとに、VASKYRE の効果のうち2つが、より強く起きる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料には「VASKYRE を強力にしたもので、敵を大混乱に陥れる」とだけある。数値は、人間が決めた（2026-12-27、Issue #110）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "dios",
       "usableIn": ["Combat", "Camp"],
       "target": "Ally",
@@ -1548,7 +1762,10 @@
       "id": "katu",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
-      "field": { "target": "FoeGroup", "area": false },
+      "field": {
+        "target": "FoeGroup",
+        "area": false
+      },
       "duration": "Instant",
       "effect": {
         "type": "Charm"
@@ -1770,7 +1987,10 @@
       "id": "hakanido",
       "usableIn": ["Combat", "Exploration"],
       "target": "Foe",
-      "field": { "target": "Foe", "area": false },
+      "field": {
+        "target": "Foe",
+        "area": false
+      },
       "duration": "Instant",
       "effect": {
         "type": "Sap",

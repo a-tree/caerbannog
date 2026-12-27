@@ -168,7 +168,7 @@ function strike(game: Game, party: MonstersView, bolt: Bolt, context: Context): 
     const isBoss = isBossKind(game, party.id, monsterId)
     const aimed = { monsterParty: party.id, group, isBoss, casterLevel, foe }
     const result = affectGroup(aimed, effect, field.target === 'Foe' ? place : null, context)
-    events.push(result.event)
+    events.push(...result.events)
     xp += result.xp
     return result.group
   })
