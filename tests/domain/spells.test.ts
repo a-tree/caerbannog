@@ -36,6 +36,7 @@ const points = (left = 3) => ({
 const CASTER: Partial<Character> = {
   ...{ class: 'Bishop', knownSpells: tables.spellLearning.spells.map(({ id }) => id) },
   ...{ mp: points(), maxMp: points(9) },
+  attributes: { strength: 10, iq: 15, piety: 15, vitality: 10, agility: 10, luck: 10 },
 }
 const at = (index = 0) => ({ monsterParty: FOE, group: index })
 const castAt = (spell: string, index = 0): CombatAction => ({ type: 'Cast', spell, target: at(index) })
@@ -200,12 +201,12 @@ describe('状態を起こす呪文', () => {
   const foe = (level: number, change = {}) =>
     withFoe({ sleepable: true, hp: { count: level, sides: 8, bonus: 0 }, ...change })
   test.each([
-    ['katino', 0.6],
-    ['montino', 0.3],
-    ['manifo', 0.65],
-    ['lakanito', 0.18],
-    ['badi', 0.3],
-  ])('%s は、敵のレベルに応じた確率で防がれる', (spell, chance) => {
+    ['katino', 0.2],
+    ['montino', 0.2],
+    ['manifo', 0.2],
+    ['lakanito', 0.6],
+    ['badi', 0.6],
+  ])('%s は、REQ-238 の確率で防がれる', (spell, chance) => {
     const using = foe(3)
     const game = fighting([CASTER], { groups: [group(9)], using })
     const { asked } = perform(game, round(castAt(spell)), { ...then(1), FoeWithstands: [true] }, using)

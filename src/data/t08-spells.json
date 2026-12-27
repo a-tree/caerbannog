@@ -12,10 +12,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Asleep",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 20
-        },
+        "foeResist": "Status",
         "memberResist": {
           "type": "Level",
           "percentPerLevel": 20
@@ -24,7 +21,7 @@
         "immuneKinds": [],
         "needsSleepable": true
       },
-      "summary": "敵1グループ（移動画面では組の全体）を眠らせる（レベル5以上には効かない）",
+      "summary": "敵1グループ（移動画面では組の全体）を眠らせる",
       "sources": [
         {
           "fields": ["usableIn", "target", "duration"],
@@ -38,9 +35,10 @@
         },
         {
           "fields": ["effect"],
-          "kind": "original",
+          "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
-          "url": "https://github.com/snafaru/Wizardry.Code"
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）。味方が防ぐ確率は、原典のまま"
         },
         {
           "fields": ["summary"],
@@ -159,16 +157,13 @@
       "effect": {
         "type": "Inflict",
         "status": "Dead",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 10
-        },
+        "foeResist": "Removal",
         "memberResist": null,
         "onlyKind": null,
         "immuneKinds": [],
         "needsSleepable": false
       },
-      "summary": "敵1体を石に変えて倒す（レベル10以上には効かない）",
+      "summary": "敵1体を石に変えて倒す",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],
@@ -180,7 +175,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。石になった敵は、倒したことにする"
+          "note": "石になった敵は、倒したことにする。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -560,10 +555,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Distracted",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 5
-        },
+        "foeResist": "Status",
         "memberResist": null,
         "onlyKind": null,
         "immuneKinds": [],
@@ -581,7 +573,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式のマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料に確率はない。防ぐ確率は仮の値"
+          "note": "敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -755,16 +747,13 @@
       "effect": {
         "type": "Inflict",
         "status": "Stunned",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 10
-        },
+        "foeResist": "Status",
         "memberResist": null,
         "onlyKind": null,
         "immuneKinds": [],
         "needsSleepable": false
       },
-      "summary": "敵1グループを、解けにくい麻痺にする（レベル10以上には効かない）",
+      "summary": "敵1グループを、解けにくい麻痺にする",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],
@@ -776,7 +765,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。資料の「石化し、KATINO よりずっと回復しにくい」を、解けにくい麻痺で表す"
+          "note": "資料の「石化し、KATINO よりずっと回復しにくい」を、解けにくい麻痺で表す。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -850,10 +839,7 @@
           {
             "type": "Inflict",
             "status": "Silenced",
-            "foeResist": {
-              "basePercent": 0,
-              "percentPerLevel": 5
-            },
+            "foeResist": "Status",
             "memberResist": null,
             "onlyKind": null,
             "immuneKinds": [],
@@ -862,10 +848,7 @@
           {
             "type": "Inflict",
             "status": "Paralyzed",
-            "foeResist": {
-              "basePercent": 0,
-              "percentPerLevel": 5
-            },
+            "foeResist": "Status",
             "memberResist": null,
             "onlyKind": null,
             "immuneKinds": [],
@@ -874,10 +857,7 @@
           {
             "type": "Inflict",
             "status": "Dead",
-            "foeResist": {
-              "basePercent": 0,
-              "percentPerLevel": 5
-            },
+            "foeResist": "Death",
             "memberResist": null,
             "onlyKind": null,
             "immuneKinds": [],
@@ -886,10 +866,7 @@
           {
             "type": "Inflict",
             "status": "Dead",
-            "foeResist": {
-              "basePercent": 0,
-              "percentPerLevel": 5
-            },
+            "foeResist": "Death",
             "memberResist": null,
             "onlyKind": null,
             "immuneKinds": ["Undead"],
@@ -909,7 +886,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料には「虹色の光線。効果は無作為で、おおむね壊滅的」とだけある。効果の一覧と数値は、人間が決めた（2026-12-27、Issue #110）。5つ目は石化、6つ目は即死"
+          "note": "資料には「虹色の光線。効果は無作為で、おおむね壊滅的」とだけある。効果の一覧と数値は、人間が決めた（2026-12-27、Issue #110）。5つ目は石化、6つ目は即死。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -1098,10 +1075,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Dead",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 6
-        },
+        "foeResist": "Death",
         "memberResist": null,
         "onlyKind": null,
         "immuneKinds": ["Undead"],
@@ -1119,7 +1093,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "原典のこの版は、アンデッドにも効く。ほかの資料と MAKANITO に合わせ、効かないことにする"
+          "note": "原典のこの版は、アンデッドにも効く。ほかの資料と MAKANITO に合わせ、効かないことにする。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -1209,10 +1183,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Dead",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 6
-        },
+        "foeResist": "Death",
         "memberResist": null,
         "onlyKind": null,
         "immuneKinds": ["Undead", "Dragon", "Demon"],
@@ -1230,7 +1201,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。効かない種類も、資料には「ある」とだけあり、人間が決めた"
+          "note": "効かない種類も、資料には「ある」とだけあり、人間が決めた。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -1413,10 +1384,7 @@
           {
             "type": "Inflict",
             "status": "Silenced",
-            "foeResist": {
-              "basePercent": 0,
-              "percentPerLevel": 5
-            },
+            "foeResist": null,
             "memberResist": null,
             "onlyKind": null,
             "immuneKinds": [],
@@ -1425,10 +1393,7 @@
           {
             "type": "Inflict",
             "status": "Paralyzed",
-            "foeResist": {
-              "basePercent": 0,
-              "percentPerLevel": 5
-            },
+            "foeResist": null,
             "memberResist": null,
             "onlyKind": null,
             "immuneKinds": [],
@@ -1437,10 +1402,7 @@
           {
             "type": "Inflict",
             "status": "Dead",
-            "foeResist": {
-              "basePercent": 0,
-              "percentPerLevel": 5
-            },
+            "foeResist": "Death",
             "memberResist": null,
             "onlyKind": null,
             "immuneKinds": [],
@@ -1449,10 +1411,7 @@
           {
             "type": "Inflict",
             "status": "Dead",
-            "foeResist": {
-              "basePercent": 0,
-              "percentPerLevel": 5
-            },
+            "foeResist": "Death",
             "memberResist": null,
             "onlyKind": null,
             "immuneKinds": ["Undead"],
@@ -1472,7 +1431,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料には「VASKYRE を強力にしたもので、敵を大混乱に陥れる」とだけある。数値は、人間が決めた（2026-12-27、Issue #110）"
+          "note": "資料には「VASKYRE を強力にしたもので、敵を大混乱に陥れる」とだけある。数値は、人間が決めた（2026-12-27、Issue #110）。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -1684,10 +1643,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Silenced",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 10
-        },
+        "foeResist": "Status",
         "memberResist": {
           "type": "Category",
           "category": "Silence"
@@ -1696,7 +1652,7 @@
         "immuneKinds": [],
         "needsSleepable": false
       },
-      "summary": "敵1グループを黙らせ、呪文を封じる（レベル10以上には効かない）",
+      "summary": "敵1グループを黙らせ、呪文を封じる",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],
@@ -1705,9 +1661,10 @@
         },
         {
           "fields": ["effect"],
-          "kind": "original",
+          "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
-          "url": "https://github.com/snafaru/Wizardry.Code"
+          "url": "https://github.com/snafaru/Wizardry.Code",
+          "note": "敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）。味方が防ぐ確率は、原典のまま"
         },
         {
           "fields": ["summary"],
@@ -1728,16 +1685,13 @@
       "effect": {
         "type": "Inflict",
         "status": "Paralyzed",
-        "foeResist": {
-          "basePercent": 50,
-          "percentPerLevel": 5
-        },
+        "foeResist": "Status",
         "memberResist": null,
         "onlyKind": null,
         "immuneKinds": [],
         "needsSleepable": false
       },
-      "summary": "敵1グループを麻痺させる（レベル10以上には効かない）",
+      "summary": "敵1グループを麻痺させる",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],
@@ -1749,7 +1703,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "資料の改造 WC014 の値（50% ＋ 5% × レベルで防ぐ）。元の版では、効いても何も起きない"
+          "note": "元の版では、効いても何も起きない。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -1995,11 +1949,7 @@
       "effect": {
         "type": "Sap",
         "levels": 3,
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 5,
-          "maxPercent": 70
-        }
+        "foeResist": "Status"
       },
       "summary": "敵1体の、使える呪文のレベルを 3 下げる",
       "sources": [
@@ -2013,7 +1963,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式のマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料に、下がるレベルと確率はない（人間が決定、2026-12-27、Issue #108）"
+          "note": "資料に、下がるレベルと確率はない（人間が決定、2026-12-27、Issue #108）。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -2239,10 +2189,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Dead",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 10
-        },
+        "foeResist": "Death",
         "memberResist": {
           "type": "Level",
           "percentPerLevel": 10
@@ -2251,7 +2198,7 @@
         "immuneKinds": ["Undead"],
         "needsSleepable": false
       },
-      "summary": "敵1体の心臓を止める（アンデッドとレベル10以上には効かない）",
+      "summary": "敵1体の心臓を止める（アンデッドには効かない）",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],
@@ -2263,7 +2210,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
-          "note": "V のマニュアルに合わせ、心臓のないアンデッドには効かないことにする"
+          "note": "V のマニュアルに合わせ、心臓のないアンデッドには効かないことにする。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）。味方が防ぐ確率は、原典のまま"
         },
         {
           "fields": ["summary"],
@@ -2357,10 +2304,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Dead",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 5
-        },
+        "foeResist": "Removal",
         "memberResist": null,
         "onlyKind": "Demon",
         "immuneKinds": [],
@@ -2378,7 +2322,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。追い返した敵は、倒したことにする"
+          "note": "追い返した敵は、倒したことにする。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],
@@ -2715,10 +2659,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Dead",
-        "foeResist": {
-          "basePercent": 0,
-          "percentPerLevel": 5
-        },
+        "foeResist": "Death",
         "memberResist": null,
         "onlyKind": null,
         "immuneKinds": ["Undead"],
@@ -2736,7 +2677,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。アンデッドに効かないのは、ほかの即死の呪文に合わせた"
+          "note": "アンデッドに効かないのは、ほかの即死の呪文に合わせた。敵が防ぐ確率は、術者とのレベルの差と能力値による。原典にない式で、Javardry を参考に人間が決めた（2026-12-27、Issue #115）"
         },
         {
           "fields": ["summary"],

@@ -24,9 +24,14 @@ export interface AimedGroup {
   readonly isStripped?: boolean
   /** 唱えたか、品を使った者のレベル */
   readonly casterLevel: number
+  /** 唱えた者の、その呪文の系統の能力値。品と、召喚したモンスターの呪文なら null（REQ-238） */
+  readonly casterAttribute: number | null
   /** 知らせに出す名前。見えない相手なら null（REQ-81） */
   readonly foe: Foe | null
 }
+
+/** 1体ごとの判定に要る分 */
+type Aimed = Omit<AimedGroup, 'group' | 'foe'>
 
 /** 倒した者は、hp 0 で残す */
 interface Affected {
@@ -139,9 +144,11 @@ function affectFoe(
   member: MonsterView,
   row: MonsterRow,
   effect: SpellRow['effect'],
-  { isBoss, isStripped, casterLevel, monsterParty }: Omit<AimedGroup, 'group' | 'foe'>,
-  { dice, rules }: Pick<Context, 'dice' | 'rules'>,
+  target: Aimed,
+  context: Pick<Context, 'dice' | 'rules'>,
 ): MonsterView {
+  const { isBoss, isStripped, casterLevel, monsterParty } = target
+  const { dice, rules } = context
   switch (effect.type) {
     case 'Damage': {
       if (effect.onlyKind !== null && effect.onlyKind !== row.kind) return member
@@ -164,7 +171,7 @@ function affectFoe(
       return survives ? member : { ...member, hp: 0 }
     }
     case 'Inflict':
-      return inflictFoe(member, row, effect, isBoss, monsterParty, { dice, rules })
+      return inflictFoe(member, row, effect, target, context)
     case 'Charm': {
       // 眠りと麻痺は、魅了に置き換えない
       if (isBoss || member.status !== 'Ok') return member
@@ -176,7 +183,7 @@ function affectFoe(
     case 'Sap': {
       // 呪文を使わない敵には、奪うものがない
       if (row.mageSpells + row.priestSpells === 0) return member
-      if (withstands(row, effect.foeResist, monsterParty, dice)) return member
+      if (withstands(row, effect.foeResist, target, context)) return member
       const levels = (member.sapped?.levels ?? 0) + effect.levels
       return { ...member, sapped: { levels, remainingTurns: rules.duration.shortTurns } }
     }
@@ -204,10 +211,10 @@ function inflictFoe(
   member: MonsterView,
   row: MonsterRow,
   { status, foeResist, onlyKind, immuneKinds, needsSleepable }: Effect<'Inflict'>,
-  isBoss: boolean,
-  monsterParty: number,
-  { dice, rules }: Pick<Context, 'dice' | 'rules'>,
+  target: Aimed,
+  context: Pick<Context, 'dice' | 'rules'>,
 ): MonsterView {
+  const { rules } = context
   const isSame =
     status === 'Silenced'
       ? member.silenced
@@ -223,29 +230,28 @@ function inflictFoe(
     (needsSleepable && !row.sleepable) ||
     (onlyKind !== null && onlyKind !== row.kind) ||
     immuneKinds.includes(row.kind) ||
-    (status === 'Dead' && isBoss)
+    (status === 'Dead' && target.isBoss)
   if (isSame || isDeeper || isImmune) return member
-  if (withstands(row, foeResist, monsterParty, dice)) return member
+  if (withstands(row, foeResist, target, context)) return member
   if (status === 'Silenced') return { ...member, silenced: true }
   if (status === 'Distracted') return { ...member, distracted: rules.duration.shortTurns }
   if (status === 'Stunned') return { ...member, status: 'Paralyzed', stunned: true }
   return status === 'Dead' ? { ...member, hp: 0 } : { ...member, status }
 }
 
-/** レベルによる確率で、敵が防ぐか */
+/** 敵が防ぐか（REQ-238）。防げない呪文なら、判定しない */
 function withstands(
   { hp }: MonsterRow,
-  {
-    basePercent,
-    percentPerLevel,
-    maxPercent = 100,
-  }: Effect<'Inflict'>['foeResist'] & {
-    readonly maxPercent?: number
-  },
-  monsterParty: number,
-  dice: Context['dice'],
+  resist: Effect<'Inflict'>['foeResist'],
+  { casterLevel, casterAttribute, monsterParty }: Aimed,
+  { dice, rules }: Pick<Context, 'dice' | 'rules'>,
 ): boolean {
-  const percent = Math.min(maxPercent, basePercent + percentPerLevel * hp.count)
+  if (resist === null) return false
+  const { percentPerLevel, percentPerAttribute, attributeBase, maxPercent, classes } = rules.foeResist
+  const { basePercent, minPercent } = classes[resist]
+  const byLevel = percentPerLevel * (hp.count - casterLevel)
+  const byAttribute = percentPerAttribute * ((casterAttribute ?? attributeBase) - attributeBase)
+  const percent = Math.min(maxPercent, Math.max(minPercent, basePercent + byLevel - byAttribute))
   return dice.chance({ kind: 'FoeWithstands', monsterParty }, percent / 100)
 }
 

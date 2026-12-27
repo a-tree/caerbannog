@@ -122,6 +122,26 @@
     "charmBasePercent": 30,
     "charmBreakPercent": 50
   },
+  "foeResist": {
+    "percentPerLevel": 5,
+    "percentPerAttribute": 2,
+    "attributeBase": 15,
+    "maxPercent": 95,
+    "classes": {
+      "Status": {
+        "basePercent": 10,
+        "minPercent": 0
+      },
+      "Removal": {
+        "basePercent": 30,
+        "minPercent": 5
+      },
+      "Death": {
+        "basePercent": 50,
+        "minPercent": 5
+      }
+    }
+  },
   "wish": {
     "armorClass": -4,
     "bestArmorClass": -10

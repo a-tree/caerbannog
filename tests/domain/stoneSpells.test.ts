@@ -35,6 +35,7 @@ const points = () => ({
 const CASTER: Partial<Character> = {
   ...{ class: 'Bishop', knownSpells: tables.spellLearning.spells.map(({ id }) => id) },
   ...{ mp: points(), maxMp: points() },
+  attributes: { strength: 10, iq: 15, piety: 15, vitality: 10, agility: 10, luck: 10 },
 }
 type Kind = Tables['monsters']['monsters'][number]['kind']
 const ofLevel = (count: number, kind: Kind = 'Animal') =>
@@ -77,16 +78,16 @@ function castOnce(
 
 describe('倒す呪文', () => {
   test.each([
-    ['bolatu', 0.3],
-    ['lokara', 0.18],
-    ['bakadi', 0.15],
+    ['bolatu', 0.4],
+    ['lokara', 0.6],
+    ['bakadi', 0.6],
   ])('%s は、レベル3の敵に %f の確率で防がれる', (spell, chance) => {
     const { asked } = castOnce(castAt(spell), [still(9, 1)], ofLevel(3), { withstood: [true] })
     expect(askedFor(asked, 'FoeWithstands')[0]).toBeCloseTo(chance)
   })
-  test('MOGATO は、レベル11の悪魔に45%で効き、ほかの種類には効かない', () => {
+  test('MOGATO は、悪魔だけに効き、ほかの種類には効かない', () => {
     const demon = castOnce(castAt('mogato'), [still(9, 1)], ofLevel(11, 'Demon'), { withstood: [true] })
-    expect(askedFor(demon.asked, 'FoeWithstands')[0]).toBeCloseTo(0.55)
+    expect(askedFor(demon.asked, 'FoeWithstands')[0]).toBeCloseTo(0.8)
     const beast = castOnce(castAt('mogato'), [still(9, 1)], ofLevel(1))
     expect(beast.asked.some(([kind]) => kind === 'FoeWithstands')).toBe(false)
     expect(foesOf(beast.game)?.[0]?.members).toHaveLength(1)
@@ -138,11 +139,11 @@ describe('倒す呪文', () => {
 describe('REQ-208: ROKDO', () => {
   const stunned = { hp: 9, status: 'Paralyzed', silenced: false, stunned: true }
   const plain = { hp: 9, status: 'Paralyzed', silenced: false }
-  test('レベル × 10% で防がなければ、解けにくい麻痺になる。経験値にはならない', () => {
+  test('REQ-238 の確率で防がなければ、解けにくい麻痺になる。経験値にはならない', () => {
     const { asked, events, game } = castOnce(castAt('rokdo'), [still(9, 2)], ofLevel(3), {
       withstood: [true, false],
     })
-    expect(askedFor(asked, 'FoeWithstands')[0]).toBeCloseTo(0.3)
+    expect(askedFor(asked, 'FoeWithstands')[0]).toBeCloseTo(0.2)
     expect(foesOf(game)?.[0]?.members).toEqual([{ hp: 9, status: 'Asleep', silenced: false }, stunned])
     expect(game.combat?.xp).toBe(0)
     expect(events).toContainEqual({
