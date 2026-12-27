@@ -11,7 +11,7 @@ import {
   actionItems,
   aimItems,
   allyItems,
-  allyLabel,
+  summonedLabel,
   combatSpellItems,
   commanders,
   foeGroups,
@@ -114,7 +114,7 @@ export function Combat(props: Props) {
   }
 
   const groups = foeGroups(game, tables)
-  const ally = allyLabel(game, tables)
+  const summoned = summonedLabel(game, tables)
   const members = commanders(game)
   const member = members[orders.length]
   const order = (action: CombatAction) => {
@@ -351,10 +351,10 @@ export function Combat(props: Props) {
             <li key={i}>{label}</li>
           ))}
         </ol>
-        {ally !== undefined && (
+        {summoned !== undefined && (
           <>
             <h2>味方のモンスター</h2>
-            <p>{ally}</p>
+            <p>{summoned}</p>
           </>
         )}
       </div>

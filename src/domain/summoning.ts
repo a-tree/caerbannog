@@ -1,11 +1,11 @@
 import { rollDice } from './dice.ts'
 import { combatOf } from './engagement.ts'
 import type { Game, SummonedGroup } from './game.ts'
-import { unfreezeGroup } from './pursuit.ts'
+import { regenerateGroup, unfreezeGroup } from './recovery.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import type { Effect } from './spellEffects.ts'
 
-// 召喚したモンスターの組（REQ-100, 160, 216）。階のモンスターとは別に、combat.summoned に持つ。戦うことは allies.ts
+// 召喚したモンスターの組（REQ-100, 160, 216）。階のモンスターとは別に、combat.summoned に持つ。戦うことは summonedTurns.ts
 
 /** 抽選の問いに使う、召喚した組の番号。階のモンスターパーティは 1 から */
 export const SUMMONED_PARTY = 0
@@ -13,6 +13,10 @@ export const SUMMONED_PARTY = 0
 /** 戦っている、召喚した組。倒れた者も hp 0 で含む。誰も残っていなければ undefined */
 export const summonedGroup = ({ combat }: Game): SummonedGroup | undefined =>
   combat?.summoned.find(({ members }) => members.some(({ hp }) => hp > 0))
+
+/** 召喚できない理由（REQ-216） */
+export const summonProblem = (game: Game): 'AlreadySummoned' | null =>
+  summonedGroup(game) ? 'AlreadySummoned' : null
 
 export const withSummoned = (game: Game, group: SummonedGroup): Game => ({
   ...game,
@@ -41,14 +45,15 @@ export function summon(game: Game, level: number, { kinds }: Effect<'Summon'>, c
   ])
 }
 
-/** ラウンドの終わりに、倒れた者を除き、麻痺が解けるかを判定する。敵の組の麻痺は、続く MonsterTurn で判定する */
+/** ラウンドの終わりに、倒れた者を除き、麻痺が解けるかを判定し、HP を回復させる（REQ-201, 208）。敵の組の麻痺は、続く MonsterTurn で判定する */
 export function closeSummoned(game: Game, context: Context): Accepted {
   const [group] = combatOf(game).summoned
   if (!group) return accept(game)
   const members = group.members.filter(({ hp }) => hp > 0)
   if (members.length === 0)
     return accept({ ...game, combat: { ...combatOf(game), summoned: [] } }, [
-      { type: 'AlliesGone', monsterId: group.monsterId },
+      { type: 'SummonedFell', monsterId: group.monsterId },
     ])
-  return accept(withSummoned(game, unfreezeGroup({ ...group, members }, SUMMONED_PARTY, context)))
+  const unfrozen = unfreezeGroup({ ...group, members }, SUMMONED_PARTY, context)
+  return accept(withSummoned(game, regenerateGroup(unfrozen, context)))
 }

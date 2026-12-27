@@ -71,15 +71,15 @@ const allied = (
     boss: setting.boss ?? false,
     state: { summoned: [ally] },
   })
-const alliesOf = (game: Game) => game.combat?.summoned.map(({ members }) => members.map(({ hp }) => hp))
+const summonedHps = (game: Game) => game.combat?.summoned.map(({ members }) => members.map(({ hp }) => hp))
 /** 勝ったときの、倒した組が残す宝箱 */
 const CHEST: Answers = {
   ...{ ChestTrapKind: [0], ChestGold: [2, 3], ChestGoldMultiplier: [1], ChestHasItem: [false] },
 }
 /** 敵の1体は、パーティを狙って外す */
-const foeMisses: Answers = { MonsterTargetsAlly: [false], MonsterTarget: [0] }
+const foeMisses: Answers = { MonsterTargetsSummoned: [false], MonsterTarget: [0] }
 /** 召喚した1体が先に、敵の先頭のグループの1体目を打つ */
-const allyFirst: Answers = { MonsterInitiative: [2, 9], AllyAims: [0], ClashTarget: [0] }
+const summonedFirst: Answers = { MonsterInitiative: [2, 9], SummonedAims: [0], ClashTarget: [0] }
 
 describe('REQ-100: 呼び出す', () => {
   const game = (change: Partial<Character> = {}) =>
@@ -105,7 +105,7 @@ describe('REQ-100: 呼び出す', () => {
       monsterId: ally?.monsterId,
       count: ally?.members.length,
     })
-    expect(askedFor(asked, 'AllyAims')).toEqual([])
+    expect(askedFor(asked, 'SummonedAims')).toEqual([])
     // 敵の組には加わらない
     expect(after.combat?.line).toEqual([{ monsterParty: FOE, group: 0 }])
   })
@@ -120,7 +120,7 @@ describe('REQ-100: 呼び出す', () => {
   test('どのレベルの術者でも、呼び出せる者がいる', () => {
     for (let level = 1; level <= 40; level++)
       for (const spell of ['socordi', 'bamordi'])
-        expect(alliesOf(summonWith(game({ level }), spell).game)).toHaveLength(1)
+        expect(summonedHps(summonWith(game({ level }), spell).game)).toHaveLength(1)
   })
   test('REQ-216: 呼び出した者が残っているうちは、唱えられず、MP も減らない', () => {
     const busy = allied([group(9)], group(20, ['Paralyzed'], 'm2'), { members: [CASTER] })
@@ -139,12 +139,13 @@ describe('REQ-100: 呼び出す', () => {
   })
   test('REQ-160: 戦闘を抜けると、いなくなる', () => {
     const game = allied([group(1)])
-    const { game: after } = perform(
+    const { game: after, events } = perform(
       game,
       round(DEFEND),
-      { ...foeMisses, ...allyFirst, ...CHEST, MonsterHits: [true], MonsterDamage: [8] },
+      { ...foeMisses, ...summonedFirst, ...CHEST, MonsterHits: [true], MonsterDamage: [8] },
       PLAIN,
     )
+    expect(events).toContainEqual({ type: 'SummonedLeft', monsterId: 'm2' })
     expect(after.mode).toBe('Exploration')
     expect(after.combat).toBeNull()
   })
@@ -183,18 +184,18 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
       game,
       round(DEFEND),
       {
-        ...{ MonsterInitiative: [2, 9, 9, 9], AllyAims: [1], ClashTarget: [0] },
+        ...{ MonsterInitiative: [2, 9, 9, 9], SummonedAims: [1], ClashTarget: [0] },
         ...{ MonsterHits: [true, false, false], MonsterDamage: [8] },
-        ...{ MonsterTargetsAlly: [false, false, false], MonsterTarget: [0, 0, 0] },
+        ...{ MonsterTargetsSummoned: [false, false, false], MonsterTarget: [0, 0, 0] },
         ...seen(),
       },
       PLAIN,
     )
-    expect(askedFor(asked, 'AllyAims')).toEqual([2])
+    expect(askedFor(asked, 'SummonedAims')).toEqual([2])
     expect(foesOf(after)).toHaveLength(2)
     expect(after.combat?.xp).toBe(tables.monsters.monsters.find(({ id }) => id === 'm1')?.xp)
     expect(events).toContainEqual({
-      ...{ type: 'MonstersClashed', attacker: { monsterId: 'm2', identified: true }, isAlly: true },
+      ...{ type: 'MonstersClashed', attacker: { monsterId: 'm2', identified: true }, bySummoned: true },
       ...{ target: { monsterId: 'm1', identified: true }, hits: 1, damage: 8, outcome: 'Killed' },
     })
   })
@@ -208,7 +209,7 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
       round(DEFEND),
       {
         MonsterInitiative: [2],
-        AllyAims: [0],
+        SummonedAims: [0],
         ClashTarget: [0],
         MonsterHits: [true],
         MonsterDamage: [8],
@@ -233,12 +234,12 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
       game,
       round(DEFEND),
       {
-        ...{ ...foeMisses, ...allyFirst, ...answers },
+        ...{ ...foeMisses, ...summonedFirst, ...answers },
         ...{
           MonsterHits: outcome === null || effect === 'Poison' ? [true, false] : [true],
           MonsterDamage: [1],
         },
-        ...(outcome ? { MonsterTargetsAlly: [false], MonsterTarget: [0] } : {}),
+        ...(outcome ? { MonsterTargetsSummoned: [false], MonsterTarget: [0] } : {}),
         ...(hp > 0 ? seen() : CHEST),
       },
       changed,
@@ -254,7 +255,7 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
     const { game: after } = perform(
       game,
       round(DEFEND),
-      { ...foeMisses, ...allyFirst, MonsterHits: [true, false], MonsterDamage: [1], ...seen() },
+      { ...foeMisses, ...summonedFirst, MonsterHits: [true, false], MonsterDamage: [1], ...seen() },
       changed,
     )
     expect(foesOf(after)?.[0]?.members[0]?.hp).toBe(49)
@@ -264,7 +265,7 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
     const { game: after } = perform(
       game,
       round(DEFEND),
-      { ...foeMisses, ...allyFirst, ...CHEST, MonsterHits: [true], MonsterDamage: [1] },
+      { ...foeMisses, ...summonedFirst, ...CHEST, MonsterHits: [true], MonsterDamage: [1] },
       PLAIN,
     )
     expect(after.scenario?.goal.boss?.defeated).toBe(true)
@@ -277,11 +278,13 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
     const { game: after, events } = perform(
       game,
       round(DEFEND),
-      { MonsterInitiative: [2], MonsterBreathes: [true], AllyAims: [0], ...seen() },
+      { MonsterInitiative: [2], MonsterBreathes: [true], SummonedAims: [0], ...seen() },
       changed,
     )
     expect(foesOf(after)?.map(({ members }) => members.map(({ hp }) => hp))).toEqual([[45, 45], [50]])
-    expect(typesOf(events)).toEqual(expect.arrayContaining(['AllyBreathed', 'FoesHurt']))
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'SummonedBreathed', amounts: [5, 5], killed: 0 }),
+    )
   })
   test('呪文は、敵が唱えるものと同じ表から選び、敵に当てる。唱え続けると、使うレベルが下がる', () => {
     const changed = using({ resists: [], spellImmunity: 0 }, { mageSpells: 1 })
@@ -291,12 +294,12 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
       round(DEFEND),
       {
         ...{ MonsterInitiative: [2], FoeCasts: [true], FoeSpellFavored: [false], FoeTires: [true] },
-        ...{ AllyAims: [0], ClashTarget: [1], SpellAmount: [7], ...seen() },
+        ...{ SummonedAims: [0], ClashTarget: [1], SpellAmount: [7], ...seen() },
       },
       changed,
     )
     expect(foesOf(after)?.[0]?.members.map(({ hp }) => hp)).toEqual([50, 43])
-    expect(events).toContainEqual({ type: 'AllyCast', monsterId: 'm2', spell: 'halito' })
+    expect(events).toContainEqual({ type: 'SummonedCast', monsterId: 'm2', spell: 'halito' })
     expect(after.combat?.summoned[0]?.tired).toEqual({ Mage: 1, Priest: 0 })
     expect(hpsOf(after)).toEqual([50])
   })
@@ -307,7 +310,7 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
       {
         FleeSucceeds: [false],
         ...foeMisses,
-        ...allyFirst,
+        ...summonedFirst,
         MonsterHits: [true, false],
         MonsterDamage: [8],
         ...seen(),
@@ -322,7 +325,7 @@ describe('REQ-218: 敵の打撃', () => {
   const struck = (ally: ReturnType<typeof group>, answers: Answers, changed = PLAIN) =>
     perform(allied([group(50)], ally, { using: changed }), round(DEFEND), { ...answers, ...seen() }, changed)
   const still = (statuses: readonly Status[] = ['Paralyzed']) => group(20, statuses, 'm2')
-  const aimsAtAlly: Answers = { MonsterTargetsAlly: [true], MonsterInitiative: [9], ClashTarget: [0] }
+  const aimsAtSummoned: Answers = { MonsterTargetsSummoned: [true], MonsterInitiative: [9], ClashTarget: [0] }
 
   test('決まった確率で、召喚したモンスターを打つ。パーティは傷つかない', () => {
     const {
@@ -330,19 +333,23 @@ describe('REQ-218: 敵の打撃', () => {
       asked,
       events,
     } = struck(still(), {
-      ...aimsAtAlly,
+      ...aimsAtSummoned,
       ...{ MonsterHits: [true], MonsterDamage: [8], ParalysisEnds: [false] },
     })
-    expect(askedFor(asked, 'MonsterTargetsAlly')).toEqual([rules.summon.targetPercent / 100])
-    expect(alliesOf(after)).toEqual([[12]])
+    expect(askedFor(asked, 'MonsterTargetsSummoned')).toEqual([rules.summon.targetPercent / 100])
+    expect(summonedHps(after)).toEqual([[12]])
     expect(hpsOf(after)).toEqual([50])
-    expect(events).toContainEqual(expect.objectContaining({ type: 'MonstersClashed', isAlly: false }))
+    expect(events).toContainEqual(expect.objectContaining({ type: 'MonstersClashed', bySummoned: false }))
   })
   test('全滅すると、いなくなったことを知らせ、また呼べる', () => {
     const weak = group(3, ['Paralyzed'], 'm2')
-    const { game: after, events } = struck(weak, { ...aimsAtAlly, MonsterHits: [true], MonsterDamage: [8] })
+    const { game: after, events } = struck(weak, {
+      ...aimsAtSummoned,
+      MonsterHits: [true],
+      MonsterDamage: [8],
+    })
     expect(after.combat?.summoned).toEqual([])
-    expect(events).toContainEqual({ type: 'AlliesGone', monsterId: 'm2' })
+    expect(events).toContainEqual({ type: 'SummonedFell', monsterId: 'm2' })
   })
   test('倒れた者だけが除かれる', () => {
     const { game: after } = struck(
@@ -353,9 +360,9 @@ describe('REQ-218: 敵の打撃', () => {
           { hp: 9, status: 'Paralyzed', silenced: false },
         ],
       },
-      { ...aimsAtAlly, MonsterHits: [true], MonsterDamage: [8], ParalysisEnds: [false] },
+      { ...aimsAtSummoned, MonsterHits: [true], MonsterDamage: [8], ParalysisEnds: [false] },
     )
-    expect(alliesOf(after)).toEqual([[9]])
+    expect(summonedHps(after)).toEqual([[9]])
   })
   test('パーティに狙える者がいなければ、必ず召喚したモンスターを狙う', () => {
     const game = allied([group(50)], still(), { members: [{ class: 'Ninja' }] })
@@ -370,11 +377,11 @@ describe('REQ-218: 敵の打撃', () => {
       },
       PLAIN,
     )
-    expect(alliesOf(after)).toEqual([[12]])
+    expect(summonedHps(after)).toEqual([[12]])
   })
   test('麻痺は、ほかのモンスターと同じ確率で、ラウンドの終わりに解ける', () => {
     const { game: after, asked } = struck(still(), {
-      ...{ ...miss, MonsterTargetsAlly: [false], ParalysisEnds: [true] },
+      ...{ ...miss, MonsterTargetsSummoned: [false], ParalysisEnds: [true] },
     })
     expect(askedFor(asked, 'ParalysisEnds')).toEqual([(5 * rules.wakePercent.paralyzedPerLevel) / 100])
     expect(after.combat?.summoned[0]?.members[0]?.status).toBe('Ok')
@@ -386,17 +393,151 @@ describe('REQ-218: 敵の打撃', () => {
       { MonsterBreathes: [true], MonsterInitiative: [9], Resist: [false], ParalysisEnds: [false] },
       changed,
     )
-    expect(alliesOf(after)).toEqual([[20]])
+    expect(summonedHps(after)).toEqual([[20]])
     expect(hpsOf(after)).toEqual([25])
   })
   test('HP の回復する種類は、ラウンドの終わりに、ダイスの最大まで回復する', () => {
     const changed = using({}, { regeneration: 30 })
     const { game: after } = struck(
       still(),
-      { ...miss, MonsterTargetsAlly: [false], ParalysisEnds: [false] },
+      { ...miss, MonsterTargetsSummoned: [false], ParalysisEnds: [false] },
       changed,
     )
-    expect(alliesOf(after)).toEqual([[40]])
+    expect(summonedHps(after)).toEqual([[40]])
+  })
+})
+
+describe('REQ-100, 216〜218: 決まりの境目', () => {
+  const STRONG: Partial<Character> = {
+    attributes: { strength: 18, iq: 8, piety: 5, vitality: 10, agility: 10, luck: 10 },
+  }
+  const fight = (index: number): CombatAction => ({
+    type: 'Fight',
+    target: { monsterParty: FOE, group: index },
+  })
+
+  test('REQ-217: 先頭のグループが途中で全滅しても、打撃は3番目のグループに届かない', () => {
+    const foes = [group(1), group(50, ['Paralyzed']), group(50, ['Paralyzed'])]
+    const game = allied(foes, undefined, { members: [STRONG] })
+    const { asked } = perform(
+      game,
+      round(fight(0)),
+      {
+        ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [2, 2], ...foeMisses },
+        ...{
+          MonsterInitiative: [5, 9],
+          SummonedAims: [0],
+          ClashTarget: [0],
+          MonsterHits: [false],
+          ...seen(),
+        },
+      },
+      PLAIN,
+    )
+    expect(askedFor(asked, 'SummonedAims')).toEqual([1])
+  })
+  test('REQ-91: 敵が全滅した後には唱えず、MP も減らない', () => {
+    const game = fighting([STRONG, CASTER], { groups: [group(1, ['Paralyzed'])], using: PLAIN })
+    const { game: after, events } = perform(
+      game,
+      round(fight(0), cast('socordi')),
+      { MemberInitiative: [0, 9], MemberHits: [true], MemberDamage: [2, 2], ...CHEST },
+      PLAIN,
+    )
+    expect(after.roster[1]?.mp.Mage[4]).toBe(3)
+    expect(typesOf(events)).not.toContain('Summoned')
+  })
+  test('順番の前に黙らされたら、MP は減り、何も来ない', () => {
+    const changed = using({ priestSpells: 2 })
+    const game = fighting([CASTER], { groups: [group(9)], using: changed })
+    const { game: after } = perform(
+      game,
+      round(cast('socordi')),
+      {
+        ...{ MemberInitiative: [9], MonsterInitiative: [2], FoeCasts: [true], FoeTires: [false] },
+        ...{ SpellResisted: [false], Withstands: [false], ...seen() },
+      },
+      changed,
+    )
+    expect(after.roster[0]).toMatchObject({ silenced: true })
+    expect(after.roster[0]?.mp.Mage[4]).toBe(2)
+    expect(after.combat?.summoned).toEqual([])
+  })
+  test('REQ-83: 行動できる味方がいないラウンドにも、行動する', () => {
+    const game = allied([group(50, ['Paralyzed'])])
+    const asleep: Game = { ...game, roster: game.roster.map((c) => ({ ...c, status: 'Asleep' as const })) }
+    const { game: after } = perform(
+      asleep,
+      round(),
+      {
+        MonsterInitiative: [2],
+        SummonedAims: [0],
+        ClashTarget: [0],
+        MonsterHits: [true],
+        MonsterDamage: [8],
+      },
+      PLAIN,
+    )
+    expect(foesOf(after)?.[0]?.members[0]?.hp).toBe(42)
+  })
+  test('REQ-218: 敵の打撃の麻痺・石化・首切りは、召喚したモンスターにも効く', () => {
+    const strike = (onHit: Row['onHit'], ally: ReturnType<typeof group>, answers: Answers) => {
+      const changed = using({ onHit })
+      return perform(
+        allied([group(50)], ally, { using: changed }),
+        round(DEFEND),
+        {
+          ...{ MonsterTargetsSummoned: [true], ClashTarget: [0], MonsterDamage: [1] },
+          ...{ ...answers, ...seen() },
+        },
+        changed,
+      ).game.combat?.summoned
+    }
+    const slow: Answers = { MonsterInitiative: [9, 2], MonsterHits: [true], FoeWithstands: [false] }
+    const [stiff] = strike(['Paralyze'], group(20, ['Ok'], 'm2'), { ...slow, ParalysisEnds: [false] }) ?? []
+    expect(stiff?.members[0]).toMatchObject({ hp: 19, status: 'Paralyzed' })
+    expect(strike(['Petrify'], group(20, ['Ok'], 'm2'), slow)).toEqual([])
+    const felled = { ...slow, FoeWithstands: [], MonsterFells: [true] }
+    expect(strike(['CriticalHit'], group(20, ['Ok'], 'm2'), felled)).toEqual([])
+  })
+  test('REQ-218: 敵の全体の呪文は、召喚したモンスターに当たらない', () => {
+    const changed = using({ mageSpells: 7 })
+    const { game: after } = perform(
+      allied([group(9)], group(20, ['Paralyzed'], 'm2'), { using: changed }),
+      round(DEFEND),
+      {
+        ...{ MonsterInitiative: [9], FoeCasts: [true], FoeSpellLower: [false], FoeTires: [false] },
+        ...{ SpellResisted: [false], SpellAmount: Array.from({ length: 10 }, () => 1) },
+        ...{ ParalysisEnds: [false], ...seen() },
+      },
+      changed,
+    )
+    expect(hpsOf(after)).toEqual([40])
+    expect(summonedHps(after)).toEqual([[20]])
+  })
+  test('REQ-109, 143, 160: 全滅した後に召喚したモンスターがボスを倒しても、目的は果たされ、街に戻る', () => {
+    const game = allied([group(1, ['Ok'], 'm2')], undefined, { boss: true, members: [{ hp: 1 }] })
+    const { game: after, events } = perform(
+      game,
+      round(DEFEND),
+      {
+        ...{ MonsterInitiative: [9, 2], ...foeMisses, SummonedAims: [0], ClashTarget: [0] },
+        ...{ MonsterHits: [true, true], MonsterDamage: [8, 8] },
+      },
+      PLAIN,
+    )
+    expect(after).toMatchObject({ mode: 'Town', combat: null })
+    expect(after.scenario?.goal.boss?.defeated).toBe(true)
+    expect(typesOf(events)).toContain('PartyWiped')
+  })
+  test('REQ-160: 逃げると、いなくなる', () => {
+    const { game: after } = perform(
+      allied([group(9)]),
+      { type: 'Flee' },
+      { FleeSucceeds: [true], FleeCell: [0] },
+      PLAIN,
+    )
+    expect(after).toMatchObject({ mode: 'Exploration', combat: null })
   })
 })
 
@@ -407,5 +548,5 @@ test('召喚した者がいる戦闘も、続く MonsterTurn を進められる'
     tables: PLAIN,
     dice: { ...noDice, chance: () => false },
   })
-  expect(alliesOf(after)).toEqual([[20]])
+  expect(summonedHps(after)).toEqual([[20]])
 })

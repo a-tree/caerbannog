@@ -5,7 +5,7 @@ import {
   actionItems,
   aimItems,
   allyItems,
-  allyLabel,
+  summonedLabel,
   combatSpellItems,
   commanders,
   foeGroups,
@@ -228,8 +228,8 @@ test('REQ-100, 216: 召喚したモンスターを示し、残っているうち
   const game = fighting([orcs(false, 'Ok')])
   if (!game.combat) throw new Error('戦闘でない')
   const allied: Game = { ...game, combat: { ...game.combat, summoned: [orcs(true, 'Ok', 'Paralyzed')] } }
-  expect(allyLabel(game, tables)).toBeUndefined()
-  expect(allyLabel(allied, tables)).toBe(`2 ${orc?.name} (1)`)
+  expect(summonedLabel(game, tables)).toBeUndefined()
+  expect(summonedLabel(allied, tables)).toBe(`2 ${orc?.name} (1)`)
   const caster = {
     ...character(1, '術者'),
     knownSpells: ['socordi', 'madalto'],

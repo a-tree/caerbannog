@@ -96,6 +96,21 @@ export const frontRow = (game: Game, { tables }: Pick<Context, 'tables'>): Game[
     .filter((c) => !isDown(c))
     .slice(0, tables.combat.reach.frontRow)
 
+/** 生きている者のいるグループか。ラウンドの途中では、倒した者を hp 0 で残している */
+export const hasAlive = ({ found }: FoeGroupView): boolean => found.members.some(({ hp }) => hp > 0)
+
+/** 1つのグループを差し替える */
+export const withGroup = (
+  game: Game,
+  { monsterParty, group }: Target,
+  changed: MonstersView['groups'][number],
+): Game =>
+  changeParties(game, (party) =>
+    party.id === monsterParty
+      ? { ...party, groups: party.groups.map((g, i) => (i === group ? changed : g)) }
+      : party,
+  )
+
 /** 1体の hp だけを変える */
 export const withHp = (party: MonstersView, group: number, index: number, hp: number): MonstersView => ({
   ...party,

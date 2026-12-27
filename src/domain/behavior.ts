@@ -9,13 +9,13 @@ import {
   hasMember,
   isAwake,
   pursue,
-  unfreezeGroup,
   wake,
   weakenFor,
   type MonstersView,
   type MonsterView,
 } from './pursuit.ts'
 import { canEngage, startCombat } from './engagement.ts'
+import { unfreezeGroup } from './recovery.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { around, canPass, keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'

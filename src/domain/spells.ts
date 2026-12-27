@@ -7,7 +7,9 @@ import {
   creditKill,
   engaged,
   groupsOf,
+  hasAlive,
   isBossKind,
+  withGroup,
   type FoeGroupView,
   type Target,
 } from './engagement.ts'
@@ -29,7 +31,7 @@ import {
 } from './result.ts'
 import { expose, isHidden } from './skills.ts'
 import { affectGroup, halve, type Effect, type SpellRow } from './spellEffects.ts'
-import { summon, summonedGroup } from './summoning.ts'
+import { summon, summonProblem } from './summoning.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { mapFloor } from './vision.ts'
 import { loseHp } from './wipe.ts'
@@ -108,8 +110,7 @@ export function aimProblem(
   { target: scope, effect }: SpellRow,
   { target, ally }: Aim,
 ): 'NoTarget' | 'AlreadySummoned' | AllyProblem | null {
-  // 前に呼び出した組が残っている（REQ-216）
-  if (effect.type === 'Summon') return summonedGroup(game) ? 'AlreadySummoned' : null
+  if (effect.type === 'Summon') return summonProblem(game)
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
   return scope === 'Ally' ? allyProblem(game, ally, effect) : null
 }
@@ -239,12 +240,13 @@ export function release(
   pay: () => Payment,
   context: Context,
 ): Released {
-  // もう勝っているので、抜けずに報酬を得る
-  if (row.effect.type === 'Relocate' && engaged(game).length === 0) return accept(game)
+  // もう勝っているので、抜けずに報酬を得る。召喚もしない
+  const isOver = engaged(game).length === 0
+  if (isOver && (row.effect.type === 'Relocate' || row.effect.type === 'Summon')) return accept(game)
   if (row.target === 'Ally' && allyProblem(game, aim.ally, row.effect))
     return accept(game, [{ type: 'AllyGone', character: id }])
   // 同じラウンドに、先に呼び出された
-  if (row.effect.type === 'Summon' && summonedGroup(game))
+  if (row.effect.type === 'Summon' && summonProblem(game))
     return accept(game, [{ type: 'GateClosed', character: id }])
   const foes = foesAimedAt(game, row, aim.target)
   const isAimedAtFoes = row.target === 'Foe' || row.target === 'FoeGroup' || row.target === 'AllFoes'
@@ -272,7 +274,6 @@ export function spendPoint(game: Game, member: Member, spell: string, { spellLea
   return withCharacters(game, { ...member, mp: { ...member.mp, [school]: points } })
 }
 
-const hasAlive = ({ found }: FoeGroupView): boolean => found.members.some(({ hp }) => hp > 0)
 function foesAimedAt(game: Game, { target }: SpellRow, aimed: Target | undefined): readonly FoeGroupView[] {
   if (target === 'AllFoes') return groupsOf(game).filter(hasAlive)
   const view = aimed && groupAt(game, aimed)
@@ -375,7 +376,7 @@ function revive(game: Game, member: Member, effect: Effect<'Revive'>, { dice, ta
   ])
 }
 
-/** 敵のグループごとに効果を及ぼす。召喚したモンスターの呪文（allies.ts）でも使う */
+/** 敵のグループごとに効果を及ぼす。召喚したモンスターの呪文（summonedTurns.ts）でも使う */
 export function affectFoes(
   game: Game,
   views: readonly FoeGroupView[],
@@ -386,7 +387,7 @@ export function affectFoes(
   const events: GameEvent[] = []
   let current = game
   for (const view of views) {
-    const { found, monsterParty, group } = view
+    const { found, monsterParty } = view
     const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
     const { effect } = spell
     if (effect.type === 'ArmorClass') {
@@ -399,11 +400,7 @@ export function affectFoes(
     const isBoss = isBossKind(current, monsterParty, found.monsterId)
     const aimed = { monsterParty, group: found, isBoss, foe }
     const result = affectGroup(aimed, effect, spell.target === 'Foe' ? place : null, context)
-    current = changeParties(current, (party) =>
-      party.id === monsterParty
-        ? { ...party, groups: party.groups.map((g, i) => (i === group ? result.group : g)) }
-        : party,
-    )
+    current = withGroup(current, view, result.group)
     if (result.killed > 0) current = creditKill(current, monsterParty, result.xp)
     events.push(result.event)
   }

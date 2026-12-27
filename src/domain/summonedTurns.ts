@@ -1,13 +1,14 @@
 import type { School } from '../generated/t07-spell-learning.ts'
 import type { Element } from '../generated/t09-monsters.ts'
 import { memberBeheadingChance } from './afflictions.ts'
-import { rollDice } from './dice.ts'
+import { landMonsterBlows } from './blows.ts'
 import {
-  changeParties,
   creditKill,
   engaged,
   groupsOf,
+  hasAlive,
   isBossKind,
+  withGroup,
   type FoeGroupView,
   type Target,
 } from './engagement.ts'
@@ -24,7 +25,6 @@ import { rowOf, type Tables } from './tables.ts'
 
 type MonsterRow = Tables['monsters']['monsters'][number]
 const question = { monsterParty: SUMMONED_PARTY } as const
-const hasAlive = ({ found }: FoeGroupView): boolean => found.members.some(({ hp }) => hp > 0)
 
 /** 生きている者から、無作為に1体を選ぶ。その番号（0 から） */
 const pickVictim = (members: readonly MonsterView[], monsterParty: number, { dice }: Context): number =>
@@ -33,8 +33,13 @@ const pickVictim = (members: readonly MonsterView[], monsterParty: number, { dic
     members.flatMap(({ hp }, index) => (hp > 0 ? [index] : [])),
   )
 
-/** 召喚した組の1体の行動。することも相手も、順番が来たときに決める。行動できないか、敵がいなければ、何もしない */
-export function actAsAlly(game: Game, index: number, context: Context): Accepted {
+/** 召喚した組の1体の行動。することも相手も、順番が来たときに決める。行動できないか、敵がいなければ、何もしない。inReach は、打撃の届くグループ */
+export function actAsSummoned(
+  game: Game,
+  index: number,
+  inReach: readonly Target[],
+  context: Context,
+): Accepted {
   const { dice, tables } = context
   const group = summonedGroup(game)
   const actor = group?.members[index]
@@ -42,17 +47,19 @@ export function actAsAlly(game: Game, index: number, context: Context): Accepted
   if (!group || actor?.status !== 'Ok' || actor.hp === 0 || foes.length === 0) return accept(game)
 
   const row = rowOf(tables.monsters.monsters, group.monsterId)
-  const aim = (views: readonly FoeGroupView[]) => dice.pick({ kind: 'AllyAims', ...question }, views)
+  const aim = (views: readonly FoeGroupView[]) => dice.pick({ kind: 'SummonedAims', ...question }, views)
   const spell = pickMonsterSpell(row, group.tired, SUMMONED_PARTY, context)
-  if (spell) return castAsAlly(game, group, spell, foes, aim, context)
+  if (spell) return castAsSummoned(game, group, spell, foes, aim, context)
   const { breath } = row
   if (breath && dice.chance({ kind: 'MonsterBreathes', ...question }, tables.combat.breath.percent / 100))
-    return breatheAsAlly(game, group, breath, actor.hp, aim(foes), context)
-  // 打撃は、前列の素手と同じ所まで届く
-  return strikeAsAlly(game, group, aim(foes.slice(0, tables.combat.reach.unarmed.front)), context)
+    return breatheAsSummoned(game, group, breath, actor.hp, aim(foes), context)
+  const near = foes.filter((foe) =>
+    inReach.some((other) => other.monsterParty === foe.monsterParty && other.group === foe.group),
+  )
+  return near.length === 0 ? accept(game) : strikeAsSummoned(game, group, aim(near), context)
 }
 
-function castAsAlly(
+function castAsSummoned(
   game: Game,
   group: SummonedGroup,
   { spell, school }: { readonly spell: string; readonly school: School },
@@ -62,11 +69,10 @@ function castAsAlly(
 ): Accepted {
   const row = rowOf(context.tables.spells.spells, spell)
   const views = row.target === 'AllFoes' ? foes : [aim(foes)]
-  const [only] = views
-  const isSingle = row.target === 'Foe' && only !== undefined
-  // 並び順の番号の代わりに、生きている者の何番目かを渡す
-  const victim = isSingle ? pickVictim(only.found.members, SUMMONED_PARTY, context) : 0
-  const place = isSingle ? only.found.members.slice(0, victim).filter(({ hp }) => hp > 0).length : 0
+  // 1体を狙う呪文は、グループの生きている者の何番目に当てるかを選ぶ
+  const alive = views[0]?.found.members.filter(({ hp }) => hp > 0) ?? []
+  const place =
+    row.target === 'Foe' ? context.dice.pick({ kind: 'ClashTarget', ...question }, [...alive.keys()]) : 0
   const tired = tireOf(group.tired, school, group.members, SUMMONED_PARTY, context)
   const result = affectFoes(
     withSummoned(game, { ...group, ...(tired && { tired }) }),
@@ -75,44 +81,43 @@ function castAsAlly(
     place,
     context,
   )
-  return accept(result.game, [{ type: 'AllyCast', monsterId: group.monsterId, spell }, ...result.events])
+  return accept(result.game, [{ type: 'SummonedCast', monsterId: group.monsterId, spell }, ...result.events])
 }
 
 /** 敵の1グループの、生きている全員に当たる。属性に強い敵には半分 */
-function breatheAsAlly(
+function breatheAsSummoned(
   game: Game,
   { monsterId }: SummonedGroup,
   element: Element,
   hp: number,
-  { monsterParty, group, found }: FoeGroupView,
+  view: FoeGroupView,
   { tables }: Context,
 ): Accepted {
+  const { monsterParty, found } = view
   const { resists, xp } = rowOf(tables.monsters.monsters, found.monsterId)
   const full = Math.floor(hp / tables.combat.breath.hpDivisor)
   const damage = resists.some((other) => other === element) ? halve(full) : full
   const members = found.members.map((m) => ({ ...m, hp: Math.max(0, m.hp - damage) }))
   const alive = found.members.filter((m) => m.hp > 0)
   const killed = alive.filter((m) => m.hp <= damage).length
-  const burnt = withMembers(game, { monsterParty, group }, members)
+  const burnt = withGroup(game, view, { ...found, members })
   return accept(killed > 0 ? creditKill(burnt, monsterParty, killed * xp) : burnt, [
-    { type: 'AllyBreathed', monsterId, element },
     {
-      ...{ type: 'FoesHurt', foe: nameOf(found), killed },
+      ...{ type: 'SummonedBreathed', monsterId, element, foe: nameOf(found), killed },
       amounts: alive.map((m) => Math.min(m.hp, damage)),
     },
   ])
 }
 
 const nameOf = ({ monsterId, identified }: Foe): Foe => ({ monsterId, identified })
-const withMembers = (game: Game, { monsterParty, group }: Target, members: readonly MonsterView[]): Game =>
-  changeParties(game, (party) =>
-    party.id === monsterParty
-      ? { ...party, groups: party.groups.map((g, i) => (i === group ? { ...g, members } : g)) }
-      : party,
-  )
 
-function strikeAsAlly(game: Game, summoned: SummonedGroup, view: FoeGroupView, context: Context): Accepted {
-  const { monsterParty, group, found, entry } = view
+function strikeAsSummoned(
+  game: Game,
+  summoned: SummonedGroup,
+  view: FoeGroupView,
+  context: Context,
+): Accepted {
+  const { monsterParty, found, entry } = view
   const { monsters } = context.tables.monsters
   const index = pickVictim(found.members, SUMMONED_PARTY, context)
   const row = rowOf(monsters, found.monsterId)
@@ -123,14 +128,14 @@ function strikeAsAlly(game: Game, summoned: SummonedGroup, view: FoeGroupView, c
     isBossKind(game, monsterParty, found.monsterId),
     context,
   )
-  const struck = withMembers(game, { monsterParty, group }, clash.members)
+  const struck = withGroup(game, view, { ...found, members: clash.members })
   return accept(clash.members[index]?.hp === 0 ? creditKill(struck, monsterParty, row.xp) : struck, [
-    { ...clash.event, isAlly: true, attacker: nameOf(summoned), target: nameOf(found) },
+    { ...clash.event, bySummoned: true, attacker: nameOf(summoned), target: nameOf(found) },
   ])
 }
 
 /** 敵の1体が、召喚した組の1体を打つ。どちらかが、先に行動できなくなったか、いなくなっていれば、何もしない（REQ-91） */
-export function strikeAlly(
+export function strikeSummoned(
   game: Game,
   { monsterParty, group }: Target,
   index: number,
@@ -152,7 +157,7 @@ export function strikeAlly(
     context,
   )
   return accept(withSummoned(game, { ...summoned, members: [...clash.members] }), [
-    { ...clash.event, isAlly: false, attacker: nameOf(found), target: nameOf(summoned) },
+    { ...clash.event, bySummoned: false, attacker: nameOf(found), target: nameOf(summoned) },
   ])
 }
 
@@ -175,13 +180,7 @@ function strikeMonster(
   if (!victim) throw new Error('打たれる者がいない')
   const level = attacker.hp.count
   const chance = monsterHitChance(level, row.ac + acChange, false, tables)
-  let hits = 0
-  let sum = 0
-  for (const attack of attacker.attacks) {
-    if (!dice.chance({ kind: 'MonsterHits', monsterParty }, chance)) continue
-    hits++
-    sum += rollDice(dice, { kind: 'MonsterDamage', monsterParty }, attack)
-  }
+  const { hits, damage: sum } = landMonsterBlows(attacker, monsterParty, chance, { dice })
   const damage = sum * (victim.status === 'Asleep' ? tables.combat.damage.asleepMultiplier : 1)
 
   let struck: MonsterView = { ...victim, hp: Math.max(0, victim.hp - damage) }

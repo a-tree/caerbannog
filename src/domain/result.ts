@@ -295,14 +295,24 @@ export type GameEvent =
   /** 前に呼び出した組が残っていて、呼び出せなかった */
   | { readonly type: 'GateClosed'; readonly character: number }
   /** 召喚した組が全滅した */
-  | { readonly type: 'AlliesGone'; readonly monsterId: string }
-  /** 唱えた後と、ブレスの後には、敵に起きたことが並ぶ */
-  | { readonly type: 'AllyCast'; readonly monsterId: string; readonly spell: string }
-  | { readonly type: 'AllyBreathed'; readonly monsterId: string; readonly element: Element }
-  /** モンスターどうしの打撃。isAlly は、打ったのが召喚した者か */
+  | { readonly type: 'SummonedFell'; readonly monsterId: string }
+  /** 敵がいなくなり、残っていた召喚した組が去った */
+  | { readonly type: 'SummonedLeft'; readonly monsterId: string }
+  /** 続けて、敵に起きたことが並ぶ */
+  | { readonly type: 'SummonedCast'; readonly monsterId: string; readonly spell: string }
+  /** amounts は、foe のグループの1体ごとのダメージ */
+  | {
+      readonly type: 'SummonedBreathed'
+      readonly monsterId: string
+      readonly element: Element
+      readonly foe: Foe
+      readonly amounts: readonly number[]
+      readonly killed: number
+    }
+  /** モンスターどうしの打撃。bySummoned は、打ったのが召喚した者か */
   | {
       readonly type: 'MonstersClashed'
-      readonly isAlly: boolean
+      readonly bySummoned: boolean
       readonly attacker: Foe
       readonly target: Foe
       readonly hits: number

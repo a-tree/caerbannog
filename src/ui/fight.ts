@@ -6,8 +6,8 @@ import { attackOf } from '../domain/melee.ts'
 import { isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/skills.ts'
-import { aimProblem, spellsFor, voiceProblem } from '../domain/spells.ts'
-import { summonedGroup } from '../domain/summoning.ts'
+import { spellsFor, voiceProblem } from '../domain/spells.ts'
+import { summonedGroup, summonProblem } from '../domain/summoning.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import { usableItems } from './itemMenu.ts'
@@ -40,7 +40,7 @@ export const foeGroups = (game: Game, tables: Tables): FoeGroup[] =>
     label: groupLabel(found, game, tables),
   }))
 /** 召喚したモンスターの組。いなければ undefined */
-export function allyLabel(game: Game, tables: Tables): string | undefined {
+export function summonedLabel(game: Game, tables: Tables): string | undefined {
   const group = summonedGroup(game)
   return group && groupLabel(group, game, tables)
 }
@@ -53,7 +53,7 @@ export const combatSpellItems = (game: Game, caster: Member, page: string, table
   spellItems(caster, 'Combat', page, tables).map((item) => {
     const row = rowOf(tables.spells.spells, item.id)
     if (item.disabled !== undefined || row.effect.type !== 'Summon') return item
-    return { ...item, disabled: disabledBy(aimProblem(game, row, {})) }
+    return { ...item, disabled: disabledBy(summonProblem(game)) }
   })
 
 export type Orders = Extract<CombatCommand, { type: 'ResolveRound' }>['actions']

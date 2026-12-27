@@ -127,7 +127,7 @@ export type Question =
   // monsterParty は、行動する者の組。召喚した組なら 0（summoning.ts の SUMMONED_PARTY）
   | { readonly kind: 'SummonedKind' }
   | {
-      readonly kind: 'MonsterTargetsAlly' | 'AllyAims' | 'ClashTarget' | 'MonsterFells'
+      readonly kind: 'MonsterTargetsSummoned' | 'SummonedAims' | 'ClashTarget' | 'MonsterFells'
       readonly monsterParty: number
     }
   | { readonly kind: 'FleeSucceeds' }
