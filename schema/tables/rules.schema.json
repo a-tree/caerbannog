@@ -617,7 +617,9 @@
         "minPercent",
         "maxPercent",
         "breathWear",
-        "charmedArmorClass"
+        "charmedArmorClass",
+        "charmBasePercent",
+        "charmBreakPercent"
       ],
       "properties": {
         "basePercent": {
@@ -643,6 +645,18 @@
           "type": "integer",
           "minimum": 0,
           "description": "魅了された敵の、打撃を受けるときに悪くなる AC"
+        },
+        "charmBasePercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "KATU の、術者と相手のレベルが同じときの確率。basePercent の代わりに使う"
+        },
+        "charmBreakPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "魅了された敵が、打撃でダメージを受けたときに解ける確率"
         }
       }
     },

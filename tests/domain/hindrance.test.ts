@@ -14,6 +14,7 @@ import {
   foesOf,
   group,
   HERO,
+  holding,
   hpsOf,
   miss,
   party,
@@ -27,6 +28,8 @@ import {
   type Row,
 } from './fights.ts'
 import { freeze, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
+import { summonedGroup } from '../../src/domain/summoning.ts'
+import { barrierLines, foeGroups } from '../../src/ui/fight.ts'
 import { floorOf, scenarioWithMonsters, walkIn } from './walks.ts'
 
 // 妨害の呪文（REQ-219〜229、INV-32）: CORTU、BACORTU、PALIOS、KANTIOS、KATU、HAKANIDO
@@ -239,8 +242,8 @@ describe('KANTIOS（REQ-225）', () => {
 
 describe('戦闘の KATU（REQ-226）', () => {
   test.each([
-    [6, 0.6],
-    [1, 0.35],
+    [6, 0.4],
+    [1, 0.15],
     [30, 0.95],
   ])('レベル %i の術者なら、レベル4の敵に %d の確率で効く', (level, chance) => {
     const game = fighting([{ ...CASTER, level }], { groups: [group(30)], using: PLAIN })
@@ -295,16 +298,16 @@ describe('HAKANIDO（REQ-228）', () => {
       ...{ MonsterTarget: [0, 0], MonsterInitiative: [9, 9], MonsterHits: [false, false] },
     }
     const once = perform(duel(using, {}, foes), round(castAt('hakanido')), answers, using).game
-    expect(memberOf(once)?.sapped?.levels).toBe(2)
+    expect(memberOf(once)?.sapped?.levels).toBe(3)
     expect(memberOf(once, 1)?.sapped).toBeUndefined()
     const twice = perform(withPhase(once, INPUT), round(castAt('hakanido')), answers, using).game
-    expect(memberOf(twice)?.sapped?.levels).toBe(4)
+    expect(memberOf(twice)?.sapped?.levels).toBe(6)
   })
   test.each([
     [2, false],
     [1, true],
   ])('レベル2の呪文を使う敵は、%i 下がると、唱えようとするか: %s', (levels, tries) => {
-    const using = foe({ mageSpells: 2, priestSpells: 0 })
+    const using = foe({ mageSpells: 2 })
     const game = duel(using, {}, [withMember({ sapped: { levels, remainingTurns: 5 } })])
     const answers = { ...miss, ...seen(), ...(tries ? { FoeCasts: [false] } : {}) }
     const { asked } = perform(game, round(DEFEND), answers, using)
@@ -344,7 +347,7 @@ describe('移動画面の KATU（REQ-227）', () => {
     const { game: after, events, asked } = perform(game, inField('katu'), { FoeCharmed: [true] }, PLAIN)
     const level = Math.max(4, PLAIN.monsters.monsters.find(({ id }) => id === 'm2')?.hp.count ?? 0)
     expect(askedFor(asked, 'FoeCharmed')).toHaveLength(1)
-    expect(askedFor(asked, 'FoeCharmed')[0]).toBeCloseTo(0.5 + 0.05 * (6 - level))
+    expect(askedFor(asked, 'FoeCharmed')[0]).toBeCloseTo(0.3 + 0.05 * (6 - level))
     expect(floorOf(after).monsters[0]).toMatchObject({ friendly: true, mode: 'IdleWandering' })
     expect(events).toContainEqual({ type: 'PartyCharmed', outcome: 'Befriended', seen: true })
   })
@@ -355,9 +358,10 @@ describe('移動画面の KATU（REQ-227）', () => {
   })
   test('ボスのいる組には、効かない', () => {
     const { game } = walking({ boss: true, letter: rules.boss.letter })
-    const { game: after, asked } = perform(game, inField('katu'), {}, PLAIN)
+    const { game: after, events, asked } = perform(game, inField('katu'), {}, PLAIN)
     expect(askedFor(asked, 'FoeCharmed')).toEqual([])
     expect(floorOf(after).monsters[0]?.friendly).toBe(false)
+    expect(events).toContainEqual({ type: 'PartyCharmed', outcome: 'Immune', seen: true })
   })
   test('もともと友好的なら、怒らせない', () => {
     const { game } = walking({ friendly: true })
@@ -381,7 +385,7 @@ describe('移動画面の BACORTU、KANTIOS、HAKANIDO（REQ-229）', () => {
   }
   test.each(spells)('%s は短ターン続き、唱えたターンも数える', (spell) => {
     const { game } = walking()
-    const { game: after } = perform(game, inField(spell), open[spell] ?? {}, PLAIN)
+    const { game: after } = perform(game, inField(spell), open[spell] ?? {}, foe({ mageSpells: 3 }))
     expect(leftOf(after)).toBe(short)
     expect(leftOf(monstersAct(after).game)).toBe(short - 1)
     expect(floorOf(after).monsters[0]?.mode).toBe('Hostile')
@@ -414,4 +418,198 @@ describe('移動画面の BACORTU、KANTIOS、HAKANIDO（REQ-229）', () => {
     expect(memberOf(later)).toMatchObject({ distracted: 2, sapped: { levels: 2, remainingTurns: 2 } })
     expect(foesOf(after)?.[0]?.fizzled).toBeUndefined()
   })
+})
+
+// --- レビューを受けて足したもの
+
+describe('REQ-223: 壁と場を重ねて張らない', () => {
+  test.each([
+    [3, 'foeScreen'],
+    [5, 'partyFizzle'],
+  ] as const)('レベル%i: 同じラウンドに2体が選んでも、張るのは1体だけ', (mageSpells, key) => {
+    const using = foe({ mageSpells })
+    const answers: Answers = {
+      ...{ FoeCasts: [true, true], FoeSpellLower: [false, false], FoeSpellBarrier: [true, true] },
+      ...{ FoeTires: [false], MonsterInitiative: [2, 3], ...seen() },
+    }
+    const game = duel(using, {}, [withMember({}, 2)])
+    const { game: after, events } = perform(game, round(DEFEND), answers, using)
+    expect(after.combat?.barriers[key]).toBe(4)
+    expect(typesOf(events).filter((type) => type === 'FoeSpellCast')).toHaveLength(1)
+  })
+  test('パーティに場があれば、BACORTU を選ばない', () => {
+    const using = foe({ mageSpells: 5 })
+    const answers = foeCasts({
+      ...{ FoeSpellLower: [false], FoeSpellFavored: [true], SpellResisted: [false] },
+      SpellAmount: [1, 1, 1, 1, 1, 1],
+    })
+    const game = duel(using, barriers({ partyFizzle: 1 }))
+    expect(askedFor(perform(game, round(DEFEND), answers, using).asked, 'FoeSpellBarrier')).toEqual([])
+  })
+})
+
+test('REQ-224: PALIOS の判定だけで場が消えても、「何も起きなかった」とは知らせない', () => {
+  const answers: Answers = { ...first, BarrierHolds: [false] }
+  const game = duel(PLAIN, barriers({ partyFizzle: 5 }))
+  const types = typesOf(perform(game, round(cast('palios')), answers, PLAIN).events)
+  expect(types).toContain('BarrierGone')
+  expect(types).not.toContain('SpellFailed')
+})
+
+test('REQ-222: 場の中でも、品は使える', () => {
+  const game = fighting([{ ...CASTER, ...holding('dios-potion'), hp: 40 }], {
+    ...{ groups: [group(30)], using: PLAIN, state: barriers({ partyFizzle: 20 }) },
+  })
+  const use: CombatAction = { type: 'Use', item: 1700, ally: 1 }
+  const answers: Answers = { ...first, SpellAmount: [5], ItemBreaks: [true] }
+  const { game: after } = perform(game, round(use), answers, PLAIN)
+  expect(hpsOf(after)).toEqual([45])
+  expect(after.combat?.barriers.partyFizzle).toBe(20)
+})
+
+describe('KANTIOS の細かい決まり（REQ-225）', () => {
+  test('気が散っていても、逃げ出せる', () => {
+    const using = foe({ flees: true })
+    const game = fighting([{ ...CASTER, level: 20 }], {
+      ...{ groups: [withMember({ distracted: 5 })], using },
+    })
+    const answers: Answers = { MonsterRunsAway: [true], MonsterInitiative: [2] }
+    expect(typesOf(perform(game, round(DEFEND), answers, using).events)).toContain('FoeRanAway')
+  })
+  test('かけ直したラウンドには、解けるかを判定しない', () => {
+    const game = duel(PLAIN, {}, [withMember({ distracted: 5 })])
+    const { asked } = perform(game, round(castAt('kantios')), { ...first, FoeWithstands: [false] }, PLAIN)
+    expect(askedFor(asked, 'DistractionEnds')).toEqual([])
+  })
+})
+
+describe('KATU の細かい決まり（REQ-226）', () => {
+  test.each([true, false])('打撃でダメージを受けると、50%% で解ける（%s）', (breaks) => {
+    const game = duel(PLAIN, {}, [withMember({ status: 'Charmed' })])
+    const answers: Answers = {
+      ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [1, 1], CharmBreaks: [breaks] },
+      ...(breaks ? {} : { CharmEnds: [false] }),
+      ...seen(),
+    }
+    const { game: after, events, asked } = perform(game, round(FIGHT), answers, PLAIN)
+    expect(askedFor(asked, 'CharmBreaks')).toEqual([0.5])
+    expect(memberOf(after)?.status).toBe(breaks ? 'Ok' : 'Charmed')
+    expect(typesOf(events).includes('FoesFreed')).toBe(breaks)
+  })
+  test('ボス自身には効かない', () => {
+    const groups = [group(30, ['Ok'], 'm2')]
+    const game = fighting([CASTER], { groups, using: PLAIN, boss: true })
+    const { game: after, asked } = perform(game, round(castAt('katu')), first, PLAIN)
+    expect(askedFor(asked, 'FoeCharmed')).toEqual([])
+    expect(memberOf(after)?.status).toBe('Ok')
+  })
+  test.each(['Asleep', 'Paralyzed'] as const)('%s の敵は、変わらない', (status) => {
+    const game = duel(PLAIN, {}, [withMember({ status })])
+    const answers = { MemberInitiative: [0], ...seen() }
+    expect(memberOf(perform(game, round(castAt('katu')), answers, PLAIN).game)?.status).toBe(status)
+  })
+})
+
+describe('HAKANIDO の細かい決まり（REQ-228）', () => {
+  test('防がれる確率は 70% まで。先に選んでいた呪文も唱えられない', () => {
+    const using = foe({ priestSpells: 1, hp: { count: 25, sides: 8, bonus: 0 } })
+    const answers: Answers = {
+      ...{ MemberInitiative: [0], FoeCasts: [true], FoeSpellTarget: [0], MonsterInitiative: [9] },
+      ...{ FoeWithstands: [false], ...seen() },
+    }
+    const { game, events, asked } = perform(duel(using), round(castAt('hakanido')), answers, using)
+    expect(askedFor(asked, 'FoeWithstands')).toEqual([0.7])
+    expect(typesOf(events)).toContain('FoeOutOfPower')
+    expect(hpsOf(game)).toEqual([50])
+  })
+  test('呪文を使わない敵には、効かない', () => {
+    const { game, asked } = perform(duel(PLAIN), round(castAt('hakanido')), first, PLAIN)
+    expect(askedFor(asked, 'FoeWithstands')).toEqual([])
+    expect(memberOf(game)?.sapped).toBeUndefined()
+  })
+})
+
+describe('召喚したモンスターと、妨害の呪文', () => {
+  const withAlly = (ally: Partial<Row>): Tables => ({
+    ...PLAIN,
+    monsters: {
+      ...PLAIN.monsters,
+      monsters: PLAIN.monsters.monsters.map((row) =>
+        row.id === 'm2'
+          ? {
+              ...{ ...row, hp: { count: 4, sides: 8, bonus: 0 }, mageSpells: 0, priestSpells: 0 },
+              ...{ breath: null, onHit: [], attacks: [{ count: 1, sides: 8, bonus: 0 }], ...ally },
+            }
+          : row,
+      ),
+    },
+  })
+  const summoned = [group(20, ['Ok'], 'm2')]
+  /** 召喚した1体が先に動き、敵はパーティを狙って外す */
+  const act: Answers = {
+    ...{ MonsterInitiative: [2, 9], SummonedAims: [0], MonsterTargetsSummoned: [false] },
+    ...{ MonsterTarget: [0], ...seen() },
+  }
+  test.each([
+    ['呪文', { mageSpells: 1 }, 7],
+    ['ブレス', { breath: 'Fire' }, 4],
+  ] as const)('REQ-220: 敵の壁は、%s を防ぐ', (_name, ally, left) => {
+    const using = withAlly(ally)
+    const game = duel(using, { ...barriers({ foeScreen: 8 }), summoned })
+    const casts = { FoeCasts: [true], FoeSpellFavored: [true], FoeTires: [false] }
+    const answers: Answers = {
+      ...{ ...act, BarrierHolds: [true], MonsterHits: [false] },
+      ...('breath' in ally ? { MonsterBreathes: [true] } : casts),
+    }
+    const { game: after } = perform(game, round(DEFEND), answers, using)
+    expect(memberOf(after)).toMatchObject({ hp: 30, status: 'Ok' })
+    expect(after.combat?.barriers.foeScreen).toBe(left)
+  })
+  test('REQ-226: 魅了された敵を打つと、当たりやすく、解けることがある', () => {
+    const using = withAlly({})
+    const chanceFor = (status: 'Ok' | 'Charmed') => {
+      const isCharmed = status === 'Charmed'
+      const game = duel(using, { summoned }, [withMember({ status })])
+      const answers: Answers = {
+        ...{ ...act, ClashTarget: [0], MonsterHits: isCharmed ? [true] : [true, false], MonsterDamage: [3] },
+        ...(isCharmed
+          ? { CharmBreaks: [true], MonsterInitiative: [2], MonsterTargetsSummoned: [], MonsterTarget: [] }
+          : {}),
+      }
+      const { game: after, asked } = perform(game, round(DEFEND), answers, using)
+      expect(summonedGroup(after)).toBeDefined()
+      expect(memberOf(after)?.status).toBe('Ok')
+      return askedFor(asked, 'MonsterHits')[0] ?? 0
+    }
+    expect(chanceFor('Charmed') - chanceFor('Ok')).toBeCloseTo(rules.hindrance.charmedArmorClass / 20)
+  })
+})
+
+test('REQ-229: 後から加わった組も、移動画面でかけた場を持ち込む', () => {
+  const { game } = walking({ mode: 'Hostile' }, {}, 1)
+  const met = perform(game, { type: 'Move', direction: 'Right', pickUp: true }, seen(), PLAIN).game
+  const { dungeon } = met
+  if (!dungeon) throw new Error('ダンジョンがない')
+  const other: MonsterParty = {
+    ...party(2, 1, FOE + 1, [{ ...group(30), fizzled: { strength: 7, remainingTurns: 3 } }]),
+  }
+  const floors = dungeon.floors.map((floor) =>
+    floor === dungeon.floors[(met.party.position?.depth ?? 1) - 1]
+      ? { ...floor, monsters: [...floor.monsters, other] }
+      : floor,
+  )
+  const waiting = { ...met, dungeon: { ...dungeon, floors }, phase: { kind: 'JoinPhase' } } as const
+  const { dice } = queuedDice({})
+  const joined = advance(freeze(waiting), { rules, tables: PLAIN, dice, createDungeon: noDungeon }).game
+  expect(joined.combat?.line.at(-1)).toEqual({ monsterParty: FOE + 1, group: 0, fizzle: 7 })
+  expect(floorOf(joined).monsters.at(-1)?.groups[0]?.fizzled).toBeUndefined()
+})
+
+test('REQ-219〜229: 効いているものを、画面に示す', () => {
+  const line = [{ monsterParty: FOE, group: 0, fizzle: 3 }]
+  const state = { line, ...barriers({ partyScreen: 1, foeScreen: 1 }) }
+  const members = withMember({ distracted: 5 }, 2)
+  const game = duel(PLAIN, state, [members])
+  expect(barrierLines(game)).toEqual(['敵: 魔法の壁', 'パーティ: 魔法の壁'])
+  expect(foeGroups(game, PLAIN)[0]?.label).toMatch(/気が散っている 2 呪文を妨げる場$/)
 })

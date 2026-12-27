@@ -56,7 +56,16 @@ export function summonedLabel(game: Game, tables: Tables): string | undefined {
 }
 function groupLabel(group: ReturnType<typeof groupsOf>[number]['found'], game: Game, tables: Tables): string {
   const able = group.members.filter(({ status }) => status === 'Ok').length
-  return `${group.members.length} ${foeName(group, game, tables)} (${able})`
+  const count = (label: string, has: (member: (typeof group.members)[number]) => boolean) => {
+    const found = group.members.filter(has).length
+    return found > 0 ? ` ${label} ${found}` : ''
+  }
+  const hindered = [
+    count('魅了', ({ status }) => status === 'Charmed'),
+    count('気が散っている', ({ distracted }) => distracted !== undefined),
+    count('魔力低下', ({ sapped }) => sapped !== undefined),
+  ].join('')
+  return `${group.members.length} ${foeName(group, game, tables)} (${able})${hindered}`
 }
 /** 戦闘で唱える呪文の選択肢。前に呼び出した組が残っていれば、召喚を選べなくする（REQ-216） */
 export const combatSpellItems = (game: Game, caster: Member, page: string, tables: Tables): MenuItem[] =>

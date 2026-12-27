@@ -5,12 +5,14 @@ import { rowOf, type Tables } from './tables.ts'
 
 // 魔法の壁（CORTU）と、呪文を妨げる場（BACORTU）。REQ-219〜224。式は docs/design/combat.md
 
-/** 強さ strength が、レベル level の相手に勝つ確率（0〜1）。KATU の効く確率にも使う */
-export function hindranceChance(strength: number, level: number, { hindrance }: Context['rules']): number {
-  const { basePercent, percentPerLevel, minPercent, maxPercent } = hindrance
-  const percent = basePercent + percentPerLevel * (strength - level)
-  return Math.min(maxPercent, Math.max(minPercent, percent)) / 100
+/** 強さ strength が、レベル level の相手に勝つ確率（0〜1）。base は、同じレベルのときの % */
+function contest(strength: number, level: number, base: number, { hindrance }: Context['rules']): number {
+  const { percentPerLevel, minPercent, maxPercent } = hindrance
+  return Math.min(maxPercent, Math.max(minPercent, base + percentPerLevel * (strength - level))) / 100
 }
+/** レベル casterLevel の者の KATU が、レベル level の相手に効く確率（REQ-226, 227） */
+export const charmChance = (casterLevel: number, level: number, rules: Context['rules']): number =>
+  contest(casterLevel, level, rules.hindrance.charmBasePercent, rules)
 
 export const spellLevelOf = (spell: string, { spellLearning }: Tables): number =>
   rowOf(spellLearning.spells, spell).level
@@ -32,7 +34,7 @@ export interface Force {
 }
 
 /** 強さを判定して、弱める。keep は、残りの強さを Game に戻す */
-function test(
+function withstand(
   game: Game,
   barrier: BarrierName,
   strength: number,
@@ -41,7 +43,10 @@ function test(
   { dice, rules }: Context,
 ): Withstood {
   if (strength === 0) return { ...accept(game), held: false }
-  const held = dice.chance({ kind: 'BarrierHolds' }, hindranceChance(strength, level, rules))
+  const held = dice.chance(
+    { kind: 'BarrierHolds' },
+    contest(strength, level, rules.hindrance.basePercent, rules),
+  )
   const left = Math.max(0, strength - wear)
   const told = barrier === 'PartyFizzle' || barrier === 'FoeFizzle' ? 'SpellFizzled' : 'ScreenHeld'
   return {
@@ -72,7 +77,14 @@ export const raise = (game: Game, key: keyof Barriers, level: number): Accepted 
 
 /** 壁か、パーティにかかった場を、呪文かブレスが受ける */
 export const testBarrier = (game: Game, key: keyof Barriers, force: Force, context: Context): Withstood =>
-  test(game, NAMES[key], combatOf(game).barriers[key], force, (left) => withBarrier(game, key, left), context)
+  withstand(
+    game,
+    NAMES[key],
+    combatOf(game).barriers[key],
+    force,
+    (left) => withBarrier(game, key, left),
+    context,
+  )
 
 /** 1つのグループの、並びの中の持ち物を変える */
 export function changeLine(
@@ -98,7 +110,7 @@ export const testFizzle = (
   force: Force,
   context: Context,
 ): Withstood =>
-  test(
+  withstand(
     game,
     'FoeFizzle',
     entry.fizzle ?? 0,

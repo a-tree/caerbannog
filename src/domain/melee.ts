@@ -107,3 +107,15 @@ export function reachChance(groupNumber: number, index: number, { combat: { reac
 /** 魅了されている敵の、悪くなる AC（REQ-226） */
 export const charmedAc = ({ status }: MonsterView, { hindrance }: Context['rules']): number =>
   status === 'Charmed' ? hindrance.charmedArmorClass : 0
+
+/** 魅了されている敵が、打撃でダメージを受けて生き残ったとき、解けるかを判定する（REQ-226） */
+export function jolt<M extends MonsterView>(
+  struck: M,
+  damage: number,
+  monsterParty: number,
+  { dice, rules }: Pick<Context, 'dice' | 'rules'>,
+): M {
+  if (struck.status !== 'Charmed' || damage === 0 || struck.hp === 0) return struck
+  const breaks = dice.chance({ kind: 'CharmBreaks', monsterParty }, rules.hindrance.charmBreakPercent / 100)
+  return breaks ? { ...struck, status: 'Ok' } : struck
+}

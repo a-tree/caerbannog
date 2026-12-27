@@ -106,8 +106,11 @@ export type Question =
       readonly monsterParty: number
     }
   | { readonly kind: 'SpellResisted' | 'Withstands' | 'VoiceReturns'; readonly character: number }
-  // KATU が効くか、魅了が解けるか、KANTIOS が解けるか
-  | { readonly kind: 'FoeCharmed' | 'CharmEnds' | 'DistractionEnds'; readonly monsterParty: number }
+  // KATU が効くか、魅了が打たれて解けるか、ひとりでに解けるか、KANTIOS が解けるか
+  | {
+      readonly kind: 'FoeCharmed' | 'CharmBreaks' | 'CharmEnds' | 'DistractionEnds'
+      readonly monsterParty: number
+    }
   // 敵が、MAGE か PRIEST の呪文を唱えるか、そのレベルを下げるか、壁か場の呪文にするか、favored を選ぶか、誰を狙うか、疲れるか
   | {
       readonly kind:

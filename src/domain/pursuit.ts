@@ -32,6 +32,12 @@ export const pursue = (monsters: MonstersView, { x, y }: Cell): MonstersView => 
   lastSeen: { x, y },
 })
 
+/** KATU で友好的になった印を消す */
+export function uncharm(monsters: MonstersView): MonstersView {
+  const { charmed, ...rest } = monsters
+  return charmed ? rest : monsters
+}
+
 /** 最後に見た場所を忘れさせる */
 export function forget(monsters: MonstersView): MonstersView {
   const { lastSeen, ...rest } = monsters
@@ -58,6 +64,11 @@ export function clearHindrance(member: MonsterView): MonsterView {
   const { distracted, sapped, ...rest } = member
   if (member.status !== 'Charmed' && distracted === undefined && !sapped) return member
   return { ...rest, status: rest.status === 'Charmed' ? 'Ok' : rest.status }
+}
+/** 気が散っているのを戻す */
+export function refocus(member: MonsterView): MonsterView {
+  const { distracted, ...rest } = member
+  return distracted === undefined ? member : rest
 }
 /** 移動画面でかけた妨害の残りを、1ターン減らす。0 なら消す（REQ-229） */
 export function fadeHindrance(member: MonsterView): MonsterView {

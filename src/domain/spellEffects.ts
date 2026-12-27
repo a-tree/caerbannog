@@ -1,5 +1,5 @@
 import { rollDice } from './dice.ts'
-import { hindranceChance } from './barriers.ts'
+import { charmChance } from './barriers.ts'
 import type { MonstersView, MonsterView } from './pursuit.ts'
 import type { Context, Foe, GameEvent } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -97,14 +97,16 @@ function affectFoe(
     case 'Inflict':
       return inflictFoe(member, row, effect, isBoss, monsterParty, { dice, rules })
     case 'Charm': {
-      // 眠っているか麻痺している者は、そのままの方が不利なので、変えない
-      if (member.status !== 'Ok') return member
-      const chance = hindranceChance(casterLevel, row.hp.count, rules)
+      // 眠りと麻痺は、魅了に置き換えない
+      if (isBoss || member.status !== 'Ok') return member
+      const chance = charmChance(casterLevel, row.hp.count, rules)
       return dice.chance({ kind: 'FoeCharmed', monsterParty }, chance)
         ? { ...member, status: 'Charmed' }
         : member
     }
     case 'Sap': {
+      // 呪文を使わない敵には、奪うものがない
+      if (row.mageSpells + row.priestSpells === 0) return member
       if (withstands(row, effect.foeResist, monsterParty, dice)) return member
       const levels = (member.sapped?.levels ?? 0) + effect.levels
       return { ...member, sapped: { levels, remainingTurns: rules.duration.shortTurns } }
@@ -139,7 +141,10 @@ function inflictFoe(
       ? member.silenced
       : status === 'Stunned'
         ? member.stunned === true
-        : member.status === status
+        : status === 'Distracted'
+          ? // 移動画面で残りが減っていれば、かけ直して延ばす
+            member.distracted === rules.duration.shortTurns
+          : member.status === status
   // 麻痺している者は、もう眠らない
   const isDeeper = status === 'Asleep' && member.status === 'Paralyzed'
   const isImmune =
@@ -158,11 +163,17 @@ function inflictFoe(
 /** レベルによる確率で、敵が防ぐか */
 function withstands(
   { hp }: MonsterRow,
-  { basePercent, percentPerLevel }: Effect<'Inflict'>['foeResist'],
+  {
+    basePercent,
+    percentPerLevel,
+    maxPercent = 100,
+  }: Effect<'Inflict'>['foeResist'] & {
+    readonly maxPercent?: number
+  },
   monsterParty: number,
   dice: Context['dice'],
 ): boolean {
-  const percent = Math.min(100, basePercent + percentPerLevel * hp.count)
+  const percent = Math.min(maxPercent, basePercent + percentPerLevel * hp.count)
   return dice.chance({ kind: 'FoeWithstands', monsterParty }, percent / 100)
 }
 

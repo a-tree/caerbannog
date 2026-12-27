@@ -118,7 +118,7 @@ export function useItem(
   const { invoke } = heldBy(member, item, tables).definition
   const worn = wearOut(game, member, item, context)
   const result = row
-    ? aidMembers(worn.game, row, ally, character, context)
+    ? aidMembers(worn.game, row, { chosen: ally, casterLevel: member.level }, context)
     : invoke
       ? invokePower(worn.game, character, invoke, tables)
       : accept(worn.game)

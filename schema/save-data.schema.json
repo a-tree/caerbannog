@@ -1074,6 +1074,10 @@
         "friendly": {
           "type": "boolean"
         },
+        "charmed": {
+          "const": true,
+          "description": "KATU で友好的になったか（REQ-227）。戦いを仕掛けると、友好的に戻らない。そうでなければ、この項目はない"
+        },
         "boss": {
           "type": "boolean",
           "description": "最後のボスか"

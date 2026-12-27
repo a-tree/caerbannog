@@ -14,7 +14,7 @@ import {
   type Target,
 } from './engagement.ts'
 import type { Game, SummonedGroup } from './game.ts'
-import { charmedAc, monsterHitChance } from './melee.ts'
+import { charmedAc, jolt, monsterHitChance } from './melee.ts'
 import type { MonsterView } from './pursuit.ts'
 import { accept, type Accepted, type ClashOutcome, type Context, type Foe } from './result.ts'
 import { halve } from './spellEffects.ts'
@@ -139,8 +139,11 @@ function strikeAsSummoned(
     context,
   )
   const struck = withGroup(game, view, { ...found, members: clash.members })
+  const foe = nameOf(found)
+  const freed = clash.freed ? [{ type: 'FoesFreed', foe, from: 'Charmed', count: 1 } as const] : []
   return accept(clash.members[index]?.hp === 0 ? creditKill(struck, monsterParty, row.xp) : struck, [
-    { ...clash.event, bySummoned: true, attacker: nameOf(summoned), target: nameOf(found) },
+    { ...clash.event, bySummoned: true, attacker: nameOf(summoned), target: foe },
+    ...freed,
   ])
 }
 
@@ -214,8 +217,10 @@ function strikeMonster(
     struck = { ...struck, hp: 0 }
     outcome = 'Beheaded'
   }
+  const roused = jolt(struck, damage, monsterParty, { dice, rules })
   return {
-    members: members.map((m, i) => (i === index ? struck : m)),
+    members: members.map((m, i) => (i === index ? roused : m)),
+    freed: roused !== struck,
     event: { type: 'MonstersClashed' as const, hits, damage, outcome },
   }
 }

@@ -472,9 +472,9 @@
                   },
                   "foeResist": {
                     "type": "object",
-                    "description": "敵が防ぐ確率（basePercent ＋ percentPerLevel × T-09 の hp.count）",
+                    "description": "敵が防ぐ確率（basePercent ＋ percentPerLevel × T-09 の hp.count。maxPercent まで）",
                     "additionalProperties": false,
-                    "required": ["basePercent", "percentPerLevel"],
+                    "required": ["basePercent", "percentPerLevel", "maxPercent"],
                     "properties": {
                       "basePercent": {
                         "type": "integer",
@@ -485,6 +485,12 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 100
+                      },
+                      "maxPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "防ぐ確率の上限"
                       }
                     }
                   }

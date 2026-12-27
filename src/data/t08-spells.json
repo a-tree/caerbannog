@@ -1774,13 +1774,14 @@
       "duration": "Instant",
       "effect": {
         "type": "Sap",
-        "levels": 2,
+        "levels": 3,
         "foeResist": {
           "basePercent": 0,
-          "percentPerLevel": 5
+          "percentPerLevel": 5,
+          "maxPercent": 70
         }
       },
-      "summary": "敵1体の、使える呪文のレベルを 2 下げる",
+      "summary": "敵1体の、使える呪文のレベルを 3 下げる",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],
@@ -1792,7 +1793,7 @@
           "kind": "adjusted",
           "work": "Wizardry V（公式のマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
-          "note": "資料に、下がるレベルと確率はない。仮の値"
+          "note": "資料に、下がるレベルと確率はない（人間が決定、2026-12-27、Issue #108）"
         },
         {
           "fields": ["summary"],

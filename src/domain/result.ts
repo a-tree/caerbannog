@@ -302,10 +302,19 @@ export type GameEvent =
   | { readonly type: 'BarrierGone'; readonly barrier: BarrierName }
   /** 気が散っていて、呪文・ブレス・仲間を呼ぶことができなかった */
   | { readonly type: 'FoeDistracted'; readonly foe: Foe }
-  /** 移動画面で KATU をかけた結果。Already は、もともと友好的だった。seen は、見えている相手か */
+  /** HAKANIDO で魔力を奪われ、選んでいた呪文を唱えられなかった */
+  | { readonly type: 'FoeOutOfPower'; readonly foe: Foe }
+  /** 魅了か KANTIOS が解けた */
+  | {
+      readonly type: 'FoesFreed'
+      readonly foe: Foe
+      readonly from: 'Charmed' | 'Distracted'
+      readonly count: number
+    }
+  /** 移動画面で KATU をかけた結果。Immune は、ボスのいる組。Already は、もともと友好的だった。seen は、見えている相手か */
   | {
       readonly type: 'PartyCharmed'
-      readonly outcome: 'Befriended' | 'Resisted' | 'Already'
+      readonly outcome: 'Befriended' | 'Resisted' | 'Immune' | 'Already'
       readonly seen: boolean
     }
   // 召喚（REQ-100, 216〜218）。monsterId は、召喚したモンスター

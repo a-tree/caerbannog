@@ -118,7 +118,9 @@
     "minPercent": 5,
     "maxPercent": 95,
     "breathWear": 2,
-    "charmedArmorClass": 4
+    "charmedArmorClass": 4,
+    "charmBasePercent": 30,
+    "charmBreakPercent": 50
   },
   "experience": {
     "multiplier": 1

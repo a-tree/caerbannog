@@ -8,7 +8,9 @@ import {
   hasMember,
   pursue,
   strengthen,
+  uncharm,
   type MonstersView,
+  type MonsterView,
 } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { canStepInto } from './route.ts'
@@ -121,10 +123,19 @@ export const withGroup = (
   )
 
 /** 1体の hp だけを変える */
-export const withHp = (party: MonstersView, group: number, index: number, hp: number): MonstersView => ({
+export const withHp = (party: MonstersView, group: number, index: number, hp: number): MonstersView =>
+  withMember(party, group, index, { hp })
+
+/** 1体の状態を変える */
+export const withMember = (
+  party: MonstersView,
+  group: number,
+  index: number,
+  change: Partial<MonsterView>,
+): MonstersView => ({
   ...party,
   groups: party.groups.map((g, i) =>
-    i === group ? { ...g, members: g.members.map((m, j) => (j === index ? { ...m, hp } : m)) } : g,
+    i === group ? { ...g, members: g.members.map((m, j) => (j === index ? { ...m, ...change } : m)) } : g,
   ),
 })
 
@@ -137,9 +148,10 @@ export const canEngage = (floor: FloorView, party: MonstersView, position: Cell)
 /** 戦闘に入る。turn は進まない。surprised なら、最初のラウンドは敵が行動しない */
 export function startCombat(game: Game, id: number, surprised: boolean, context: Context): Accepted {
   const { position, floor } = placeOf(game)
-  const wasFriendly = floor.monsters.some((party) => party.id === id && party.friendly)
+  // KATU で友好的にした組は、戦いを仕掛けたら戻さない（REQ-159）
+  const wasFriendly = floor.monsters.some((party) => party.id === id && party.friendly && !party.charmed)
   const met = changeParties(game, (party) =>
-    party.id === id ? { ...pursue(strengthen(party), position), friendly: false } : party,
+    party.id === id ? { ...pursue(uncharm(strengthen(party)), position), friendly: false } : party,
   )
   const revealed = dropMasopic(met)
   const started: Game = {

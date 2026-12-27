@@ -15,7 +15,7 @@ import {
   escapeCombat,
   leaveCombat,
   startCombat,
-  withHp,
+  withMember,
   withoutFallen,
   type Target,
 } from './engagement.ts'
@@ -23,7 +23,15 @@ import { memberOf } from './equipment.ts'
 import { fleeCells, fleePercent, oddsOf, outmatches } from './flee.ts'
 import { advanceGroups, chooseFoeAction, performFoeAction } from './foes.ts'
 import type { Game } from './game.ts'
-import { attackOf, charmedAc, delayOf, memberHitChance, monsterHitChance, reachChance } from './melee.ts'
+import {
+  attackOf,
+  charmedAc,
+  delayOf,
+  jolt,
+  memberHitChance,
+  monsterHitChance,
+  reachChance,
+} from './melee.ts'
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
@@ -59,7 +67,7 @@ import {
   currentArmorClass,
   currentAttacks,
   orderProblem,
-  regainVoices,
+  endAfflictions,
   type SpellOrder,
 } from './spells.ts'
 import { closeSummoned, SUMMONED_PARTY, summonedGroup } from './summoning.ts'
@@ -315,14 +323,17 @@ function strike(
     { dice, tables },
   )
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
+  const { status } = jolt({ ...target, hp }, damage, monsterParty, { dice, rules })
+  const freed = status !== target.status
   const struck = accept(
     changeParties(stabs ? expose(game, id) : game, (other) =>
-      other === party ? withHp(party, group, target.index, hp) : other,
+      other === party ? withMember(party, group, target.index, { hp, status }) : other,
     ),
     [
       ...(stabs ? [{ type: 'Backstabbed' as const, character: id }] : []),
       { type: 'MemberAttacked', character: id, foe, hits, damage, killed: hp === 0 && !beheaded },
       ...(beheaded ? [{ type: 'FoeBeheaded' as const, character: id, foe }] : []),
+      ...(freed ? [{ type: 'FoesFreed' as const, foe, from: 'Charmed' as const, count: 1 }] : []),
     ],
   )
   return hp === 0 ? afterKill(struck, party, row.xp) : struck
@@ -449,13 +460,13 @@ function bite(
   ])
 }
 
-/** 声が戻る判定をして、倒した者を除き、敵が残っていなければ勝利に、残っていれば敵の HP を回復し、グループを前進させる（REQ-89, 201, 206）。before は、ラウンドの初めの状態。全滅していないことを、呼ぶ側が確かめておく */
+/** 沈黙と妨害が解ける判定をして、倒した者を除き、敵が残っていなければ勝利に、残っていれば敵の HP を回復し、グループを前進させる（REQ-89, 201, 206）。before は、ラウンドの初めの状態。全滅していないことを、呼ぶ側が確かめておく */
 export function closeRound(game: Game, before: Game, context: Context): Accepted {
   // 毒で倒れた者も、姿を現す（REQ-160）
   const revealed = revealDown(game)
   const goesOn = groupsOf(revealed).some(({ found }) => hasAlive(found))
   // 勝ったなら、続く MonsterTurn で判定する
-  const heard = goesOn ? regainVoices(revealed, before, context) : accept(revealed)
+  const heard = goesOn ? endAfflictions(revealed, before, context) : accept(revealed)
   const swept = sweep(heard.game)
   if (engaged(swept).length > 0) {
     const kept = closeSummoned(swept, context)

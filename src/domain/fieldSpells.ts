@@ -1,4 +1,4 @@
-import { hindranceChance } from './barriers.ts'
+import { charmChance } from './barriers.ts'
 import { inspectFrom } from './chest.ts'
 import { placeOf, type Cell, type Direction } from './cells.ts'
 import { changeParties, dropMasopic, isBossKind, shareXp } from './engagement.ts'
@@ -184,18 +184,19 @@ function befriend(
   { casterLevel, position, isSeen: seen }: Bolt,
   { dice, rules, tables }: Context,
 ): Struck {
-  const told = (outcome: 'Befriended' | 'Resisted' | 'Already') =>
+  const told = (outcome: 'Befriended' | 'Resisted' | 'Immune' | 'Already') =>
     [{ type: 'PartyCharmed', outcome, seen }] as const
   if (party.friendly) return { left: party, xp: 0, events: told('Already') }
   const level = Math.max(
     ...party.groups.map(({ monsterId }) => rowOf(tables.monsters.monsters, monsterId).hp.count),
   )
-  const chance = hindranceChance(casterLevel, level, rules)
-  if (party.boss || !dice.chance({ kind: 'FoeCharmed', monsterParty: party.id }, chance))
+  const chance = charmChance(casterLevel, level, rules)
+  if (party.boss) return { left: react(party, false, position), xp: 0, events: told('Immune') }
+  if (!dice.chance({ kind: 'FoeCharmed', monsterParty: party.id }, chance))
     return { left: react(party, false, position), xp: 0, events: told('Resisted') }
   const mode = party.mode === 'IdleAsleep' ? party.mode : 'IdleWandering'
   return {
-    left: { ...forget(party), mode, friendly: true, lostSightTurns: 0 },
+    left: { ...forget(party), mode, friendly: true, charmed: true, lostSightTurns: 0 },
     xp: 0,
     events: told('Befriended'),
   }

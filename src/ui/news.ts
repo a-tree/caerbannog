@@ -66,6 +66,8 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   SpellFizzled: true,
   BarrierGone: true,
   FoeDistracted: true,
+  FoeOutOfPower: true,
+  FoesFreed: true,
   PartyCharmed: true,
   AllyGone: true,
   ItemUsed: true,
@@ -215,6 +217,7 @@ const BARRIERS: Record<BarrierName, { readonly raised: string; readonly gone: st
 const CHARM_OUTCOMES = {
   Befriended: 'モンスターは友好的になった',
   Resisted: 'モンスターには効かなかった',
+  Immune: 'この相手を手なずけることはできない',
   Already: 'モンスターは、もともと友好的だ',
 } as const
 
@@ -362,6 +365,10 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return '呪文は場に妨げられ、かき消えた'
     case 'FoeDistracted':
       return `${targetName(event.foe)}は気が散っていて、何もできなかった`
+    case 'FoeOutOfPower':
+      return `${targetName(event.foe)}は魔力が足りず、呪文を唱えられなかった`
+    case 'FoesFreed':
+      return `${targetName(event.foe)} ${event.count}体${event.from === 'Charmed' ? 'の魅了が解けた' : 'が気を取り直した'}`
     case 'PartyCharmed':
       return event.seen ? CHARM_OUTCOMES[event.outcome] : '見えない何かに当たった'
     case 'Summoned':
