@@ -12,6 +12,7 @@ import type { Combat } from '../generated/t12-combat.ts'
 import type { Treasures } from '../generated/t13-treasures.ts'
 import type { ScenarioParts } from '../generated/t14-scenario-parts.ts'
 import type { Exploration } from '../generated/t15-exploration.ts'
+import type { Priesthood } from '../generated/t16-priesthood.ts'
 import { itemAt } from './arrays.ts'
 import type { DeepReadonly } from './game.ts'
 
@@ -31,6 +32,7 @@ export type Tables = DeepReadonly<{
   treasures: Treasures
   scenarioParts: ScenarioParts
   exploration: Exploration
+  priesthood: Priesthood
 }>
 
 /** 表から ID の行を取り出す。スキーマで全ての ID があると確かめてあるので、なければプログラムの誤り */

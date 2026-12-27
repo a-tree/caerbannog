@@ -378,7 +378,9 @@ function monsterTurn(game: Game, context: Context): Accepted {
   // 戦闘に入っても、入力を待つ状態になったので、見えている所を記録する
   const seen = game.mode === 'Exploration' ? recordSeen(acted.game, tables) : acted.game
   const next: Game =
-    seen.mode === 'Combat' && besieging(seen).length > 0 ? { ...seen, phase: { kind: 'JoinPhase' } } : seen
+    seen.mode === 'Combat' && besieging(seen, tables).length > 0
+      ? { ...seen, phase: { kind: 'JoinPhase' } }
+      : seen
   return accept(next, [
     ...woken.map((character) => ({ type: 'WokeUp' as const, character })),
     ...voiced.map((character) => ({ type: 'VoiceReturned' as const, character })),

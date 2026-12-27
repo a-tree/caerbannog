@@ -12,6 +12,7 @@ import townServices from '../../src/data/t11-town-services.json' with { type: 'j
 import combatTable from '../../src/data/t12-combat.json' with { type: 'json' }
 import treasures from '../../src/data/t13-treasures.json' with { type: 'json' }
 import exploration from '../../src/data/t15-exploration.json' with { type: 'json' }
+import priesthood from '../../src/data/t16-priesthood.json' with { type: 'json' }
 import type { Dice, Question } from '../../src/domain/dice.ts'
 import type { CombatState, Game, GameMode, Phase } from '../../src/domain/game.ts'
 import type { Tables } from '../../src/domain/tables.ts'
@@ -29,6 +30,7 @@ import type { TownServices } from '../../src/generated/t11-town-services.ts'
 import type { Combat } from '../../src/generated/t12-combat.ts'
 import type { Treasures } from '../../src/generated/t13-treasures.ts'
 import type { Exploration } from '../../src/generated/t15-exploration.ts'
+import type { Priesthood } from '../../src/generated/t16-priesthood.ts'
 import { withTestMonsters } from './bestiary.ts'
 import { testParts } from './parts.ts'
 import { character, sampleSave } from '../schema/sample.ts'
@@ -50,6 +52,7 @@ export const tables: Tables = freeze({
   treasures: treasures as Treasures,
   scenarioParts: testParts,
   exploration: exploration as Exploration,
+  priesthood: priesthood as Priesthood,
 })
 export const data = { rules, tables, createDungeon: noDungeon }
 

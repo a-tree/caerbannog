@@ -18,6 +18,7 @@ import {
 } from './pursuit.ts'
 import { canEngage, startCombat } from './engagement.ts'
 import { unfreezeGroup } from './recovery.ts'
+import { isRepelled } from './repel.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { around, canPass, keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -25,7 +26,7 @@ import { vacanciesAt } from './vacancy.ts'
 import { visibleMonsters } from './vision.ts'
 
 // 1ターンごとのモンスターの行動（REQ-74〜80, 164, 172）。順序は docs/adr/0002-game-state-transitions.md。
-// 退魔（REQ-149）は Issue #9 で足す
+// 退魔（REQ-149）の相手の見分け方は repel.ts
 
 /** MASOPIC の効きにくい種類（REQ-80）。ほかに、ボスと透明な者 */
 const KEEN_KINDS: ReadonlySet<string> = new Set(['Demon', 'Dragon'])
@@ -83,16 +84,18 @@ function actOne(
     return { party: rested, attacks: false }
   }
   const { position } = placeOf(game)
-  if (game.mode === 'Exploration' && canEngage(floor, before, position))
+  if (game.mode === 'Exploration' && canEngage(game, before, context.tables))
     return { party: rested, attacks: true }
+  const repelled = isRepelled(game, before, context.tables)
   const isFree = (to: Cell) =>
     !isSameCell(to, position) &&
+    !(repelled && isCloser(floor, before, to, position)) &&
     !monsterAt(floor, to) &&
     canPass(floor, rested, to) &&
     leavesRoom(floor, rested, to)
   const canMove = hasMember(before, ({ status }) => status === 'Ok')
   const moved = canMove
-    ? move(rested, floor, position, isFree, context)
+    ? move(rested, floor, position, { isFree, repelled }, context)
     : { party: rested, approaches: false }
   const sees = canSee(floor, moved.party, position, context.rules)
   return { party: look(before, moved, sees, game, context), attacks: false }
@@ -165,16 +168,31 @@ interface Moved {
   readonly approaches: boolean
 }
 
+/** from より to の方が、target まで歩く道が短いか。道がなければ false */
+function isCloser(floor: FloorView, from: Cell, to: Cell, target: Cell): boolean {
+  const steps = stepsTo(floor, target, (_, found) => found.has(keyOf(from)))
+  // from に着くまでに見つからないマスは、from より近くない
+  return (steps.get(keyOf(to)) ?? Infinity) < (steps.get(keyOf(from)) ?? Infinity)
+}
+
+/** 動ける所。repelled なら、退魔でパーティに近づけない（REQ-149） */
+interface Reach {
+  readonly isFree: (to: Cell) => boolean
+  readonly repelled: boolean
+}
+
 function move(
   before: MonstersView,
   floor: FloorView,
   position: Cell,
-  isFree: (to: Cell) => boolean,
+  { isFree, repelled }: Reach,
   { dice, rules }: Context,
 ): Moved {
   const sees = before.mode === 'Hostile' && canSee(floor, before, position, rules)
   // 動いて見えなくなっても、ここで見た場所へ向かえるように、先に覚える
   const party = sees ? pursue(before, position) : before
+  // 近づけない者は、回り込もうとせずに待つ
+  if (sees && repelled) return { party, approaches: false }
   const { lastSeen } = party
   const route = lastSeen && findRoute(floor, party, lastSeen, isFree)
   if (route && (sees || route.leads)) {

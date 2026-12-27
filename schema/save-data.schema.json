@@ -1078,6 +1078,10 @@
           "const": true,
           "description": "KATU で友好的になったか（REQ-227）。戦いを仕掛けると、友好的に戻らない。そうでなければ、この項目はない"
         },
+        "provoked": {
+          "const": true,
+          "description": "遠隔攻撃を受けて追っているか（REQ-241）。追うのをやめるまで、退魔が効かない。そうでなければ、この項目はない"
+        },
         "boss": {
           "type": "boolean",
           "description": "最後のボスか"

@@ -537,6 +537,7 @@ describe('破られた規則を見つける', () => {
       '壁の中の、最後に見た場所',
       (g) => Object.assign(foe(g), { mode: 'Hostile', lastSeen: { x: 0, y: 0 } }),
     ],
+    ['REQ-241', '追跡していないのに怒っている', (g) => (foe(g).provoked = true)],
     ['INV-28', '友好的な Hostile', (g) => Object.assign(foe(g), { friendly: true, mode: 'Hostile' })],
     ['INV-13', 'ほかの階にだけ割り当てのある文字の', (g) => scenario(g).letterMap.shift()],
     ['INV-13', '割り当てのない文字のモンスターパーティ', (g) => (foe(g).letter = 'Z')],

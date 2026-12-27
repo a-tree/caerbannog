@@ -35,10 +35,11 @@ export function survivorsOf(party: MonstersView): MonstersView | undefined {
   return groups.length === 0 ? undefined : { ...party, groups }
 }
 
-/** 攻撃した者を追わせる（REQ-76）。from は、パーティのいるマス */
+/** 攻撃した者を追わせる（REQ-76）。追うのをやめるまで、退魔も効かない（REQ-241）。from は、パーティのいるマス */
 export const chase = (party: MonstersView, from: Cell): MonstersView => ({
   ...pursue(uncharm(party), from),
   friendly: false,
+  provoked: true,
 })
 
 /** 攻撃で、新しく気づかれたか（REQ-75）。攻撃の前から追われていたか、起きている者がいなければ false */

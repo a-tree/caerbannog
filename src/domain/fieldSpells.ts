@@ -4,15 +4,7 @@ import { placeOf, type Cell, type Direction } from './cells.ts'
 import { changeParties, dropMasopic, isBossKind, shareXp } from './engagement.ts'
 import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
-import {
-  changeMonsters,
-  fizzleFor,
-  forget,
-  hasMember,
-  wake,
-  weakenFor,
-  type MonstersView,
-} from './pursuit.ts'
+import { changeMonsters, fizzleFor, calm, hasMember, wake, weakenFor, type MonstersView } from './pursuit.ts'
 import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { affectGroup, type SpellRow } from './spellEffects.ts'
@@ -208,7 +200,7 @@ function befriend(
     return { left: react(party, false, position), xp: 0, events: told('Resisted') }
   const mode = party.mode === 'IdleAsleep' ? party.mode : 'IdleWandering'
   return {
-    left: { ...forget(party), mode, friendly: true, charmed: true, lostSightTurns: 0 },
+    left: { ...calm(party), mode, friendly: true, charmed: true, lostSightTurns: 0 },
     xp: 0,
     events: told('Befriended'),
   }
@@ -221,5 +213,5 @@ const isAllAsleep = (party: MonstersView): boolean => !hasMember(party, ({ statu
 function react(party: MonstersView, lulls: boolean, position: Cell): MonstersView {
   if (!lulls) return chase(changeMonsters(party, wake), position)
   if (!isAllAsleep(party)) return chase(party, position)
-  return { ...forget(party), mode: 'IdleAsleep', lostSightTurns: 0 }
+  return { ...calm(party), mode: 'IdleAsleep', lostSightTurns: 0 }
 }

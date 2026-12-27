@@ -1,10 +1,10 @@
-import { placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
+import { placeOf, withFloor } from './cells.ts'
 import type { CombatState, Decree, Game, LinedGroup } from './game.ts'
 import { ableMembers, deadMembers, isDown, membersInOrder, membersOf } from './party.ts'
 import {
+  calm,
   changeMonsters,
   clearHindrance,
-  forget,
   hasMember,
   pursue,
   strengthen,
@@ -12,6 +12,7 @@ import {
   type MonstersView,
   type MonsterView,
 } from './pursuit.ts'
+import { isRepelled } from './repel.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { canStepInto } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -140,11 +141,16 @@ export const withMember = (
   ),
 })
 
-/** Hostile で、パーティのマスへ歩いて入ろうとできる者がいるか（REQ-82, 85） */
-export const canEngage = (floor: FloorView, party: MonstersView, position: Cell): boolean =>
-  party.mode === 'Hostile' &&
-  hasMember(party, ({ status }) => status === 'Ok') &&
-  canStepInto(floor, party, position)
+/** Hostile で、パーティのマスへ歩いて入ろうとできる者がいるか（REQ-82, 85）。退魔で近づけない組は除く（REQ-149） */
+export function canEngage(game: Game, party: MonstersView, tables: Tables): boolean {
+  const { position, floor } = placeOf(game)
+  return (
+    party.mode === 'Hostile' &&
+    hasMember(party, ({ status }) => status === 'Ok') &&
+    canStepInto(floor, party, position) &&
+    !isRepelled(game, party, tables)
+  )
+}
 
 /** 戦闘に入る。turn は進まない。surprised なら、最初のラウンドは敵が行動しない */
 export function startCombat(game: Game, id: number, surprised: boolean, context: Context): Accepted {
@@ -205,7 +211,7 @@ export function identify(game: Game, { dice, tables }: Context): Game {
 export function joinCombat(game: Game, { rules, tables }: Context): Accepted {
   const combat = combatOf(game)
   const groupCount = groupsOf(game).length
-  const joining = besieging(game).find(
+  const joining = besieging(game, tables).find(
     (party) => groupCount + party.groups.length <= rules.limits.enemyGroups,
   )
   if (!joining) return accept({ ...game, phase: { kind: 'Input' } })
@@ -225,7 +231,7 @@ export function joinCombat(game: Game, { rules, tables }: Context): Accepted {
     },
     accept(entered, [{ type: 'Reinforced' }]),
   )
-  const kind = besieging(joined.game).length > 0 ? 'JoinPhase' : 'Input'
+  const kind = besieging(joined.game, tables).length > 0 ? 'JoinPhase' : 'Input'
   return accept({ ...joined.game, phase: { kind } }, joined.events)
 }
 
@@ -266,10 +272,9 @@ export function enactOn(
 }
 
 /** 加われる所にいる、まだ参加していない組 */
-export function besieging(game: Game): readonly MonstersView[] {
-  const { position, floor } = placeOf(game)
-  return floor.monsters.filter(
-    (party) => !game.combat?.participants.includes(party.id) && canEngage(floor, party, position),
+export function besieging(game: Game, tables: Tables): readonly MonstersView[] {
+  return placeOf(game).floor.monsters.filter(
+    (party) => !game.combat?.participants.includes(party.id) && canEngage(game, party, tables),
   )
 }
 
@@ -301,7 +306,7 @@ export function leaveCombat(game: Game): Accepted {
     const friendly = combat.wasFriendly.includes(party.id)
     if (!isAsleep && !friendly) return party
     const mode = isAsleep ? ('IdleAsleep' as const) : ('IdleWandering' as const)
-    return { ...forget(party), mode, friendly, lostSightTurns: 0 }
+    return { ...calm(party), mode, friendly, lostSightTurns: 0 }
   })
   return shareXp({ ...left, mode: 'Exploration', combat: null }, combat.xp)
 }

@@ -502,6 +502,8 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
         report('SHAPE', `${party.id} に、倒したモンスターが残っている`)
       if (!isPassable(floor, party)) report('INV-15', `モンスターパーティ ${party.id} が通れるマスにいない`)
       if (party.friendly && party.mode === 'Hostile') report('INV-28', `友好的な ${party.id} が Hostile`)
+      if (party.provoked && party.mode !== 'Hostile')
+        report('REQ-241', `${party.id} が、追跡していないのに、遠隔攻撃に怒っている`)
       const { lastSeen } = party
       if (lastSeen && (party.mode !== 'Hostile' || !isPassable(floor, lastSeen))) {
         report('REQ-77', `${party.id} の最後に見た場所が、追跡していないのにあるか、通れないマスにある`)
