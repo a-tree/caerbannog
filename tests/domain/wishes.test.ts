@@ -21,6 +21,7 @@ import {
   type Group,
 } from './fights.ts'
 import { data, freeze, noDice, queuedDice, rules, tables } from './games.ts'
+import { floorOf } from './walks.ts'
 
 // REQ-232〜235: 願いの呪文（HAMAN、MAHAMAN、ABRIEL）
 
@@ -444,6 +445,30 @@ describe('敵への願い（REQ-235）', () => {
     const line = felled.combat?.line.map(({ felled: _, ...rest }) => rest) ?? []
     const plain = felled.combat ? { ...felled, combat: { ...felled.combat, line } } : felled
     expect(monstersAct(plain, using, { ParalysisEnds: [true, false] }).asked).toHaveLength(2)
+  })
+  test('FellFoes は、後から加わった組にも効く', () => {
+    const using = only('abriel', 'FellFoes')
+    const game = fighting([CASTER], { groups: [still(90)], joined: [group(90, ['Ok', 'Ok'])], using })
+    const [first = FOE, second = FOE + 1] = game.combat?.participants ?? []
+    if (!game.combat) throw new Error('戦闘中でない')
+    // 2組目を、まだ加わっていないことにする
+    const line = game.combat.line.filter(({ monsterParty }) => monsterParty === first)
+    const alone: Game = { ...game, combat: { ...game.combat, participants: [first], line } }
+    const joinOne = (from: Game) => {
+      const waiting: Game = { ...from, phase: { kind: 'JoinPhase' } }
+      return advance(freeze(waiting), { ...data, tables: using, dice: noDice })
+    }
+    const stateOf = ({ game: now }: ReturnType<typeof joinOne>) => [
+      now.combat?.line.find(({ monsterParty }) => monsterParty === second)?.felled,
+      floorOf(now)
+        .monsters.find(({ id }) => id === second)
+        ?.groups[0]?.members.map(({ status }) => status),
+    ]
+    expect(stateOf(joinOne(alone))).toEqual([undefined, ['Ok', 'Ok']])
+    const cast = perform(alone, round(ABRIEL), { ...QUIET, WishGranted: [0] }, using).game
+    const joined = joinOne(cast)
+    expect(stateOf(joined)).toEqual([true, ['Paralyzed', 'Paralyzed']])
+    expect(typesOf(joined.events)).toEqual(['Reinforced', 'FoesFelled'])
   })
   test('SummonDemon は、術者のレベルによらず、最も強い悪魔を呼び出す', () => {
     const using = only('abriel', 'SummonDemon')

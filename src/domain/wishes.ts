@@ -174,7 +174,10 @@ export function grantWish(
       )
       // もう麻痺していても、解けなくなるので知らせる
       return accept(
-        groups.reduce((now, view) => changeLine(now, view, (e) => ({ ...e, felled: true })), felled.game),
+        groups.reduce<Game>((now, view) => changeLine(now, view, (e) => ({ ...e, felled: true })), {
+          ...felled.game,
+          combat: { ...combatOf(felled.game), fellsNewcomers: true },
+        }),
         groups.map(({ found }) => ({ type: 'FoesFelled', foe: nameOf(found) })),
       )
     }

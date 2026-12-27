@@ -66,6 +66,7 @@ const combat: CombatState = {
   acChanges: [],
   hasted: [],
   risen: [],
+  fellsNewcomers: false,
   barriers: { partyScreen: 0, partyFizzle: 0, foeScreen: 0 },
   drained: [],
   surprised: false,

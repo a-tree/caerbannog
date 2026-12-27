@@ -378,6 +378,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             acChanges: [],
             hasted: [],
             risen: [],
+            fellsNewcomers: false,
             surprised: false,
             line: combat.participants.flatMap((id) =>
               Array.from({ length: model.monsters.get(id)?.hp ?? 0 }, (_, group) => ({

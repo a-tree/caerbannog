@@ -172,6 +172,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       acChanges: [],
       hasted: [],
       risen: [],
+      fellsNewcomers: false,
       barriers: { partyScreen: 0, partyFizzle: 0, foeScreen: 0 },
       drained: [],
       surprised,
@@ -207,16 +208,29 @@ export function joinCombat(game: Game, { rules }: Context): Accepted {
     (party) => groupCount + party.groups.length <= rules.limits.enemyGroups,
   )
   if (!joining) return accept({ ...game, phase: { kind: 'Input' } })
+  const fells = combat.fellsNewcomers
+  const enter = (party: MonstersView): MonstersView => {
+    const entered = strengthen(party)
+    return fells ? changeMonsters(entered, (m) => ({ ...m, status: 'Paralyzed' })) : entered
+  }
   const joined: Game = {
-    ...changeParties(game, (party) => (party === joining ? strengthen(party) : party)),
+    ...changeParties(game, (party) => (party === joining ? enter(party) : party)),
     combat: {
       ...combat,
       participants: [...combat.participants, joining.id],
-      line: [...combat.line, ...lineOf(joining)],
+      line: [
+        ...combat.line,
+        ...lineOf(joining).map((entry) => (fells ? { ...entry, felled: true as const } : entry)),
+      ],
     },
   }
   const kind = besieging(joined).length > 0 ? 'JoinPhase' : 'Input'
-  return accept({ ...joined, phase: { kind } }, [{ type: 'Reinforced' }])
+  const felled = fells
+    ? joining.groups.map(({ monsterId, identified }) => ({
+        ...{ type: 'FoesFelled' as const, foe: { monsterId, identified } },
+      }))
+    : []
+  return accept({ ...joined, phase: { kind } }, [{ type: 'Reinforced' }, ...felled])
 }
 
 /** 加われる所にいる、まだ参加していない組 */

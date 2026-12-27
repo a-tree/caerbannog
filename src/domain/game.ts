@@ -73,6 +73,8 @@ export interface CombatState {
   /** PONTI で、打撃の回数が増えた者。1回分ごとに1つ並ぶ */
   readonly hasted: readonly number[]
   readonly barriers: Barriers
+  /** 願いで、敵を行動不能にしたか。後から加わる敵にも効く（REQ-234） */
+  readonly fellsNewcomers: boolean
   /** このラウンドに、願いで生き返った者。次のラウンドまで行動せず、前から狙っていた打撃も受けない（REQ-91） */
   readonly risen: readonly number[]
   /** この戦闘で、レベルを下げられた者（REQ-197） */
