@@ -8,12 +8,12 @@
   "properties": {
     "goals": {
       "type": "array",
-      "description": "目的。今はボスのいないものだけ。ボスのいる目的は、T-09 と戦闘ができてから足す",
+      "description": "目的。ボスのいるものと、いないものがある",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "request", "fulfilled", "treasure", "sources"],
+        "required": ["id", "name", "request", "fulfilled", "treasure", "boss", "sources"],
         "properties": {
           "id": {
             "type": "string",
@@ -51,6 +51,52 @@
               }
             ],
             "description": "手に入れる宝（treasures の ID）。なければ null"
+          },
+          "boss": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["monster", "letter", "minions"],
+                "properties": {
+                  "monster": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9-]+$",
+                    "description": "ボスのモンスターの ID（T-09）。階の編成と召喚には使わない（REQ-246）"
+                  },
+                  "letter": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]$",
+                    "description": "移動画面でボスの組を表す文字。どの階の編成にも割り当てない（INV-13）。変えても、作成済みの形状の文字は変わらない"
+                  },
+                  "minions": {
+                    "type": "object",
+                    "description": "手下のグループ。ボスとは違う種類にする",
+                    "additionalProperties": false,
+                    "required": ["monster", "count"],
+                    "properties": {
+                      "monster": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[a-z0-9-]+$",
+                        "description": "モンスターの ID（T-09）"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9,
+                        "description": "数。ABRIEL は、この数まで復活させる（REQ-245）"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "目的となるボス。いなければ null"
           },
           "sources": {
             "$ref": "#/$defs/Sources"

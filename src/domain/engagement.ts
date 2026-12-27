@@ -186,6 +186,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       xp: 0,
       beaten: [],
       fallen: [],
+      bossWished: false,
     },
   }
   return accept(identify(started, context), [{ type: 'CombatStarted', surprised }, ...revealed.events])

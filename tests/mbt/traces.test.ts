@@ -646,10 +646,13 @@ function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { d
   return { dice: { chance, pick, roll: unexpected } }
 }
 
+/** モデルのボスの番号 */
+const BOSS = 4
 /**
  * 実装とモデルの違いのため、比べられない monsterTurn か。違いは次のとおり
  * - モデルのドアは、マスを占めない。実装では、隣の部屋まで1ターン多くかかる
  * - 見失った相手は、モデルでは今の居場所へ、実装では最後に見た場所へ向かう（ADR 0002）
+ * - 気づいていないボスは、モデルでは徘徊し、実装では目的の場所で待つ（REQ-243）
  * - ほかの組にふさがれた相手は、モデルではその場で待ち、実装では同じ近さのマスへ回り込む
  */
 function isIncomparable({ game }: ModelState, { picks }: ModelState): boolean {
@@ -672,6 +675,7 @@ function isIncomparable({ game }: ModelState, { picks }: ModelState): boolean {
     if (mode.tag === 'Hostile') {
       return (!dazed && isBlocked(position)) || side !== sideOf(game.position.x)
     }
+    if (id === BOSS) return true
     return sideOf(position.x + (picks.wanders.get(id)?.[0] ?? 0)) !== side
   })
 }

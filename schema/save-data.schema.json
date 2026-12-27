@@ -1084,7 +1084,7 @@
         },
         "boss": {
           "type": "boolean",
-          "description": "最後のボスか"
+          "description": "最後のボスのいる組か。ボスが倒れたら、残った手下の組は false になる（REQ-244）"
         },
         "lostSightTurns": {
           "type": "integer",

@@ -146,7 +146,7 @@ export type GameEvent =
   /** イベントB（REQ-105） */
   | { readonly type: 'RepeatableEventOccurred'; readonly definitionId: string }
   | { readonly type: 'WarpRegistered'; readonly warp: string }
-  /** 目的の場所で、目的を果たした（REQ-187） */
+  /** 目的の場所に着くか、ボスを倒して、目的を果たした（REQ-187, 244） */
   | { readonly type: 'GoalFulfilled' }
   /** 目的の場所に着いたが、必要なものが揃っていない */
   | { readonly type: 'GoalIncomplete' }
@@ -307,6 +307,11 @@ export type GameEvent =
   | { readonly type: 'ArmorPerfected'; readonly armorClass: number }
   /** 敵のグループの呪文無効化がなくなった */
   | { readonly type: 'FoesStripped'; readonly foe: Foe }
+  // ボスの ABRIEL（REQ-245）。全員の沈黙は Silenced で知らせる
+  | { readonly type: 'DemonJoined'; readonly foe: Foe }
+  | { readonly type: 'BossArmored'; readonly foe: Foe; readonly armorClass: number }
+  | { readonly type: 'BossHealed'; readonly foe: Foe; readonly amount: number }
+  | { readonly type: 'MinionsRose'; readonly foe: Foe; readonly count: number }
   /** 冒険の間か、決まったターンの間、続く */
   | { readonly type: 'SpellLasts'; readonly spell: string }
   /** 続いていた効果の、期限が来た（REQ-94） */

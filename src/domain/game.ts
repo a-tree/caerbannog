@@ -93,6 +93,8 @@ export interface CombatState {
   readonly beaten: readonly number[]
   /** 倒した組。全ての敵を倒したら、報酬になる（REQ-89） */
   readonly fallen: readonly FallenParty[]
+  /** この戦闘で、ボスが ABRIEL を唱えたか（REQ-142） */
+  readonly bossWished: boolean
 }
 
 /** 戦闘で倒したモンスターパーティの、いたマスと文字 */

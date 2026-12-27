@@ -33,7 +33,7 @@ export function createScenario(context: Pick<Context, 'dice' | 'rules' | 'tables
   const { dice, rules, tables } = context
   const { warpDestinations } = tables.scenarioParts
   const goal = dice.pick({ kind: 'ScenarioGoal' }, tables.scenarioParts.goals)
-  const { keyItems, events, conditions, goalNeeds } = createConditions(context)
+  const { keyItems, events, conditions, goalNeeds } = createConditions(goal.boss === null, context)
   const warps = dice.roll({ kind: 'WarpCount' }, rules.scenario.minWarps, rules.scenario.maxWarps)
   const floorCount = dice.roll({ kind: 'FloorCount' }, rules.floor.minCount, rules.floor.maxCount)
   return {
@@ -42,7 +42,7 @@ export function createScenario(context: Pick<Context, 'dice' | 'rules' | 'tables
     goal: {
       definitionId: goal.id,
       requires: goalNeeds,
-      boss: null,
+      boss: goal.boss && { monsterId: goal.boss.monster, defeated: false },
       treasure: goal.treasure === null ? null : { definitionId: goal.treasure, taken: false },
     },
     letterMap: createLetterMap(floorCount, context),
@@ -55,8 +55,14 @@ export function createScenario(context: Pick<Context, 'dice' | 'rules' | 'tables
   }
 }
 
-/** 通行条件と、それに要る品とイベント。どの条件にも、そこで初めて要るものを1つ入れる。T-14 の行が足りなければ、条件を減らす */
-function createConditions({ dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>) {
+/**
+ * 通行条件と、それに要る品とイベント。どの条件にも、そこで初めて要るものを1つ入れる。T-14 の行が足りなければ、条件を減らす。
+ * ボスのいる目的には、揃える前に倒されることがないように、必要なものを付けない（needsPart が false）
+ */
+function createConditions(
+  needsPart: boolean,
+  { dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
+) {
   const { scenario: odds, generation } = rules
   const chance = (
     kind: 'ExtraPart' | 'PartReused' | 'PartIsEvent' | 'PartIsGift' | 'GoalPart',
@@ -111,7 +117,7 @@ function createConditions({ dice, rules, tables }: Pick<Context, 'dice' | 'rules
     }
     conditions.push({ id: `c${i}`, requires, achieved: false })
   }
-  const last = chance('GoalPart', odds.goalPartPercent) ? addPart() : undefined
+  const last = needsPart && chance('GoalPart', odds.goalPartPercent) ? addPart() : undefined
   return { keyItems, events, conditions, goalNeeds: last === undefined ? [] : [last] }
 }
 
@@ -135,12 +141,29 @@ export function reachGoal(game: Game): Accepted {
   return fulfill(game, scenario)
 }
 
-/** ボスを倒した。その時点で、目的を果たしたことにする（REQ-143） */
-export function defeatBoss(game: Game): Accepted {
-  const { scenario } = game
+/**
+ * ボス自身が倒れていれば、その時点で目的を果たしたことにし、残った手下を普通の組に戻す（REQ-143, 244）。
+ * 1つの行動か、1回の遠隔攻撃のたびに調べる。ラウンドの途中では、倒した者を hp 0 で残している
+ */
+export function settleBoss(game: Game): Accepted {
+  const { scenario, dungeon } = game
   const boss = scenario?.goal.boss
-  if (!boss) throw new Error('ボスのいないシナリオで、ボスを倒した')
-  return fulfill(game, { ...scenario, goal: { ...scenario.goal, boss: { ...boss, defeated: true } } })
+  if (!dungeon || !boss || boss.defeated) return accept(game)
+  const stands = dungeon.floors.some(({ monsters }) =>
+    monsters.some(
+      (party) =>
+        party.boss &&
+        party.groups.some((g) => g.monsterId === boss.monsterId && g.members.some(({ hp }) => hp > 0)),
+    ),
+  )
+  if (stands) return accept(game)
+  const floors = dungeon.floors.map((floor) =>
+    floor.monsters.some((party) => party.boss)
+      ? { ...floor, monsters: floor.monsters.map((party) => ({ ...party, boss: false })) }
+      : floor,
+  )
+  const defeated = { ...scenario, goal: { ...scenario.goal, boss: { ...boss, defeated: true } } }
+  return fulfill({ ...game, dungeon: { ...dungeon, floors } }, defeated)
 }
 
 function fulfill(game: Game, scenario: DeepReadonly<Scenario>): Accepted {

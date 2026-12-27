@@ -83,7 +83,7 @@ describe('REQ-149: 近づけない相手', () => {
   test('アンデッドでない者が混ざる組と、ボスのいる組には効かない', () => {
     const strong = { ...PRIEST, level: 50 }
     expect(approaches(undead({ groups: [group(8, ['Ok'], 'shade'), group(8)] }), strong)).toBe(true)
-    expect(approaches(undead({ boss: true, letter: rules.boss.letter }), strong)).toBe(true)
+    expect(approaches(undead({ boss: true, letter: 'R' }), strong)).toBe(true)
   })
 })
 

@@ -846,14 +846,15 @@
     },
     "boss": {
       "type": "object",
-      "description": "最後のボス",
+      "description": "最後のボス。文字と手下は T-14",
       "additionalProperties": false,
-      "required": ["letter"],
+      "required": ["abrielPercent"],
       "properties": {
-        "letter": {
-          "type": "string",
-          "pattern": "^[A-Za-z]$",
-          "description": "移動画面でボスを表す文字。シナリオを作るとき、ボスのいる階の編成には割り当てない（INV-13）。変えても、作成済みのシナリオの文字は変わらない"
+        "abrielPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "まだ唱えていない戦闘で、1ラウンドごとに、ボスが ABRIEL を唱える確率（REQ-142）"
         }
       }
     },

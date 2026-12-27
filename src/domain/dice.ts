@@ -109,6 +109,8 @@ export type Question =
   | { readonly kind: 'RevivalSucceeds'; readonly character: number }
   // 起きる願いと、全滅させるグループ（REQ-234）
   | { readonly kind: 'WishGranted' | 'WishedGroup' }
+  // ボスが ABRIEL を唱えるか（REQ-142）と、呼ばれる悪魔（REQ-245）。起きることは WishGranted
+  | { readonly kind: 'BossWishes' | 'DemonCalled'; readonly monsterParty: number }
   // IHALON で、上がる能力値と、若返る年数
   | { readonly kind: 'AttributeBlessed' | 'YearsShed'; readonly character: number }
   | {

@@ -85,7 +85,7 @@
 | `Formation` | 編成 | モンスターパーティの組み合わせ | - | `Formation` |
 | `LetterMap` | 文字の割り当て | 階ごとの、文字から編成への対応。シナリオが持つ | - | `Scenario.letterMap` |
 | `Combat` | 戦闘 | participants, summoned, round | 進行中 / 勝利 / 離脱 / 全滅 | `Game.participants`、`Game.summoned`。Quint: `CombatState`、`CombatEnd` |
-| `Boss` | 最後のボス | シナリオの目的となる敵。ABRIEL を使う | - | Quint: `BOSS` |
+| `Boss` | 最後のボス | シナリオの目的となる敵。手下を1グループ連れ、目的の場所で待つ。ABRIEL を使う | - | Quint: `BOSS` |
 
 - **前列**: パーティの並び順で、戦闘不能でない先頭の3人
 - **後列**: 前列より後ろの、戦闘不能でない者

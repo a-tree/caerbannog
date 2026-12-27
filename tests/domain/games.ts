@@ -76,6 +76,7 @@ const combat: CombatState = {
   xp: 0,
   beaten: [],
   fallen: [],
+  bossWished: false,
 }
 
 /** 見本のセーブデータから、指定した状態のゲームを作る。edit は元のデータを書き換える */
@@ -153,8 +154,9 @@ export function queuedDice(answers: Partial<Record<Question['kind'], (boolean | 
   }
   const dice: Dice = {
     chance: (question, probability) => {
-      // 前進は、答えを用意したテストだけで調べる
+      // 前進とボスの ABRIEL は、答えを用意したテストだけで調べる
       if (question.kind === 'GroupAdvances' && !answers.GroupAdvances) return false
+      if (question.kind === 'BossWishes' && !answers.BossWishes) return false
       const answer = take(question, probability)
       if (typeof answer !== 'boolean') throw new Error(`${question.kind} の答えが真偽値でない`)
       return answer

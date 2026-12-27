@@ -5,7 +5,7 @@ import { changeParties, dropMasopic, isBossKind, shareXp } from './engagement.ts
 import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
 import { calm, changeMonsters, fizzleFor, hasMember, wake, weakenFor, type MonstersView } from './pursuit.ts'
-import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
+import { chase, settleParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { affectGroup, type SpellRow } from './spellEffects.ts'
 import { attributeFor, castProblem, spendPoint } from './spells.ts'
@@ -112,7 +112,7 @@ export function hurl(
     hits.reduce((sum, { xp }) => sum + xp, 0),
   )
   const fallen = hits.flatMap(({ party, left }) => (left ? [] : [party]))
-  const cleared = fallen.length > 0 ? clearParties(shared.game, fallen, context) : accept(shared.game)
+  const cleared = settleParties(shared.game, fallen, context)
   const isNoticed = hits.some(({ party, left, isSeen }) => isSeen && hasNoticed(party, left))
   return accept(cleared.game, [
     ...paid.events,

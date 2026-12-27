@@ -153,7 +153,7 @@
     "multiplier": 1
   },
   "boss": {
-    "letter": "R"
+    "abrielPercent": 25
   },
   "scenario": {
     "minConditions": 2,

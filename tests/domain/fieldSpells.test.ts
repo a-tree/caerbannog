@@ -227,7 +227,7 @@ describe('REQ-67: 「範囲あり」の、壁と広さとボス', () => {
   })
   test('REQ-143: 巻き込んだボスの組を全滅させても、目的を果たす', () => {
     const edit = ({ save, floor }: Parts) => {
-      const boss = { boss: true, letter: rules.boss.letter }
+      const boss = { boss: true, letter: 'R' }
       floor.monsters.push({ ...party(6, 3, FOE + 1, [group(1)]), ...boss })
       if (save.scenario) save.scenario.goal.boss = { monsterId: 'm1', defeated: false }
     }
@@ -377,7 +377,7 @@ describe('REQ-73, 89: 倒す', () => {
     expect(floorOf(game).chests).toMatchObject([{ x: 5, y: 2, opened: false }])
     expect(typesOf(events)).toEqual(['SpellCast', 'FoesHurt', 'XpGained', 'ChestLeft'])
   })
-  const boss = { boss: true, letter: rules.boss.letter, groups: [group(1)] }
+  const boss = { boss: true, letter: 'R', groups: [group(1)] }
   const edit = ({ save }: Parts) => {
     if (save.scenario) save.scenario.goal.boss = { monsterId: 'm1', defeated: false }
   }

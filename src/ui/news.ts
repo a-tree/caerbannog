@@ -96,6 +96,10 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   FoesFelled: true,
   FoesHushed: true,
   ArmorPerfected: true,
+  DemonJoined: true,
+  BossArmored: true,
+  BossHealed: true,
+  MinionsRose: true,
   GrewYounger: false,
   Unbound: false,
   SpellLasts: true,
@@ -524,6 +528,14 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${targetName(event.foe)}は、この戦いの間、動けなくなった`
     case 'ArmorPerfected':
       return `全員の AC が ${event.armorClass} になった（もっと良い者はそのまま）`
+    case 'DemonJoined':
+      return `${foeName(event.foe, game, tables)}が呼び出され、敵に加わった！`
+    case 'BossArmored':
+      return `${foeName(event.foe, game, tables)}の AC が ${event.armorClass} になった`
+    case 'BossHealed':
+      return `${foeName(event.foe, game, tables)}の HP が ${event.amount} 回復した`
+    case 'MinionsRose':
+      return `${foeName(event.foe, game, tables)}が ${event.count} 体よみがえった！`
     case 'FoesStripped':
       return `${targetName(event.foe)}は、呪文を無効にする力を失った`
     case 'GrewYounger':

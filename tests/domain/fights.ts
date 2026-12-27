@@ -83,7 +83,7 @@ export function fighting(
       }
     })
     floor.monsters = [
-      { ...party(4, 2, FOE, groups), boss, ...(boss && { letter: rules.boss.letter }) },
+      { ...party(4, 2, FOE, groups), boss, ...(boss && { letter: 'R' }) },
       ...(joined ? [party(4, 1, FOE + 1, joined)] : []),
     ]
     if (boss && save.scenario) save.scenario.goal.boss = { monsterId: 'm2', defeated: false }

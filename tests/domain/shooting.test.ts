@@ -337,7 +337,7 @@ describe('REQ-73, 89: 倒す', () => {
     const edit = ({ save }: Parts) => {
       if (save.scenario) save.scenario.goal.boss = { monsterId: 'm1', defeated: false }
     }
-    const boss = { boss: true, letter: rules.boss.letter, groups: [group(1)] }
+    const boss = { boss: true, letter: 'R', groups: [group(1)] }
     const { game, events } = finish(aiming(boss, { edit }))
     expect(game.scenario).toMatchObject({ status: 'GoalMet', goal: { boss: { defeated: true } } })
     expect(typesOf(events)).toContain('GoalFulfilled')

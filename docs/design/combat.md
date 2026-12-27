@@ -198,6 +198,16 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 - 蘇生した者は、そのラウンドの間 `combat.risen` に持ち、行動も、向けられていた行動も無効にする
 - 蘇生した者は `combat.deadAtStart` から除く。除かないと、続けて全滅したときに、死亡していない状態のまま扱われる
 
+## ボス
+
+ボスが倒れたかは [scenario.ts](../../src/domain/scenario.ts) の `settleBoss`、ABRIEL は [bossWish.ts](../../src/domain/bossWish.ts)。ボスと手下と文字は T-14 の `goals` の `boss`、唱える確率は [rules.json](../../src/data/rules.json) の `boss`。
+
+- 倒れたかは、1人か1体の行動のたびと、遠隔攻撃のたびに、1か所で調べる。倒れたら、組の `boss` の印を外す。残った手下には、退魔も KATU も普通に効く
+- 印を外した組の文字は、文字の割り当てにないままになる
+- ABRIEL は、ほかの行動より先に、ラウンドの初めに唱えるかを決め、順番が来たときに、起きることを選ぶ。唱えたことは `combat.bossWished` に持つ
+- 沈黙 → 場 の順に判定し、壁は判定しない。味方の願いと同じ
+- 増援の悪魔と、全滅していた手下は、ボスの組の後ろに新しいグループとして加わる。味方が願った沈黙・行動不能・呪文無効化なし（`combat.decrees`）は、これらにも及ぶ
+
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。ボスが唱える ABRIEL（REQ-142）など。
+投擲（[Issue #9](https://github.com/a-tree/caerbannog/issues/9)）。

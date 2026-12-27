@@ -535,7 +535,7 @@ describe('REQ-148: 解呪', () => {
       if (!dungeon || !scenario) throw new Error('ダンジョンがない')
       const floors = dungeon.floors.map((floor) => ({
         ...floor,
-        monsters: floor.monsters.map((party) => ({ ...party, boss: true, letter: rules.boss.letter })),
+        monsters: floor.monsters.map((party) => ({ ...party, boss: true, letter: 'R' })),
       }))
       const goal = { ...scenario.goal, boss: { monsterId, defeated: false } }
       return { ...start, dungeon: { ...dungeon, floors }, scenario: { ...scenario, goal } }
@@ -558,21 +558,27 @@ describe('REQ-148: 解呪', () => {
       expect(events).toMatchObject([{ type: 'Dispelled', count: 0 }])
       expect(foesOf(game)).toEqual([group(8, 'Asleep')])
     })
-    test('ボスが先に倒れ、最後の手下を消したら、ボスを倒したことになる', () => {
+    test('REQ-244: 手下を消しても、ボスが倒れていれば、目的は二度果たさない', () => {
       const reward = {
         ChestTrapKind: [0],
         ChestGold: [2, 3],
         ChestGoldMultiplier: [1],
         ChestHasItem: [false],
       }
-      const { game, events } = perform(
-        facingBoss([group(8, 'Asleep')]),
-        round(dispel()),
-        { ...answers, ...reward },
-        using,
-      )
-      expect(typesOf(events)).toEqual(['Dispelled', 'GoalFulfilled', 'CombatWon', 'ChestLeft'])
-      expect(game.scenario).toMatchObject({ status: 'GoalMet', goal: { boss: { defeated: true } } })
+      const facing = facingBoss([group(8, 'Asleep')])
+      const { scenario, dungeon } = facing
+      const goal = { ...scenario.goal, boss: { monsterId: 'm2', defeated: true } }
+      const floors = dungeon.floors.map((floor) => ({
+        ...floor,
+        monsters: floor.monsters.map((party) => ({ ...party, boss: false })),
+      }))
+      const left = {
+        ...facing,
+        dungeon: { ...dungeon, floors },
+        scenario: { ...scenario, status: 'GoalMet' as const, goal },
+      }
+      const { events } = perform(left, round(dispel()), { ...answers, ...reward }, using)
+      expect(typesOf(events)).toEqual(['Dispelled', 'CombatWon', 'ChestLeft'])
     })
   })
   test('後列からも、どのグループにもできる。クラスとレベルが足りなければ拒否する', () => {

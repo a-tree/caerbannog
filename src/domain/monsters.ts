@@ -19,7 +19,7 @@ import { freeCells } from './vacancy.ts'
  */
 export function placeMonsters(
   dungeon: Dungeon,
-  { letterMap }: DeepReadonly<Scenario>,
+  { letterMap, goal }: DeepReadonly<Scenario>,
   context: DungeonContext,
 ): Dungeon {
   const { dice, rules, tables } = context
@@ -27,15 +27,23 @@ export function placeMonsters(
   const { minDepth, percent } = rules.strongWanderer
   let { nextId } = context
   const areas = mapAreas(dungeon)
+  const boss =
+    goal.boss?.defeated === false ? rowOf(tables.scenarioParts.goals, goal.definitionId).boss : null
   const floors = dungeon.floors.map((floor): Floor => {
     const { depth, doors } = floor
     const here = letterMap.filter((row) => row.depth === depth)
     const rows = here.filter(({ strongWanderer }) => !strongWanderer)
     const strong = here.filter(({ strongWanderer }) => strongWanderer)
-    if (rows.length === 0) return floor
+    const isLair = boss !== null && depth === dungeon.goalAt.depth
+    const lair = isLair ? [createBossParty(nextId++, dungeon.goalAt, boss, context)] : []
+    if (rows.length === 0) return { ...floor, monsters: lair }
     const beside = ({ x, y }: Cell) => SIDES.map(({ dx, dy }) => ({ depth, x: x + dx, y: y + dy }))
     const barriers = barriersOf(floor, tables).flatMap(beside)
-    const blocked = new Set([dungeon.entrance, ...barriers].map((position) => areas.at(position)))
+    const blocked = new Set(
+      [dungeon.entrance, ...(isLair ? [dungeon.goalAt] : []), ...barriers].map((position) =>
+        areas.at(position),
+      ),
+    )
     let free = freeCells(dungeon, floor).filter(
       (cell) =>
         !beside(cell).some((next) => doors.some((door) => isSameCell(door, next))) &&
@@ -52,7 +60,7 @@ export function placeMonsters(
     while (monsters.length < count && free.length > 0) place(rows)
     const canAdd = depth >= minDepth && strong.length > 0 && free.length > 0
     if (canAdd && dice.chance({ kind: 'StrongWanderer' }, percent / 100)) place(strong)
-    return { ...floor, monsters }
+    return { ...floor, monsters: [...lair, ...monsters] }
   })
   return { ...dungeon, floors }
 }
@@ -88,6 +96,29 @@ function createParty(
         silenced: false,
       })),
     })),
+  }
+}
+
+/** ボスと、その手下（REQ-242）。どちらも起きている */
+function createBossParty(
+  id: number,
+  { x, y }: Cell,
+  { monster, letter, minions }: NonNullable<Tables['scenarioParts']['goals'][number]['boss']>,
+  { dice, tables }: DungeonContext,
+): MonsterParty {
+  const groupOf = (monsterId: string, count: number): MonsterParty['groups'][number] => ({
+    monsterId,
+    identified: false,
+    members: Array.from({ length: count }, () => ({
+      hp: rollDice(dice, { kind: 'MonsterHp' }, rowOf(tables.monsters.monsters, monsterId).hp),
+      status: 'Ok',
+      silenced: false,
+    })),
+  })
+  return {
+    ...{ id, x, y, letter, boss: true, lostSightTurns: 0, dazed: false, friendly: false },
+    mode: 'IdleWandering',
+    groups: [groupOf(monster, 1), groupOf(minions.monster, minions.count)],
   }
 }
 

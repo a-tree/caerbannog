@@ -4,14 +4,20 @@ import { createDice } from '../../src/domain/dice.ts'
 import { createLetterMap } from '../../src/domain/encounters.ts'
 import { rowForDepth, rowOf } from '../../src/domain/tables.ts'
 import type { LetterAssignment } from '../../src/generated/save-data.ts'
+import type { ScenarioParts } from '../../src/generated/t14-scenario-parts.ts'
+import realParts from '../../src/data/t14-scenario-parts.json' with { type: 'json' }
 import { queuedDice, rules, tables } from './games.ts'
 import { seeds, spread } from './seeds.ts'
 
 const { floors, monsters } = tables.monsters
 const make = (floorCount: number, seed: readonly number[], changes: Partial<typeof rules> = {}) =>
-  createLetterMap(floorCount, { rules: { ...rules, ...changes }, tables, dice: createDice(seed) })
+  createLetterMap(floorCount, { rules: { ...rules, ...changes }, tables: withBosses, dice: createDice(seed) })
 /** 強い徘徊者の編成を作らない */
 const noStrong = { strongWanderer: { ...rules.strongWanderer, formations: 0 } }
+/** 本番の T-14 の、ボスの文字。規則のテストの部品にはボスがいないので、足して調べる */
+const goals = (realParts as ScenarioParts).goals
+const BOSS_LETTERS = goals.flatMap(({ boss }) => boss?.letter ?? [])
+const withBosses = { ...tables, scenarioParts: { ...tables.scenarioParts, goals } }
 const isSmall = ({ letter }: LetterAssignment) => letter === letter.toLowerCase()
 const average = ({ formation }: LetterAssignment) =>
   formation.reduce((sum, { min, max }) => sum + (min + max) / 2, 0)
@@ -35,7 +41,8 @@ describe('REQ-30: 文字の割り当て', () => {
           // ほかの組と同じ相手なら、強くないのに報酬だけ良くなる
           expect(own.map(idsOf).filter((ids) => wanderers.map(idsOf).includes(ids))).toEqual([])
           expect(new Set(here.map(({ letter }) => letter)).size).toBe(here.length)
-          expect(here.map(({ letter }) => letter)).not.toContain(rules.boss.letter)
+          expect(BOSS_LETTERS.length).toBeGreaterThan(1)
+          expect(here.filter(({ letter }) => BOSS_LETTERS.includes(letter))).toEqual([])
         }
         expect(map.every(({ depth }) => depth <= floorCount)).toBe(true)
       }),
@@ -126,7 +133,7 @@ describe('REQ-30: 文字の割り当て', () => {
     const maps = spread.slice(0, 100).map((seed) => make(5, seed).filter(({ depth }) => depth === 1))
     const letters = new Set(maps.flatMap((map) => map.map(({ letter }) => letter)))
     // ボスの文字のほかの全て
-    expect(letters.size).toBe(51)
+    expect(letters.size).toBe(52 - BOSS_LETTERS.length)
     // 選び方を尋ねる候補は、深い出現階の編成の全て。出現階が2つだけの表なので、深い方から作る
     const { dice, asked } = queuedDice({
       EncounterTier: Array<boolean>(8).fill(true),
