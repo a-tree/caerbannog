@@ -295,8 +295,8 @@ export type GameEvent =
       readonly character: number
       readonly cause: 'NothingToGrant' | 'LevelTooLow'
     }
-  /** 敵のグループが、戦闘が終わるまで行動できなくなった */
-  | { readonly type: 'FoesFelled'; readonly foe: Foe }
+  /** 敵のグループが、戦闘が終わるまで、行動できなくなったか、声を失った */
+  | { readonly type: 'FoesFelled' | 'FoesHushed'; readonly foe: Foe }
   /** 味方の全員の AC が、armorClass かそれより良くなった */
   | { readonly type: 'ArmorPerfected'; readonly armorClass: number }
   /** 敵のグループの呪文無効化がなくなった */

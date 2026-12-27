@@ -693,9 +693,10 @@ export function executeCampSpell(
 // --- 沈黙と妨害が解ける -----------------------------------------------------------
 
 type FoeMember = FoeGroupView['found']['members'][number]
-/** 1体の沈黙と魅了と KANTIOS が、それぞれ確率で解ける。before は、ラウンドの初めの状態 */
+/** 1体の沈黙と魅了と KANTIOS が、それぞれ確率で解ける。isHushed なら、願いによる沈黙なので解けない（REQ-236）。before は、ラウンドの初めの状態 */
 function recoverFoe(
   member: FoeMember,
+  isHushed: boolean,
   before: FoeMember | undefined,
   monsterParty: number,
   { dice, rules: { wakePercent } }: Context,
@@ -704,7 +705,7 @@ function recoverFoe(
   const ends = (kind: 'VoiceReturnsToFoe' | 'CharmEnds' | 'DistractionEnds', percent: number) =>
     dice.chance({ kind, monsterParty }, percent / 100)
   let freed = member
-  if (member.silenced && before.silenced && ends('VoiceReturnsToFoe', wakePercent.voice))
+  if (!isHushed && member.silenced && before.silenced && ends('VoiceReturnsToFoe', wakePercent.voice))
     freed = { ...freed, silenced: false }
   if (member.status === 'Charmed' && before.status === 'Charmed' && ends('CharmEnds', wakePercent.charmed))
     freed = { ...freed, status: 'Ok' }
@@ -728,12 +729,14 @@ export function endAfflictions(game: Game, before: Game, context: Context): Acce
   // ラウンドの途中では、敵の並びは変わらない
   const earlier = new Map(engaged(before).map((party) => [party.id, party]))
   const events: GameEvent[] = voiced.map(({ id }) => ({ type: 'VoiceReturned', character: id }))
+  const isHushed = (monsterParty: number, group: number) =>
+    combatOf(game).line.some((e) => e.monsterParty === monsterParty && e.group === group && e.hushed)
   const recovered = changeParties(game, (party) => {
     const old = earlier.get(party.id)
     if (!old) return party
     const groups = party.groups.map((group, i) => {
       const members = group.members.map((member, j) =>
-        recoverFoe(member, old.groups[i]?.members[j], party.id, context),
+        recoverFoe(member, isHushed(party.id, i), old.groups[i]?.members[j], party.id, context),
       )
       const foe: Foe = { monsterId: group.monsterId, identified: group.identified }
       const tell = (from: 'Charmed' | 'Distracted', has: (member: FoeMember) => boolean) => {

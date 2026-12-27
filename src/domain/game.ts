@@ -37,7 +37,12 @@ export interface LinedGroup {
   readonly stripped?: true
   /** 願いで、戦闘が終わるまで行動不能にした。麻痺が解けない */
   readonly felled?: true
+  /** 願いで、戦闘が終わるまで黙らせた。沈黙が解けず、呼ばれて来た者も黙る */
+  readonly hushed?: true
 }
+
+/** 敵の全体にかける願い。LinedGroup の印の名前 */
+export type Decree = 'stripped' | 'felled' | 'hushed'
 
 /** 魔法の壁と、パーティにかかった呪文を妨げる場の強さ。なければ 0（REQ-219〜223） */
 export interface Barriers {
@@ -73,8 +78,8 @@ export interface CombatState {
   /** PONTI で、打撃の回数が増えた者。1回分ごとに1つ並ぶ */
   readonly hasted: readonly number[]
   readonly barriers: Barriers
-  /** 願いで、敵を行動不能にしたか。後から加わる敵にも効く（REQ-234） */
-  readonly fellsNewcomers: boolean
+  /** 敵の全体にかけた願い。戦闘が終わるまで続き、後から加わる敵にも効く（REQ-236） */
+  readonly decrees: readonly Decree[]
   /** このラウンドに、願いで生き返った者。次のラウンドまで行動せず、前から狙っていた打撃も受けない（REQ-91） */
   readonly risen: readonly number[]
   /** この戦闘で、レベルを下げられた者（REQ-197） */

@@ -1,5 +1,5 @@
 import { placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
-import type { CombatState, Game, LinedGroup } from './game.ts'
+import type { CombatState, Decree, Game, LinedGroup } from './game.ts'
 import { ableMembers, deadMembers, isDown, membersInOrder, membersOf } from './party.ts'
 import {
   changeMonsters,
@@ -14,6 +14,7 @@ import {
 } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { canStepInto } from './route.ts'
+import { rowOf, type Tables } from './tables.ts'
 
 // 戦闘に入る、加わる、抜ける（契約の StartCombat、JoinCombat、LeaveCombat）。ラウンドの中は combat.ts
 
@@ -172,7 +173,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       acChanges: [],
       hasted: [],
       risen: [],
-      fellsNewcomers: false,
+      decrees: [],
       barriers: { partyScreen: 0, partyFizzle: 0, foeScreen: 0 },
       drained: [],
       surprised,
@@ -201,36 +202,67 @@ export function identify(game: Game, { dice, tables }: Context): Game {
 }
 
 /** 隣まで来た組を1つ加える。4グループを超える組は待たせ、加わる組がなければ入力を待つ（REQ-85, 90） */
-export function joinCombat(game: Game, { rules }: Context): Accepted {
+export function joinCombat(game: Game, { rules, tables }: Context): Accepted {
   const combat = combatOf(game)
   const groupCount = groupsOf(game).length
   const joining = besieging(game).find(
     (party) => groupCount + party.groups.length <= rules.limits.enemyGroups,
   )
   if (!joining) return accept({ ...game, phase: { kind: 'Input' } })
-  const fells = combat.fellsNewcomers
-  const enter = (party: MonstersView): MonstersView => {
-    const entered = strengthen(party)
-    return fells ? changeMonsters(entered, (m) => ({ ...m, status: 'Paralyzed' })) : entered
-  }
-  const joined: Game = {
-    ...changeParties(game, (party) => (party === joining ? enter(party) : party)),
+  const entered: Game = {
+    ...changeParties(game, (party) => (party === joining ? strengthen(party) : party)),
     combat: {
       ...combat,
       participants: [...combat.participants, joining.id],
-      line: [
-        ...combat.line,
-        ...lineOf(joining).map((entry) => (fells ? { ...entry, felled: true as const } : entry)),
-      ],
+      line: [...combat.line, ...lineOf(joining)],
     },
   }
-  const kind = besieging(joined).length > 0 ? 'JoinPhase' : 'Input'
-  const felled = fells
-    ? joining.groups.map(({ monsterId, identified }) => ({
-        ...{ type: 'FoesFelled' as const, foe: { monsterId, identified } },
-      }))
-    : []
-  return accept({ ...joined, phase: { kind } }, [{ type: 'Reinforced' }, ...felled])
+  const isNew = ({ monsterParty }: Target) => monsterParty === joining.id
+  const joined = combat.decrees.reduce<Accepted>(
+    ({ game: now, events }, decree) => {
+      const decreed = enactOn(now, groupsOf(now).filter(isNew), decree, tables)
+      return accept(decreed.game, [...events, ...decreed.events])
+    },
+    accept(entered, [{ type: 'Reinforced' }]),
+  )
+  const kind = besieging(joined.game).length > 0 ? 'JoinPhase' : 'Input'
+  return accept({ ...joined.game, phase: { kind } }, joined.events)
+}
+
+const DECREE_EVENTS = { stripped: 'FoesStripped', felled: 'FoesFelled', hushed: 'FoesHushed' } as const
+/** 呪文無効化を持ち、まだ願いでなくしていないか */
+export const isImmune = ({ found, entry }: FoeGroupView, { monsters }: Tables): boolean =>
+  !entry.stripped && rowOf(monsters.monsters, found.monsterId).spellImmunity > 0
+
+/**
+ * 敵の全体にかける願いを、グループに及ぼす（REQ-236）。もう同じ状態の者がいても、解けなくなるので知らせる。
+ * 呪文無効化をなくしたことは、持っていたグループだけを知らせる
+ */
+export function enactOn(
+  game: Game,
+  views: readonly FoeGroupView[],
+  decree: Decree,
+  tables: Tables,
+): Accepted {
+  const change = (member: MonsterView): MonsterView => {
+    if (member.hp === 0 || decree === 'stripped') return member
+    return decree === 'felled' ? { ...member, status: 'Paralyzed' } : { ...member, silenced: true }
+  }
+  const isAimed = (entry: Target) =>
+    views.some((view) => view.monsterParty === entry.monsterParty && view.group === entry.group)
+  const changed = views.reduce(
+    (now, view) => withGroup(now, view, { ...view.found, members: view.found.members.map(change) }),
+    game,
+  )
+  const combat = combatOf(changed)
+  const line = combat.line.map((entry) => (isAimed(entry) ? { ...entry, [decree]: true } : entry))
+  const told = decree === 'stripped' ? views.filter((view) => isImmune(view, tables)) : views
+  return accept(
+    { ...changed, combat: { ...combat, line } },
+    told.map(({ found: { monsterId, identified } }) => ({
+      ...{ type: DECREE_EVENTS[decree], foe: { monsterId, identified } },
+    })),
+  )
 }
 
 /** 加われる所にいる、まだ参加していない組 */

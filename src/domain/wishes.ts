@@ -1,26 +1,27 @@
 import { drain } from './afflictions.ts'
-import { changeLine } from './barriers.ts'
 import {
   combatOf,
   creditKill,
+  enactOn,
   groupsOf,
   hasAlive,
+  isImmune,
   withGroup,
   type FoeGroupView,
   type Target,
 } from './engagement.ts'
 import { memberOf, withCharacters } from './equipment.ts'
-import type { Game } from './game.ts'
+import type { Decree, Game } from './game.ts'
 import { changeMembersAc, currentArmorClass } from './memberEffects.ts'
 import { isDead, membersInOrder } from './party.ts'
 import type { MonsterView } from './pursuit.ts'
-import { accept, type Accepted, type Context, type Foe, type GameEvent } from './result.ts'
+import { accept, type Accepted, type Context } from './result.ts'
 import { expose, isHidden } from './skills.ts'
 import type { Effect } from './spellEffects.ts'
 import { summon } from './summoning.ts'
 import { rowOf, type Tables } from './tables.ts'
 
-// 願いの呪文（HAMAN、MAHAMAN、ABRIEL）。REQ-232〜235。一覧は T-08、決まりは docs/design/combat.md
+// 願いの呪文（HAMAN、MAHAMAN、ABRIEL）。REQ-232〜237。一覧は T-08、決まりは docs/design/combat.md
 
 type Member = Game['roster'][number]
 export type WishName = Effect<'Wish'>['wishes'][number]
@@ -104,7 +105,8 @@ function isUseful(
       return groups.some(
         (view) =>
           !view.entry.felled &&
-          view.found.members.some((m) => m.hp > 0 && !m.silenced && canCast(view, m, tables)),
+          !view.entry.hushed &&
+          view.found.members.some((m) => m.hp > 0 && canCast(view, m, tables)),
       )
     case 'StripImmunity':
       return groups.some((view) => isImmune(view, tables))
@@ -124,8 +126,6 @@ function canCast({ found, entry }: FoeGroupView, { sapped }: MonsterView, { mons
   const lost = sapped?.levels ?? 0
   return mageSpells - (entry.tired?.Mage ?? 0) > lost || priestSpells - (entry.tired?.Priest ?? 0) > lost
 }
-const isImmune = ({ found, entry }: FoeGroupView, { monsters }: Tables): boolean =>
-  !entry.stripped && rowOf(monsters.monsters, found.monsterId).spellImmunity > 0
 
 /** 願いを起こす。敵は、耐性でも魔法の壁でも防げない（REQ-235） */
 export function grantWish(
@@ -164,65 +164,40 @@ export function grantWish(
       // 強さの上限をなくすと、最も強い者だけが残る
       return summon(game, Infinity, { type: 'Summon', kinds: ['Demon'] }, context)
     case 'SilenceFoes':
-      return afflictFoes(seenBy(game, character), aliveGroups(game), 'Silenced', (member) =>
-        member.silenced ? member : { ...member, silenced: true },
-      )
-    case 'FellFoes': {
-      const groups = aliveGroups(game)
-      const felled = afflictFoes(seenBy(game, character), groups, 'Paralyzed', (member) =>
-        member.status === 'Paralyzed' ? member : { ...member, status: 'Paralyzed' },
-      )
-      // もう麻痺していても、解けなくなるので知らせる
-      return accept(
-        groups.reduce<Game>((now, view) => changeLine(now, view, (e) => ({ ...e, felled: true })), {
-          ...felled.game,
-          combat: { ...combatOf(felled.game), fellsNewcomers: true },
-        }),
-        groups.map(({ found }) => ({ type: 'FoesFelled', foe: nameOf(found) })),
-      )
-    }
-    case 'StripImmunity': {
-      const immune = aliveGroups(game).filter((view) => isImmune(view, tables))
-      return accept(
-        immune.reduce(
-          (now, view) => changeLine(now, view, (e) => ({ ...e, stripped: true })),
-          seenBy(game, character),
-        ),
-        immune.map(({ found }) => ({ type: 'FoesStripped', foe: nameOf(found) })),
-      )
-    }
+      return decree(seenBy(game, character), 'hushed', tables)
+    case 'FellFoes':
+      return decree(seenBy(game, character), 'felled', tables)
+    case 'StripImmunity':
+      return decree(seenBy(game, character), 'stripped', tables)
     case 'SlayGroup': {
       const view = aliveGroupAt(game, target) ?? dice.pick({ kind: 'WishedGroup' }, aliveGroups(game))
       const { monsterParty, found } = view
       const count = found.members.filter(({ hp }) => hp > 0).length
       const { xp } = rowOf(tables.monsters.monsters, found.monsterId)
-      const slain = afflictFoes(seenBy(game, character), [view], 'Dead', (member) => ({ ...member, hp: 0 }))
-      return accept(creditKill(slain.game, monsterParty, count * xp), slain.events)
+      const slain = found.members.map((member) => ({ ...member, hp: 0 }))
+      const felled = withGroup(seenBy(game, character), view, { ...found, members: slain })
+      return accept(creditKill(felled, monsterParty, count * xp), [
+        {
+          type: 'FoesAfflicted',
+          foe: { monsterId: found.monsterId, identified: found.identified },
+          status: 'Dead',
+          count,
+        },
+      ])
     }
   }
 }
 
-const nameOf = ({ monsterId, identified }: Foe): Foe => ({ monsterId, identified })
 /** 敵にかけると、姿を現す（REQ-202） */
 const seenBy = (game: Game, character: number): Game =>
   isHidden(game, character) ? expose(game, character) : game
 
-/** 生きている全員に、状態を起こす。もう起きている者は、change で元の値を返す */
-function afflictFoes(
-  game: Game,
-  views: readonly FoeGroupView[],
-  status: 'Silenced' | 'Paralyzed' | 'Dead',
-  change: (member: MonsterView) => MonsterView,
-): Accepted {
-  const events: GameEvent[] = []
-  const after = views.reduce((now, view) => {
-    const { found } = view
-    const members = found.members.map((member) => (member.hp > 0 ? change(member) : member))
-    const count = members.filter((member, i) => member !== found.members[i]).length
-    if (count > 0) events.push({ type: 'FoesAfflicted', foe: nameOf(found), status, count })
-    return withGroup(now, view, { ...found, members })
-  }, game)
-  return accept(after, events)
+/** 今いる敵と、これから加わる敵の全てに及ぼす（REQ-236） */
+function decree(game: Game, name: Decree, tables: Tables): Accepted {
+  const enacted = enactOn(game, aliveGroups(game), name, tables)
+  const combat = combatOf(enacted.game)
+  const decrees = [...combat.decrees.filter((other) => other !== name), name]
+  return accept({ ...enacted.game, combat: { ...combat, decrees } }, enacted.events)
 }
 
 /** 必ず成功し、生命力も下がらない。続けて全滅したら、この戦闘で死亡した者として扱う（REQ-109） */

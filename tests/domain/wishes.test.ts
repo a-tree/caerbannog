@@ -23,7 +23,7 @@ import {
 import { data, freeze, noDice, queuedDice, rules, tables } from './games.ts'
 import { floorOf } from './walks.ts'
 
-// REQ-232〜235: 願いの呪文（HAMAN、MAHAMAN、ABRIEL）
+// REQ-232〜237: 願いの呪文（HAMAN、MAHAMAN、ABRIEL）
 
 type Effect = Tables['spells']['spells'][number]['effect']
 type WishName = Extract<Effect, { type: 'Wish' }>['wishes'][number]
@@ -221,7 +221,7 @@ describe('REQ-234: 願いの選び方', () => {
       ...game,
       combat: game.combat && { ...game.combat, line: game.combat.line.map((e) => ({ ...e, ...change })) },
     })
-    for (const change of [{ felled: true }, { tired: { Mage: 3, Priest: 0 } }]) {
+    for (const change of [{ felled: true }, { hushed: true }, { tired: { Mage: 3, Priest: 0 } }]) {
       const { events } = perform(lined(change), round(HAMAN), QUIET, using)
       expect(typesOf(events)).toContain('WishUnspoken')
     }
@@ -231,7 +231,7 @@ describe('REQ-234: 願いの選び方', () => {
       { ...QUIET, WishGranted: [0] },
       using,
     )
-    expect(typesOf(some.events)).toContain('FoesAfflicted')
+    expect(typesOf(some.events)).toContain('FoesHushed')
   })
   test('先に勝っていたら、HAMAN は何も払わず、MAHAMAN は選んだ願いを叶える', () => {
     const victory: Answers = {
@@ -365,8 +365,7 @@ describe('敵への願い（REQ-235）', () => {
     ])
     expect(after.combat?.barriers.foeScreen).toBe(50)
     expect(events).toContainEqual({
-      ...{ type: 'FoesAfflicted', foe: { monsterId: 'm1', identified: true } },
-      ...{ status: 'Silenced', count: 2 },
+      ...{ type: 'FoesHushed', foe: { monsterId: 'm1', identified: true } },
     })
   })
   test('StripImmunity の後は、攻撃呪文を無効化しない', () => {
@@ -446,29 +445,70 @@ describe('敵への願い（REQ-235）', () => {
     const plain = felled.combat ? { ...felled, combat: { ...felled.combat, line } } : felled
     expect(monstersAct(plain, using, { ParalysisEnds: [true, false] }).asked).toHaveLength(2)
   })
-  test('FellFoes は、後から加わった組にも効く', () => {
-    const using = only('abriel', 'FellFoes')
-    const game = fighting([CASTER], { groups: [still(90)], joined: [group(90, ['Ok', 'Ok'])], using })
-    const [first = FOE, second = FOE + 1] = game.combat?.participants ?? []
+  test('REQ-236: 沈黙、無効化なし、行動不能は、後から加わった組にも効く', () => {
+    const using = only('abriel', 'FellFoes', CASTING)
+    const newcomers = [group(90, ['Ok', 'Ok'])]
+    const game = fighting([CASTER], { groups: [still(90)], joined: newcomers, using })
     if (!game.combat) throw new Error('戦闘中でない')
     // 2組目を、まだ加わっていないことにする
-    const line = game.combat.line.filter(({ monsterParty }) => monsterParty === first)
-    const alone: Game = { ...game, combat: { ...game.combat, participants: [first], line } }
-    const joinOne = (from: Game) => {
+    const line = game.combat.line.filter(({ monsterParty }) => monsterParty === FOE)
+    const alone: Game = { ...game, combat: { ...game.combat, participants: [FOE], line } }
+    const joinTo = (from: Game) => {
       const waiting: Game = { ...from, phase: { kind: 'JoinPhase' } }
-      return advance(freeze(waiting), { ...data, tables: using, dice: noDice })
+      const { game: now, events } = advance(freeze(waiting), { ...data, tables: using, dice: noDice })
+      const members = floorOf(now).monsters.find(({ id }) => id === FOE + 1)?.groups[0]?.members
+      return {
+        entry: now.combat?.line.find(({ monsterParty }) => monsterParty === FOE + 1),
+        states: members?.map(({ status, silenced }) => [status, silenced]),
+        events: typesOf(events),
+      }
     }
-    const stateOf = ({ game: now }: ReturnType<typeof joinOne>) => [
-      now.combat?.line.find(({ monsterParty }) => monsterParty === second)?.felled,
-      floorOf(now)
-        .monsters.find(({ id }) => id === second)
-        ?.groups[0]?.members.map(({ status }) => status),
+    const joinAfter = (action: CombatAction, more: Answers = {}) =>
+      joinTo(perform(alone, round(action), { ...QUIET, ...more }, using).game)
+    const plain = [
+      ['Ok', false],
+      ['Ok', false],
     ]
-    expect(stateOf(joinOne(alone))).toEqual([undefined, ['Ok', 'Ok']])
-    const cast = perform(alone, round(ABRIEL), { ...QUIET, WishGranted: [0] }, using).game
-    const joined = joinOne(cast)
-    expect(stateOf(joined)).toEqual([true, ['Paralyzed', 'Paralyzed']])
-    expect(typesOf(joined.events)).toEqual(['Reinforced', 'FoesFelled'])
+    expect(joinTo(alone)).toMatchObject({ states: plain, events: ['Reinforced'] })
+    expect(joinAfter(mahaman('SilenceFoes'))).toMatchObject({
+      ...{ entry: { hushed: true }, events: ['Reinforced', 'FoesHushed'] },
+      states: plain.map(([status]) => [status, true]),
+    })
+    expect(joinAfter(mahaman('StripImmunity'))).toMatchObject({
+      ...{ entry: { stripped: true }, states: plain, events: ['Reinforced', 'FoesStripped'] },
+    })
+    expect(joinAfter(ABRIEL, { WishGranted: [0] })).toMatchObject({
+      ...{ entry: { felled: true }, events: ['Reinforced', 'FoesFelled'] },
+      states: plain.map(() => ['Paralyzed', false]),
+    })
+  })
+  test('REQ-236: 呪文無効化をなくしたことは、持っていたグループだけを知らせる', () => {
+    const groups = [still(90), still(90, 1, 'm2')]
+    const game = fighting([CASTER], { groups, using: CASTING })
+    const { game: after, events } = perform(game, round(mahaman('StripImmunity')), QUIET, CASTING)
+    expect(events.filter(({ type }) => type === 'FoesStripped')).toEqual([
+      { type: 'FoesStripped', foe: { monsterId: 'm1', identified: true } },
+    ])
+    expect(after.combat?.line.map(({ stripped }) => stripped)).toEqual([true, true])
+  })
+  test('REQ-236, 237: 願いの沈黙は解けず、呼ばれて来た者も黙ったまま', () => {
+    const using = withFoe({ mageSpells: 5, priestSpells: 0, callsHelp: true, breath: null, flees: false })
+    const game = fighting([CASTER], { groups: [group(90)], using })
+    // 1体目が、このラウンドの後の順番で仲間を呼ぶ
+    const answers: Answers = {
+      ...{ ...QUIET, FoeCasts: [false], MonsterCalls: [true], MonsterInitiative: [9] },
+      ...{ HelpComes: [true], MonsterHp: [8] },
+    }
+    const cast = perform(game, round(mahaman('SilenceFoes')), answers, using).game
+    const silences = (now: Game) => membersOf(now)?.map(({ silenced }) => silenced)
+    expect(silences(cast)).toEqual([true, true])
+    const waiting = monstersAct(cast, using).game
+    // 声が戻るか（VoiceReturnsToFoe）を聞かれない
+    const quiet: Answers = {
+      ...{ Identifies: [false], FoeCasts: [false, false], MonsterCalls: [false, false] },
+      ...{ MonsterTarget: [0, 0], MonsterInitiative: [9, 9], MonsterHits: [false, false] },
+    }
+    expect(silences(perform(waiting, round(DEFEND), quiet, using).game)).toEqual([true, true])
   })
   test('SummonDemon は、術者のレベルによらず、最も強い悪魔を呼び出す', () => {
     const using = only('abriel', 'SummonDemon')

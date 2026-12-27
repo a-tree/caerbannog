@@ -85,7 +85,7 @@ const hintOf = (game: Game, wish: WishName): string =>
 const WISHES: Record<WishName, string> = {
   HealAll: '死者を除く全員の HP を全快させる',
   CureAll: '死者を除く全員の、毒や麻痺などを治す',
-  SilenceFoes: '全ての敵を黙らせる（しばらくすると解ける）',
+  SilenceFoes: '全ての敵を、戦闘が終わるまで黙らせる',
   StripImmunity: '全ての敵の、呪文を無効にする力をなくす',
   Shield: '全員の AC を戦闘の間だけ良くする',
   SlayGroup: '敵の1グループを滅ぼす',

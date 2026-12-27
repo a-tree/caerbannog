@@ -94,6 +94,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   WishUnspoken: true,
   FoesStripped: true,
   FoesFelled: true,
+  FoesHushed: true,
   ArmorPerfected: true,
   GrewYounger: false,
   Unbound: false,
@@ -517,6 +518,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       const reason = event.cause === 'LevelTooLow' ? 'もう捧げるレベルがない' : '叶えられる願いがなかった'
       return `${nameOf(event.character)}は願おうとしたが、${reason}（MP もレベルも減らない）`
     }
+    case 'FoesHushed':
+      return `${targetName(event.foe)}は、この戦いの間、声を失った`
     case 'FoesFelled':
       return `${targetName(event.foe)}は、この戦いの間、動けなくなった`
     case 'ArmorPerfected':
