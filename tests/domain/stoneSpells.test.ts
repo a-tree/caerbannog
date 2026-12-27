@@ -87,7 +87,7 @@ describe('倒す呪文', () => {
   })
   test('MOGATO は、悪魔だけに効き、ほかの種類には効かない', () => {
     const demon = castOnce(castAt('mogato'), [still(9, 1)], ofLevel(11, 'Demon'), { withstood: [true] })
-    expect(askedFor(demon.asked, 'FoeWithstands')[0]).toBeCloseTo(0.95)
+    expect(askedFor(demon.asked, 'FoeWithstands')[0]).toBeCloseTo(0.8)
     const beast = castOnce(castAt('mogato'), [still(9, 1)], ofLevel(1))
     expect(beast.asked.some(([kind]) => kind === 'FoeWithstands')).toBe(false)
     expect(foesOf(beast.game)?.[0]?.members).toHaveLength(1)

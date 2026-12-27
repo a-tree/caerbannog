@@ -705,7 +705,7 @@
           "type": "object",
           "description": "防がれ方の分類。T-08 の foeResist が指す",
           "additionalProperties": false,
-          "required": ["Status", "Petrify", "Death"],
+          "required": ["Status", "Removal", "Death"],
           "properties": {
             "Status": {
               "type": "object",
@@ -727,9 +727,9 @@
                 }
               }
             },
-            "Petrify": {
+            "Removal": {
               "type": "object",
-              "description": "BOLATU の石化",
+              "description": "BOLATU の石化と、MOGATO の追放",
               "additionalProperties": false,
               "required": ["basePercent", "minPercent"],
               "properties": {

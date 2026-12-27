@@ -140,6 +140,19 @@ describe('REQ-230: 光線1本ごとの働き（VASKYRE）', () => {
     expect(membersOf(game)).toEqual([{ hp: 90, status: 'Asleep', silenced: false }])
     expect(events).toContainEqual({ type: 'FoesHurt', foe, amounts: [0], killed: 0 })
   })
+  test('REQ-238: 光線にも、術者の知恵が効く', () => {
+    const using = ofLevel(7)
+    const attributes = { strength: 10, iq: 18, piety: 3, vitality: 10, agility: 10, luck: 10 }
+    const game = fighting([{ ...CASTER, attributes }], { groups: [still(90, 1)], using })
+    const answers = {
+      MemberInitiative: [0],
+      Identifies: [false],
+      RayDrawn: [RAY.death],
+      FoeWithstands: [true],
+    }
+    const { asked } = perform(game, round(VASKYRE), answers, using)
+    expect(askedFor(asked, 'FoeWithstands')[0]).toBeCloseTo(0.74)
+  })
   test('麻痺は、普通の麻痺になる', () => {
     const answers = { RayDrawn: [RAY.paralysis], FoeWithstands: [false] }
     const { game } = castOnce(VASKYRE, [still(90, 1)], answers)

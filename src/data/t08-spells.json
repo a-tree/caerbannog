@@ -157,7 +157,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Dead",
-        "foeResist": "Petrify",
+        "foeResist": "Removal",
         "memberResist": null,
         "onlyKind": null,
         "immuneKinds": [],
@@ -2304,7 +2304,7 @@
       "effect": {
         "type": "Inflict",
         "status": "Dead",
-        "foeResist": "Death",
+        "foeResist": "Removal",
         "memberResist": null,
         "onlyKind": "Demon",
         "immuneKinds": [],

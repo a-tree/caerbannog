@@ -76,7 +76,7 @@ describe('REQ-238: レベルの差', () => {
     ['badi', 9, 5, 30],
     ['bakadi', 13, 15, 60],
     ['lakanito', 11, 10, 45],
-    ['mogato', 9, 11, 60],
+    ['mogato', 9, 11, 40],
     ['lokara', 11, 11, 50],
     ['rokdo', 9, 9, 10],
     ['kantios', 9, 9, 10],
@@ -100,12 +100,20 @@ describe('REQ-238: 能力値', () => {
     ['rokdo', 10, 18, 30],
     ['montino', 3, 18, 14],
     ['montino', 18, 10, 30],
+    ['bolatu', 18, 3, 34],
+    ['mogato', 3, 18, 34],
+    ['badi', 3, 18, 54],
+    ['lokara', 18, 3, 54],
   ])(
     '%s: 知恵 %i、信仰心 %i なら %i%%。MAGE の呪文は知恵、PRIEST は信仰心だけを見る',
     (spell, iq, piety, percent) => {
       expect(chanceOf(spell, caster(1, iq, piety), 3)).toBe(percent)
     },
   )
+  test('レベルと能力値の分を足した後で、上限と下限に収める', () => {
+    expect(chanceOf('montino', caster(20, 15, 3), 1)).toBe(0)
+    expect(chanceOf('badi', caster(1, 15, 18), 25)).toBe(95)
+  })
   test('戦闘でも移動画面でも、品で起こした呪文には、能力値を使わない', () => {
     const user = { ...caster(1, 3, 3), ...holding('katino-scroll') }
     const using = foe(3)

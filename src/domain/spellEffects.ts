@@ -30,6 +30,9 @@ export interface AimedGroup {
   readonly foe: Foe | null
 }
 
+/** 1体ごとの判定に要る分 */
+type Aimed = Omit<AimedGroup, 'group' | 'foe'>
+
 /** 倒した者は、hp 0 で残す */
 interface Affected {
   readonly group: Group
@@ -141,7 +144,7 @@ function affectFoe(
   member: MonsterView,
   row: MonsterRow,
   effect: SpellRow['effect'],
-  target: Omit<AimedGroup, 'group' | 'foe'>,
+  target: Aimed,
   context: Pick<Context, 'dice' | 'rules'>,
 ): MonsterView {
   const { isBoss, isStripped, casterLevel, monsterParty } = target
@@ -208,7 +211,7 @@ function inflictFoe(
   member: MonsterView,
   row: MonsterRow,
   { status, foeResist, onlyKind, immuneKinds, needsSleepable }: Effect<'Inflict'>,
-  target: Omit<AimedGroup, 'group' | 'foe'>,
+  target: Aimed,
   context: Pick<Context, 'dice' | 'rules'>,
 ): MonsterView {
   const { rules } = context
@@ -240,7 +243,7 @@ function inflictFoe(
 function withstands(
   { hp }: MonsterRow,
   resist: Effect<'Inflict'>['foeResist'],
-  { casterLevel, casterAttribute, monsterParty }: Omit<AimedGroup, 'group' | 'foe'>,
+  { casterLevel, casterAttribute, monsterParty }: Aimed,
   { dice, rules }: Pick<Context, 'dice' | 'rules'>,
 ): boolean {
   if (resist === null) return false
