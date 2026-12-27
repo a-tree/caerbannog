@@ -99,6 +99,18 @@ function createParty(
   }
 }
 
+/** 種類と数から、元気なモンスターを作る */
+export function freshMonsters(
+  monsterId: string,
+  count: number,
+  { dice, tables }: Pick<DungeonContext, 'dice' | 'tables'>,
+): readonly MonsterParty['groups'][number]['members'][number][] {
+  const { hp } = rowOf(tables.monsters.monsters, monsterId)
+  return Array.from({ length: count }, () => ({
+    ...{ hp: rollDice(dice, { kind: 'MonsterHp' }, hp), status: 'Ok', silenced: false },
+  }))
+}
+
 /** ボスと、その手下（REQ-242）。どちらも起きている */
 function createBossParty(
   id: number,
@@ -109,11 +121,7 @@ function createBossParty(
   const groupOf = (monsterId: string, count: number): MonsterParty['groups'][number] => ({
     monsterId,
     identified: false,
-    members: Array.from({ length: count }, () => ({
-      hp: rollDice(dice, { kind: 'MonsterHp' }, rowOf(tables.monsters.monsters, monsterId).hp),
-      status: 'Ok',
-      silenced: false,
-    })),
+    members: [...freshMonsters(monsterId, count, { dice, tables })],
   })
   return {
     ...{ id, x, y, letter, boss: true, lostSightTurns: 0, dazed: false, friendly: false },

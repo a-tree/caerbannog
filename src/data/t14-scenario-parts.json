@@ -57,7 +57,11 @@
         "minions": {
           "monster": "vorpal-bunny",
           "count": 4
-        }
+        },
+        "agility": 30,
+        "reachesBack": true,
+        "dodgePercent": 50,
+        "castsAbriel": false
       },
       "sources": [
         {
@@ -79,7 +83,11 @@
         "minions": {
           "monster": "vampire",
           "count": 2
-        }
+        },
+        "agility": 18,
+        "reachesBack": false,
+        "dodgePercent": 0,
+        "castsAbriel": true
       },
       "sources": [
         {
@@ -101,7 +109,11 @@
         "minions": {
           "monster": "wyvern",
           "count": 3
-        }
+        },
+        "agility": 18,
+        "reachesBack": false,
+        "dodgePercent": 0,
+        "castsAbriel": true
       },
       "sources": [
         {

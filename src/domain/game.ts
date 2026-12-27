@@ -93,8 +93,10 @@ export interface CombatState {
   readonly beaten: readonly number[]
   /** 倒した組。全ての敵を倒したら、報酬になる（REQ-89） */
   readonly fallen: readonly FallenParty[]
-  /** この戦闘で、ボスが ABRIEL を唱えたか（REQ-142） */
-  readonly bossWished: boolean
+  /** この戦闘で、ボスが ABRIEL を唱えた数。最初の1回は、呪文無効化になる（REQ-142, 247） */
+  readonly bossWishes: number
+  /** 敵の全体の呪文無効化が、終わるラウンドの番号。なければ null（REQ-247） */
+  readonly immuneUntil: number | null
 }
 
 /** 戦闘で倒したモンスターパーティの、いたマスと文字 */

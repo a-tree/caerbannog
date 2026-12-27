@@ -854,7 +854,7 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100,
-          "description": "まだ唱えていない戦闘で、1ラウンドごとに、ボスが ABRIEL を唱える確率（REQ-142）"
+          "description": "最初の ABRIEL の後、1ラウンドごとに、ボスが2回目の ABRIEL を唱える確率（REQ-142）"
         }
       }
     },

@@ -8561,28 +8561,38 @@
       "hp": {
         "count": 14,
         "sides": 1,
-        "bonus": 76
+        "bonus": 226
       },
-      "ac": -8,
+      "ac": -10,
       "attacks": [
         {
           "count": 2,
-          "sides": 8,
+          "sides": 10,
           "bonus": 0
         },
         {
           "count": 2,
-          "sides": 8,
+          "sides": 10,
           "bonus": 0
         },
         {
           "count": 2,
-          "sides": 8,
+          "sides": 10,
           "bonus": 0
         },
         {
           "count": 2,
-          "sides": 8,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
           "bonus": 0
         }
       ],
@@ -8594,7 +8604,7 @@
       "regeneration": 0,
       "flees": false,
       "callsHelp": false,
-      "spellImmunity": 50,
+      "spellImmunity": 85,
       "resists": ["Cold"],
       "sleepable": false,
       "canBeFriendly": false,
@@ -8647,9 +8657,9 @@
       "hp": {
         "count": 15,
         "sides": 1,
-        "bonus": 75
+        "bonus": 105
       },
-      "ac": -5,
+      "ac": -7,
       "attacks": [
         {
           "count": 2,
@@ -8670,7 +8680,7 @@
       "regeneration": 0,
       "flees": false,
       "callsHelp": false,
-      "spellImmunity": 70,
+      "spellImmunity": 75,
       "resists": [],
       "sleepable": false,
       "canBeFriendly": false,
@@ -8723,9 +8733,9 @@
       "hp": {
         "count": 16,
         "sides": 1,
-        "bonus": 94
+        "bonus": 144
       },
-      "ac": -3,
+      "ac": -8,
       "attacks": [
         {
           "count": 2,
@@ -8751,7 +8761,7 @@
       "regeneration": 0,
       "flees": false,
       "callsHelp": false,
-      "spellImmunity": 30,
+      "spellImmunity": 85,
       "resists": ["Fire"],
       "sleepable": false,
       "canBeFriendly": false,

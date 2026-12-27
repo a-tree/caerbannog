@@ -120,16 +120,38 @@ export const testFizzle = (
     context,
   )
 
-/** 敵の壁と、パーティにかかった場を消す（PALIOS） */
+/** 敵の全体に、呪文が一切効かないか（REQ-247）。呪文無効化をなくす願いが叶っていれば、働かない */
+export function areFoesImmune(game: Game): boolean {
+  const { immuneUntil, decrees } = combatOf(game)
+  return immuneUntil !== null && !decrees.includes('stripped')
+}
+/** 今のラウンドから、次のラウンドの終わりまで、敵の全体に呪文を効かなくする */
+export function immunizeFoes(game: Game): Accepted {
+  const combat = combatOf(game)
+  return accept({ ...game, combat: { ...combat, immuneUntil: combat.round + 1 } }, [
+    { type: 'BarrierRaised', barrier: 'FoeImmunity' },
+  ])
+}
+const endImmunity = (game: Game): Game => ({ ...game, combat: { ...combatOf(game), immuneUntil: null } })
+/** ラウンドの終わりに、期限を過ぎた呪文無効化を消す */
+export function expireImmunity(game: Game): Accepted {
+  const { immuneUntil, round } = combatOf(game)
+  if (immuneUntil === null || round <= immuneUntil) return accept(game)
+  return accept(endImmunity(game), [{ type: 'BarrierGone', barrier: 'FoeImmunity' }])
+}
+
+/** 敵の壁と呪文無効化と、パーティにかかった場を消す（PALIOS） */
 export function dissolve(game: Game): Accepted {
-  const { foeScreen, partyFizzle } = combatOf(game).barriers
+  const { barriers, immuneUntil } = combatOf(game)
+  const { foeScreen, partyFizzle } = barriers
   const gone = [
+    ...(immuneUntil !== null ? ['FoeImmunity' as const] : []),
     ...(foeScreen > 0 ? ['FoeScreen' as const] : []),
     ...(partyFizzle > 0 ? ['PartyFizzle' as const] : []),
   ]
   if (gone.length === 0) return accept(game, [{ type: 'SpellFailed' }])
   return accept(
-    withBarrier(withBarrier(game, 'foeScreen', 0), 'partyFizzle', 0),
+    withBarrier(withBarrier(endImmunity(game), 'foeScreen', 0), 'partyFizzle', 0),
     gone.map((barrier) => ({ type: 'BarrierGone', barrier })),
   )
 }

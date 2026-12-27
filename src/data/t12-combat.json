@@ -66,8 +66,14 @@
         "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT2 の CACTION）",
         "url": "https://github.com/snafaru/Wizardry.Code",
         "note": "原典では、素早さ 0〜2 の修正がない。レベルの上昇で 2 以下になりうるので、3 と同じにした"
+      },
+      {
+        "fields": ["swiftFrom"],
+        "kind": "new",
+        "note": "キャラクターの素早さの上限 18 を超えるボスのため（Issue #127）"
       }
-    ]
+    ],
+    "swiftFrom": 19
   },
   "hit": {
     "die": 20,

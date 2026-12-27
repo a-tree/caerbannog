@@ -146,7 +146,10 @@ describe('REQ-243: 待ち方', () => {
 const beast = {
   ...(tables.scenarioParts.goals[0] ?? bossGoals[0]),
   id: 'beast',
-  boss: { monster: 'm2', letter: 'R', minions: { monster: 'm1', count: 2 } },
+  boss: {
+    ...{ monster: 'm2', letter: 'R', minions: { monster: 'm1', count: 2 } },
+    ...{ agility: 10, reachesBack: false, dodgePercent: 0, castsAbriel: true },
+  },
 } as ScenarioParts['goals'][number]
 const USING: Tables = {
   ...tables,
@@ -164,9 +167,9 @@ const facing = (
   groups: Group[],
   { members = [{}], state = {} }: { members?: Partial<Character>[]; state?: Partial<CombatState> } = {},
 ): Game => {
-  // 呪文を覚えていなければ、沈黙は選ばれない
+  // 呪文を覚えていなければ、沈黙は選ばれない。最初の ABRIEL は、もう唱えてある
   const party = members.map((change) => ({ knownSpells: [], ...change }))
-  const game = fighting(party, { groups, using: USING, boss: true, state })
+  const game = fighting(party, { groups, using: USING, boss: true, state: { bossWishes: 1, ...state } })
   if (!game.scenario) throw new Error('シナリオがない')
   const goal = { ...game.scenario.goal, definitionId: 'beast' }
   return { ...game, scenario: { ...game.scenario, goal } }
@@ -243,11 +246,11 @@ describe('REQ-142, REQ-245: ボスの ABRIEL', () => {
   const full = () => [boss(), group(8, ['Asleep', 'Asleep'])]
   const caster: Partial<Character> = { class: 'Mage', knownSpells: ['halito'] }
 
-  test('決まった確率で、1回の戦闘に1回だけ唱える。レベルは下がらない', () => {
+  test('最初の1回の後は、決まった確率で、あと1回だけ唱える', () => {
     const { game, events, asked } = cast(facing(full()), { WishGranted: [1] })
     expect(askedFor(asked, 'BossWishes')).toEqual([rules.boss.abrielPercent / 100])
     expect(events[0]).toMatchObject({ type: 'FoeSpellCast', spell: 'abriel', foe: { monsterId: 'm2' } })
-    expect(game.combat?.bossWished).toBe(true)
+    expect(game.combat?.bossWishes).toBe(2)
     // もう抽選しないので、次のラウンドは打撃になる
     const blow = { MonsterInitiative: [5], MonsterTarget: [0], MonsterHits: [false], ...seen(1) }
     const next = perform(ready(game), round(DEFEND), blow, USING)
@@ -327,11 +330,10 @@ describe('REQ-142, REQ-245: ボスの ABRIEL', () => {
     expect(game.combat?.line).toHaveLength(3)
   })
   test('REQ-236: 味方の願いは、呼ばれた悪魔にも及ぶ', () => {
-    const { game } = cast(facing(full(), { state: { decrees: ['felled'] } }), {
+    const { game } = cast(facing(full(), { state: { decrees: ['stripped'] } }), {
       ...{ WishGranted: [0], DemonCalled: [0], MonsterHp: Array.from({ length: 10 }, () => 1) },
     })
-    expect(foesOf(game)?.[2]?.members[0]?.status).toBe('Paralyzed')
-    expect(game.combat?.line[2]?.felled).toBe(true)
+    expect(game.combat?.line[2]?.stripped).toBe(true)
   })
   test('AC: 最良の値になる', () => {
     const { game, events } = cast(facing(full()), { WishGranted: [1] })
@@ -348,12 +350,17 @@ describe('REQ-142, REQ-245: ボスの ABRIEL', () => {
       WishGranted: [2],
       MonsterHp: [5],
     })
-    expect(events[1]).toMatchObject({ type: 'MinionsRose', count: 1, foe: { monsterId: 'm1' } })
+    expect(events[1]).toMatchObject({
+      type: 'MinionsRose',
+      count: 1,
+      foe: { monsterId: 'm1', identified: true },
+    })
     expect(foesOf(game)?.[1]?.members).toMatchObject([{ status: 'Asleep' }, { hp: 5, status: 'Ok' }])
   })
   test('手下: 全滅していれば、新しいグループとして加わる', () => {
     const { game } = cast(facing([boss()]), { WishGranted: [2], MonsterHp: [5, 6] })
     expect(foesOf(game)?.map(({ members }) => members.map(({ hp }) => hp))).toEqual([[9], [5, 6]])
+    expect(foesOf(game)?.[1]?.identified).toBe(true)
     expect(game.combat?.line.map((entry) => entry.group)).toEqual([0, 1])
   })
   test('敵のグループが上限なら、グループの増えるものは選ばない', () => {
@@ -369,9 +376,193 @@ describe('REQ-142, REQ-245: ボスの ABRIEL', () => {
     const line = base.combat.line.map((entry) => ({ ...entry, fizzle: 9 }))
     const { game, events } = cast({ ...base, combat: { ...base.combat, line } }, { BarrierHolds: [true] })
     expect(typesOf(events)).toEqual(['FoeSpellCast', 'SpellFizzled'])
-    expect(game.combat?.bossWished).toBe(true)
+    expect(game.combat?.bossWishes).toBe(2)
   })
 })
+
+describe('REQ-142, REQ-247: 最初の ABRIEL', () => {
+  const first = { bossWishes: 0 }
+  const points = { Mage: [9, 9, 9, 9, 9, 9, 9], Priest: [0, 0, 0, 0, 0, 0, 0] }
+  const mage: Partial<Character> = {
+    ...{ class: 'Mage', level: 13, knownSpells: ['halito', 'bacortu', 'palios'], mp: points, maxMp: points },
+  }
+  const spell = (id: string): CombatAction => ({
+    ...{ type: 'Cast', spell: id, target: { monsterParty: FOE, group: 0 } },
+  })
+  const minions = group(8, ['Asleep', 'Asleep'])
+  const open = (members: Partial<Character>[] = [mage]) =>
+    perform(
+      facing([boss(), minions], { members, state: first }),
+      round(...members.map(() => DEFEND)),
+      { MonsterInitiative: [1], ...seen(members.length) },
+      USING,
+    )
+  const idle = { BossWishes: [false], MonsterInitiative: [9], MonsterTarget: [0], MonsterHits: [false] }
+
+  test('最初の番に、抽選せずに唱え、呪文無効化だけが起きる', () => {
+    const { game, events, asked } = open()
+    expect(events.slice(0, 2)).toMatchObject([
+      { type: 'FoeSpellCast', spell: 'abriel' },
+      { type: 'BarrierRaised', barrier: 'FoeImmunity' },
+    ])
+    expect(askedFor(asked, 'BossWishes')).toEqual([])
+    expect(askedFor(asked, 'WishGranted')).toEqual([])
+    expect(game.combat?.bossWishes).toBe(1)
+  })
+  test('次のラウンドの終わりまで、BACORTU も含めて、必ず防ぐ。その後は効く', () => {
+    for (const id of ['halito', 'bacortu']) {
+      const next = perform(
+        ready(open().game),
+        round(spell(id)),
+        { MemberInitiative: [0], ...idle, ...seen(1) },
+        USING,
+      )
+      expect(next.events).toContainEqual({ type: 'ScreenHeld', barrier: 'FoeImmunity' })
+      expect(next.events).toContainEqual({ type: 'BarrierGone', barrier: 'FoeImmunity' })
+      expect(next.game.combat?.immuneUntil).toBeNull()
+    }
+  })
+  test('唱えるより先に当てた呪文は、防がれない', () => {
+    const { events } = perform(
+      facing([boss(), minions], { members: [mage], state: first }),
+      round(spell('halito')),
+      { MemberInitiative: [0], MonsterInitiative: [1], SpellAmount: [1], ...seen(1) },
+      USING,
+    )
+    expect(typesOf(events)).toEqual(['SpellCast', 'FoesHurt', 'FoeSpellCast', 'BarrierRaised'])
+  })
+  test('PALIOS で、すぐに消える', () => {
+    const { events, game } = perform(
+      ready(open().game),
+      round(spell('palios')),
+      { MemberInitiative: [0], ...idle, ...seen(1) },
+      USING,
+    )
+    expect(events.filter(({ type }) => type === 'BarrierGone')).toHaveLength(1)
+    expect(game.combat?.immuneUntil).toBeNull()
+  })
+  test('敵の呪文無効化をなくす願いが叶っていれば、働かない', () => {
+    const { game } = open()
+    if (!game.combat) throw new Error('戦闘中でない')
+    const stripped = ready({ ...game, combat: { ...game.combat, decrees: ['stripped'] } })
+    const { events } = perform(
+      stripped,
+      round(spell('halito')),
+      { MemberInitiative: [0], ...idle, SpellAmount: [1], ...seen(1) },
+      USING,
+    )
+    expect(typesOf(events)).toContain('FoesHurt')
+  })
+  test('順番の前に麻痺したら、唱えたことにならない。沈黙させられたら、唱えたことになる', () => {
+    for (const [id, count] of [
+      ['rokdo', 0],
+      ['montino', 1],
+    ] as const) {
+      const priest = { Mage: points.Mage, Priest: points.Mage }
+      const both = { ...mage, class: 'Bishop' as const, knownSpells: [id], mp: priest, maxMp: priest }
+      const { game } = perform(
+        facing([boss(), minions], { members: [both], state: first }),
+        round(spell(id)),
+        {
+          ...{ MemberInitiative: [0], MonsterInitiative: [1], FoeWithstands: [false], ...seen(1) },
+        },
+        USING,
+      )
+      expect(game.combat?.bossWishes).toBe(count)
+    }
+  })
+  test('呪文を妨げる場では、最初の ABRIEL も失敗し、唱えたことになる', () => {
+    const base = facing([boss(), minions], { state: first })
+    if (!base.combat) throw new Error('戦闘中でない')
+    const line = base.combat.line.map((entry) => ({ ...entry, fizzle: 9 }))
+    const { game, events } = perform(
+      { ...base, combat: { ...base.combat, line } },
+      round(DEFEND),
+      { MonsterInitiative: [1], BarrierHolds: [true], ...seen(1) },
+      USING,
+    )
+    expect(typesOf(events)).toEqual(['FoeSpellCast', 'SpellFizzled'])
+    expect(game.combat).toMatchObject({ bossWishes: 1, immuneUntil: null })
+  })
+})
+
+describe('REQ-248〜250: ボスの素早さ、届き方、かわす確率', () => {
+  const like = (change: Partial<NonNullable<ScenarioParts['goals'][number]['boss']>>): Tables => ({
+    ...USING,
+    scenarioParts: {
+      ...USING.scenarioParts,
+      goals: USING.scenarioParts.goals.map((goal) =>
+        goal.id === 'beast' && goal.boss ? { ...goal, boss: { ...goal.boss, ...change } } : goal,
+      ),
+    },
+  })
+  const silent = { castsAbriel: false }
+  const party = Array.from({ length: 6 }, () => ({}))
+  test('ABRIEL を唱えないボスは、最初の番も打撃を行う', () => {
+    const { events } = perform(
+      facing([boss()], { state: { bossWishes: 0 } }),
+      round(DEFEND),
+      { MonsterInitiative: [5], MonsterTarget: [0], MonsterHits: [false], ...seen(1) },
+      like(silent),
+    )
+    expect(typesOf(events)).toEqual(['MonsterAttacked'])
+  })
+  test('素早さ 18 は、キャラクターと同じ修正を受け、同じ順番なら味方が先になる', () => {
+    const strike = { MemberInitiative: [1], MemberHits: [false], MonsterTarget: [0], MonsterHits: [false] }
+    const { events } = perform(
+      facing([boss()], { members: [{ attributes: { ...fast, agility: 18 } }] }),
+      round(FIGHT),
+      { ...strike, MonsterInitiative: [4], ...seen(1) },
+      like({ ...silent, agility: 18 }),
+    )
+    expect(typesOf(events)).toEqual(['MemberAttacked', 'MonsterAttacked'])
+  })
+  test('素早さ 30 は、順番を振らずに、最も速い味方より先に動く', () => {
+    const { events, asked } = perform(
+      facing([boss()], { members: [{ attributes: { ...fast, agility: 18 } }] }),
+      round(FIGHT),
+      {
+        ...{ MemberInitiative: [0], MemberHits: [false], MonsterTarget: [0], MonsterHits: [false] },
+        ...seen(1),
+      },
+      like({ ...silent, agility: 30 }),
+    )
+    expect(typesOf(events)).toEqual(['MonsterAttacked', 'MemberAttacked'])
+    expect(askedFor(asked, 'MonsterInitiative')).toEqual([])
+  })
+  test('後列に届くボスは、6人の誰でも狙う。届かないボスは、前列だけを狙う', () => {
+    for (const [reachesBack, count] of [
+      [true, 6],
+      [false, 3],
+    ] as const) {
+      const { asked } = perform(
+        facing([boss()], { members: party }),
+        round(...party.map(() => DEFEND)),
+        { MonsterInitiative: [5], MonsterTarget: [count - 1], MonsterHits: [false], ...seen(6) },
+        like({ ...silent, reachesBack }),
+      )
+      expect(askedFor(asked, 'MonsterTarget')).toEqual([count])
+    }
+  })
+  test('状態の呪文を防ぐ確率は、かわす確率を下回らない', () => {
+    const points = { Mage: [9, 9, 9, 9, 9, 9, 9], Priest: [0, 0, 0, 0, 0, 0, 0] }
+    const mage: Partial<Character> = {
+      ...{ class: 'Mage', level: 13, knownSpells: ['rokdo'], mp: points, maxMp: points },
+    }
+    const { asked, game } = perform(
+      facing([boss()], { members: [mage] }),
+      round({ type: 'Cast', spell: 'rokdo', target: { monsterParty: FOE, group: 0 } }),
+      {
+        ...{ MemberInitiative: [0], FoeWithstands: [true], MonsterInitiative: [9], MonsterTarget: [0] },
+        ...{ MonsterHits: [false], ...seen(1) },
+      },
+      like({ ...silent, dodgePercent: 50 }),
+    )
+    expect(askedFor(asked, 'FoeWithstands')).toEqual([0.5])
+    expect(foesOf(game)?.[0]?.members[0]?.status).toBe('Ok')
+  })
+})
+const fast = { strength: 10, iq: 10, piety: 10, vitality: 10, agility: 10, luck: 10 }
 
 test('REQ-246: 召喚で、ボスのモンスターは来ない', () => {
   const goals = [...tables.scenarioParts.goals, ...bossGoals]

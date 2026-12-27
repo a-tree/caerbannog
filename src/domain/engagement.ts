@@ -90,6 +90,14 @@ export const isBossKind = (game: Game, monsterParty: number, monsterId: string):
   placeOf(game).floor.monsters.some(({ id, boss }) => id === monsterParty && boss) &&
   monsterId === game.scenario?.goal.boss?.monsterId
 
+/** 今のシナリオのボスの、T-14 の行。ボスのいない目的なら undefined */
+export const bossRowOf = ({ scenario }: Game, { scenarioParts }: Tables) =>
+  (scenario && rowOf(scenarioParts.goals, scenario.goal.definitionId).boss) ?? undefined
+
+/** その種類がボス自身なら、T-14 の行。違えば undefined */
+export const bossTraits = (game: Game, monsterParty: number, monsterId: string, tables: Tables) =>
+  isBossKind(game, monsterParty, monsterId) ? bossRowOf(game, tables) : undefined
+
 /** 1体でも倒したことを、この戦闘の間だけ覚える */
 export function markBeaten(game: Game, monsterParty: number): Game {
   const combat = combatOf(game)
@@ -186,7 +194,8 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       xp: 0,
       beaten: [],
       fallen: [],
-      bossWished: false,
+      bossWishes: 0,
+      immuneUntil: null,
     },
   }
   return accept(identify(started, context), [{ type: 'CombatStarted', surprised }, ...revealed.events])
@@ -225,16 +234,18 @@ export function joinCombat(game: Game, { rules, tables }: Context): Accepted {
     },
   }
   const isNew = ({ monsterParty }: Target) => monsterParty === joining.id
-  const joined = combat.decrees.reduce<Accepted>(
-    ({ game: now, events }, decree) => {
-      const decreed = enactOn(now, groupsOf(now).filter(isNew), decree, tables)
-      return accept(decreed.game, [...events, ...decreed.events])
-    },
-    accept(entered, [{ type: 'Reinforced' }]),
-  )
+  const decreed = enactAll(entered, isNew, tables)
+  const joined = accept(decreed.game, [{ type: 'Reinforced' }, ...decreed.events])
   const kind = besieging(joined.game, tables).length > 0 ? 'JoinPhase' : 'Input'
   return accept({ ...joined.game, phase: { kind } }, joined.events)
 }
+
+/** 味方がかけてある願いを、後から加わったグループに及ぼす（REQ-236） */
+export const enactAll = (game: Game, isNew: (view: FoeGroupView) => boolean, tables: Tables): Accepted =>
+  combatOf(game).decrees.reduce<Accepted>(({ game: now, events }, decree) => {
+    const decreed = enactOn(now, groupsOf(now).filter(isNew), decree, tables)
+    return accept(decreed.game, [...events, ...decreed.events])
+  }, accept(game))
 
 const DECREE_EVENTS = { stripped: 'FoesStripped', felled: 'FoesFelled', hushed: 'FoesHushed' } as const
 /** 呪文無効化を持ち、まだ願いでなくしていないか */

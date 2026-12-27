@@ -1,3 +1,4 @@
+import { areFoesImmune } from '../domain/barriers.ts'
 import { backstabProblem, strikeProblem, type CombatAction, type CombatCommand } from '../domain/combat.ts'
 import { frontRow, groupsOf, type Target } from '../domain/engagement.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
@@ -42,10 +43,12 @@ export const foeGroups = (game: Game, tables: Tables): FoeGroup[] =>
     label: `${groupLabel(found, game, tables)}${entry.fizzle ? ' 呪文を妨げる場' : ''}`,
   }))
 /** 魔法の壁と、パーティにかかった呪文を妨げる場の一覧。強さは示さない */
-export function barrierLines({ combat }: Game): string[] {
+export function barrierLines(game: Game): string[] {
+  const { combat } = game
   if (!combat) return []
   const { partyScreen, partyFizzle, foeScreen } = combat.barriers
   return [
+    ...(areFoesImmune(game) ? ['敵: 呪文無効化'] : []),
     ...(foeScreen > 0 ? ['敵: 魔法の壁'] : []),
     ...(partyScreen > 0 ? ['パーティ: 魔法の壁'] : []),
     ...(partyFizzle > 0 ? ['パーティ: 呪文を妨げる場'] : []),

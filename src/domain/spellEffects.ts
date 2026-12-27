@@ -20,6 +20,8 @@ export interface AimedGroup {
   readonly group: Group
   /** ボス自身か。必ず倒す呪文が効かない */
   readonly isBoss: boolean
+  /** 状態を起こす呪文をかわす確率（%）。防ぐ確率の下限になる（REQ-250） */
+  readonly dodgePercent: number
   /** 呪文無効化を、願いでなくしてあるか（REQ-234） */
   readonly isStripped?: boolean
   /** 唱えたか、品を使った者のレベル */
@@ -239,20 +241,21 @@ function inflictFoe(
   return status === 'Dead' ? { ...member, hp: 0 } : { ...member, status }
 }
 
-/** 敵が防ぐか（REQ-238）。防げない呪文なら、判定しない */
+/** 敵が防ぐか（REQ-238）。防げない呪文なら、かわせるボスのほかは、判定しない */
 function withstands(
   { hp }: MonsterRow,
   resist: Effect<'Inflict'>['foeResist'],
-  { casterLevel, casterAttribute, monsterParty }: Aimed,
+  { casterLevel, casterAttribute, dodgePercent, monsterParty }: Aimed,
   { dice, rules }: Pick<Context, 'dice' | 'rules'>,
 ): boolean {
-  if (resist === null) return false
+  const question = { kind: 'FoeWithstands', monsterParty } as const
+  if (resist === null) return dodgePercent > 0 && dice.chance(question, dodgePercent / 100)
   const { percentPerLevel, percentPerAttribute, attributeBase, maxPercent, classes } = rules.foeResist
   const { basePercent, minPercent } = classes[resist]
   const byLevel = percentPerLevel * (hp.count - casterLevel)
   const byAttribute = percentPerAttribute * ((casterAttribute ?? attributeBase) - attributeBase)
   const percent = Math.min(maxPercent, Math.max(minPercent, basePercent + byLevel - byAttribute))
-  return dice.chance({ kind: 'FoeWithstands', monsterParty }, percent / 100)
+  return dice.chance(question, Math.max(dodgePercent, percent) / 100)
 }
 
 /** 端数は切り上げる。ブレスと同じ */

@@ -1,6 +1,7 @@
 import { rollDice } from './dice.ts'
 import { combatOf } from './engagement.ts'
 import type { Game, SummonedGroup } from './game.ts'
+import { freshMonsters } from './monsters.ts'
 import { regenerateGroup, unfreezeGroup } from './recovery.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import type { Effect } from './spellEffects.ts'
@@ -39,11 +40,7 @@ export function summon(game: Game, level: number, { kinds }: Effect<'Summon'>, c
     able.filter(({ hp }) => hp.count >= least),
   )
   const count = Math.min(tables.combat.callHelp.maxCount, rollDice(dice, { kind: 'GroupSize' }, row.count))
-  const members = Array.from({ length: count }, () => ({
-    hp: rollDice(dice, { kind: 'MonsterHp' }, row.hp),
-    status: 'Ok' as const,
-    silenced: false,
-  }))
+  const members = freshMonsters(row.id, count, context)
   return accept(withSummoned(game, { monsterId: row.id, identified: true, members }), [
     { type: 'Summoned', monsterId: row.id, count },
   ])

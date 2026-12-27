@@ -1,13 +1,13 @@
-import { changeLine, testFizzle } from './barriers.ts'
-import { rollDice } from './dice.ts'
+import { changeLine, immunizeFoes, testFizzle } from './barriers.ts'
 import {
+  bossRowOf,
+  bossTraits,
   changeParties,
   combatOf,
-  enactOn,
+  enactAll,
   engaged,
   groupsOf,
   hasAlive,
-  isBossKind,
   withGroup,
   withMember,
   type FoeGroupView,
@@ -16,7 +16,8 @@ import {
 import { withCharacters } from './equipment.ts'
 import type { Game } from './game.ts'
 import { isDead, membersInOrder } from './party.ts'
-import type { MonstersView } from './pursuit.ts'
+import { freshMonsters } from './monsters.ts'
+import { fullHpOf } from './recovery.ts'
 import { accept, type Accepted, type Context, type Foe } from './result.ts'
 import { bossIds, rowOf, type Tables } from './tables.ts'
 
@@ -25,16 +26,24 @@ import { bossIds, rowOf, type Tables } from './tables.ts'
 const ABRIEL = 'abriel'
 /** 呪文の強さ。場が防ぐかと、場の弱まり方に使う */
 const SPELL_LEVEL = 7
+/** 1回の戦闘で唱える数。最初の1回は、呪文無効化になる */
+const MOST_WISHES = 2
 
 type BossWish = 'SilenceParty' | 'CallDemon' | 'PerfectArmor' | 'HealBoss' | 'RaiseMinions'
 const WISHES: readonly BossWish[] = ['SilenceParty', 'CallDemon', 'PerfectArmor', 'HealBoss', 'RaiseMinions']
 
-/** このラウンドに唱えるか。まだ唱えておらず、声が出て、気が散っておらず、効果のあるものがあるときだけ、抽選する */
+/** このラウンドに唱えるか。声が出て、気が散っていなければ、最初の1回は必ず唱える。2回目は、効果のあるものがあるときだけ、抽選する */
 export function wantsBossWish(game: Game, view: FoeGroupView, index: number, context: Context): boolean {
   const { monsterParty, found } = view
   const boss = found.members[index]
-  if (combatOf(game).bossWished || !isBossKind(game, monsterParty, found.monsterId)) return false
+  const { bossWishes } = combatOf(game)
+  if (
+    bossWishes >= MOST_WISHES ||
+    !bossTraits(game, monsterParty, found.monsterId, context.tables)?.castsAbriel
+  )
+    return false
   if (!boss || boss.silenced || boss.distracted !== undefined) return false
+  if (bossWishes === 0) return true
   if (usefulWishes(game, view, index, context).length === 0) return false
   return context.dice.chance({ kind: 'BossWishes', monsterParty }, context.rules.boss.abrielPercent / 100)
 }
@@ -47,18 +56,23 @@ export function castBossWish(game: Game, target: Target, index: number, context:
   const { monsterId, identified } = view.found
   const told = { type: 'FoeSpellCast', foe: { monsterId, identified }, spell: ABRIEL } as const
   if (boss.silenced) return accept(spend(game), [told, { type: 'SpellInaudible' }])
+  const isFirst = combatOf(game).bossWishes === 0
   // 選んだ後に、効果のあるものがなくなった
   const wishes = usefulWishes(game, view, index, context)
-  if (wishes.length === 0) return accept(game)
+  if (!isFirst && wishes.length === 0) return accept(game)
   const level = rowOf(context.tables.monsters.monsters, monsterId).hp.count
   const field = testFizzle(spend(game), view, { level, wear: SPELL_LEVEL }, context)
   if (field.held) return accept(field.game, [told, ...field.events])
-  const wish = context.dice.pick({ kind: 'WishGranted' }, wishes)
-  const granted = grant(field.game, target, index, wish, context)
+  const granted = isFirst
+    ? immunizeFoes(field.game)
+    : grant(field.game, target, index, context.dice.pick({ kind: 'WishGranted' }, wishes), context)
   return accept(granted.game, [told, ...field.events, ...granted.events])
 }
 
-const spend = (game: Game): Game => ({ ...game, combat: { ...combatOf(game), bossWished: true } })
+function spend(game: Game): Game {
+  const combat = combatOf(game)
+  return { ...game, combat: { ...combat, bossWishes: combat.bossWishes + 1 } }
+}
 
 const viewAt = (game: Game, { monsterParty, group }: Target): FoeGroupView | undefined =>
   groupsOf(game).find((view) => view.monsterParty === monsterParty && view.group === group)
@@ -82,9 +96,9 @@ function isUseful(
     case 'PerfectArmor':
       return armorClassOf(view, tables) > rules.wish.bestArmorClass
     case 'HealBoss':
-      return (view.found.members[index]?.hp ?? 0) < fullHp(hp)
+      return (view.found.members[index]?.hp ?? 0) < fullHpOf(hp)
     case 'RaiseMinions': {
-      const minions = minionsOf(game, tables)
+      const minions = bossRowOf(game, tables)?.minions
       if (!minions) return false
       const { alive, standing } = minionsIn(game, view.monsterParty, minions.monster)
       return alive < minions.count && (standing !== undefined || hasRoom(game, rules))
@@ -101,13 +115,6 @@ const hasRoom = (game: Game, { limits }: Context['rules']): boolean =>
 
 const armorClassOf = ({ found, entry }: FoeGroupView, { monsters }: Tables): number =>
   rowOf(monsters.monsters, found.monsterId).ac + (entry.acChange ?? 0)
-
-const fullHp = ({ count, sides, bonus }: { count: number; sides: number; bonus: number }): number =>
-  count * sides + bonus
-
-/** T-14 で決めた手下 */
-const minionsOf = ({ scenario }: Game, { scenarioParts }: Tables) =>
-  scenario && rowOf(scenarioParts.goals, scenario.goal.definitionId).boss?.minions
 
 /** 生きている手下の数と、手下の生きているグループ */
 function minionsIn(game: Game, monsterParty: number, monsterId: string) {
@@ -137,7 +144,7 @@ function grant(game: Game, target: Target, index: number, wish: BossWish, contex
       const bosses = bossIds(tables)
       const demons = tables.monsters.monsters.filter(({ id, kind }) => kind === 'Demon' && !bosses.has(id))
       const { id } = dice.pick({ kind: 'DemonCalled', monsterParty }, demons)
-      const called = addGroup(game, monsterParty, id, 1, context)
+      const called = addGroup(game, monsterParty, { monsterId: id, identified: false }, 1, context)
       return accept(called.game, [
         { type: 'DemonJoined', foe: { monsterId: id, identified: false } },
         ...called.events,
@@ -153,7 +160,7 @@ function grant(game: Game, target: Target, index: number, wish: BossWish, contex
       return accept(armored, [{ type: 'BossArmored', foe, armorClass: bestArmorClass }])
     }
     case 'HealBoss': {
-      const full = fullHp(rowOf(tables.monsters.monsters, monsterId).hp)
+      const full = fullHpOf(rowOf(tables.monsters.monsters, monsterId).hp)
       const amount = full - (view.found.members[index]?.hp ?? full)
       const healed = changeParties(game, (party) =>
         party.id === monsterParty ? withMember(party, group, index, { hp: full }) : party,
@@ -165,61 +172,31 @@ function grant(game: Game, target: Target, index: number, wish: BossWish, contex
   }
 }
 
-/** 手下を、元の数まで戻す。来た者は、次のラウンドから行動する */
+/** いなくなった手下を、元の数まで戻す。名前は、もう分かっているものとする。来た者は、次のラウンドから行動する */
 function raiseMinions(game: Game, monsterParty: number, context: Context): Accepted {
-  const minions = minionsOf(game, context.tables)
+  const minions = bossRowOf(game, context.tables)?.minions
   if (!minions) return accept(game)
   const { alive, standing } = minionsIn(game, monsterParty, minions.monster)
   const count = minions.count - alive
-  const foe: Foe = { monsterId: minions.monster, identified: standing?.found.identified ?? false }
+  const foe: Foe = { monsterId: minions.monster, identified: true }
   const told = { type: 'MinionsRose', foe, count } as const
   if (!standing) {
-    const added = addGroup(game, monsterParty, minions.monster, count, context)
+    const added = addGroup(game, monsterParty, foe, count, context)
     return accept(added.game, [told, ...added.events])
   }
-  const { found, entry } = standing
-  // 味方の願いの効いているグループでは、来た者にも同じことが起きる（REQ-236）
-  const joined = newcomers(minions.monster, count, context).map((member) => ({
-    ...member,
-    ...(entry.felled && { status: 'Paralyzed' as const }),
-    ...(entry.hushed && { silenced: true }),
-  }))
-  return accept(withGroup(game, standing, { ...found, members: [...found.members, ...joined] }), [told])
+  // 行動不能と沈黙の願いが叶っていれば、ボスも唱えられないので、来た者に及ぼすことはない
+  const members = [...standing.found.members, ...freshMonsters(minions.monster, count, context)]
+  return accept(withGroup(game, standing, { ...standing.found, identified: true, members }), [told])
 }
 
 /** ボスの組の後ろに、新しいグループを加える。味方のかけた願いも及ぶ（REQ-236） */
-function addGroup(
-  game: Game,
-  monsterParty: number,
-  monsterId: string,
-  count: number,
-  context: Context,
-): Accepted {
+function addGroup(game: Game, monsterParty: number, foe: Foe, count: number, context: Context): Accepted {
   const group = engaged(game).find(({ id }) => id === monsterParty)?.groups.length ?? 0
-  const members = newcomers(monsterId, count, context)
+  const members = freshMonsters(foe.monsterId, count, context)
   const grown = changeParties(game, (party) =>
-    party.id === monsterParty
-      ? { ...party, groups: [...party.groups, { monsterId, identified: false, members }] }
-      : party,
+    party.id === monsterParty ? { ...party, groups: [...party.groups, { ...foe, members }] } : party,
   )
   const combat = combatOf(grown)
   const lined: Game = { ...grown, combat: { ...combat, line: [...combat.line, { monsterParty, group }] } }
-  return combat.decrees.reduce<Accepted>((before, decree) => {
-    const views = groupsOf(before.game).filter((v) => v.monsterParty === monsterParty && v.group === group)
-    const enacted = enactOn(before.game, views, decree, context.tables)
-    return accept(enacted.game, [...before.events, ...enacted.events])
-  }, accept(lined))
-}
-
-function newcomers(
-  monsterId: string,
-  count: number,
-  { dice, tables }: Context,
-): MonstersView['groups'][number]['members'] {
-  const { hp } = rowOf(tables.monsters.monsters, monsterId)
-  return Array.from({ length: count }, () => ({
-    hp: rollDice(dice, { kind: 'MonsterHp' }, hp),
-    status: 'Ok' as const,
-    silenced: false,
-  }))
+  return enactAll(lined, (view) => view.monsterParty === monsterParty && view.group === group, context.tables)
 }

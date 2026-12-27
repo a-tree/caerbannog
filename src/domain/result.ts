@@ -408,7 +408,7 @@ export type GameEvent =
 export type SpellStatus = 'Asleep' | 'Silenced' | 'Paralyzed' | 'Stunned' | 'Distracted' | 'Dead'
 
 /** 魔法の壁と、呪文を妨げる場。前の半分は、その中にいる側 */
-export type BarrierName = 'PartyScreen' | 'FoeScreen' | 'PartyFizzle' | 'FoeFizzle'
+export type BarrierName = 'PartyScreen' | 'FoeScreen' | 'FoeImmunity' | 'PartyFizzle' | 'FoeFizzle'
 
 /** モンスターどうしの打撃で、相手に起きたこと */
 export type ClashOutcome = 'Killed' | 'Paralyzed' | 'Petrified' | 'Beheaded'

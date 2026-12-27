@@ -57,7 +57,15 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["monster", "letter", "minions"],
+                "required": [
+                  "monster",
+                  "letter",
+                  "minions",
+                  "agility",
+                  "reachesBack",
+                  "dodgePercent",
+                  "castsAbriel"
+                ],
                 "properties": {
                   "monster": {
                     "type": "string",
@@ -89,6 +97,26 @@
                         "description": "数。ABRIEL は、この数まで復活させる（REQ-245）"
                       }
                     }
+                  },
+                  "agility": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30,
+                    "description": "素早さ。行動の順番に使う（REQ-248）"
+                  },
+                  "reachesBack": {
+                    "type": "boolean",
+                    "description": "打撃が、どこからでも、後列にも届くか（REQ-249）"
+                  },
+                  "dodgePercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "状態を起こす呪文をかわす確率。防ぐ確率の下限になる（REQ-250）"
+                  },
+                  "castsAbriel": {
+                    "type": "boolean",
+                    "description": "ABRIEL を唱えるか（REQ-142）"
                   }
                 }
               },

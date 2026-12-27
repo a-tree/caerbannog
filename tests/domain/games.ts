@@ -76,7 +76,8 @@ const combat: CombatState = {
   xp: 0,
   beaten: [],
   fallen: [],
-  bossWished: false,
+  bossWishes: 0,
+  immuneUntil: null,
 }
 
 /** 見本のセーブデータから、指定した状態のゲームを作る。edit は元のデータを書き換える */

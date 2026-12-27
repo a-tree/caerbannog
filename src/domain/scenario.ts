@@ -33,7 +33,10 @@ export function createScenario(context: Pick<Context, 'dice' | 'rules' | 'tables
   const { dice, rules, tables } = context
   const { warpDestinations } = tables.scenarioParts
   const goal = dice.pick({ kind: 'ScenarioGoal' }, tables.scenarioParts.goals)
-  const { keyItems, events, conditions, goalNeeds } = createConditions(goal.boss === null, context)
+  const { keyItems, events, conditions, goalNeeds } = createConditions(
+    { canNeedPart: goal.boss === null },
+    context,
+  )
   const warps = dice.roll({ kind: 'WarpCount' }, rules.scenario.minWarps, rules.scenario.maxWarps)
   const floorCount = dice.roll({ kind: 'FloorCount' }, rules.floor.minCount, rules.floor.maxCount)
   return {
@@ -57,10 +60,10 @@ export function createScenario(context: Pick<Context, 'dice' | 'rules' | 'tables
 
 /**
  * 通行条件と、それに要る品とイベント。どの条件にも、そこで初めて要るものを1つ入れる。T-14 の行が足りなければ、条件を減らす。
- * ボスのいる目的には、揃える前に倒されることがないように、必要なものを付けない（needsPart が false）
+ * ボスのいる目的には、揃える前に倒されることがないように、必要なものを付けない（canNeedPart が false）
  */
 function createConditions(
-  needsPart: boolean,
+  { canNeedPart }: { readonly canNeedPart: boolean },
   { dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
 ) {
   const { scenario: odds, generation } = rules
@@ -117,7 +120,7 @@ function createConditions(
     }
     conditions.push({ id: `c${i}`, requires, achieved: false })
   }
-  const last = needsPart && chance('GoalPart', odds.goalPartPercent) ? addPart() : undefined
+  const last = canNeedPart && chance('GoalPart', odds.goalPartPercent) ? addPart() : undefined
   return { keyItems, events, conditions, goalNeeds: last === undefined ? [] : [last] }
 }
 
