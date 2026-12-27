@@ -623,7 +623,16 @@
       "type": "object",
       "description": "敵の呪文（T-09 の mageSpells と priestSpells）。ブレスなどより先に、MAGE、PRIEST の順に判定する",
       "additionalProperties": false,
-      "required": ["percent", "mageLowerPercent", "favoredPercent", "restDie", "mage", "priest", "sources"],
+      "required": [
+        "percent",
+        "mageLowerPercent",
+        "favoredPercent",
+        "barrierPercent",
+        "restDie",
+        "mage",
+        "priest",
+        "sources"
+      ],
       "properties": {
         "percent": {
           "type": "integer",
@@ -636,6 +645,12 @@
           "minimum": 0,
           "maximum": 100,
           "description": "MAGE の呪文のレベルを、続けて1つずつ下げる確率"
+        },
+        "barrierPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "barrier のあるレベルで、その壁か場がまだないとき、それを唱える確率（REQ-223）"
         },
         "favoredPercent": {
           "type": "integer",
@@ -661,6 +676,10 @@
               },
               "other": {
                 "$ref": "#/$defs/Id"
+              },
+              "barrier": {
+                "$ref": "#/$defs/Id",
+                "description": "代わりに、barrierPercent の確率で唱える、壁か場の呪文（REQ-223）。なければ、この項目はない"
               }
             }
           },

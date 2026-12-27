@@ -98,15 +98,23 @@ export type Question =
     }
   // 呪文。SpellAmount はダイス1個ごと、ほかは対象の1人か1体ごと。FoeUnaffected は無効化、FoeWithstands は状態を防ぐか
   | { readonly kind: 'SpellAmount' }
+  // 魔法の壁か、呪文を妨げる場が防ぐか
+  | { readonly kind: 'BarrierHolds' }
   | { readonly kind: 'RevivalSucceeds'; readonly character: number }
   | {
       readonly kind: 'FoeUnaffected' | 'FoeWithstands' | 'VoiceReturnsToFoe' | 'ParalysisEnds'
       readonly monsterParty: number
     }
   | { readonly kind: 'SpellResisted' | 'Withstands' | 'VoiceReturns'; readonly character: number }
-  // 敵が、MAGE か PRIEST の呪文を唱えるか、そのレベルを下げるか、favored を選ぶか、誰を狙うか、疲れるか
+  // KATU が効くか、魅了が打たれて解けるか、ひとりでに解けるか、KANTIOS が解けるか
   | {
-      readonly kind: 'FoeCasts' | 'FoeSpellLower' | 'FoeSpellFavored' | 'FoeSpellTarget' | 'FoeTires'
+      readonly kind: 'FoeCharmed' | 'CharmBreaks' | 'CharmEnds' | 'DistractionEnds'
+      readonly monsterParty: number
+    }
+  // 敵が、MAGE か PRIEST の呪文を唱えるか、そのレベルを下げるか、壁か場の呪文にするか、favored を選ぶか、誰を狙うか、疲れるか
+  | {
+      readonly kind:
+        'FoeCasts' | 'FoeSpellLower' | 'FoeSpellBarrier' | 'FoeSpellFavored' | 'FoeSpellTarget' | 'FoeTires'
       readonly monsterParty: number
     }
   // 隠れる、見つかる（1人ごと）、解呪（敵1体ごと）。character は、隠れるか解呪する味方

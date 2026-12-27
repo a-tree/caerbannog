@@ -4,6 +4,8 @@ import type { Game } from './game.ts'
 import {
   canSee,
   changeMonsters,
+  fadeHindrance,
+  fizzleFor,
   forget,
   giveUp,
   hasMember,
@@ -73,7 +75,7 @@ function actOne(
 ): Acted {
   const { dazed } = before
   const isFighting = game.combat?.participants.includes(before.id)
-  const stirred = unfreeze(stir(recover(before), context), context)
+  const stirred = unfreeze(stir(isFighting ? before : recover(before), context), context)
   // 戦っている者の声は、ラウンドの終わりに判定してある（REQ-207）
   const rested = { ...(isFighting ? stirred : regainVoice(stirred, context)), dazed: false }
   // 目覚めた者は、次の turn から行動する（REQ-172）
@@ -111,17 +113,27 @@ function stir(party: MonstersView, { dice, rules: { wakePercent } }: Context): M
   )
 }
 
-/** 移動画面でかけた弱体化が、1ターン分だけ薄れる（REQ-209） */
+/** 移動画面でかけた弱体化と妨害が、1ターン分だけ薄れる（REQ-209, 229） */
 function recover(party: MonstersView): MonstersView {
-  if (!party.groups.some(({ weakened }) => weakened)) return party
-  const groups = party.groups.map((group) =>
-    group.weakened ? weakenFor(group, group.weakened.change, group.weakened.remainingTurns - 1) : group,
-  )
-  return { ...party, groups }
+  const isHindered = hasMember(party, ({ distracted, sapped }) => Boolean(distracted ?? sapped))
+  if (!isHindered && !party.groups.some(({ weakened, fizzled }) => weakened ?? fizzled)) return party
+  const groups = party.groups.map((group) => {
+    const { weakened, fizzled } = group
+    const stronger = weakened ? weakenFor(group, weakened.change, weakened.remainingTurns - 1) : group
+    return fizzled ? fizzleFor(stronger, fizzled.strength, fizzled.remainingTurns - 1) : stronger
+  })
+  return changeMonsters({ ...party, groups }, fadeHindrance)
 }
 
 const hasRecovered = (before: MonstersView, after: MonstersView): boolean =>
-  before.groups.some(({ weakened }, i) => weakened && !after.groups[i]?.weakened)
+  before.groups.some(({ weakened, fizzled, members }, i) => {
+    const group = after.groups[i]
+    const isFreed = members.some(({ distracted, sapped }, j) => {
+      const member = group?.members[j]
+      return (distracted && !member?.distracted) || (sapped && !member?.sapped)
+    })
+    return isFreed || (weakened && !group?.weakened) || (fizzled && !group?.fizzled)
+  })
 
 /** 麻痺が、レベルに応じた確率で解ける */
 function unfreeze(party: MonstersView, context: Context): MonstersView {

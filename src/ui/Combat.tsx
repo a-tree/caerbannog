@@ -11,6 +11,7 @@ import {
   actionItems,
   aimItems,
   allyItems,
+  barrierLines,
   summonedLabel,
   combatSpellItems,
   commanders,
@@ -351,6 +352,9 @@ export function Combat(props: Props) {
             <li key={i}>{label}</li>
           ))}
         </ol>
+        {barrierLines(game).map((line) => (
+          <p key={line}>{line}</p>
+        ))}
         {summoned !== undefined && (
           <>
             <h2>味方のモンスター</h2>

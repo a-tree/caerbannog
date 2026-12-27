@@ -1000,6 +1000,14 @@ describe('REQ-87, 88: 逃走', () => {
     const after = perform(game, FLEE, { ...ok, FleeCell: [0] }).game
     expect(floorOf(after).monsters[0]).toMatchObject({ friendly: true, mode: 'IdleWandering' })
   })
+  test('REQ-159: KATU で友好的にした相手は、戦いを仕掛けて逃げても、友好的に戻らない', () => {
+    const friend = foe(4, 2, { friendly: true, charmed: true, mode: 'IdleWandering' })
+    const choosing = perform(start([friend]), RIGHT).game
+    const game = perform(choosing, { type: 'FightFriendly' }, unseen()).game
+    const after = perform(game, FLEE, { ...ok, FleeCell: [0] }).game
+    expect(floorOf(after).monsters[0]).toMatchObject({ friendly: false, mode: 'Hostile' })
+    expect(floorOf(after).monsters[0]?.charmed).toBeUndefined()
+  })
 })
 
 test('INV-10, REQ-143: ボスを倒したら、目的を果たしたことになる', () => {

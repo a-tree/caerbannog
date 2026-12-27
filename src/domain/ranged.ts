@@ -1,6 +1,6 @@
 import { isGround, monsterAt, STEPS, type Cell, type Direction, type FloorView } from './cells.ts'
 import type { Game } from './game.ts'
-import { hasMember, isAwake, pursue, type MonstersView } from './pursuit.ts'
+import { hasMember, isAwake, pursue, uncharm, type MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { giveRewards, recordFallen } from './reward.ts'
 import { defeatBoss } from './scenario.ts'
@@ -37,7 +37,7 @@ export function survivorsOf(party: MonstersView): MonstersView | undefined {
 
 /** 攻撃した者を追わせる（REQ-76）。from は、パーティのいるマス */
 export const chase = (party: MonstersView, from: Cell): MonstersView => ({
-  ...pursue(party, from),
+  ...pursue(uncharm(party), from),
   friendly: false,
 })
 

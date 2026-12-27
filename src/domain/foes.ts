@@ -1,5 +1,6 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { resists } from './afflictions.ts'
+import { breathWearOf, testBarrier } from './barriers.ts'
 import { rollDice } from './dice.ts'
 import {
   changeParties,
@@ -35,19 +36,27 @@ const aliveIn = ({ members }: MonstersView['groups'][number]): number =>
 export function chooseFoeAction(
   game: Game,
   view: FoeGroupView,
+  index: number,
   outmatched: boolean,
   context: Context,
 ): FoeAction | null {
   const { dice, tables } = context
   const { monsterParty, found } = view
-  const spell = chooseFoeSpell(game, view, context)
+  // 気が散っていると、呪文もブレスも仲間を呼ぶこともできない（REQ-225）
+  const isDistracted = found.members[index]?.distracted !== undefined
+  const spell = isDistracted ? null : chooseFoeSpell(game, view, index, context)
   if (spell) return spell
   const { breath, callsHelp, flees } = rowOf(tables.monsters.monsters, found.monsterId)
   const { combat } = tables
-  if (breath && dice.chance({ kind: 'MonsterBreathes', monsterParty }, combat.breath.percent / 100))
+  if (
+    breath &&
+    !isDistracted &&
+    dice.chance({ kind: 'MonsterBreathes', monsterParty }, combat.breath.percent / 100)
+  )
     return { type: 'Breathe', element: breath }
   if (
     callsHelp &&
+    !isDistracted &&
     aliveIn(found) <= combat.callHelp.maxAlive &&
     dice.chance({ kind: 'MonsterCalls', monsterParty }, combat.callHelp.percent / 100)
   )
@@ -76,6 +85,8 @@ export function performFoeAction(
   const actor = found?.members[index]
   if (!party || !found || actor?.status !== 'Ok' || actor.hp === 0) return accept(game)
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
+  if (actor.distracted !== undefined && action.type !== 'RunAway')
+    return accept(game, [{ type: 'FoeDistracted', foe }])
   switch (action.type) {
     case 'Cast':
       return castByFoe(game, target, index, action, context)
@@ -93,13 +104,11 @@ export function performFoeAction(
 }
 
 /** 死亡していない全員に当たる。隠れていても、かばわれていても、防御していても変わらない（REQ-203） */
-function breathe(
-  game: Game,
-  foe: Foe,
-  element: Element,
-  hp: number,
-  { dice, tables }: Pick<Context, 'dice' | 'tables'>,
-): Accepted {
+function breathe(game: Game, foe: Foe, element: Element, hp: number, context: Context): Accepted {
+  const { dice, tables } = context
+  const level = rowOf(tables.monsters.monsters, foe.monsterId).hp.count
+  const wall = testBarrier(game, 'partyScreen', { level, wear: breathWearOf(level, context) }, context)
+  if (wall.held) return accept(wall.game, [{ type: 'Breathed', foe, element, damages: [] }, ...wall.events])
   const full = Math.floor(hp / tables.combat.breath.hpDivisor)
   const halve = (damage: number) => Math.ceil(damage / 2)
   const damages = membersInOrder(game)
@@ -119,8 +128,9 @@ function breathe(
     return amount === undefined ? member : loseHp(member, amount)
   })
   const died = damages.filter(({ character }) => roster.some((c) => c.id === character && isDead(c)))
-  return accept({ ...game, roster }, [
+  return accept({ ...wall.game, roster }, [
     { type: 'Breathed', foe, element, damages },
+    ...wall.events,
     ...died.map(({ character }) => ({ type: 'Died' as const, character })),
   ])
 }

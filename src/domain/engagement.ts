@@ -1,7 +1,17 @@
 import { placeOf, withFloor, type Cell, type FloorView } from './cells.ts'
 import type { CombatState, Game, LinedGroup } from './game.ts'
 import { ableMembers, deadMembers, isDown, membersInOrder, membersOf } from './party.ts'
-import { forget, hasMember, pursue, strengthen, type MonstersView } from './pursuit.ts'
+import {
+  changeMonsters,
+  clearHindrance,
+  forget,
+  hasMember,
+  pursue,
+  strengthen,
+  uncharm,
+  type MonstersView,
+  type MonsterView,
+} from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { canStepInto } from './route.ts'
 
@@ -64,11 +74,12 @@ export function groupsOf(game: Game): readonly FoeGroupView[] {
   })
 }
 
-/** 組の全てのグループを、並びの形にする。移動画面でかけた弱体化を引き継ぐ（REQ-209） */
+/** 組の全てのグループを、並びの形にする。移動画面でかけた弱体化と場を引き継ぐ（REQ-209, 229） */
 const lineOf = ({ id, groups }: MonstersView): LinedGroup[] =>
-  groups.map(({ weakened }, group) => ({
+  groups.map(({ weakened, fizzled }, group) => ({
     ...{ monsterParty: id, group },
     ...(weakened && { acChange: weakened.change }),
+    ...(fizzled && { fizzle: fizzled.strength }),
   }))
 
 /** ボス自身か。ボスは種類で見分けるので、同じ種類の手下も含む */
@@ -112,10 +123,19 @@ export const withGroup = (
   )
 
 /** 1体の hp だけを変える */
-export const withHp = (party: MonstersView, group: number, index: number, hp: number): MonstersView => ({
+export const withHp = (party: MonstersView, group: number, index: number, hp: number): MonstersView =>
+  withMember(party, group, index, { hp })
+
+/** 1体の状態を変える */
+export const withMember = (
+  party: MonstersView,
+  group: number,
+  index: number,
+  change: Partial<MonsterView>,
+): MonstersView => ({
   ...party,
   groups: party.groups.map((g, i) =>
-    i === group ? { ...g, members: g.members.map((m, j) => (j === index ? { ...m, hp } : m)) } : g,
+    i === group ? { ...g, members: g.members.map((m, j) => (j === index ? { ...m, ...change } : m)) } : g,
   ),
 })
 
@@ -128,9 +148,10 @@ export const canEngage = (floor: FloorView, party: MonstersView, position: Cell)
 /** 戦闘に入る。turn は進まない。surprised なら、最初のラウンドは敵が行動しない */
 export function startCombat(game: Game, id: number, surprised: boolean, context: Context): Accepted {
   const { position, floor } = placeOf(game)
-  const wasFriendly = floor.monsters.some((party) => party.id === id && party.friendly)
+  // KATU で友好的にした組は、戦いを仕掛けたら戻さない（REQ-159）
+  const wasFriendly = floor.monsters.some((party) => party.id === id && party.friendly && !party.charmed)
   const met = changeParties(game, (party) =>
-    party.id === id ? { ...pursue(strengthen(party), position), friendly: false } : party,
+    party.id === id ? { ...pursue(uncharm(strengthen(party)), position), friendly: false } : party,
   )
   const revealed = dropMasopic(met)
   const started: Game = {
@@ -150,6 +171,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       effects: [],
       acChanges: [],
       hasted: [],
+      barriers: { partyScreen: 0, partyFizzle: 0, foeScreen: 0 },
       drained: [],
       surprised,
       xp: 0,
@@ -220,13 +242,13 @@ export function escapeCombat(game: Game): Accepted {
   )
 }
 
-/** 戦闘を抜ける。倒した敵を階から除き、経験値を分ける（REQ-89, 159, 160, 170, 171） */
+/** 戦闘を抜ける。倒した敵を階から除き、経験値を分ける（REQ-89, 159, 160, 170, 171, 229） */
 export function leaveCombat(game: Game): Accepted {
   const combat = combatOf(game)
   const left = changeParties(game, (found) => {
     if (!combat.participants.includes(found.id)) return found
     // 呪文では、ラウンドの途中で抜ける
-    const party = withoutFallen(found)
+    const party = changeMonsters(withoutFallen(found), clearHindrance)
     if (party.groups.length === 0) return undefined
     const isAsleep = !hasMember(party, ({ status }) => status !== 'Asleep')
     const friendly = combat.wasFriendly.includes(party.id)

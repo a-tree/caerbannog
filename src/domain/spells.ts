@@ -1,5 +1,15 @@
 import type { School } from '../generated/t07-spell-learning.ts'
 import { resists } from './afflictions.ts'
+import {
+  changeLine,
+  dissolve,
+  fizzleGroup,
+  raise,
+  spellLevelOf,
+  testBarrier,
+  testFizzle,
+  type Force,
+} from './barriers.ts'
 import { rollDice } from './dice.ts'
 import {
   changeParties,
@@ -29,6 +39,7 @@ import {
   type Rejected,
   type SpellStatus,
 } from './result.ts'
+import { refocus } from './pursuit.ts'
 import { expose, isHidden } from './skills.ts'
 import { affectGroup, halve, type Effect, type SpellRow } from './spellEffects.ts'
 import { summon, summonProblem } from './summoning.ts'
@@ -187,18 +198,6 @@ function hasten(
   ])
 }
 
-const changeLine = (
-  game: Game,
-  { monsterParty, group }: Target,
-  change: (entry: LinedGroup) => LinedGroup,
-): Game => {
-  const combat = combatOf(game)
-  const line = combat.line.map((entry) =>
-    entry.monsterParty === monsterParty && entry.group === group ? change(entry) : entry,
-  )
-  return { ...game, combat: { ...combat, line } }
-}
-
 // --- 味方が唱える ----------------------------------------------------------------
 
 /** place は並び順の番号。敵の1体を狙う呪文は、打撃と同じ決め方で相手を選ぶ */
@@ -211,9 +210,10 @@ export function cast(game: Game, id: number, place: number, order: SpellOrder, c
     const told: GameEvent = { type: 'SpellCast', character: id, spell: row.id }
     const spent = spendPoint(game, member, row.id, tables)
     // 順番が来る前に黙らされた。原典と同じく、MP は減る
-    return member.silenced
-      ? { ...accept(spent, [told, { type: 'SpellInaudible' }]), fizzled: true }
-      : { ...accept(spent, [told]), fizzled: false }
+    if (member.silenced) return { ...accept(spent, [told, { type: 'SpellInaudible' }]), fizzled: true }
+    const force = { level: member.level, wear: spellLevelOf(row.id, tables) }
+    const field = testBarrier(spent, 'partyFizzle', force, context)
+    return { ...accept(field.game, [told, ...field.events]), fizzled: field.held }
   }
   return release(game, id, place, row, order, pay, context)
 }
@@ -254,18 +254,21 @@ export function release(
 
   const paid = pay()
   if (paid.fizzled) return paid
+  const level = memberOf(paid.game, id)?.level ?? 1
   if (row.effect.type === 'Relocate') return { type: 'Relocating', paid, to: row.effect.to }
   if (row.effect.type === 'Summon') {
-    const level = memberOf(paid.game, id)?.level ?? 1
     const called = summon(paid.game, level, row.effect, context)
     return accept(called.game, [...paid.events, ...called.events])
   }
   // 敵にかけると、姿を現す（REQ-202）
   const seen = isAimedAtFoes && isHidden(paid.game, id) ? expose(paid.game, id) : paid.game
   const result = isAimedAtFoes
-    ? affectFoes(seen, foes, row, place, context)
-    : aidMembers(seen, row, row.target === 'Ally' ? aim.ally : id, context)
-  return accept(result.game, [...paid.events, ...result.events])
+    ? hurlAtFoes(seen, foes, row, { place, casterLevel: level }, context)
+    : aidMembers(seen, row, { chosen: row.target === 'Ally' ? aim.ally : id, casterLevel: level }, context)
+  // PALIOS を唱えただけで場が消えたなら、「何も起きなかった」とは知らせない
+  const isDone = row.effect.type === 'Dissolve' && paid.events.some(({ type }) => type === 'BarrierGone')
+  const told = isDone ? result.events.filter(({ type }) => type !== 'SpellFailed') : result.events
+  return accept(result.game, [...paid.events, ...told])
 }
 
 export function spendPoint(game: Game, member: Member, spell: string, { spellLearning }: Tables): Game {
@@ -284,10 +287,12 @@ function foesAimedAt(game: Game, { target }: SpellRow, aimed: Target | undefined
 export function aidMembers(
   game: Game,
   { id: spell, target, effect, duration }: SpellRow,
-  chosen: number | undefined,
+  { chosen, casterLevel }: { readonly chosen: number | undefined; readonly casterLevel: number },
   context: Context,
 ): Accepted {
   const { dice, rules } = context
+  if (effect.type === 'Dissolve') return dissolve(game)
+  if (effect.type === 'Screen') return raise(game, 'partyScreen', casterLevel)
   if (effect.type === 'MapFloor') return accept(mapFloor(game), [{ type: 'FloorMapped' }])
   const members = membersInOrder(game).filter(({ id }) => target === 'Party' || id === chosen)
   if (effect.type === 'ArmorClass') return changeMembersAc(game, members, spell, effect.change)
@@ -376,12 +381,35 @@ function revive(game: Game, member: Member, effect: Effect<'Revive'>, { dice, ta
   ])
 }
 
-/** 敵のグループごとに効果を及ぼす。召喚したモンスターの呪文（summonedTurns.ts）でも使う */
-export function affectFoes(
+/** 唱えた者。place は、1体を狙う呪文の当たる者を決める番号 */
+interface Caster {
+  readonly place: number
+  readonly casterLevel: number
+}
+
+/** 敵に呪文をかける。敵の壁があれば、先に判定する（REQ-220）。召喚したモンスターの呪文（summonedTurns.ts）でも使う */
+export function hurlAtFoes(
   game: Game,
   views: readonly FoeGroupView[],
   spell: SpellRow,
-  place: number,
+  caster: Caster,
+  context: Context,
+): Accepted {
+  // 場は、壁では防げない
+  if (spell.effect.type === 'Fizzle') return affectFoes(game, views, spell, caster, context)
+  const force = { level: caster.casterLevel, wear: spellLevelOf(spell.id, context.tables) }
+  const wall = testBarrier(game, 'foeScreen', force, context)
+  if (wall.held) return wall
+  const result = affectFoes(wall.game, views, spell, caster, context)
+  return accept(result.game, [...wall.events, ...result.events])
+}
+
+/** 敵のグループごとに効果を及ぼす */
+function affectFoes(
+  game: Game,
+  views: readonly FoeGroupView[],
+  spell: SpellRow,
+  { place, casterLevel }: Caster,
   context: Context,
 ): Accepted {
   const events: GameEvent[] = []
@@ -397,8 +425,13 @@ export function affectFoes(
       events.push({ type: 'FoesExposed', foe, change })
       continue
     }
+    if (effect.type === 'Fizzle') {
+      current = fizzleGroup(current, view, casterLevel)
+      events.push({ type: 'FoesFizzled', foe })
+      continue
+    }
     const isBoss = isBossKind(current, monsterParty, found.monsterId)
-    const aimed = { monsterParty, group: found, isBoss, foe }
+    const aimed = { monsterParty, group: found, isBoss, casterLevel, foe }
     const result = affectGroup(aimed, effect, spell.target === 'Foe' ? place : null, context)
     current = withGroup(current, view, result.group)
     if (result.killed > 0) current = creditKill(current, monsterParty, result.xp)
@@ -421,6 +454,7 @@ export interface FoeSpellOrder {
 export function chooseFoeSpell(
   game: Game,
   { monsterParty, found, entry }: FoeGroupView,
+  index: number,
   context: Context,
 ): FoeSpellOrder | null {
   const { dice, tables } = context
@@ -433,26 +467,42 @@ export function chooseFoeSpell(
   }
   const chosen = pickMonsterSpell(
     rowOf(tables.monsters.monsters, found.monsterId),
-    entry.tired,
+    lowered(entry.tired, found.members[index]?.sapped?.levels ?? 0),
     monsterParty,
+    (spell) => needsBarrier(game, spell, tables),
     context,
   )
   return chosen && aim(chosen.spell, chosen.school)
 }
 
-/** モンスターが唱える呪文を選ぶ。唱えないなら null。tired は、唱え続けて下がったレベル */
+/** HAKANIDO で下がったレベルも合わせる（REQ-228） */
+const lowered = (tired: LinedGroup['tired'], levels: number): LinedGroup['tired'] =>
+  levels === 0 ? tired : { Mage: (tired?.Mage ?? 0) + levels, Priest: (tired?.Priest ?? 0) + levels }
+
+/** その呪文の壁か場が、まだないか（REQ-223） */
+function needsBarrier(game: Game, spell: string, tables: Tables): boolean {
+  const { foeScreen, partyFizzle } = combatOf(game).barriers
+  return (spellOf(spell, tables)?.effect.type === 'Screen' ? foeScreen : partyFizzle) === 0
+}
+
+/** モンスターが唱える呪文を選ぶ。唱えないなら null。tired は、下がったレベル。wantsBarrier は、その壁か場の呪文を唱えてよいか */
 export function pickMonsterSpell(
   { mageSpells, priestSpells }: Tables['monsters']['monsters'][number],
   tired: LinedGroup['tired'],
   monsterParty: number,
+  wantsBarrier: (spell: string) => boolean,
   { dice, tables }: Context,
 ): { readonly spell: string; readonly school: School } | null {
   const { foeSpells } = tables.combat
   const casts = (level: number): boolean =>
     level > 0 && dice.chance({ kind: 'FoeCasts', monsterParty }, foeSpells.percent / 100)
-  const choose = (rows: typeof foeSpells.mage, level: number): string => {
+  const choose = (rows: readonly (typeof foeSpells.mage)[number][], level: number): string => {
     const row = rows[level - 1]
     if (!row) throw new Error(`T-12 に、レベル ${level} の呪文がない`)
+    const { barrier } = row
+    const raises = { kind: 'FoeSpellBarrier', monsterParty } as const
+    if (barrier && wantsBarrier(barrier) && dice.chance(raises, foeSpells.barrierPercent / 100))
+      return barrier
     if (row.favored === row.other) return row.favored
     const favors = dice.chance({ kind: 'FoeSpellFavored', monsterParty }, foeSpells.favoredPercent / 100)
     return favors ? row.favored : row.other
@@ -497,6 +547,14 @@ export function castByFoe(
   const { monsterParty, found } = view
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
   const target = aimed === undefined ? undefined : memberOf(game, aimed)
+  // 同じラウンドに、先の者が張った（REQ-223）
+  const isBarrier = row.effect.type === 'Screen' || row.effect.type === 'Fizzle'
+  if (isBarrier && !needsBarrier(game, spell, tables)) return accept(game)
+  // 選んだ後に、HAKANIDO で魔力を奪われた（REQ-228）
+  const { mageSpells, priestSpells } = rowOf(tables.monsters.monsters, found.monsterId)
+  const sapped = found.members[index]?.sapped?.levels ?? 0
+  const power = (school === 'Mage' ? mageSpells : priestSpells) - sapped
+  if (sapped > 0 && spellLevelOf(spell, tables) > power) return accept(game, [{ type: 'FoeOutOfPower', foe }])
   // 狙った者が、先に死亡したか、隠れた。打撃と同じ（REQ-91, 202）
   if (target && isDead(target)) return accept(game)
   if (target && isHidden(game, target.id))
@@ -506,8 +564,28 @@ export function castByFoe(
   const after = tired ? changeLine(game, caster, (entry) => ({ ...entry, tired })) : game
   const told: GameEvent = { type: 'FoeSpellCast', foe, spell }
   if (found.members[index]?.silenced) return accept(after, [told, { type: 'SpellInaudible' }])
-  const result = affectMembers(after, targets, row, context)
-  return accept(result.game, [told, ...result.events])
+  const level = rowOf(tables.monsters.monsters, found.monsterId).hp.count
+  const force = { level, wear: spellLevelOf(spell, tables) }
+  const field = testFizzle(after, view, force, context)
+  if (field.held) return accept(field.game, [told, ...field.events])
+  const result = hurlAtMembers(field.game, targets, row, force, context)
+  return accept(result.game, [told, ...field.events, ...result.events])
+}
+
+/** 味方に呪文をかける。壁と場の呪文のほかは、パーティの壁を先に判定する（REQ-220） */
+function hurlAtMembers(
+  game: Game,
+  targets: readonly Member[],
+  spell: SpellRow,
+  force: Force,
+  context: Context,
+): Accepted {
+  if (spell.effect.type === 'Screen') return raise(game, 'foeScreen', force.level)
+  if (spell.effect.type === 'Fizzle') return raise(game, 'partyFizzle', force.level)
+  const wall = testBarrier(game, 'partyScreen', force, context)
+  if (wall.held) return wall
+  const result = affectMembers(wall.game, targets, spell, context)
+  return accept(result.game, [...wall.events, ...result.events])
 }
 
 /** 味方に効果を及ぼす。グループを狙う呪文は、隠れている者を含む、死亡していない全員に当たる */
@@ -550,7 +628,7 @@ const INFLICTED = {
   Silenced: 'Silenced',
   Paralyzed: 'Paralyzed',
   Dead: 'HeartStopped',
-} as const satisfies Record<Exclude<SpellStatus, 'Stunned'>, GameEvent['type']>
+} as const satisfies Record<Exclude<SpellStatus, 'Stunned' | 'Distracted'>, GameEvent['type']>
 /** 呪文への耐性（REQ-146）と、レベルなどによる確率の、どちらかで防げば受けない */
 function inflictMembers(
   game: Game,
@@ -559,7 +637,7 @@ function inflictMembers(
   context: Context,
 ): Accepted {
   const { dice, tables } = context
-  if (!memberResist || status === 'Stunned') throw new Error('敵が唱えない呪文')
+  if (!memberResist || status === 'Stunned' || status === 'Distracted') throw new Error('敵が唱えない呪文')
   const affected = targets.filter((member) => {
     const isOpen = status === 'Dead' || (status === 'Silenced' ? !member.silenced : member.status === 'Ok')
     if (!isOpen || resistsSpell(member, context)) return false
@@ -619,14 +697,36 @@ export function executeCampSpell(
   const told: GameEvent = { type: 'SpellCast', character, spell }
   if (row.effect.type === 'Relocate')
     return { type: 'Relocating', paid: accept(spent, [told]), to: row.effect.to }
-  const result = aidMembers(spent, row, ally, context)
+  const result = aidMembers(spent, row, { chosen: ally, casterLevel: member.level }, context)
   return accept(result.game, [told, ...result.events])
 }
 
-// --- 沈黙が解ける -----------------------------------------------------------------
+// --- 沈黙と妨害が解ける -----------------------------------------------------------
 
-/** ラウンドの終わりに、ラウンドの初め（before）から沈黙していた者の声が、確率で戻る（REQ-207） */
-export function regainVoices(game: Game, before: Game, { dice, rules }: Context): Accepted {
+type FoeMember = FoeGroupView['found']['members'][number]
+/** 1体の沈黙と魅了と KANTIOS が、それぞれ確率で解ける。before は、ラウンドの初めの状態 */
+function recoverFoe(
+  member: FoeMember,
+  before: FoeMember | undefined,
+  monsterParty: number,
+  { dice, rules: { wakePercent } }: Context,
+): FoeMember {
+  if (!before || member.hp === 0) return member
+  const ends = (kind: 'VoiceReturnsToFoe' | 'CharmEnds' | 'DistractionEnds', percent: number) =>
+    dice.chance({ kind, monsterParty }, percent / 100)
+  let freed = member
+  if (member.silenced && before.silenced && ends('VoiceReturnsToFoe', wakePercent.voice))
+    freed = { ...freed, silenced: false }
+  if (member.status === 'Charmed' && before.status === 'Charmed' && ends('CharmEnds', wakePercent.charmed))
+    freed = { ...freed, status: 'Ok' }
+  // かけ直したラウンドには、残りが変わっているので、判定しない
+  const isOld = member.distracted !== undefined && member.distracted === before.distracted
+  return isOld && ends('DistractionEnds', wakePercent.distracted) ? refocus(freed) : freed
+}
+
+/** ラウンドの終わりに、ラウンドの初め（before）から続いていた沈黙と、敵の魅了と KANTIOS が、確率で解ける（REQ-207, 225, 226） */
+export function endAfflictions(game: Game, before: Game, context: Context): Accepted {
+  const { dice, rules } = context
   const chance = rules.wakePercent.voice / 100
   const wasSilenced = (id: number) => memberOf(before, id)?.silenced ?? false
   const voiced = membersInOrder(game).filter(
@@ -638,22 +738,28 @@ export function regainVoices(game: Game, before: Game, { dice, rules }: Context)
   )
   // ラウンドの途中では、敵の並びは変わらない
   const earlier = new Map(engaged(before).map((party) => [party.id, party]))
-  const heard = changeParties(game, (party) => {
+  const events: GameEvent[] = voiced.map(({ id }) => ({ type: 'VoiceReturned', character: id }))
+  const recovered = changeParties(game, (party) => {
     const old = earlier.get(party.id)
     if (!old) return party
     const groups = party.groups.map((group, i) => {
-      const members = group.members.map((member, j) => {
-        const isHushed = member.silenced && member.hp > 0 && old.groups[i]?.members[j]?.silenced
-        const returns = isHushed && dice.chance({ kind: 'VoiceReturnsToFoe', monsterParty: party.id }, chance)
-        return returns ? { ...member, silenced: false } : member
-      })
+      const members = group.members.map((member, j) =>
+        recoverFoe(member, old.groups[i]?.members[j], party.id, context),
+      )
+      const foe: Foe = { monsterId: group.monsterId, identified: group.identified }
+      const tell = (from: 'Charmed' | 'Distracted', has: (member: FoeMember) => boolean) => {
+        const count = group.members.filter(has).length - members.filter(has).length
+        if (count > 0) events.push({ type: 'FoesFreed', foe, from, count })
+      }
+      tell('Charmed', ({ status }) => status === 'Charmed')
+      tell('Distracted', ({ distracted }) => distracted !== undefined)
       return { ...group, members }
     })
     return { ...party, groups }
   })
   return accept(
-    withCharacters(heard, ...voiced.map((member) => ({ ...member, silenced: false }))),
-    voiced.map(({ id }) => ({ type: 'VoiceReturned', character: id })),
+    withCharacters(recovered, ...voiced.map((member) => ({ ...member, silenced: false }))),
+    events,
   )
 }
 

@@ -80,6 +80,8 @@
     "individual": 20,
     "idleParty": 0.5,
     "voice": 30,
+    "charmed": 20,
+    "distracted": 30,
     "paralyzedPerLevel": 7,
     "paralyzedMax": 50,
     "stunnedMultiplier": 0.25
@@ -109,6 +111,16 @@
     "minLevelPercent": 50,
     "targetPercent": 50,
     "withstandPercentPerLevel": 10
+  },
+  "hindrance": {
+    "basePercent": 50,
+    "percentPerLevel": 5,
+    "minPercent": 5,
+    "maxPercent": 95,
+    "breathWear": 2,
+    "charmedArmorClass": 4,
+    "charmBasePercent": 30,
+    "charmBreakPercent": 50
   },
   "experience": {
     "multiplier": 1

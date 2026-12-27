@@ -365,6 +365,7 @@
     "percent": 75,
     "mageLowerPercent": 29,
     "favoredPercent": 66,
+    "barrierPercent": 25,
     "restDie": 2,
     "mage": [
       {
@@ -377,7 +378,8 @@
       },
       {
         "favored": "molito",
-        "other": "mahalito"
+        "other": "mahalito",
+        "barrier": "cortu"
       },
       {
         "favored": "dalto",
@@ -385,7 +387,8 @@
       },
       {
         "favored": "lahalito",
-        "other": "madalto"
+        "other": "madalto",
+        "barrier": "bacortu"
       },
       {
         "favored": "madalto",
@@ -427,6 +430,11 @@
       }
     ],
     "sources": [
+      {
+        "fields": ["barrierPercent"],
+        "kind": "new",
+        "note": "PALIOS の出番を作るため、敵にも CORTU と BACORTU を唱えさせる（人間が決定、2026-12-27、Issue #108）。確率は仮の値"
+      },
       {
         "fields": ["percent", "mageLowerPercent", "favoredPercent", "restDie", "mage", "priest"],
         "kind": "adjusted",

@@ -35,10 +35,20 @@ export interface FoeGroup {
 }
 /** 参加している敵のグループ。前から順に並ぶ */
 export const foeGroups = (game: Game, tables: Tables): FoeGroup[] =>
-  groupsOf(game).map(({ monsterParty, group, found }) => ({
+  groupsOf(game).map(({ monsterParty, group, found, entry }) => ({
     target: { monsterParty, group },
-    label: groupLabel(found, game, tables),
+    label: `${groupLabel(found, game, tables)}${entry.fizzle ? ' 呪文を妨げる場' : ''}`,
   }))
+/** 魔法の壁と、パーティにかかった呪文を妨げる場の一覧。強さは示さない */
+export function barrierLines({ combat }: Game): string[] {
+  if (!combat) return []
+  const { partyScreen, partyFizzle, foeScreen } = combat.barriers
+  return [
+    ...(foeScreen > 0 ? ['敵: 魔法の壁'] : []),
+    ...(partyScreen > 0 ? ['パーティ: 魔法の壁'] : []),
+    ...(partyFizzle > 0 ? ['パーティ: 呪文を妨げる場'] : []),
+  ]
+}
 /** 召喚したモンスターの組。いなければ undefined */
 export function summonedLabel(game: Game, tables: Tables): string | undefined {
   const group = summonedGroup(game)
@@ -46,7 +56,16 @@ export function summonedLabel(game: Game, tables: Tables): string | undefined {
 }
 function groupLabel(group: ReturnType<typeof groupsOf>[number]['found'], game: Game, tables: Tables): string {
   const able = group.members.filter(({ status }) => status === 'Ok').length
-  return `${group.members.length} ${foeName(group, game, tables)} (${able})`
+  const count = (label: string, has: (member: (typeof group.members)[number]) => boolean) => {
+    const found = group.members.filter(has).length
+    return found > 0 ? ` ${label} ${found}` : ''
+  }
+  const hindered = [
+    count('魅了', ({ status }) => status === 'Charmed'),
+    count('気が散っている', ({ distracted }) => distracted !== undefined),
+    count('魔力低下', ({ sapped }) => sapped !== undefined),
+  ].join('')
+  return `${group.members.length} ${foeName(group, game, tables)} (${able})${hindered}`
 }
 /** 戦闘で唱える呪文の選択肢。前に呼び出した組が残っていれば、召喚を選べなくする（REQ-216） */
 export const combatSpellItems = (game: Game, caster: Member, page: string, tables: Tables): MenuItem[] =>

@@ -1,5 +1,7 @@
 import type { Game } from './game.ts'
 import { definitionOf, isMisaligned } from './equipment.ts'
+import type { MonsterView } from './pursuit.ts'
+import type { Context } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 
 // 打撃の計算（T-12）。式は docs/design/combat.md
@@ -100,4 +102,20 @@ export function delayOf(agility: number, { combat }: Tables): number {
 export function reachChance(groupNumber: number, index: number, { combat: { reach } }: Tables): number {
   if (index < reach.alwaysInFirstGroup - (groupNumber - 1)) return 1
   return Math.min(1, (reach.otherPercent + reach.otherPercentPerGroup * groupNumber) / 100)
+}
+
+/** 魅了されている敵の、悪くなる AC（REQ-226） */
+export const charmedAc = ({ status }: MonsterView, { hindrance }: Context['rules']): number =>
+  status === 'Charmed' ? hindrance.charmedArmorClass : 0
+
+/** 魅了されている敵が、打撃でダメージを受けて生き残ったとき、解けるかを判定する（REQ-226） */
+export function jolt<M extends MonsterView>(
+  struck: M,
+  damage: number,
+  monsterParty: number,
+  { dice, rules }: Pick<Context, 'dice' | 'rules'>,
+): M {
+  if (struck.status !== 'Charmed' || damage === 0 || struck.hp === 0) return struck
+  const breaks = dice.chance({ kind: 'CharmBreaks', monsterParty }, rules.hindrance.charmBreakPercent / 100)
+  return breaks ? { ...struck, status: 'Ok' } : struck
 }

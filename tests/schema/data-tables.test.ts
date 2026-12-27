@@ -576,7 +576,9 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       expect(['ShortTurns', 'LongTurns', 'WholeExpedition'], id).toContain(duration)
     else
       expect(duration, id).toBe(
-        ['ArmorClass', 'Haste', 'Summon'].includes(effect.type) ? 'CombatOnly' : 'Instant',
+        ['ArmorClass', 'Haste', 'Summon', 'Screen', 'Fizzle'].includes(effect.type)
+          ? 'CombatOnly'
+          : 'Instant',
       )
     // 地図の呪文は、階が対象で、キャンプだけで使う（REQ-95）
     if (effect.type === 'MapFloor') {
@@ -610,7 +612,7 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       continue
     }
     const isAid = ['Caster', 'Ally', 'Party'].includes(target)
-    if (['Heal', 'Lasting', 'Haste'].includes(effect.type)) expect(isAid, id).toBe(true)
+    if (['Heal', 'Lasting', 'Haste', 'Screen', 'Dissolve'].includes(effect.type)) expect(isAid, id).toBe(true)
     else if (effect.type === 'ArmorClass') expect((effect.change ?? 0) < 0, id).toBe(isAid)
     else expect(isAid, id).toBe(false)
     // 敵にかける呪文は、キャンプでは使えない
@@ -673,6 +675,8 @@ test('REQ-66, 67: T-08 の移動画面での対象は、KATINO のほかは戦�
 
 test('T-12: 敵の呪文が T-08 にあり、敵が唱えられる', () => {
   const rows = new Map(effects.spells.map((row) => [row.id, row]))
+  for (const { barrier } of combat.foeSpells.mage)
+    if (barrier) expect(['Screen', 'Fizzle']).toContain(rows.get(barrier)?.effect.type)
   for (const { favored, other } of [...combat.foeSpells.mage, ...combat.foeSpells.priest]) {
     for (const id of [favored, other]) {
       const effect = rows.get(id)?.effect

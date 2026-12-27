@@ -253,7 +253,7 @@ export type GameEvent =
   | {
       readonly type: 'FoesAfflicted'
       readonly foe: Foe | null
-      readonly status: SpellStatus
+      readonly status: SpellStatus | 'Charmed' | 'Sapped'
       readonly count: number
     }
   /** 敵のグループの AC が、change だけ悪くなった。3つとも、見えない相手なら foe は null */
@@ -290,6 +290,33 @@ export type GameEvent =
   /** 誰にも効かなかった */
   | { readonly type: 'SpellFailed' }
   | { readonly type: 'VoiceReturned'; readonly character: number }
+  // 妨害の呪文（REQ-219〜229）
+  /** 敵のグループにかけた場は、FoesFizzled で知らせる */
+  | { readonly type: 'BarrierRaised'; readonly barrier: BarrierName }
+  | { readonly type: 'FoesFizzled'; readonly foe: Foe | null }
+  /** 壁が、呪文かブレスを防いだ */
+  | { readonly type: 'ScreenHeld'; readonly barrier: BarrierName }
+  /** 場が、呪文を失敗させた */
+  | { readonly type: 'SpellFizzled'; readonly barrier: BarrierName }
+  /** 弱まりきったか、PALIOS で消えた */
+  | { readonly type: 'BarrierGone'; readonly barrier: BarrierName }
+  /** 気が散っていて、呪文・ブレス・仲間を呼ぶことができなかった */
+  | { readonly type: 'FoeDistracted'; readonly foe: Foe }
+  /** HAKANIDO で魔力を奪われ、選んでいた呪文を唱えられなかった */
+  | { readonly type: 'FoeOutOfPower'; readonly foe: Foe }
+  /** 魅了か KANTIOS が解けた */
+  | {
+      readonly type: 'FoesFreed'
+      readonly foe: Foe
+      readonly from: 'Charmed' | 'Distracted'
+      readonly count: number
+    }
+  /** 移動画面で KATU をかけた結果。Immune は、ボスのいる組。Already は、もともと友好的だった。seen は、見えている相手か */
+  | {
+      readonly type: 'PartyCharmed'
+      readonly outcome: 'Befriended' | 'Resisted' | 'Immune' | 'Already'
+      readonly seen: boolean
+    }
   // 召喚（REQ-100, 216〜218）。monsterId は、召喚したモンスター
   | { readonly type: 'Summoned'; readonly monsterId: string; readonly count: number }
   /** 前に呼び出した組が残っていて、呼び出せなかった */
@@ -338,7 +365,10 @@ export type GameEvent =
   | { readonly type: 'AbrielUnlocked'; readonly character: number }
 
 /** 呪文が起こす状態。Stunned は、解けにくい麻痺（REQ-208） */
-export type SpellStatus = 'Asleep' | 'Silenced' | 'Paralyzed' | 'Stunned' | 'Dead'
+export type SpellStatus = 'Asleep' | 'Silenced' | 'Paralyzed' | 'Stunned' | 'Distracted' | 'Dead'
+
+/** 魔法の壁と、呪文を妨げる場。前の半分は、その中にいる側 */
+export type BarrierName = 'PartyScreen' | 'FoeScreen' | 'PartyFizzle' | 'FoeFizzle'
 
 /** モンスターどうしの打撃で、相手に起きたこと */
 export type ClashOutcome = 'Killed' | 'Paralyzed' | 'Petrified' | 'Beheaded'

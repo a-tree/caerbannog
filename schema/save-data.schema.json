@@ -944,9 +944,9 @@
           "maximum": 1000000000
         },
         "status": {
-          "description": "行動の状態",
+          "description": "行動の状態。Charmed は、参加している戦闘の間だけ（INV-32）",
           "type": "string",
-          "enum": ["Ok", "Asleep", "Paralyzed"]
+          "enum": ["Ok", "Asleep", "Paralyzed", "Charmed"]
         },
         "silenced": {
           "type": "boolean"
@@ -954,6 +954,30 @@
         "stunned": {
           "const": true,
           "description": "ROKDO による、解けにくい麻痺か（REQ-208）。そうでなければ、この項目はない"
+        },
+        "distracted": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000,
+          "description": "KANTIOS の残りのターン（REQ-225, 229）。効いていなければ、この項目はない"
+        },
+        "sapped": {
+          "type": "object",
+          "description": "HAKANIDO で下がった、使える呪文のレベル（REQ-228, 229）。効いていなければ、この項目はない",
+          "additionalProperties": false,
+          "required": ["levels", "remainingTurns"],
+          "properties": {
+            "levels": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "remainingTurns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            }
+          }
         }
       }
     },
@@ -980,6 +1004,24 @@
           "required": ["change", "remainingTurns"],
           "properties": {
             "change": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "remainingTurns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            }
+          }
+        },
+        "fizzled": {
+          "type": "object",
+          "description": "移動画面の BACORTU で、周りにできた、呪文を妨げる場（REQ-221, 229）。なければ、この項目はない",
+          "additionalProperties": false,
+          "required": ["strength", "remainingTurns"],
+          "properties": {
+            "strength": {
               "type": "integer",
               "minimum": 1,
               "maximum": 1000000000
@@ -1031,6 +1073,10 @@
         },
         "friendly": {
           "type": "boolean"
+        },
+        "charmed": {
+          "const": true,
+          "description": "KATU で友好的になったか（REQ-227）。戦いを仕掛けると、友好的に戻らない。そうでなければ、この項目はない"
         },
         "boss": {
           "type": "boolean",
