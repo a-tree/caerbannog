@@ -600,6 +600,15 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       expect({ target, usableIn }, id).toEqual({ target: 'Ally', usableIn: ['Camp'] })
       continue
     }
+    // 恩恵は、キャンプで1人に与える。若返っても、年齢が 0 を下回らない（REQ-231）
+    if (effect.type === 'Boon') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Ally', usableIn: ['Camp'] })
+      const { years, minYears } = effect.youth ?? {}
+      expect(minYears, id).toBeGreaterThan(
+        (years?.count ?? NaN) * (years?.sides ?? NaN) + (years?.bonus ?? NaN),
+      )
+      continue
+    }
     // 抜ける呪文は、パーティを移す（REQ-98, 138）
     if (effect.type === 'Relocate') {
       expect(target, id).toBe('Party')

@@ -280,6 +280,33 @@
               },
               {
                 "type": "object",
+                "description": "味方1人に、唱える者が選んだ恩恵を1つ与える。能力値を1つ無作為に +1（T-01 の attributeMax まで）、若返る、呪われた装備を1つ外す（REQ-231）",
+                "additionalProperties": false,
+                "required": ["type", "youth"],
+                "properties": {
+                  "type": {
+                    "const": "Boon"
+                  },
+                  "youth": {
+                    "type": "object",
+                    "description": "若返り",
+                    "additionalProperties": false,
+                    "required": ["years", "minYears"],
+                    "properties": {
+                      "years": {
+                        "$ref": "#/$defs/Dice"
+                      },
+                      "minYears": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "選べる年齢（年）。years の最大より大きい"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
                 "description": "唱えた側を守る魔法の壁の強さに、術者のレベルを加える（REQ-219, 220）",
                 "additionalProperties": false,
                 "required": ["type"],

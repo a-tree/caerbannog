@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { itemName } from '../../src/domain/equipment.ts'
 import type { GameEvent } from '../../src/domain/turn.ts'
 import { addLines, addOnce, homecomingNews, LOG_LINES, newsOf } from '../../src/ui/news.ts'
 import { addMember, gameIn, tables } from '../domain/games.ts'
@@ -378,6 +379,18 @@ test('REQ-14: 蘇生の結果を知らせる', () => {
     `蘇生に失敗し、${NAME}は灰になった`,
     `蘇生に失敗し、${NAME}は永遠に失われた`,
   ])
+})
+
+test('REQ-231: IHALON の恩恵を知らせる', () => {
+  const owner = game.roster.find(({ id }) => id === 1)
+  const entry = owner?.inventory[0]
+  if (!entry) throw new Error('見本に品がない')
+  expect(
+    news(
+      { type: 'GrewYounger', character: 1, years: 7 },
+      { type: 'Unbound', character: 1, item: entry.item.id },
+    ),
+  ).toEqual([`${NAME}は 7 歳若返った`, `${itemName(entry.item, tables)}が外れた`])
 })
 
 test('ROKDO と PONTI の結果を知らせる', () => {

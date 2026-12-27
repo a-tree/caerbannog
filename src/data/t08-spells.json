@@ -2744,6 +2744,44 @@
           "note": "表示する文"
         }
       ]
+    },
+    {
+      "id": "ihalon",
+      "usableIn": ["Camp"],
+      "target": "Ally",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Boon",
+        "youth": {
+          "years": {
+            "count": 1,
+            "sides": 3,
+            "bonus": 5
+          },
+          "minYears": 27
+        }
+      },
+      "summary": "1人に、選んだ恩恵を1つ与える（能力値を +1、若返り、呪われた装備を外す）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "資料には「1人」とだけある。場面は、人間が決めた（2026-12-27、Issue #112）"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（Wizardry Wiki と公式のマニュアル）",
+          "url": "https://wizardry.wiki.gg/wiki/Ihalon",
+          "note": "3つの恩恵と、6〜8歳は Wiki による。27歳以上は、25歳や26歳の者には選択肢が出ないという例に合わせた。能力値を無作為に選ぶこと、外した品が残ること、唱えても忘れないことは、人間が決めた（2026-12-27、Issue #11 と #112）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
     }
   ]
 }

@@ -1,10 +1,12 @@
 import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
 import {
+  boonItems,
   casterItems,
   confirmRevival,
   effectItems,
   menuName,
+  noBoonReason,
   spellItems,
   spellLevelItems,
 } from '../../src/ui/spellMenu.ts'
@@ -103,4 +105,27 @@ test('REQ-64: 方向の入力から呪文の一覧に戻り、別のレベルへ
   trail.enter(spells('Mage/1'))
   expect(trail.cursorOf(levels)).toBe(0)
   expect(trail.cursorOf(menuName({ at: 'Level', caster: 2 }))).toBeUndefined()
+})
+
+test('REQ-231: 恩恵の選択肢は、呪われた装備を1つずつ並べる', () => {
+  const worn = (id: number, curseKnown: boolean) => ({
+    ...{ item: { id, definitionId: 'staff', quantity: 1, curseKnown }, equipped: true },
+  })
+  const [patient] = gameIn('Camp', (save) => {
+    Object.assign(save.roster[0] ?? {}, { inventory: [worn(1, true), worn(2, false), worn(3, true)] })
+  }).roster
+  if (!patient) throw new Error('見本に人がいない')
+  const items = boonItems(patient, tables, ({ type }) => (type === 'Youth' ? 'TooYoung' : null))
+  expect(items.map(({ id, disabled }) => [id, disabled === undefined])).toEqual([
+    ['Attribute', true],
+    ['Youth', false],
+    ['Unbind/1', true],
+    ['Unbind/3', true],
+  ])
+  expect(items[2]?.label).toContain('(呪)')
+  expect(noBoonReason(items)).toBeUndefined()
+  // 理由が揃っていればそれを、違っていれば、恩恵がないことを示す
+  expect(noBoonReason(boonItems(patient, tables, () => 'NoPoints'))).toContain('MP')
+  const none = boonItems(patient, tables, ({ type }) => (type === 'Youth' ? 'TooYoung' : 'AttributesAtMax'))
+  expect(noBoonReason(none)).toContain('恩恵がありません')
 })

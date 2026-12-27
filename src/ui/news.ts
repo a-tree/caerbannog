@@ -90,6 +90,8 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   Cured: true,
   Revived: false,
   RevivalFailed: false,
+  GrewYounger: false,
+  Unbound: false,
   SpellLasts: true,
   EffectEnded: true,
   FloorMapped: false,
@@ -247,10 +249,12 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${itemOf(event.definitionId)}がある。持ち物が一杯で拾えない`
     case 'KeyItemFound':
       return `${partName(event.keyItem, game, tables)}を手に入れた`
-    case 'CurseDetected': {
+    case 'CurseDetected':
+    case 'Unbound': {
       const owner = game.roster.find((c) => c.id === event.character)
       const entry = owner?.inventory.find(({ item }) => item.id === event.item)
-      return entry && `${itemName(entry.item, tables)}は呪われている`
+      const outcome = event.type === 'Unbound' ? 'が外れた' : 'は呪われている'
+      return entry && `${itemName(entry.item, tables)}${outcome}`
     }
     case 'ConditionAchieved':
       return '必要なものが揃い、通れるようになった'
@@ -502,6 +506,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return event.status === 'Ashes'
         ? `蘇生に失敗し、${nameOf(event.character)}は灰になった`
         : `蘇生に失敗し、${nameOf(event.character)}は永遠に失われた`
+    case 'GrewYounger':
+      return `${nameOf(event.character)}は ${event.years} 歳若返った`
     case 'SpellHurt': {
       const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
       return `${damages.join('、')}のダメージを受けた`

@@ -72,6 +72,10 @@ export type Reason =
   | 'NotInFront'
   | 'AllyDead'
   | 'NotRevivable'
+  | 'NoBoon'
+  | 'AttributesAtMax'
+  | 'TooYoung'
+  | 'NotStuck'
   | 'LevelTooLow'
   | 'SpellUnknown'
   | 'NoPoints'
@@ -272,6 +276,10 @@ export type GameEvent =
   | { readonly type: 'Revived'; readonly character: number }
   /** 蘇生の呪文で、灰になったか、消えた（REQ-14） */
   | { readonly type: 'RevivalFailed'; readonly character: number; readonly status: 'Ashes' | 'Lost' }
+  // IHALON の恩恵（REQ-231）。能力値は AttributeChanged で知らせる
+  | { readonly type: 'GrewYounger'; readonly character: number; readonly years: number }
+  /** 呪われた装備 item が外れた */
+  | { readonly type: 'Unbound'; readonly character: number; readonly item: number }
   /** 冒険の間か、決まったターンの間、続く */
   | { readonly type: 'SpellLasts'; readonly spell: string }
   /** 続いていた効果の、期限が来た（REQ-94） */

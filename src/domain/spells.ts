@@ -1,5 +1,6 @@
 import type { School } from '../generated/t07-spell-learning.ts'
 import { resists } from './afflictions.ts'
+import { bestow, boonProblem, type Boon } from './boons.ts'
 import {
   changeLine,
   dissolve,
@@ -668,6 +669,8 @@ export type CampSpellCommand =
       readonly character: number
       readonly spell: string
       readonly ally?: number
+      /** 恩恵を選ぶ呪文でだけ要る */
+      readonly boon?: Boon
     }
   /** 自分たちにかけた効果を消す */
   | { readonly type: 'CancelEffect'; readonly spell: string }
@@ -684,7 +687,7 @@ export function executeCampSpell(
     if (activeEffects.length === game.party.activeEffects.length) return reject('NothingToRemove')
     return accept({ ...game, party: { ...game.party, activeEffects } })
   }
-  const { character, spell, ally } = command
+  const { character, spell, ally, boon } = command
   const member = memberOf(game, character)
   if (!member) return reject('NotInParty')
   if (member.status !== 'Ok') return reject('NotOk')
@@ -693,11 +696,21 @@ export function executeCampSpell(
   const row = rowOf(tables.spells.spells, spell)
   const unfit = aimProblem(game, row, command)
   if (unfit) return reject(unfit)
+  if (row.effect.type === 'Boon') {
+    const chosen = ally === undefined ? undefined : memberOf(game, ally)
+    const useless = chosen ? boonProblem(chosen, boon, row.effect, tables) : 'NotInParty'
+    if (useless) return reject(useless)
+  }
   const spent = spendPoint(game, member, spell, tables)
   const told: GameEvent = { type: 'SpellCast', character, spell }
   if (row.effect.type === 'Relocate')
     return { type: 'Relocating', paid: accept(spent, [told]), to: row.effect.to }
-  const result = aidMembers(spent, row, { chosen: ally, casterLevel: member.level }, context)
+  // 唱えた者自身にかけることもあるので、MP を減らした後の値を使う
+  const blessed = ally === undefined ? undefined : memberOf(spent, ally)
+  const result =
+    row.effect.type === 'Boon' && blessed && boon
+      ? bestow(spent, blessed, boon, row.effect, context)
+      : aidMembers(spent, row, { chosen: ally, casterLevel: member.level }, context)
   return accept(result.game, [told, ...result.events])
 }
 
