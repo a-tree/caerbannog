@@ -1,5 +1,6 @@
 import type { School } from '../generated/t07-spell-learning.ts'
 import { resists } from './afflictions.ts'
+import { bestow, boonProblem, type Boon } from './boons.ts'
 import {
   changeLine,
   dissolve,
@@ -63,6 +64,8 @@ export interface SpellOrder extends Aim {
 export interface Aim {
   readonly target?: Target
   readonly ally?: number
+  /** 恩恵を選ぶ呪文でだけ要る */
+  readonly boon?: Boon
 }
 
 // --- 唱えられるか ---------------------------------------------------------------
@@ -111,7 +114,7 @@ export function orderProblem(
   return (
     castProblem(member, order.spell, 'Combat', context) ??
     voiceProblem(game, member) ??
-    aimProblem(game, rowOf(context.tables.spells.spells, order.spell), order)
+    aimProblem(game, rowOf(context.tables.spells.spells, order.spell), order, context.tables)
   )
 }
 
@@ -119,11 +122,16 @@ export function orderProblem(
 export function aimProblem(
   game: Game,
   { target: scope, effect }: SpellRow,
-  { target, ally }: Aim,
-): 'NoTarget' | 'AlreadySummoned' | AllyProblem | null {
+  { target, ally, boon }: Aim,
+  tables: Tables,
+): 'NoTarget' | 'AlreadySummoned' | AllyProblem | ReturnType<typeof boonProblem> {
   if (effect.type === 'Summon') return summonProblem(game)
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
-  return scope === 'Ally' ? allyProblem(game, ally, effect) : null
+  if (scope !== 'Ally') return null
+  const problem = allyProblem(game, ally, effect)
+  if (problem || effect.type !== 'Boon') return problem
+  const chosen = ally === undefined ? undefined : memberOf(game, ally)
+  return chosen ? boonProblem(chosen, boon, effect, tables) : 'NotInParty'
 }
 
 type AllyProblem = 'NotInParty' | 'AllyDead' | 'NotRevivable'
@@ -668,6 +676,8 @@ export type CampSpellCommand =
       readonly character: number
       readonly spell: string
       readonly ally?: number
+      /** 恩恵を選ぶ呪文でだけ要る */
+      readonly boon?: Boon
     }
   /** 自分たちにかけた効果を消す */
   | { readonly type: 'CancelEffect'; readonly spell: string }
@@ -684,20 +694,25 @@ export function executeCampSpell(
     if (activeEffects.length === game.party.activeEffects.length) return reject('NothingToRemove')
     return accept({ ...game, party: { ...game.party, activeEffects } })
   }
-  const { character, spell, ally } = command
+  const { character, spell, ally, boon } = command
   const member = memberOf(game, character)
   if (!member) return reject('NotInParty')
   if (member.status !== 'Ok') return reject('NotOk')
   const problem = castProblem(member, spell, 'Camp', context)
   if (problem) return reject(problem)
   const row = rowOf(tables.spells.spells, spell)
-  const unfit = aimProblem(game, row, command)
+  const unfit = aimProblem(game, row, command, tables)
   if (unfit) return reject(unfit)
   const spent = spendPoint(game, member, spell, tables)
   const told: GameEvent = { type: 'SpellCast', character, spell }
   if (row.effect.type === 'Relocate')
     return { type: 'Relocating', paid: accept(spent, [told]), to: row.effect.to }
-  const result = aidMembers(spent, row, { chosen: ally, casterLevel: member.level }, context)
+  // 唱えた者自身にかけることもあるので、MP を減らした後の値を使う
+  const blessed = ally === undefined ? undefined : memberOf(spent, ally)
+  const result =
+    row.effect.type === 'Boon' && blessed && boon
+      ? bestow(spent, blessed, boon, row.effect, context)
+      : aidMembers(spent, row, { chosen: ally, casterLevel: member.level }, context)
   return accept(result.game, [told, ...result.events])
 }
 

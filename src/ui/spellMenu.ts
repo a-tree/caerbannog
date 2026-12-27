@@ -1,5 +1,8 @@
 import type { School } from '../generated/t07-spell-learning.ts'
+import type { Boon } from '../domain/boons.ts'
+import { isStuck, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
+import type { Reason } from '../domain/turn.ts'
 import { isDead, membersInOrder } from '../domain/party.ts'
 import { castProblem, revivalOf, spellsFor, type SpellPlace } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
@@ -91,6 +94,36 @@ export function confirmRevival(patient: Member, spell: string, tables: Tables): 
     ? `成功率は ${percent}%で、成功すると生命力が 1 下がります。失敗すると${STATUSES[failure]}になります。`
     : `生命力が低すぎて、必ず失敗します。${failure === 'Lost' ? '' : `${STATUSES[failure]}か`}${STATUSES.Lost}になります。`
   return `${patient.name}に ${name} を唱えます。${cost}よろしいですか？`
+}
+
+interface BoonItem extends MenuItem {
+  readonly boon: Boon
+}
+/** 恩恵の選択肢（REQ-231）。呪われた装備は、1つずつ並べる。problemOf は、その恩恵で唱えられない理由 */
+export function boonItems(
+  patient: Member,
+  tables: Tables,
+  problemOf: (boon: Boon) => Reason | null,
+): BoonItem[] {
+  const choices: { boon: Boon; label: string }[] = [
+    { boon: { type: 'Attribute' }, label: '能力値を1つ上げる（どれが上がるかは選べない）' },
+    { boon: { type: 'Youth' }, label: '若返る' },
+    ...patient.inventory.filter(isStuck).map(({ item }) => ({
+      ...{ boon: { type: 'Unbind', item: item.id } as const, label: `${itemName(item, tables)}を外す` },
+    })),
+  ]
+  return choices.map(({ boon, label }, i) => ({
+    ...{ id: boon.type === 'Unbind' ? `Unbind/${boon.item}` : boon.type, key: listKey(i), label, boon },
+    disabled: disabledBy(problemOf(boon)),
+  }))
+}
+/** どの恩恵も選べない理由。1つでも選べるなら undefined */
+export function noBoonReason(items: readonly MenuItem[]): string | undefined {
+  const reasons = new Set(items.map(({ disabled }) => disabled))
+  if (reasons.has(undefined)) return undefined
+  // MP がない、死亡しているなど、どれも同じ理由なら、それを示す
+  const [reason] = reasons
+  return reasons.size === 1 ? reason : disabledBy('NoBoon')
 }
 
 /** キャンプか移動画面で唱える者の選択肢 */

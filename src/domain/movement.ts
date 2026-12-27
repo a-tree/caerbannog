@@ -244,6 +244,8 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   Cured: false,
   Revived: false,
   RevivalFailed: false,
+  GrewYounger: false,
+  Unbound: false,
   SpellLasts: false,
   FloorMapped: false,
   Relocated: false,

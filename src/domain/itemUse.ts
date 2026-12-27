@@ -80,7 +80,7 @@ export function itemOrderProblem(
   const problem = itemProblem(member, order.item, 'Combat', context)
   if (problem) return problem
   const row = spellIn(member, order.item, context.tables)
-  return row ? aimProblem(game, row, order) : 'ItemNotUsableHere'
+  return row ? aimProblem(game, row, order, context.tables) : 'ItemNotUsableHere'
 }
 
 /** 戦闘で使う。place は並び順の番号 */
@@ -113,7 +113,7 @@ export function useItem(
   const problem = itemProblem(member, item, place, context)
   if (problem) return reject(problem)
   const row = spellIn(member, item, tables)
-  const unfit = row ? aimProblem(game, row, command) : null
+  const unfit = row ? aimProblem(game, row, command, tables) : null
   if (unfit) return reject(unfit)
   const { invoke } = heldBy(member, item, tables).definition
   const worn = wearOut(game, member, item, context)

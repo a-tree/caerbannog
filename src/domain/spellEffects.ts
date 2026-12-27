@@ -182,6 +182,7 @@ function affectFoe(
     case 'XRay':
     case 'Haste':
     case 'Revive':
+    case 'Boon':
     case 'Summon':
     case 'Screen':
     case 'Fizzle':

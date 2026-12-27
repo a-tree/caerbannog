@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Boon } from '../domain/boons.ts'
 import type { Game } from '../domain/game.ts'
 import { revivalOf } from '../domain/spells.ts'
 import { rowOf } from '../domain/tables.ts'
@@ -6,7 +7,15 @@ import type { Command, GameEvent } from '../domain/turn.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import { disabledBy, messageOf } from './messages.ts'
 import { newsOf } from './news.ts'
-import { confirmRevival, effectItems, pageOf, patientItems, type SpellStep } from './spellMenu.ts'
+import {
+  boonItems,
+  confirmRevival,
+  effectItems,
+  noBoonReason,
+  pageOf,
+  patientItems,
+  type SpellStep,
+} from './spellMenu.ts'
 import { SpellPicker } from './SpellPicker.tsx'
 import type { TownProps } from './Town.tsx'
 
@@ -26,10 +35,12 @@ interface OnAlly {
 type Place =
   | SpellStep
   | ({ readonly at: 'Ally' } & OnAlly)
+  /** 恩恵を選ぶ呪文 */
+  | ({ readonly at: 'Boon'; readonly ally: number } & OnAlly)
   /** 蘇生は、失敗すると元に戻せないので確かめる */
   | ({ readonly at: 'Confirm'; readonly ally: number } & OnAlly)
 
-/** キャンプで呪文を唱える（REQ-49）。唱える者 → レベル → 呪文 → 相手 の順に選ぶ。蘇生なら、続けて確認する */
+/** キャンプで呪文を唱える（REQ-49）。唱える者 → レベル → 呪文 → 相手 の順に選ぶ。蘇生なら続けて確認し、IHALON なら恩恵を選ぶ */
 export function CampSpells({ game, session, tables, onMessage, onClose, onDepart }: SpellProps) {
   const [place, setPlace] = useState<Place>({ at: 'Who' })
   const go = (next: Place) => {
@@ -44,7 +55,7 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
     else if (after && after.mode !== 'Camp') onDepart(events, after)
     else if (after) onMessage(newsOf(events, after, tables).join('。'))
   }
-  if (place.at !== 'Ally' && place.at !== 'Confirm') {
+  if (place.at !== 'Ally' && place.at !== 'Boon' && place.at !== 'Confirm') {
     return (
       <SpellPicker
         place="Camp"
@@ -61,11 +72,37 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
   }
   const { caster, page, spell } = place
   const person = rosterOf(game, caster)
-  const castOn = (ally: string): Command => ({
+  const castOn = (ally: string, boon?: Boon): Command => ({
     ...{ type: 'CastInCamp', character: caster, spell },
     ally: Number(ally),
+    ...(boon && { boon }),
   })
+  const isBoon = rowOf(tables.spells.spells, spell).effect.type === 'Boon'
+  const boonsOf = (ally: string) =>
+    boonItems(rosterOf(game, Number(ally)), tables, (boon) => session.check(castOn(ally, boon)))
+  // 唱えるたびにメニューを作り直し、ダブルクリックで2回唱えないようにする
+  const points = [...person.mp.Mage, ...person.mp.Priest].join()
   const { name, school, level } = rowOf(tables.spellLearning.spells, spell)
+  const left = `（残り ${person.mp[school][level - 1] ?? 0}）`
+  if (place.at === 'Boon') {
+    const ally = String(place.ally)
+    const boons = boonsOf(ally)
+    return (
+      <Menu
+        key={`boon/${points}`}
+        title={`${rosterOf(game, place.ally).name}に、どの恩恵を与えますか？${left}`}
+        items={boons}
+        onChoose={(id) => {
+          const chosen = boons.find((item) => item.id === id)
+          if (chosen) cast(castOn(ally, chosen.boon))
+        }}
+        onBack={() => {
+          go({ at: 'Ally', caster, page, spell })
+        }}
+        onMessage={onMessage}
+      />
+    )
+  }
   if (place.at === 'Confirm') {
     const patient = rosterOf(game, place.ally)
     const back = () => {
@@ -87,18 +124,18 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
   }
   const items = patientItems(game).map((item) => ({
     ...item,
-    disabled: disabledBy(session.check(castOn(item.id))),
+    disabled: isBoon ? noBoonReason(boonsOf(item.id)) : disabledBy(session.check(castOn(item.id))),
   }))
   return (
     <Menu
-      // 唱えるたびにメニューを作り直し、ダブルクリックで2回唱えないようにする
-      key={[...person.mp.Mage, ...person.mp.Priest].join()}
+      key={points}
       name="spells/Ally"
       initial={items.find(({ disabled }) => disabled === undefined)?.id}
-      title={`${person.name}: 誰に ${name} を唱えますか？（残り ${person.mp[school][level - 1] ?? 0}）`}
+      title={`${person.name}: 誰に ${name} を唱えますか？${left}`}
       items={items}
       onChoose={(id) => {
-        if (revivalOf(rosterOf(game, Number(id)), spell, tables))
+        if (isBoon) go({ at: 'Boon', caster, page, spell, ally: Number(id) })
+        else if (revivalOf(rosterOf(game, Number(id)), spell, tables))
           go({ at: 'Confirm', caster, page, spell, ally: Number(id) })
         else cast(castOn(id))
       }}
