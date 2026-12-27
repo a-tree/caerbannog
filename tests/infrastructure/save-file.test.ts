@@ -59,6 +59,12 @@ test('REQ-112: 版1のファイルを、今の形に直して読む', async () =
   const file = new File([JSON.stringify(firstVersion(save))], 'save.json')
   expect(await parseSaveFile(file)).toEqual({ type: 'Parsed', save })
 })
+test('REQ-114: 版1で、編成の項目が欠けたファイルを拒否する', async () => {
+  const save = firstVersion(sampleSave())
+  save.game.scenario?.letterMap?.forEach((row) => Reflect.deleteProperty(row, 'fromRest'))
+  const file = new File([JSON.stringify(save)], 'save.json')
+  expect(await parseSaveFile(file)).toEqual(broken('WrongFormat'))
+})
 test('REQ-112: シナリオのない版1のファイルも読む', async () => {
   const save = sampleSave()
   Object.assign(save.game, { scenario: null, dungeon: null })

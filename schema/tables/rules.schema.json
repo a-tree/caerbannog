@@ -280,7 +280,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100,
-          "description": "1つの階に置くモンスターパーティの最多"
+          "description": "1つの階に置くモンスターパーティの最多。強い徘徊者は別に数える"
         }
       }
     },
@@ -365,7 +365,7 @@
     },
     "strongWanderer": {
       "type": "object",
-      "description": "強い徘徊者（REQ-30, 31）。深い階の編成で、いつも起きて徘徊する",
+      "description": "強い徘徊者（REQ-30, 31）。深い階の編成で、置くときは必ず起きている",
       "additionalProperties": false,
       "required": ["minDepth", "percent", "minDeeper", "maxDeeper", "formations"],
       "properties": {

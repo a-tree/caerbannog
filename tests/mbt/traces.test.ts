@@ -113,6 +113,9 @@ async function withSession(
 const fileOf = (text: string) => new File([text], 'save.json')
 const savedFile = (state: ModelState) => fileOf(JSON.stringify(toSaveData(toGame(state.saved))))
 
+/** モデルの、パーティの人数の上限（spec.qnt の MAX_PARTY） */
+const MAX_PARTY = 2
+
 /** action 名と実装の操作の対応。ここにないものは PLANNED に、作る Issue の番号を書く */
 const ACTIONS: Record<string, Run> = {
   addToParty: ({ game }, after) =>
@@ -122,10 +125,7 @@ const ACTIONS: Record<string, Run> = {
     const isMember = reasonOf(after) === 'AlreadyInParty'
     const character = [...game.roster.keys()].find((id) => game.party.includes(id) === isMember)
     if (character === undefined) throw new Error('加えられない者がいない')
-    const full = {
-      ...rules,
-      limits: { ...rules.limits, party: isMember ? rules.limits.party : game.party.length },
-    }
+    const full = { ...rules, limits: { ...rules.limits, party: MAX_PARTY } }
     return run(toGame(game), { type: 'AddToParty', character }, { ...context, rules: full })
   },
   removeFromParty: ({ game }, after) =>
@@ -652,16 +652,25 @@ function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { d
  * - 見失った相手は、モデルでは今の居場所へ、実装では最後に見た場所へ向かう（ADR 0002）
  * - ほかの組にふさがれた相手は、モデルではその場で待ち、実装では同じ近さのマスへ回り込む
  */
-function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState): boolean {
+function isIncomparable({ game }: ModelState, { picks }: ModelState): boolean {
+  const gapOf = (a: Position, b: Position) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+  /** 近づくマスに、ほかの組がいる */
+  const isBlocked = (position: Position) => {
+    const gap = gapOf(position, game.position)
+    return [...game.monsters.values()].some(
+      (other) =>
+        other.position.depth === position.depth &&
+        gap > 1 &&
+        gapOf(other.position, position) === 1 &&
+        gapOf(other.position, game.position) < gap,
+    )
+  }
   const sideOf = (x: number) => (x === 0 ? 'Left' : 'Right')
-  return [...game.monsters].some(([id, { position, mode, asleep }]) => {
+  return [...game.monsters].some(([id, { position, mode, asleep, dazed }]) => {
     if (position.depth !== game.position.depth || asleep) return false
     const side = sideOf(position.x)
     if (mode.tag === 'Hostile') {
-      const gap = Math.max(Math.abs(position.x - game.position.x), Math.abs(position.y - game.position.y))
-      const to = next.monsters.get(id)?.position
-      const isBlocked = gap > 1 && to !== undefined && isAt(to, position)
-      return isBlocked || side !== sideOf(game.position.x)
+      return (!dazed && isBlocked(position)) || side !== sideOf(game.position.x)
     }
     return sideOf(position.x + (picks.wanders.get(id)?.[0] ?? 0)) !== side
   })

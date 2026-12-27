@@ -187,6 +187,14 @@ describe('REQ-31: モンスターの配置', () => {
     const none = queuedDice({ ...answers, StrongWanderer: [false] }).dice
     const without = placeMonsters(dungeon, { ...chain, letterMap }, { ...using, dice: none })
     expect(without.floors[1]?.monsters).toHaveLength(1)
+    // 部屋が残っていなければ、抽選もしない
+    const { dungeon: narrow } = draw(['----', '|<>|', '----'], ['-------', '|<...>|', '|.....|', '-------'])
+    const full = queuedDice({
+      ...{ MonsterCount: [1], MonsterCell: [0], MonsterLetter: [0], MonsterAsleep: [true] },
+      ...{ GroupSize: [1], MonsterHp: [1] },
+    }).dice
+    const alone = placeMonsters(narrow, { ...chain, letterMap }, { ...using, dice: full })
+    expect(alone.floors[1]?.monsters).toMatchObject([{ letter: 'a' }])
   })
   test('組の数、編成、眠っているか、グループの数を、決めた範囲と確率で抽選する', () => {
     const { dungeon } = draw(['----', '|<>|', '----'], ['-------', '|<...>|', '|.....|', '-------'])

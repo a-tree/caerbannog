@@ -1305,7 +1305,7 @@ module spec {
       nondet wander2 = DIRS.oneOf()
       nondet wander3 = DIRS.oneOf()
       nondet wander4 = DIRS.oneOf()
-      nondet wander5 = DIRS.oneOf()
+      nondet wander5 = DIRS.oneOf()  // 使わない。消すと乱数の並びが変わるので、次にトレースを作り直すときに消す
       nondet sights = MONSTERS.powerset().oneOf()
       nondet wakes = MONSTERS.powerset().oneOf()
       nondet wakers = CHARACTERS.powerset().oneOf()

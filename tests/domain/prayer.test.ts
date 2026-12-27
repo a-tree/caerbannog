@@ -90,6 +90,10 @@ describe('REQ-147: 祈り', () => {
     const game = facing(FAR, [FIGHTER, { ...PRIEST, status }])
     expect(isNoticed(game, REST, { Wake: [false] })).toBe(true)
   })
+  test('休憩した turn に目覚めた PRIEST の祈りは、効く', () => {
+    const game = facing(FAR, [FIGHTER, { ...PRIEST, status: 'Asleep' }])
+    expect(isNoticed(game, REST, { Wake: [true] })).toBe(false)
+  })
   test('PRIEST が2人いても、重ならない', () => {
     expect(isNoticed(facing(NEAR, [PRIEST, PRIEST]), REST)).toBe(true)
   })

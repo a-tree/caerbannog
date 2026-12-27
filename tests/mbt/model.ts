@@ -293,7 +293,7 @@ function toFloor(model: ModelState['saved'], depth: number): Floor {
         id: 100 + id,
         x: m.position.x,
         y: m.position.y,
-        letter: 'abcde'[id - 1] ?? '?',
+        letter: 'abcd'[id - 1] ?? '?',
         mode: m.mode.tag,
         friendly: m.friendly,
         boss: id === 4,

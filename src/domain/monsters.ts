@@ -71,7 +71,7 @@ function createParty(
   { letter, formation, strongWanderer }: DeepReadonly<LetterAssignment>,
   { dice, rules, tables }: DungeonContext,
 ): MonsterParty {
-  // 強い徘徊者は、いつも起きている
+  // 強い徘徊者は、必ず起きている
   const isAsleep =
     !strongWanderer && dice.chance({ kind: 'MonsterAsleep' }, rules.monster.asleepPercent / 100)
   return {
