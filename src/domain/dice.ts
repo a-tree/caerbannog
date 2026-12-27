@@ -123,6 +123,13 @@ export type Question =
       readonly kind: 'MonsterBreathes' | 'MonsterCalls' | 'HelpComes' | 'MonsterRunsAway' | 'GroupAdvances'
       readonly monsterParty: number
     }
+  // 召喚。モンスターの種類、敵が召喚した組を狙うか、召喚した組が狙うグループ、モンスターどうしの打撃で狙う1体と首切り。
+  // monsterParty は、行動する者の組。召喚した組なら 0（summoning.ts の SUMMONED_PARTY）
+  | { readonly kind: 'SummonedKind' }
+  | {
+      readonly kind: 'MonsterTargetsSummoned' | 'SummonedAims' | 'ClashTarget' | 'MonsterFells'
+      readonly monsterParty: number
+    }
   | { readonly kind: 'FleeSucceeds' }
   // マスを選ぶ
   | { readonly kind: `${Purpose}${'Room' | 'Cell'}` }

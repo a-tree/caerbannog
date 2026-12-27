@@ -667,6 +667,21 @@ describe('破られた規則を見つける', () => {
     expect(hiding({ class: 'Thief', status: 'Paralyzed' })).toContain('INV-30')
     expect(hiding({ class: 'Fighter' })).toContain('INV-30')
   })
+  test('INV-31: 召喚した組は1つまでで、倒れた者を残さない', () => {
+    const summoned = (...hps: number[]) => {
+      const game = gameIn('Combat')
+      const groups = hps.map((hp) => ({
+        ...{ monsterId: 'orc', identified: true },
+        members: [{ hp, status: 'Ok' as const, silenced: false }],
+      }))
+      return findViolations({ ...game, combat: { ...must(game.combat), summoned: groups } }, data).map(
+        (v) => v.rule,
+      )
+    }
+    expect(summoned(5)).toEqual([])
+    expect(summoned(0)).toEqual(['INV-31'])
+    expect(summoned(5, 5)).toEqual(['INV-31'])
+  })
   test('INV-29: 参加する敵のグループは、合わせて4つまで', () => {
     const groups = (count: number) => (g: Saved) => {
       const [group] = foe(g).groups

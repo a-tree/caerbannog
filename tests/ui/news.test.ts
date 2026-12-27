@@ -387,3 +387,32 @@ test('ROKDO と PONTI の結果を知らせる', () => {
   )
   expect(news({ type: 'Hastened', characters: [1], attacks: 1 })).toEqual([`${NAME}の打撃が 1 回増えた`])
 })
+test('REQ-100, 217, 218: 召喚したモンスターのしたことを、敵と見分けられるように知らせる', () => {
+  const orc = { monsterId: 'orc', identified: true }
+  const clash = { type: 'MonstersClashed' as const, attacker: orc, target: orc, hits: 1, damage: 5 }
+  const breath = {
+    ...{ type: 'SummonedBreathed' as const, monsterId: 'orc', element: 'Fire' as const },
+    ...{ foe: orc, killed: 0 },
+  }
+  const events: GameEvent[] = [
+    { type: 'Summoned', monsterId: 'orc', count: 3 },
+    { ...clash, bySummoned: true, outcome: 'Killed' },
+    { ...clash, bySummoned: false, hits: 0, damage: 0, outcome: null },
+    { type: 'SummonedCast', monsterId: 'orc', spell: 'halito' },
+    { ...breath, amounts: [0] },
+    { ...breath, amounts: [0] },
+    { ...breath, amounts: [5, 3], killed: 1 },
+    { type: 'SummonedFell', monsterId: 'orc' },
+    { type: 'SummonedLeft', monsterId: 'orc' },
+  ]
+  expect(newsOf(events, gameIn('Combat'), tables)).toEqual([
+    '3体のオークが現れ、味方についた！ 次のラウンドから戦う',
+    '味方のオークはオークを攻撃した。1回当たって 5 のダメージ。倒した！',
+    'オークは味方のオークを攻撃したが、当たらなかった',
+    '味方のオークは HALITO を唱えた',
+    '味方のオークは炎の息を吐いたが、誰も傷つかなかった',
+    '味方のオークは炎の息を吐いた！ オークに 5、3 のダメージ。1体を倒した！',
+    '味方のオークは全滅した',
+    '味方のオークは去っていった',
+  ])
+})

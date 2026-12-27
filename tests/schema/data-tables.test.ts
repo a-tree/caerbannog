@@ -574,7 +574,10 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
   for (const { id, target, duration, effect, usableIn } of effects.spells) {
     if (effect.type === 'Lasting')
       expect(['ShortTurns', 'LongTurns', 'WholeExpedition'], id).toContain(duration)
-    else expect(duration, id).toBe(['ArmorClass', 'Haste'].includes(effect.type) ? 'CombatOnly' : 'Instant')
+    else
+      expect(duration, id).toBe(
+        ['ArmorClass', 'Haste', 'Summon'].includes(effect.type) ? 'CombatOnly' : 'Instant',
+      )
     // 地図の呪文は、階が対象で、キャンプだけで使う（REQ-95）
     if (effect.type === 'MapFloor') {
       expect({ target, usableIn }, id).toEqual({ target: 'Floor', usableIn: ['Camp'] })
@@ -599,6 +602,11 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
     if (effect.type === 'Relocate') {
       expect(target, id).toBe('Party')
       expect(usableIn, id).not.toContain('Exploration')
+      continue
+    }
+    // 召喚は、戦闘だけで使う（REQ-100）
+    if (effect.type === 'Summon') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Party', usableIn: ['Combat'] })
       continue
     }
     const isAid = ['Caster', 'Ally', 'Party'].includes(target)

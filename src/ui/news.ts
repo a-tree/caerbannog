@@ -1,7 +1,7 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import type { FleeFailure, Foe, SpellStatus } from '../domain/result.ts'
+import type { ClashOutcome, FleeFailure, Foe, SpellStatus } from '../domain/result.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
@@ -19,12 +19,18 @@ export function newsOf(events: readonly GameEvent[], game: Game, tables: Tables)
 }
 
 /** 誰も傷つけないブレスが、同じ種類の敵から続いたか。弱い敵の群れで、ほかの知らせが流れないように、1行にする */
-const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent): boolean =>
-  event.type === 'Breathed' &&
-  before?.type === 'Breathed' &&
-  event.damages.length + before.damages.length === 0 &&
-  event.foe.monsterId === before.foe.monsterId &&
-  event.foe.identified === before.foe.identified
+const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent): boolean => {
+  if (event.type === 'SummonedBreathed' && before?.type === 'SummonedBreathed')
+    return isHarmless([...event.amounts, ...before.amounts])
+  return (
+    event.type === 'Breathed' &&
+    before?.type === 'Breathed' &&
+    event.damages.length + before.damages.length === 0 &&
+    event.foe.monsterId === before.foe.monsterId &&
+    event.foe.identified === before.foe.identified
+  )
+}
+const isHarmless = (amounts: readonly number[]): boolean => amounts.every((amount) => amount === 0)
 
 /** 街に戻った知らせは1つの文につなげて出すので、省くもの。最後のラウンドの、一打や呪文ずつ */
 const IS_BLOW: Record<GameEvent['type'], boolean> = {
@@ -62,6 +68,13 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   FoesHurt: true,
   FoesAfflicted: true,
   FoesExposed: true,
+  Summoned: true,
+  GateClosed: true,
+  SummonedFell: true,
+  SummonedLeft: true,
+  SummonedCast: true,
+  SummonedBreathed: true,
+  MonstersClashed: true,
   MembersAcChanged: true,
   Hastened: true,
   Healed: true,
@@ -178,6 +191,14 @@ const AFFLICTIONS: Record<SpellStatus, string> = {
   Dead: 'を倒した！',
 }
 
+/** モンスターどうしの打撃で、相手に起きたこと */
+const CLASH_OUTCOMES: Record<ClashOutcome, string> = {
+  Killed: '。倒した！',
+  Paralyzed: '。麻痺させた',
+  Petrified: '。石に変えて倒した！',
+  Beheaded: '。首をはねた！',
+}
+
 /** 使った品が壊れて残る、使い道のない品 */
 const BROKEN_ITEM = 'broken-item'
 
@@ -185,6 +206,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
   const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
   const spellName = (spell: string) => rowOf(tables.spellLearning.spells, spell).name
   const targetName = (foe: Foe | null) => (foe ? foeName(foe, game, tables) : '見えない何か')
+  const summonedName = (monsterId: string) => `味方の${rowOf(tables.monsters.monsters, monsterId).name}`
   const itemOf = (definitionId: string) => definitionOf(definitionId, tables).name
   switch (event.type) {
     case 'ItemPickedUp': {
@@ -291,6 +313,31 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return event.hits === 0
         ? `${attack}が、当たらなかった`
         : `${attack}。${event.hits}回当たって ${event.damage} のダメージ`
+    }
+    case 'MonstersClashed': {
+      const [attacker, target] = [event.attacker, event.target].map((foe, i) =>
+        event.bySummoned === (i === 0) ? summonedName(foe.monsterId) : foeName(foe, game, tables),
+      )
+      const attack = `${attacker}は${target}を攻撃した`
+      if (event.hits === 0) return `${attack}が、当たらなかった`
+      const outcome = event.outcome === null ? '' : CLASH_OUTCOMES[event.outcome]
+      return `${attack}。${event.hits}回当たって ${event.damage} のダメージ${outcome}`
+    }
+    case 'Summoned':
+      return `${event.count}体の${rowOf(tables.monsters.monsters, event.monsterId).name}が現れ、味方についた！ 次のラウンドから戦う`
+    case 'GateClosed':
+      return `${nameOf(event.character)}は呼び出すのをやめた。もう味方のモンスターが来ている（MP は減らない）`
+    case 'SummonedFell':
+      return `${summonedName(event.monsterId)}は全滅した`
+    case 'SummonedLeft':
+      return `${summonedName(event.monsterId)}は去っていった`
+    case 'SummonedCast':
+      return `${summonedName(event.monsterId)}は ${spellName(event.spell)} を唱えた`
+    case 'SummonedBreathed': {
+      const breath = `${summonedName(event.monsterId)}は${BREATHS[event.element]}を吐いた`
+      if (isHarmless(event.amounts)) return `${breath}が、誰も傷つかなかった`
+      const killed = event.killed === 0 ? '' : `。${event.killed}体を倒した！`
+      return `${breath}！ ${foeName(event.foe, game, tables)}に ${event.amounts.join('、')} のダメージ${killed}`
     }
     case 'Breathed': {
       const breath = `${foeName(event.foe, game, tables)}は${BREATHS[event.element]}を吐いた`

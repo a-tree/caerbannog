@@ -7,11 +7,13 @@ import { isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/skills.ts'
 import { spellsFor, voiceProblem } from '../domain/spells.ts'
+import { summonedGroup, summonProblem } from '../domain/summoning.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import { usableItems } from './itemMenu.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
+import { spellItems } from './spellMenu.ts'
 
 // 戦闘画面の、敵の一覧と選択肢（docs/design/ui.md の「戦闘画面」）
 
@@ -33,12 +35,25 @@ export interface FoeGroup {
 }
 /** 参加している敵のグループ。前から順に並ぶ */
 export const foeGroups = (game: Game, tables: Tables): FoeGroup[] =>
-  groupsOf(game).map(({ monsterParty, group, found }) => {
-    const able = found.members.filter(({ status }) => status === 'Ok').length
-    return {
-      target: { monsterParty, group },
-      label: `${found.members.length} ${foeName(found, game, tables)} (${able})`,
-    }
+  groupsOf(game).map(({ monsterParty, group, found }) => ({
+    target: { monsterParty, group },
+    label: groupLabel(found, game, tables),
+  }))
+/** 召喚したモンスターの組。いなければ undefined */
+export function summonedLabel(game: Game, tables: Tables): string | undefined {
+  const group = summonedGroup(game)
+  return group && groupLabel(group, game, tables)
+}
+function groupLabel(group: ReturnType<typeof groupsOf>[number]['found'], game: Game, tables: Tables): string {
+  const able = group.members.filter(({ status }) => status === 'Ok').length
+  return `${group.members.length} ${foeName(group, game, tables)} (${able})`
+}
+/** 戦闘で唱える呪文の選択肢。前に呼び出した組が残っていれば、召喚を選べなくする（REQ-216） */
+export const combatSpellItems = (game: Game, caster: Member, page: string, tables: Tables): MenuItem[] =>
+  spellItems(caster, 'Combat', page, tables).map((item) => {
+    const row = rowOf(tables.spells.spells, item.id)
+    if (item.disabled !== undefined || row.effect.type !== 'Summon') return item
+    return { ...item, disabled: disabledBy(summonProblem(game)) }
   })
 
 export type Orders = Extract<CombatCommand, { type: 'ResolveRound' }>['actions']

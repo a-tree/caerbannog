@@ -411,6 +411,26 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "object",
+                "description": "その種類のモンスターを1グループ呼び出し、この戦闘の間、味方として戦わせる（REQ-100）",
+                "additionalProperties": false,
+                "required": ["type", "kinds"],
+                "properties": {
+                  "type": {
+                    "const": "Summon"
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "#/$defs/MonsterKind"
+                    },
+                    "description": "呼び出すモンスターの種類（T-09 の kind）"
+                  }
+                }
               }
             ]
           },

@@ -93,6 +93,7 @@ function affectFoe(
     case 'XRay':
     case 'Haste':
     case 'Revive':
+    case 'Summon':
       throw new Error(`${effect.type} は、敵にかけられない`)
   }
 }

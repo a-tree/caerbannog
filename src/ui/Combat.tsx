@@ -11,6 +11,8 @@ import {
   actionItems,
   aimItems,
   allyItems,
+  summonedLabel,
+  combatSpellItems,
   commanders,
   foeGroups,
   groupItems,
@@ -25,7 +27,7 @@ import { Menu } from './Menu.tsx'
 import { messageOf } from './messages.ts'
 import { addLines, addOnce, newsOf, tellHomecoming } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
-import { patientItems, spellItems, spellLevelItems } from './spellMenu.ts'
+import { patientItems, spellLevelItems } from './spellMenu.ts'
 import { TrailContext } from './trail.ts'
 
 interface Props {
@@ -112,6 +114,7 @@ export function Combat(props: Props) {
   }
 
   const groups = foeGroups(game, tables)
+  const summoned = summonedLabel(game, tables)
   const members = commanders(game)
   const member = members[orders.length]
   const order = (action: CombatAction) => {
@@ -214,7 +217,7 @@ export function Combat(props: Props) {
           key={`spell/${page}/${round}`}
           name={`spell/${page}/${round}`}
           title={`${caster.name}: どの呪文を唱えますか？`}
-          items={spellItems(caster, 'Combat', page, tables)}
+          items={combatSpellItems(game, caster, page, tables)}
           onChoose={(chosen) => {
             const sole = aimWithoutAsking(rowOf(tables.spells.spells, chosen).target)
             if (sole) order({ type: 'Cast', spell: chosen, ...sole })
@@ -348,6 +351,12 @@ export function Combat(props: Props) {
             <li key={i}>{label}</li>
           ))}
         </ol>
+        {summoned !== undefined && (
+          <>
+            <h2>味方のモンスター</h2>
+            <p>{summoned}</p>
+          </>
+        )}
       </div>
       <PartyStatus {...{ game, session, tables }} />
       <div className="orders">

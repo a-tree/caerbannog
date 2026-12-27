@@ -544,6 +544,9 @@ function checkCombat(game: Game, { limits }: Data['rules'], report: Report): voi
   if (present.toSorted().join() !== lined.toSorted().join()) {
     report('INV-29', '敵のグループの並びに、過不足がある')
   }
+  const { summoned } = game.combat
+  if (summoned.length > 1 || summoned.some(({ members }) => members.some(({ hp }) => hp === 0)))
+    report('INV-31', '召喚した組が多すぎるか、倒れた者が残っている')
   const hiders = membersOf(game).filter((c) => !isDown(c) && (c.class === 'Thief' || c.class === 'Ninja'))
   if (game.combat.hiddenCharacters.some((id) => !hiders.some((c) => c.id === id))) {
     report('INV-30', '隠れられない者が隠れている')
