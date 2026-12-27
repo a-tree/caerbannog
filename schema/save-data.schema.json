@@ -452,7 +452,7 @@
         },
         "strongWanderer": {
           "type": "boolean",
-          "description": "強い徘徊者になる、深い階の編成か"
+          "description": "強い徘徊者になる、深い出現階の編成か"
         }
       }
     },

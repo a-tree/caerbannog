@@ -9,7 +9,7 @@ import { freeCells } from './vacancy.ts'
 
 // 階に置く宝箱と、その罠と中身（T-13）。戦闘の報酬（reward.ts）でも使う
 
-type ChestTier = Tables['treasures']['chests'][number]
+export type ChestTier = Tables['treasures']['chests'][number]
 interface ChestContents {
   /** 罠なしなら null */
   readonly trapType: string | null

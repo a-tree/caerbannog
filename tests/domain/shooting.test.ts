@@ -323,6 +323,16 @@ describe('REQ-73, 89: 倒す', () => {
     expect(typesOf(events)).toEqual(['ShotHit', 'XpGained', 'ChestLeft'])
     expect(game.mode).toBe('Exploration')
   })
+  test('REQ-89: 強い徘徊者なら、段階を2つ深くした宝箱を残す', () => {
+    const goldOf = (strongWanderer: boolean) => {
+      const game = structuredClone(aiming({ groups: [group(1)] }))
+      game.scenario?.letterMap.forEach((row) => Object.assign(row, { strongWanderer }))
+      return floorOf(finish(game).game).chests.map(({ gold }) => gold)
+    }
+    // 地下1階は 2d5 × 10、2段深いと 6d5 × 10
+    expect(goldOf(false)).toEqual([20])
+    expect(goldOf(true)).toEqual([60])
+  })
   test('REQ-143: ボスのいる組なら、目的を果たす', () => {
     const edit = ({ save }: Parts) => {
       if (save.scenario) save.scenario.goal.boss = { monsterId: 'm1', defeated: false }

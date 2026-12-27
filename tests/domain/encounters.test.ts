@@ -32,6 +32,8 @@ describe('REQ-30: 文字の割り当て', () => {
           expect(new Set(own.map(idsOf)).size).toBe(own.length)
           const wanderers = here.filter(({ strongWanderer }) => strongWanderer)
           expect(new Set(wanderers.map(idsOf)).size).toBe(wanderers.length)
+          // ほかの組と同じ相手なら、強くないのに報酬だけ良くなる
+          expect(own.map(idsOf).filter((ids) => wanderers.map(idsOf).includes(ids))).toEqual([])
           expect(new Set(here.map(({ letter }) => letter)).size).toBe(here.length)
           expect(here.map(({ letter }) => letter)).not.toContain(rules.boss.letter)
         }
@@ -99,6 +101,11 @@ describe('REQ-30: 文字の割り当て', () => {
   })
   test('REQ-31: 5階のシナリオの地下2階でも、強い徘徊者は原典の地下5〜6階のもの', () => {
     expect([2, 3].map((deeper) => deeperTier(2, 5, deeper)?.id)).toEqual(['b5', 'b6'])
+    const middle = floors.filter(({ id }) => ['b5', 'b6'].includes(id))
+    const rows = spread.flatMap((seed) =>
+      make(5, seed).filter(({ depth, strongWanderer }) => depth === 2 && strongWanderer),
+    )
+    expect(rows.filter((row) => tiersOf(row, middle).length === 0)).toEqual([])
   })
   test('REQ-31: 強い徘徊者の編成は、2段深いことも3段深いこともある', () => {
     const rows = spread.flatMap((seed) =>
@@ -120,7 +127,7 @@ describe('REQ-30: 文字の割り当て', () => {
     const letters = new Set(maps.flatMap((map) => map.map(({ letter }) => letter)))
     // ボスの文字のほかの全て
     expect(letters.size).toBe(51)
-    // 選び方を尋ねる候補は、深い出現階の編成の全て。出現階が1つだけの表なので、同じ出現階から作り直す
+    // 選び方を尋ねる候補は、深い出現階の編成の全て。出現階が2つだけの表なので、深い方から作る
     const { dice, asked } = queuedDice({
       EncounterTier: Array<boolean>(8).fill(true),
       EncounterLead: [0, 1, 2, 3, 0, 1, 2, 3],
@@ -129,12 +136,12 @@ describe('REQ-30: 文字の割り当て', () => {
       StrongOrder: [3, ...Array<number>(20).fill(0)],
     })
     const small = { ...rules, monster: { ...rules.monster, formations: 4 } }
-    const using = { ...tables, monsters: { ...tables.monsters, floors: floors.slice(0, 1) } }
+    const using = { ...tables, monsters: { ...tables.monsters, floors: floors.slice(0, 2) } }
     const map = createLetterMap(1, { rules: small, tables: using, dice })
     expect(asked.find(([kind]) => kind === 'StrongOrder')).toEqual(['StrongOrder', 0, 3])
-    const own = map.filter(({ strongWanderer }) => !strongWanderer)
     const [chosen] = map.filter(({ strongWanderer }) => strongWanderer)
-    expect(chosen?.formation).toEqual(own[3]?.formation)
+    // 平均の数が最も多い編成（2d4）
+    expect(chosen?.formation).toMatchObject([{ monsterId: 'gas-cloud' }])
   })
   test('先頭の選び方は、残りの確率の合計を分母にして、上から順に判定する', () => {
     const [tier] = floors

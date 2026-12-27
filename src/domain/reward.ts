@@ -2,7 +2,7 @@ import { isGround, isSameCell, placeOf, withFloor, type Cell } from './cells.ts'
 import type { FallenParty, Game } from './game.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { keyOf, stepsTo } from './route.ts'
-import { createChest, rollGold, divideGold, tierAt } from './treasure.ts'
+import { createChest, rollGold, divideGold, tierAt, type ChestTier } from './treasure.ts'
 import { occupiedCells } from './vacancy.ts'
 
 // 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）。強い徘徊者なら、少し深い段階
@@ -13,12 +13,13 @@ export function giveRewards(game: Game, fallen: readonly FallenParty[], context:
   let gold = 0
   let count = 0
   for (const party of fallen) {
-    const left = leaveChest(current, party, context)
+    const tier = tierFor(current, party, context)
+    const left = leaveChest(current, party, tier, context)
     if (left) {
       current = left
       count++
     } else {
-      gold += rollGold(tierFor(current, party, context), context.dice)
+      gold += rollGold(tier, context.dice)
     }
   }
   const events: GameEvent[] = [
@@ -38,11 +39,10 @@ function tierFor(game: Game, { letter }: FallenParty, { rules, tables }: Context
 }
 
 /** 宝箱を置く。置けるマスがなければ undefined（報酬はお金になる） */
-function leaveChest(game: Game, party: FallenParty, context: Context): Game | undefined {
-  const cell = chestCell(game, party)
+function leaveChest(game: Game, at: Cell, tier: ChestTier, context: Context): Game | undefined {
+  const cell = chestCell(game, at)
   if (!cell) return undefined
   const { dungeon, floor } = placeOf(game)
-  const tier = tierFor(game, party, context)
   const { chest, nextId } = createChest(cell, tier, { ...context, nextId: game.nextId })
   return { ...game, nextId, dungeon: withFloor(dungeon, { ...floor, chests: [...floor.chests, chest] }) }
 }

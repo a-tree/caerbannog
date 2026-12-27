@@ -817,6 +817,11 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
     expect(floorOf(game).chests).toEqual([])
     expect(game.roster.map((c) => c.gold)).toEqual([25, 25, 0])
     expect(events).toContainEqual({ type: 'GoldFound', amount: 50 })
+    // 強い徘徊者なら、段階を2つ深くした額（6d5 × 10）
+    const strong = structuredClone(met)
+    strong.scenario?.letterMap.forEach((row) => Object.assign(row, { strongWanderer: true }))
+    const rich = win(strong, { ChestGold: [1, 1, 1, 1, 1, 1], ChestGoldMultiplier: [1] })
+    expect(rich.events).toContainEqual({ type: 'GoldFound', amount: 60 })
   })
   test('倒しきらずに逃げたら、報酬はない', () => {
     const base = fighting({}, undefined, [foe(4, 1, {}, FOE + 1)])

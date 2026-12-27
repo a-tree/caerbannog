@@ -365,7 +365,7 @@
     },
     "strongWanderer": {
       "type": "object",
-      "description": "強い徘徊者（REQ-30, 31）。深い階の編成で、置くときは必ず起きている",
+      "description": "強い徘徊者（REQ-30, 31, 89）。深い出現階（T-09）の編成で、置くときは必ず起きている",
       "additionalProperties": false,
       "required": ["minDepth", "percent", "minDeeper", "maxDeeper", "treasureDeeper", "formations"],
       "properties": {

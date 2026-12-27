@@ -34,9 +34,11 @@ export function createLetterMap(
     const deeper = [...new Set(tiers)].flatMap((tier) =>
       createFormations(tier, rules.monster.formations, tables, dice),
     )
-    // 2つの出現階に、同じ並びの編成があることもある
-    const distinct = new Map(deeper.map((row) => [idsOf(row.formation), row])).values()
-    const strong = shuffle({ kind: 'StrongOrder' }, [...distinct], dice).slice(0, strongCount)
+    // 隣り合う出現階には同じ並びの編成ができることもあるので、重なりと、この階のほかの組と同じものを除く
+    const ordinary = new Set(own.map((row) => idsOf(row.formation)))
+    const distinct = new Map(deeper.map((row) => [idsOf(row.formation), row]))
+    const candidates = [...distinct].flatMap(([ids, row]) => (ordinary.has(ids) ? [] : [row]))
+    const strong = shuffle({ kind: 'StrongOrder' }, candidates, dice).slice(0, strongCount)
     const small = shuffle({ kind: 'LetterOrder' }, LETTERS, dice)
     const large = shuffle(
       { kind: 'LetterOrder' },
