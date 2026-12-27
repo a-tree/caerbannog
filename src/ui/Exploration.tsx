@@ -258,6 +258,7 @@ export function Exploration(props: Props) {
               <WarpMenu {...{ game, say: sayOnce, tables }} onCommand={perform} />
             ) : lockedDoor !== null ? (
               <LockedDoorMenu
+                place={`${position.depth}:${position.x},${position.y}`}
                 {...{ game, session, say: sayOnce }}
                 direction={lockedDoor.direction}
                 onCommand={perform}
@@ -430,12 +431,25 @@ const isAnyoneAble = (items: readonly MenuItem[]) => items.some(({ disabled }) =
 function LockedDoorMenu({
   game,
   session,
+  place,
   say,
   direction,
   onCommand,
   onLeave,
-}: MenuProps & { readonly direction: Direction; readonly onLeave: () => void }) {
+}: MenuProps & {
+  readonly place: string
+  readonly direction: Direction
+  readonly onLeave: () => void
+}) {
   const [means, setMeans] = useState<'Skill' | 'Desto' | null>(null)
+  const trail = useContext(TrailContext)
+  // 開き直したときは、先頭から始める
+  useEffect(
+    () => () => {
+      trail.clear()
+    },
+    [trail],
+  )
   const unlockers = unlockerItems(game, direction, session.check)
   const casters = destoItems(game, direction, session.check)
   if (means) {
@@ -459,6 +473,7 @@ function LockedDoorMenu({
   return (
     <Menu
       key="means"
+      name={`door/${place}/${direction}`}
       title="鍵のかかったドア: どうしますか？"
       items={[
         {
