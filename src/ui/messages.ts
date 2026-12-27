@@ -80,6 +80,12 @@ const REASONS: Record<Reason, string> = {
   InvalidOrder: '全員を1度ずつ選んでください',
   SeenByHostile: '敵に見られているので、キャンプに入れません',
   NothingToRemove: '消すものがありません',
+  NoDestination: 'MALOR の行き先がありません。先に目印を置くか、ワープ先を登録してください',
+  AlreadyPlaced: 'ここには、もう目印があります',
+  WarpSlotsFull: 'MALOR の行き先が一杯です。先にどれかを消してください',
+  OnDoor: 'ドアのマスには置けません',
+  UnsafeDestination: '今そこへ飛ぶと、街に戻れなくなります',
+  DestinationBlocked: 'モンスターにふさがれていて、着く所がありません',
 }
 const PROBLEMS: Record<FileProblem, string> = {
   Unreadable: 'ファイルを開けませんでした',

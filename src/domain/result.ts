@@ -27,6 +27,9 @@ export type Reason =
   | 'NotOnStairs'
   | 'SeenByHostile'
   | 'NothingToRemove'
+  | 'NoDestination'
+  | 'AlreadyPlaced'
+  | 'WarpSlotsFull'
   // ここから下は、モデルが扱わないもの
   | 'NoCharacter'
   | 'NotInParty'
@@ -86,6 +89,9 @@ export type Reason =
   | 'AlreadySummoned'
   | 'NotUsable'
   | 'ItemNotUsableHere'
+  | 'OnDoor'
+  | 'UnsafeDestination'
+  | 'DestinationBlocked'
 
 /** 画面の表示に使う記録。読み飛ばしても状態は変わらない */
 /** 逃げられなかった理由。抽選に外れた、逃げるマスがない、トラバサミに挟まれている（REQ-87, 88） */
@@ -307,8 +313,8 @@ export type GameEvent =
   | { readonly type: 'EffectEnded'; readonly spell: string }
   /** 今いる階の地図が分かった（REQ-95） */
   | { readonly type: 'FloorMapped' }
-  /** 呪文で、同じ階の別の場所か、帰還手段へ移った（REQ-98, 138） */
-  | { readonly type: 'Relocated'; readonly to: 'RandomCell' | 'ReturnPoint' }
+  /** 呪文で、同じ階の別の場所か、帰還手段か、選んだ行き先へ移った（REQ-97, 98, 138） */
+  | { readonly type: 'Relocated'; readonly to: 'RandomCell' | 'ReturnPoint' | 'ChosenWarp' }
   | {
       readonly type: 'SpellHurt'
       readonly damages: readonly { readonly character: number; readonly amount: number }[]

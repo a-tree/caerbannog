@@ -36,10 +36,16 @@ const FLOATS = 'litofeit'
 
 /**
  * 着くマス。モンスターパーティがいれば、同じ区画の、歩いて最も近い空きマスにする（REQ-158）。
- * 同じ近さなら左、次に上を選ぶ。target は区画（AreaMap の Area）の中のマスに限る（階段などの着く先は findViolations で調べる）。
- * ドア・落とし穴・街へのワープ地点は1マスだけの区画なので、モンスターがいると着く所がない。ドアに置いた目印へ飛ぶときの着き先は Issue #11 で決める
+ * 同じ近さなら左、次に上を選ぶ。階段などの着く先には必ず空きがある（findViolations で調べる）
  */
 export function landingAt(dungeon: DungeonView, target: DeepReadonly<Position>): Position {
+  const cell = findLanding(dungeon, target)
+  if (!cell) throw new Error('区画に空きマスがない')
+  return cell
+}
+
+/** landingAt と同じだが、空きがなければ undefined。目印は、狭い区画や落とし穴のマスにもあるので、空かないことがある（REQ-240） */
+export function findLanding(dungeon: DungeonView, target: DeepReadonly<Position>): Position | undefined {
   const { depth } = target
   const floor = floorAt(dungeon, depth)
   const areas = mapAreas(dungeon)
@@ -60,11 +66,11 @@ export function landingAt(dungeon: DungeonView, target: DeepReadonly<Position>):
       }),
     )
   }
-  throw new Error('区画に空きマスがない')
+  return undefined
 }
 
 /**
- * 階段・エレベーター・落とし穴で、別の階の target へ移る。
+ * 階段・エレベーター・落とし穴・呪文で、別の階の target へ移る。
  * 物は拾わず（REQ-173）、元の階の追跡をやめさせる（REQ-125）
  */
 export function travel(game: Game, target: DeepReadonly<Position>, context: Context): Arrival {

@@ -1,15 +1,16 @@
 import type { Position } from '../generated/save-data.ts'
-import { arrive, landingAt, type Arrival } from './arrival.ts'
+import { arrive, landingAt, travel, type Arrival } from './arrival.ts'
 import { placeOf, type Cell } from './cells.ts'
 import { escapeCombat } from './engagement.ts'
 import type { Game } from './game.ts'
+import type { RelocationTarget } from './destination.ts'
 import { safePlaces } from './judgement.ts'
-import { accept, type Accepted, type Context } from './result.ts'
+import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import type { Released } from './spells.ts'
-import type { Effect } from './spellEffects.ts'
 import { teleportTarget } from './traps.ts'
+import { warpPosition } from './warp.ts'
 
-// 呪文でパーティを移す（契約の CastLoktofeit と、戦闘中の CastMalor。REQ-98, 138, 163）
+// 呪文でパーティを移す（契約の CastLoktofeit と CastMalor。REQ-97, 98, 138, 163）
 
 /** 呪文を唱えた結果に、パーティを移すことが残っていれば、続けて行う。移せる所がなければ、何も起きない */
 export function followThrough(released: Released, context: Context): Accepted | Arrival {
@@ -25,20 +26,32 @@ interface Destination {
   readonly isTownWarp: boolean
 }
 
-function relocate(game: Game, to: Effect<'Relocate'>['to'], context: Context): Arrival | undefined {
+function relocate(game: Game, to: RelocationTarget, context: Context): Arrival | undefined {
   // 倒した組のいたマスも空く
   const left = game.combat ? escapeCombat(game) : accept({ ...game, mode: 'Exploration' })
-  const target = to === 'RandomCell' ? randomCell(left.game, context) : nearestReturnPoint(left.game)
+  const target = findTarget(left.game, to, context)
   if (!target) return undefined
-  const events = [{ type: 'Relocated' as const, to }, ...left.events]
+  const kind = typeof to === 'string' ? to : 'ChosenWarp'
+  const events: GameEvent[] = [{ type: 'Relocated', to: kind }, ...left.events]
   const moveTo = (position: Position): Game => ({
     ...left.game,
     party: { ...left.game.party, position },
   })
   // モンスターがいても、そのまま街に戻る（REQ-158）
   if (target.isTownWarp) return { ...accept(moveTo(target.position), events), next: 'Town' }
-  const arrived = arrive(moveTo(landingAt(placeOf(left.game).dungeon, target.position)), context)
+  const { dungeon, position: from } = placeOf(left.game)
+  const arrived =
+    target.position.depth === from.depth
+      ? arrive(moveTo(landingAt(dungeon, target.position)), context)
+      : travel(left.game, target.position, context)
   return { ...arrived, events: [...events, ...arrived.events] }
+}
+
+function findTarget(game: Game, to: RelocationTarget, context: Context): Destination | undefined {
+  if (to === 'RandomCell') return randomCell(game, context)
+  if (to === 'ReturnPoint') return nearestReturnPoint(game)
+  const position = warpPosition(game, to)
+  return position && { position, isTownWarp: false }
 }
 
 function randomCell(game: Game, context: Context): Destination | undefined {

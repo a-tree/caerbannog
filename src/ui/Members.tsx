@@ -4,7 +4,9 @@ import { armorClass, definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
 import type { Tables } from '../domain/tables.ts'
-import type { Command } from '../domain/turn.ts'
+import type { Command, GameEvent } from '../domain/turn.ts'
+import { choosesWarp } from '../domain/destination.ts'
+import { warpTargets, type WarpTarget } from '../domain/warp.ts'
 import { hasEffect, itemProblem, spellIn } from '../domain/itemUse.ts'
 import {
   ATTRIBUTE_NAMES,
@@ -23,20 +25,27 @@ import { newsOf } from './news.ts'
 import { patientItems } from './spellMenu.ts'
 import type { TownProps } from './Town.tsx'
 import { TrailContext } from './trail.ts'
+import { DestinationPicker } from './WarpMenus.tsx'
 
 type Place =
   | { readonly at: 'Who' }
   | { readonly at: 'Sheet'; readonly target: number }
   | { readonly at: 'Rename'; readonly target: number }
   | {
-      readonly at: 'Item' | 'GiveTo' | 'ConfirmDiscard' | 'UseOn' | 'ConfirmUse'
+      readonly at: 'Item' | 'GiveTo' | 'ConfirmDiscard' | 'UseOn' | 'UseTo' | 'ConfirmUse'
       readonly target: number
       readonly item: number
     }
 
 /** 酒場とキャンプの「仲間を見る」。確認、装備の付け外し、使うこと、受け渡し、捨てること（REQ-49, 181, 184, 211）。名前の変更は酒場だけ（REQ-188） */
-export function Members(props: TownProps & { readonly onClose: () => void }) {
-  const { game, session, tables, onMessage, onClose } = props
+export function Members(
+  props: TownProps & {
+    readonly onClose: () => void
+    /** 品でパーティが移り、キャンプを出た。街では起きない */
+    readonly onDepart?: (events: readonly GameEvent[], after: Game) => void
+  },
+) {
+  const { game, session, tables, onMessage, onClose, onDepart } = props
   const [place, setPlace] = useState<Place>({ at: 'Who' })
   const inCamp = game.mode === 'Camp'
   const trail = useContext(TrailContext)
@@ -137,20 +146,26 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
   const perform = (command: Command, done: string) => {
     const result = session.dispatch(command)
     if (result.type === 'Accepted') {
-      // 捨てた後は、最後の「戻る」に置く。Enter の連打で、次の品を装備したり捨てたりするのを防ぐ
-      if (command.type === 'DiscardItem') trail.point('members/Sheet', person.inventory.length)
+      const after = session.getState().game?.roster.find((c) => c.id === target)
+      // 品がなくなったら、最後の「戻る」に置く。Enter の連打で、次の品を装備したり捨てたりするのを防ぐ
+      if (!after?.inventory.some((e) => e.item.id === item))
+        trail.point('members/Sheet', person.inventory.length)
       setPlace(sheet)
     }
     const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
     if (result.type === 'Rejected') onMessage(messageOf(result))
     else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
   }
+  const usage = (aim: { ally?: number; destination?: WarpTarget }): Command => ({
+    ...{ type: 'UseItem', character: target, item },
+    ...aim,
+  })
   /** 使う。結果を知らせて、持ち物の一覧に戻る */
-  const use = (ally?: number) => {
-    const command = { type: 'UseItem', character: target, item } as const
-    const result = session.dispatch(ally === undefined ? command : { ...command, ally })
+  const use = (aim: Parameters<typeof usage>[0] = {}) => {
+    const result = session.dispatch(usage(aim))
     const { events, game: after } = session.getState()
     if (result.type === 'Rejected') onMessage(messageOf(result))
+    else if (after && inCamp && after.mode !== 'Camp') onDepart?.(events, after)
     else if (after) {
       setPlace(sheet)
       onMessage(newsOf(events, after, tables).join('。'))
@@ -162,12 +177,27 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
       `${name}を誰に使いますか？`,
       patients,
       (ally) => {
-        use(Number(ally))
+        use({ ally: Number(ally) })
       },
       () => {
         go({ at: 'Item', target, item })
       },
       patients.find(({ disabled }) => disabled === undefined)?.id,
+    )
+  }
+  if (place.at === 'UseTo') {
+    return (
+      <DestinationPicker
+        title={`${name}でどこへ飛びますか？`}
+        problemOf={(destination) => session.check(usage({ destination }))}
+        onPick={(destination) => {
+          use({ destination })
+        }}
+        onBack={() => {
+          go({ at: 'Item', target, item })
+        }}
+        {...{ game, tables, onMessage }}
+      />
     )
   }
   if (place.at === 'ConfirmUse') {
@@ -213,10 +243,17 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
     }
     const definition = definitionOf(entry.item.definitionId, tables)
     const range = rangeLabel(definition, tables)
-    const summary = spellIn(person, item, tables)?.summary
-    const cannotUse = disabledBy(
-      person.status === 'Ok' ? itemProblem(person, item, inCamp ? 'Camp' : 'Town', { tables }) : 'NotOk',
-    )
+    const spell = spellIn(person, item, tables)
+    const isMarker = definition.kind === 'Marker'
+    const summary = isMarker ? 'キャンプで、今いるマスに置く' : spell?.summary
+    const placing: Command = { type: 'PlaceMarker', character: target, item }
+    const cannotUse = isMarker
+      ? inCamp
+        ? check(placing)
+        : disabledBy('ItemNotUsableHere')
+      : disabledBy(
+          person.status === 'Ok' ? itemProblem(person, item, inCamp ? 'Camp' : 'Town', { tables }) : 'NotOk',
+        )
     const { ammo } = definition
     const lacksAmmo = ammo !== null && !person.inventory.some((e) => e.item.definitionId === ammo)
     const warning = lacksAmmo ? `。${definitionOf(ammo, tables).name}を持っていないので、まだ使えません` : ''
@@ -233,8 +270,11 @@ export function Members(props: TownProps & { readonly onClose: () => void }) {
         if (id === 'equip') perform(equip, `${name}を装備しました${warning}`)
         else if (id === 'unequip') perform(unequip, `${name}を外しました`)
         else if (id === 'use') {
-          if (definition.invoke !== null) go({ at: 'ConfirmUse', target, item })
-          else if (spellIn(person, item, tables)?.target === 'Ally') go({ at: 'UseOn', target, item })
+          if (isMarker) perform(placing, `${name}を置きました`)
+          else if (definition.invoke !== null) go({ at: 'ConfirmUse', target, item })
+          else if (spell?.target === 'Ally') go({ at: 'UseOn', target, item })
+          else if (spell && choosesWarp(spell.effect) && warpTargets(game).length > 0)
+            go({ at: 'UseTo', target, item })
           else use()
         } else if (id === 'give') go({ at: 'GiveTo', target, item })
         // 足元に落ちるだけで拾い直せるので、確かめない（REQ-184）

@@ -11,6 +11,7 @@ import {
   testFizzle,
   type Force,
 } from './barriers.ts'
+import { campDestination, choosesWarp, destinationProblem, type RelocationTarget } from './destination.ts'
 import { rollDice } from './dice.ts'
 import {
   changeParties,
@@ -47,6 +48,7 @@ import { affectGroup, halve, spellOf, type Effect, type SpellRow } from './spell
 import { summon, summonProblem } from './summoning.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { mapFloor } from './vision.ts'
+import type { WarpTarget } from './warp.ts'
 import { loseHp } from './wipe.ts'
 import { canWish, grantWish, payLevel, wishesFor, wishProblem, type WishName } from './wishes.ts'
 
@@ -68,6 +70,8 @@ export interface Aim {
   readonly ally?: number
   /** 選んだ願い（MAHAMAN だけ） */
   readonly wish?: WishName
+  /** 選んだ行き先（キャンプの MALOR だけ） */
+  readonly destination?: WarpTarget
 }
 
 // --- 唱えられるか ---------------------------------------------------------------
@@ -125,8 +129,9 @@ export const levelProblem = (member: Member, spell: string, tables: Tables): 'Le
 export function aimProblem(
   game: Game,
   { target: scope, effect }: SpellRow,
-  { target, ally, wish }: Aim,
-): 'NoTarget' | 'NoWish' | 'AlreadySummoned' | AllyProblem | null {
+  { target, ally, wish, destination }: Aim,
+): Reason | null {
+  if (game.mode === 'Camp' && choosesWarp(effect)) return destinationProblem(game, destination)
   if (effect.type === 'Summon') return summonProblem(game)
   if (effect.type === 'Wish') return wishProblem(game, effect, wish, target)
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
@@ -180,7 +185,7 @@ type Payment = Accepted & { readonly fizzled: boolean }
 export interface Relocating {
   readonly type: 'Relocating'
   readonly paid: Accepted
-  readonly to: Effect<'Relocate'>['to']
+  readonly to: RelocationTarget
 }
 /** 呪文を唱えたか、品を使った結果 */
 export type Released = Accepted | Relocating
@@ -211,7 +216,7 @@ export function release(
   const paid = pay()
   if (paid.fizzled) return paid
   const level = memberOf(paid.game, id)?.level ?? 1
-  if (row.effect.type === 'Relocate') return { type: 'Relocating', paid, to: row.effect.to }
+  if (row.effect.type === 'Relocate') return { type: 'Relocating', paid, to: row.effect.inCombat }
   if (row.effect.type === 'Summon') {
     const called = summon(paid.game, level, row.effect, context)
     return accept(called.game, [...paid.events, ...called.events])
@@ -661,6 +666,8 @@ export type CampSpellCommand =
       readonly ally?: number
       /** 恩恵を選ぶ呪文でだけ要る */
       readonly boon?: Boon
+      /** 行き先を選ぶ呪文（MALOR）でだけ要る */
+      readonly destination?: WarpTarget
     }
   /** 自分たちにかけた効果を消す */
   | { readonly type: 'CancelEffect'; readonly spell: string }
@@ -677,7 +684,7 @@ export function executeCampSpell(
     if (activeEffects.length === game.party.activeEffects.length) return reject('NothingToRemove')
     return accept({ ...game, party: { ...game.party, activeEffects } })
   }
-  const { character, spell, ally, boon } = command
+  const { character, spell, ally, boon, destination } = command
   const member = memberOf(game, character)
   if (!member) return reject('NotInParty')
   if (member.status !== 'Ok') return reject('NotOk')
@@ -694,7 +701,7 @@ export function executeCampSpell(
   const spent = spendPoint(game, member, spell, tables)
   const told: GameEvent = { type: 'SpellCast', character, spell }
   if (row.effect.type === 'Relocate')
-    return { type: 'Relocating', paid: accept(spent, [told]), to: row.effect.to }
+    return { type: 'Relocating', paid: accept(spent, [told]), to: campDestination(row.effect, destination) }
   // 唱えた者自身にかけることもあるので、MP を減らした後の値を使う
   const blessed = ally === undefined ? undefined : memberOf(spent, ally)
   const result =

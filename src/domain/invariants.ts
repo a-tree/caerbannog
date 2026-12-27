@@ -353,7 +353,13 @@ function checkFloors(dungeon: DungeonView, scenario: ScenarioView, report: Repor
   if (dungeon.entrance.depth !== 1) report('REQ-16', '入口が地下1階にない')
   checkCell(dungeon.entrance, '入口')
   checkCell(dungeon.goalAt, '目的の場所')
-  for (const marker of dungeon.markers) checkCell(marker, '目印')
+  for (const marker of dungeon.markers) {
+    checkCell(marker, '目印')
+    if (floors[marker.depth - 1]?.terrain[marker.y]?.[marker.x] === '+')
+      report('REQ-239', '目印が、ドアのマスにある')
+  }
+  if (duplicates(dungeon.markers.map(({ depth, x, y }) => `${depth},${x},${y}`)).length > 0)
+    report('SHAPE', '目印が、同じマスに重なっている')
   for (const { position } of dungeon.warpPoints) checkCell(position, 'ワープ先')
 }
 

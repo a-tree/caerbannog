@@ -1,4 +1,4 @@
-import { isSameCell, isSamePlace, placeOf, type Direction } from '../domain/cells.ts'
+import { isSameCell, isSamePlace, type Direction } from '../domain/cells.ts'
 import { chestHere, isTrapKnown, type ChestCommand } from '../domain/chest.ts'
 import type { DeepReadonly, Game } from '../domain/game.ts'
 import { trapToward, type TrapTarget } from '../domain/disarm.ts'
@@ -9,7 +9,7 @@ import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 import type { Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
-import { warpName } from './scenarioText.ts'
+import { warpTargetItems } from './warpMenu.ts'
 
 // マスに着いて、その場で開くメニュー（docs/design/ui.md の「開く画面と選ぶ順」）
 
@@ -25,22 +25,12 @@ interface CommandItem extends MenuItem {
 }
 /** ワープ先の枠が一杯のときの選択肢（REQ-161）。押し間違いで失わないように、「見送る」を先頭に置く */
 export function warpItems(game: Game, tables: Tables): CommandItem[] {
-  const { dungeon, scenario } = placeOf(game)
-  const removals: { label: string; command: Command }[] = [
-    ...dungeon.markers.map((position) => ({
-      label: `目印（地下${position.depth}階の ${position.x}, ${position.y}）を消す`,
-      command: { type: 'RegisterWarp' as const, replace: { kind: 'Marker' as const, position } },
-    })),
-    ...scenario.warpDestinations
-      .filter(({ registered }) => registered)
-      .map(({ id }) => ({
-        label: `${warpName(id, game, tables)}を消す`,
-        command: { type: 'RegisterWarp' as const, replace: { kind: 'Warp' as const, id } },
-      })),
-  ]
   return [
     { id: 'decline', key: 'q', label: '登録を見送る', command: DECLINE_WARP, goesBack: true },
-    ...removals.map((item, i) => ({ id: String(i), key: String(i + 1), ...item })),
+    ...warpTargetItems(game, tables).map(({ id, key, label, target }) => ({
+      ...{ id, key, label: `${label}を消す` },
+      command: { type: 'RegisterWarp' as const, replace: target },
+    })),
   ]
 }
 

@@ -108,7 +108,6 @@ describe('REQ-101: 唱えられなければ拒否し、MP を減らさない', (
   test.each([
     ['戦闘だけの呪文', camp(), cast('badios'), 'NotUsableHere'],
     ['移動中の呪文', camp(), cast('halito'), 'NotUsableHere'],
-    ['まだ効果が決まっていない呪文', camp(), cast('malor'), 'NotUsableHere'],
     ['覚えていない', camp({}, { knownSpells: ['dios'] }), cast('dial', 2), 'SpellUnknown'],
     [
       'MP がない',

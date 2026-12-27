@@ -52,7 +52,7 @@ interface Props {
   /** 直近のメッセージ。キャンプやシステムメニューから戻っても残す */
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
-  /** 戦闘を抜けたか、キャンプの呪文で着いたところか。今いるマスのメニュー（REQ-176）を出す */
+  /** 戦闘を抜けたか、キャンプの呪文か品で着いたところか。今いるマスのメニュー（REQ-176）を出す */
   readonly landed: boolean
   readonly onResume: () => void
   /** ダンジョンを出るときのメッセージ */

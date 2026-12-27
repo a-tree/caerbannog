@@ -1,4 +1,5 @@
 import type { Direction } from './cells.ts'
+import { campDestination } from './destination.ts'
 import { definitionOf, fitsClass, isCursedFor, memberOf, withCharacters } from './equipment.ts'
 import { hurl } from './fieldSpells.ts'
 import type { Game } from './game.ts'
@@ -15,6 +16,7 @@ import {
 import { spellOf } from './spellEffects.ts'
 import { aidMembers, aimProblem, release, type Aim, type Released } from './spells.ts'
 import { rowOf, type Tables } from './tables.ts'
+import type { WarpTarget } from './warp.ts'
 
 // アイテムを使う（REQ-49, 83, 102, 179, 210〜213）。規則は docs/design/town-rules.md の「使う品」。
 // 呪文の品（T-05 の spell）と、特別な力（invoke）がある。沈黙していても、不意を突いたラウンドにも使える
@@ -36,6 +38,8 @@ export interface UseItemCommand {
   readonly character: number
   readonly item: number
   readonly ally?: number
+  /** 行き先を選ぶ品でだけ要る。街では使えない */
+  readonly destination?: WarpTarget
 }
 
 /** 移動画面で、方向を決めて使う（契約の UseItemInField） */
@@ -99,13 +103,13 @@ export function useInCombat(
   return release(game, id, { place, casterAttribute: null }, row, order, pay, context)
 }
 
-/** キャンプか街で使う。turn は進まない。呼ぶ側が、入力待ちであることを確かめておく */
+/** キャンプか街で使う。turn は進まない。呼ぶ側が、入力待ちであることを確かめ、パーティを移す品なら続けて移す */
 export function useItem(
   game: Game,
   command: UseItemCommand,
   place: 'Camp' | 'Town',
   context: Context,
-): Accepted | Rejected {
+): Released | Rejected {
   const { character, item, ally } = command
   const { tables } = context
   const member = memberOf(game, character)
@@ -118,6 +122,8 @@ export function useItem(
   if (unfit) return reject(unfit)
   const { invoke } = heldBy(member, item, tables).definition
   const worn = wearOut(game, member, item, context)
+  if (row?.effect.type === 'Relocate')
+    return { type: 'Relocating', paid: worn, to: campDestination(row.effect, command.destination) }
   const result = row
     ? aidMembers(worn.game, row, { chosen: ally, casterLevel: member.level }, context)
     : invoke

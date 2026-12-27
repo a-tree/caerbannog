@@ -2,8 +2,8 @@ import type { Item } from '../generated/save-data.ts'
 import { landBlows } from './blows.ts'
 import { isSameCell, placeOf, withFloor, type Cell, type Direction } from './cells.ts'
 import { changeParties, dropMasopic, shareXp, withHp } from './engagement.ts'
-import { definitionOf, memberOf, withCharacters } from './equipment.ts'
-import type { DeepReadonly, Game } from './game.ts'
+import { definitionOf, memberOf, spendOne, withCharacters } from './equipment.ts'
+import type { Game } from './game.ts'
 import { attackOf, memberHitChance } from './melee.ts'
 import { changeMonsters, wake } from './pursuit.ts'
 import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
@@ -19,8 +19,6 @@ export interface ShootCommand {
   readonly character: number
   readonly direction: Direction
 }
-
-type Member = Game['roster'][number]
 
 /** 弾を1つ撃つ（REQ-63, 69, 70, 72）。turn は呼ぶ側が進める */
 export function shoot(
@@ -41,7 +39,7 @@ export function shoot(
   const { landsAt, target } = fly(floor, position, direction, rules.range.shooting)
   // 見えない相手のことは、教えない（REQ-81）。MASOPIC の効果は、撃つと消える（REQ-130）
   const isSeen = target !== undefined && visibleMonsters(game, tables).includes(target.id)
-  const revealed = dropMasopic(withCharacters(game, spend(member, loaded.item)))
+  const revealed = dropMasopic(withCharacters(game, spendOne(member, loaded.item.id)))
   const fired = revealed.game
   // 戦闘と同じく、先頭のグループの、並び順の番号で決まる1体を狙う
   const group = target?.groups[0]
@@ -87,16 +85,6 @@ export function shoot(
     ...revealed.events,
   ])
 }
-
-/** 束から1つ減らす。なくなれば、持ち物の枠が空く */
-const spend = (member: Member, { id }: DeepReadonly<Item>): Member => ({
-  ...member,
-  inventory: member.inventory.flatMap((entry) => {
-    if (entry.item.id !== id) return [entry]
-    const quantity = entry.item.quantity - 1
-    return quantity === 0 ? [] : [{ ...entry, item: { ...entry.item, quantity } }]
-  }),
-})
 
 /** 弾を1つ、床に落とす。同じ弾の束があれば、上限までまとめる */
 function dropAmmo(game: Game, { x, y }: Cell, definitionId: string, tables: Tables): Game {
