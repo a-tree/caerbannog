@@ -8,6 +8,7 @@
 
 ## 次にやること
 
+- 敵が呪文を防ぐ確率を、術者のレベルを含めた式にする。方針は人間が示した。式と残りの決めることを人間に確かめてから作る: [Issue #115](https://github.com/a-tree/caerbannog/issues/115)
 - Rogue の薬・巻物・杖をどこまで入れるかと、床に直接置くアイテムを、人間と決める（別チャットで話すことになっている）: [Issue #4](https://github.com/a-tree/caerbannog/issues/4)
 - 投擲と退魔: [Issue #9](https://github.com/a-tree/caerbannog/issues/9)。投擲は、投擲物の表（T-06）と、#4 の薬の範囲が決まってから。目印とキャンプの MALOR は、決めることが済んだ（ドアには置けない。#11 のコメント）ので、着手できる: [Issue #11](https://github.com/a-tree/caerbannog/issues/11)
 - クリアしたパーティに付く「>」の称号（人間の要望、2026-12-23）を仕様に加える。付く者と表示する場所を人間に確かめる: [Issue #12](https://github.com/a-tree/caerbannog/issues/12)。キャンプ中に敵が襲ってくるアイデア（人間の要望、2026-12-26）を、人間と検討する: [Issue #89](https://github.com/a-tree/caerbannog/issues/89)
