@@ -64,8 +64,6 @@ export interface SpellOrder extends Aim {
 export interface Aim {
   readonly target?: Target
   readonly ally?: number
-  /** 恩恵を選ぶ呪文でだけ要る */
-  readonly boon?: Boon
 }
 
 // --- 唱えられるか ---------------------------------------------------------------
@@ -114,7 +112,7 @@ export function orderProblem(
   return (
     castProblem(member, order.spell, 'Combat', context) ??
     voiceProblem(game, member) ??
-    aimProblem(game, rowOf(context.tables.spells.spells, order.spell), order, context.tables)
+    aimProblem(game, rowOf(context.tables.spells.spells, order.spell), order)
   )
 }
 
@@ -122,16 +120,11 @@ export function orderProblem(
 export function aimProblem(
   game: Game,
   { target: scope, effect }: SpellRow,
-  { target, ally, boon }: Aim,
-  tables: Tables,
-): 'NoTarget' | 'AlreadySummoned' | AllyProblem | ReturnType<typeof boonProblem> {
+  { target, ally }: Aim,
+): 'NoTarget' | 'AlreadySummoned' | AllyProblem | null {
   if (effect.type === 'Summon') return summonProblem(game)
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
-  if (scope !== 'Ally') return null
-  const problem = allyProblem(game, ally, effect)
-  if (problem || effect.type !== 'Boon') return problem
-  const chosen = ally === undefined ? undefined : memberOf(game, ally)
-  return chosen ? boonProblem(chosen, boon, effect, tables) : 'NotInParty'
+  return scope === 'Ally' ? allyProblem(game, ally, effect) : null
 }
 
 type AllyProblem = 'NotInParty' | 'AllyDead' | 'NotRevivable'
@@ -701,8 +694,13 @@ export function executeCampSpell(
   const problem = castProblem(member, spell, 'Camp', context)
   if (problem) return reject(problem)
   const row = rowOf(tables.spells.spells, spell)
-  const unfit = aimProblem(game, row, command, tables)
+  const unfit = aimProblem(game, row, command)
   if (unfit) return reject(unfit)
+  if (row.effect.type === 'Boon') {
+    const chosen = ally === undefined ? undefined : memberOf(game, ally)
+    const useless = chosen ? boonProblem(chosen, boon, row.effect, tables) : 'NotInParty'
+    if (useless) return reject(useless)
+  }
   const spent = spendPoint(game, member, spell, tables)
   const told: GameEvent = { type: 'SpellCast', character, spell }
   if (row.effect.type === 'Relocate')

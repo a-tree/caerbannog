@@ -107,12 +107,38 @@ describe('呪われた装備を外す', () => {
     expectRejected(again, { type: 'UnequipItem', character: 2, item: 901 }, 'Stuck')
   })
   test('2つあっても、選んだ1つだけが外れる', () => {
+    // 鎧は、属性が合わずに呪われた品と同じ状態
     const both = [entry(901, cursed.id, true, true), entry(902, plain.id, true, true)]
     const after = accepted(camp({ inventory: both }), cast(unbind(902)), undefined, {}, [
       told,
       { type: 'Unbound', character: 2, item: 902 },
     ])
     expect(find(after, 2).inventory.map(({ equipped }) => equipped)).toEqual([true, false])
+  })
+  test('属性が合わずに呪われた品は、外すと呪いが消え、属性の合う者は普通に着脱できる', () => {
+    const armor = 'neutral-plate-plus-2'
+    const before = gameIn('Camp', (save) => {
+      const points = { Mage: full(), Priest: full() }
+      Object.assign(save.roster[0] ?? {}, {
+        ...{ class: 'Fighter', alignment: 'Neutral', inventory: [] },
+        ...{ knownSpells: ['ihalon'], mp: points, maxMp: points },
+      })
+      addMember(save, { class: 'Fighter', alignment: 'Good', inventory: [entry(901, armor, false, false)] })
+    })
+    const curse = (game: typeof before) =>
+      accepted(game, { type: 'EquipItem', character: 2, item: 901 }, undefined, {}, [
+        { type: 'CursedItemEquipped', character: 2, item: 901 },
+      ])
+    const freed = accepted(curse(before), cast(unbind(901)), undefined, {}, [
+      told,
+      { type: 'Unbound', character: 2, item: 901 },
+    ])
+    expect(find(freed, 2).inventory).toEqual([entry(901, armor, false, false)])
+    // 元の者が装備し直せば、また呪われる
+    expectRejected(curse(freed), { type: 'UnequipItem', character: 2, item: 901 }, 'Stuck')
+    const given = accepted(freed, { type: 'GiveItem', from: 2, to: 1, item: 901 })
+    const worn = accepted(given, { type: 'EquipItem', character: 1, item: 901 })
+    accepted(worn, { type: 'UnequipItem', character: 1, item: 901 })
   })
   test('呪われていない装備、装備していない品、持っていない品は選べない', () => {
     expectRejected(camp({ inventory }), cast(unbind(902)), 'NotStuck')

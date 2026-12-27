@@ -80,25 +80,27 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
   const isBoon = rowOf(tables.spells.spells, spell).effect.type === 'Boon'
   const boonsOf = (ally: string) =>
     boonItems(rosterOf(game, Number(ally)), tables, (boon) => session.check(castOn(ally, boon)))
-  // 唱えるたびにメニューを作り直し、ダブルクリックで2回唱えないようにする
-  const points = [...person.mp.Mage, ...person.mp.Priest].join()
   const { name, school, level } = rowOf(tables.spellLearning.spells, spell)
   const left = `（残り ${person.mp[school][level - 1] ?? 0}）`
   if (place.at === 'Boon') {
     const ally = String(place.ally)
     const boons = boonsOf(ally)
+    const back = () => {
+      go({ at: 'Ally', caster, page, spell })
+    }
     return (
       <Menu
-        key={`boon/${points}`}
+        key="boon"
+        initial={boons.find(({ disabled }) => disabled === undefined)?.id}
         title={`${rosterOf(game, place.ally).name}に、どの恩恵を与えますか？${left}`}
         items={boons}
         onChoose={(id) => {
           const chosen = boons.find((item) => item.id === id)
+          // 先に戻り、Enter の連打で別の恩恵まで唱えないようにする
+          back()
           if (chosen) cast(castOn(ally, chosen.boon))
         }}
-        onBack={() => {
-          go({ at: 'Ally', caster, page, spell })
-        }}
+        onBack={back}
         onMessage={onMessage}
       />
     )
@@ -128,7 +130,8 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
   }))
   return (
     <Menu
-      key={points}
+      // 唱えるたびにメニューを作り直し、ダブルクリックで2回唱えないようにする
+      key={[...person.mp.Mage, ...person.mp.Priest].join()}
       name="spells/Ally"
       initial={items.find(({ disabled }) => disabled === undefined)?.id}
       title={`${person.name}: 誰に ${name} を唱えますか？${left}`}

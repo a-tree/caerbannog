@@ -1,5 +1,5 @@
 import { rollDice } from './dice.ts'
-import { isStuck, withCharacters } from './equipment.ts'
+import { definitionOf, isStuck, withCharacters } from './equipment.ts'
 import type { Game } from './game.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { ATTRIBUTES } from './roster.ts'
@@ -61,8 +61,15 @@ export function bestow(
       return accept(withCharacters(game, { ...member, age }), [{ type: 'GrewYounger', character, years }])
     }
     case 'Unbind': {
-      // 品は呪われたまま残る。装備し直せば、また外せなくなる
-      const inventory = member.inventory.map((e) => (e.item.id === boon.item ? { ...e, equipped: false } : e))
+      // 元から呪われた品は、呪われたまま残る。属性が合わずに呪われた品は、外せば元に戻る
+      const inventory = member.inventory.map((e) =>
+        e.item.id === boon.item
+          ? {
+              item: { ...e.item, curseKnown: definitionOf(e.item.definitionId, tables).cursed },
+              equipped: false,
+            }
+          : e,
+      )
       return accept(withCharacters(game, { ...member, inventory }), [
         { type: 'Unbound', character, item: boon.item },
       ])
