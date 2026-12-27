@@ -63,6 +63,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   FoesAfflicted: true,
   FoesExposed: true,
   MembersAcChanged: true,
+  Hastened: true,
   Healed: true,
   Cured: true,
   Revived: false,
@@ -173,6 +174,7 @@ const AFFLICTIONS: Record<SpellStatus, string> = {
   Asleep: 'を眠らせた',
   Silenced: 'を黙らせた',
   Paralyzed: 'を麻痺させた',
+  Stunned: 'を石のように固まらせた',
   Dead: 'を倒した！',
 }
 
@@ -393,6 +395,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       const names = event.characters.map(nameOf).join('、')
       return `${names}の守りが ${Math.abs(event.change)} ${event.change < 0 ? '強まった' : '弱まった'}`
     }
+    case 'Hastened':
+      return `${event.characters.map(nameOf).join('、')}の打撃が ${event.attacks} 回増えた`
     case 'Healed':
       return `${nameOf(event.character)}の HP が ${event.amount} 回復した`
     case 'Cured':

@@ -13,6 +13,7 @@ import {
 } from './engagement.ts'
 import { armorClass, memberOf, withCharacters } from './equipment.ts'
 import type { Game, LinedGroup } from './game.ts'
+import { attackOf } from './melee.ts'
 import { isDead, membersInOrder } from './party.ts'
 import { resistChance, spellResistChance } from './resistance.ts'
 import {
@@ -139,6 +140,12 @@ export function currentArmorClass(game: Game, member: Member, tables: Tables): n
   return armorClass(member, tables) + inCombat + lasting
 }
 
+/** 呪文も含めた、今の打撃の回数 */
+export function currentAttacks(game: Game, member: Member, tables: Tables): number {
+  const extra = combatOf(game).hasted.filter((id) => id === member.id).length
+  return Math.min(tables.classAbilities.limits.maxAttacks, attackOf(member, tables).attacks + extra)
+}
+
 /** 戦闘の間、効いている呪文を覚える */
 function withEffect(game: Game, spell: string): Game {
   const combat = combatOf(game)
@@ -153,6 +160,26 @@ function changeMembersAc(game: Game, members: readonly Member[], spell: string, 
   const acChanges = [...combat.acChanges, ...characters.map((character) => ({ character, change }))]
   return accept(withEffect({ ...game, combat: { ...combat, acChanges } }, spell), [
     { type: 'MembersAcChanged', characters, change },
+  ])
+}
+
+/** 戦闘の間、打撃の回数を増やす。上限に達している者は、AC だけが変わる */
+function hasten(
+  game: Game,
+  members: readonly Member[],
+  spell: string,
+  { attacks, armorClass: change }: Effect<'Haste'>,
+  tables: Tables,
+): Accepted {
+  const changed = changeMembersAc(game, members, spell, change)
+  const { maxAttacks } = tables.classAbilities.limits
+  const characters = members.flatMap((m) => (currentAttacks(game, m, tables) < maxAttacks ? [m.id] : []))
+  if (characters.length === 0) return changed
+  const added = characters.flatMap((id) => Array.from({ length: attacks }, () => id))
+  const combat = combatOf(changed.game)
+  return accept({ ...changed.game, combat: { ...combat, hasted: [...combat.hasted, ...added] } }, [
+    ...changed.events,
+    { type: 'Hastened', characters, attacks },
   ])
 }
 
@@ -252,6 +279,7 @@ export function aidMembers(
   if (effect.type === 'MapFloor') return accept(mapFloor(game), [{ type: 'FloorMapped' }])
   const members = membersInOrder(game).filter(({ id }) => target === 'Party' || id === chosen)
   if (effect.type === 'ArmorClass') return changeMembersAc(game, members, spell, effect.change)
+  if (effect.type === 'Haste') return hasten(game, members, spell, effect, context.tables)
   if (effect.type === 'Lasting') {
     if (duration === 'Instant' || duration === 'CombatOnly') throw new Error(`${spell} の長さが合わない`)
     const { shortTurns, longTurns } = rules.duration
@@ -489,7 +517,7 @@ const INFLICTED = {
   Silenced: 'Silenced',
   Paralyzed: 'Paralyzed',
   Dead: 'HeartStopped',
-} as const satisfies Record<SpellStatus, GameEvent['type']>
+} as const satisfies Record<Exclude<SpellStatus, 'Stunned'>, GameEvent['type']>
 /** 呪文への耐性（REQ-146）と、レベルなどによる確率の、どちらかで防げば受けない */
 function inflictMembers(
   game: Game,
@@ -498,7 +526,7 @@ function inflictMembers(
   context: Context,
 ): Accepted {
   const { dice, tables } = context
-  if (!memberResist) throw new Error('敵が唱えない呪文')
+  if (!memberResist || status === 'Stunned') throw new Error('敵が唱えない呪文')
   const affected = targets.filter((member) => {
     const isOpen = status === 'Dead' || (status === 'Silenced' ? !member.silenced : member.status === 'Ok')
     if (!isOpen || resistsSpell(member, context)) return false

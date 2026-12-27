@@ -425,7 +425,14 @@
       "type": "object",
       "description": "1ターンごとに、眠りから覚めるか、声が戻るか、モンスターの麻痺が解ける確率（%。REQ-172, 207, 208）",
       "additionalProperties": false,
-      "required": ["individual", "idleParty", "voice", "paralyzedPerLevel", "paralyzedMax"],
+      "required": [
+        "individual",
+        "idleParty",
+        "voice",
+        "paralyzedPerLevel",
+        "paralyzedMax",
+        "stunnedMultiplier"
+      ],
       "properties": {
         "individual": {
           "type": "number",
@@ -456,6 +463,12 @@
           "minimum": 0,
           "maximum": 100,
           "description": "モンスターの麻痺が解ける確率の上限"
+        },
+        "stunnedMultiplier": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "ROKDO の麻痺が解ける確率の、普通の麻痺に対する倍率"
         }
       }
     },

@@ -238,6 +238,12 @@ describe('破られた規則を見つける', () => {
           foundSafe: true,
         }),
     ],
+    [
+      'SHAPE',
+      '麻痺していないのに、解けにくい麻痺の印がある',
+      (g) =>
+        Object.assign(must(floor(g).monsters[0]?.groups[0]?.members[0]), { status: 'Ok', stunned: true }),
+    ],
     ['SHAPE', '壁の中の罠', (g) => (must(floor(g).traps[0]).y = 0)],
     [
       'SHAPE',

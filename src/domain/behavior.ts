@@ -122,7 +122,7 @@ function recover(party: MonstersView): MonstersView {
 const hasRecovered = (before: MonstersView, after: MonstersView): boolean =>
   before.groups.some(({ weakened }, i) => weakened && !after.groups[i]?.weakened)
 
-/** 麻痺が、レベルに応じた確率で解ける（REQ-208） */
+/** 麻痺が、レベルに応じた確率で解ける。ROKDO のものは解けにくい（REQ-208） */
 function unfreeze(party: MonstersView, { dice, rules: { wakePercent }, tables }: Context): MonstersView {
   const isFrozen = ({ status }: MonsterView) => status === 'Paralyzed'
   if (!hasMember(party, isFrozen)) return party
@@ -130,11 +130,12 @@ function unfreeze(party: MonstersView, { dice, rules: { wakePercent }, tables }:
   const groups = party.groups.map((group) => {
     const { hp } = rowOf(tables.monsters.monsters, group.monsterId)
     const percent = Math.min(wakePercent.paralyzedMax, wakePercent.paralyzedPerLevel * hp.count)
-    const members = group.members.map((member) =>
-      isFrozen(member) && dice.chance(question, percent / 100)
-        ? { ...member, status: 'Ok' as const }
-        : member,
-    )
+    const members = group.members.map((member) => {
+      if (!isFrozen(member)) return member
+      const { stunned, ...rest } = member
+      const chance = (percent / 100) * (stunned ? wakePercent.stunnedMultiplier : 1)
+      return dice.chance(question, chance) ? { ...rest, status: 'Ok' as const } : member
+    })
     return { ...group, members }
   })
   return { ...party, groups }

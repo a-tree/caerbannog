@@ -134,6 +134,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       deadAtStart: deadMembers(game),
       effects: [],
       acChanges: [],
+      hasted: [],
       drained: [],
       surprised,
       xp: 0,

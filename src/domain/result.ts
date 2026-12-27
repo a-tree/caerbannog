@@ -263,6 +263,8 @@ export type GameEvent =
       readonly characters: readonly number[]
       readonly change: number
     }
+  /** 打撃の回数が、attacks だけ増えた */
+  | { readonly type: 'Hastened'; readonly characters: readonly number[]; readonly attacks: number }
   | { readonly type: 'Healed'; readonly character: number; readonly amount: number }
   | { readonly type: 'Cured'; readonly character: number }
   /** 呪文で生き返った。続けて、生命力の AttributeChanged が並ぶ */
@@ -305,8 +307,8 @@ export type GameEvent =
   | { readonly type: 'ScenarioCompleted' }
   | { readonly type: 'AbrielUnlocked'; readonly character: number }
 
-/** 呪文が起こす状態 */
-export type SpellStatus = 'Asleep' | 'Silenced' | 'Paralyzed' | 'Dead'
+/** 呪文が起こす状態。Stunned は、解けにくい麻痺（REQ-208） */
+export type SpellStatus = 'Asleep' | 'Silenced' | 'Paralyzed' | 'Stunned' | 'Dead'
 
 /** 戦った敵。倒した後でも、そのときの名前（REQ-132）で知らせるために、正体が分かっていたかも残す */
 export interface Foe {

@@ -379,3 +379,11 @@ test('REQ-14: 蘇生の結果を知らせる', () => {
     `蘇生に失敗し、${NAME}は永遠に失われた`,
   ])
 })
+
+test('ROKDO と PONTI の結果を知らせる', () => {
+  const foe = { monsterId: 'kobold', identified: true }
+  expect(news({ type: 'FoesAfflicted', foe, status: 'Stunned', count: 2 })[0]).toContain(
+    '2体を石のように固まらせた',
+  )
+  expect(news({ type: 'Hastened', characters: [1], attacks: 1 })).toEqual([`${NAME}の打撃が 1 回増えた`])
+})

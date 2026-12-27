@@ -46,6 +46,7 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
   if (dungeon && !scenario) report('REF', 'シナリオがないのに形状がある')
   if (dungeon && scenario) {
     checkFloors(dungeon, scenario, report)
+    checkStunned(dungeon, report)
     checkTraps(dungeon, tables, report)
     checkPlacement(dungeon, scenario, report)
     checkMonsters(game, dungeon, scenario, report)
@@ -365,6 +366,12 @@ function stairsLeadToStairs(
   if (to?.depth !== depth + (direction === 'Up' ? -1 : 1)) return false
   const landing = floors[to.depth - 1]?.stairs ?? []
   return landing.some((stairs) => stairs.x === to.x && stairs.y === to.y && stairs.direction !== direction)
+}
+
+function checkStunned({ floors }: DungeonView, report: Report): void {
+  const foes = floors.flatMap(({ monsters }) => monsters.flatMap(({ groups }) => groups))
+  if (foes.some(({ members }) => members.some((m) => m.stunned && m.status !== 'Paralyzed')))
+    report('SHAPE', '麻痺していないモンスターに、解けにくい麻痺の印がある')
 }
 
 function checkTraps({ floors }: DungeonView, { traps }: Data['tables'], report: Report): void {

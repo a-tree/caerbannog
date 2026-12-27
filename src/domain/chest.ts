@@ -1,5 +1,5 @@
 import { arrive, type Arrival } from './arrival.ts'
-import { isSameCell, placeOf, withFloor, type FloorView } from './cells.ts'
+import { isGround, isSameCell, placeOf, STEPS, withFloor, type Direction, type FloorView } from './cells.ts'
 import { chestTrapOf, harmFromChest } from './chestTraps.ts'
 import { attemptDisarm, slips } from './disarm.ts'
 import { memberOf } from './equipment.ts'
@@ -61,14 +61,30 @@ function inspect(game: Game, chest: Chest, member: Member, context: Context): Ar
     { kind: 'InspectSucceeds', character },
     Math.min(rules.exploration.maxPercent, percent) / 100,
   )
-  if (isFound) {
-    const change: Partial<Chest> = trap ? { trap: { ...trap, state: 'Discovered' } } : { foundSafe: true }
-    const known = replaceChest(game, chest, change)
-    return stay(accept(known, [{ type: 'ChestInspected', character, trapType: trap?.trapType ?? null }]))
-  }
+  if (isFound) return stay(discover(game, chest, character))
   const failed = { type: 'InspectFailed', character } as const
   if (!trap || !slips(member, 'InspectSlips', context)) return stay(accept(game, [failed]))
   return after([failed], open(game, chest, member, context))
+}
+
+function discover(game: Game, chest: Chest, character: number): Accepted {
+  const { trap } = chest
+  const change: Partial<Chest> = trap ? { trap: { ...trap, state: 'Discovered' } } : { foundSafe: true }
+  const told = { type: 'ChestInspected', character, trapType: trap?.trapType ?? null } as const
+  return accept(replaceChest(game, chest, change), [told])
+}
+
+/** 呪文で、足元かまっすぐ先の、まだ見破っていない最初の宝箱の罠を、必ず見破る（REQ-71, 215）。壁とドアで止まり、モンスターには遮られない */
+export function inspectFrom(game: Game, character: number, direction: Direction, range: number): Accepted {
+  const { position, floor } = placeOf(game)
+  const { dx, dy } = STEPS[direction]
+  for (let i = 0; i <= range; i++) {
+    const cell = { x: position.x + dx * i, y: position.y + dy * i }
+    if (i > 0 && !isGround(floor, cell)) break
+    const chest = floor.chests.find((c) => !c.opened && !isTrapKnown(c) && isSameCell(c, cell))
+    if (chest) return discover(game, chest, character)
+  }
+  return accept(game, [{ type: 'SpellMissed' }])
 }
 
 /** 罠を外す（REQ-194）。成功したら、そのまま開ける */

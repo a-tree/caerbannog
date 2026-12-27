@@ -29,6 +29,7 @@ import {
   NO_UNLOCKER,
   disarmerItems,
   hasArrived,
+  NO_CALFO,
   isAtLockedDoor,
   isAtTrap,
   type ChestAction,
@@ -420,6 +421,8 @@ function ElevatorMenu({
   )
 }
 
+const isAnyoneAble = (items: readonly MenuItem[]) => items.some(({ disabled }) => disabled === undefined)
+
 /** 施錠ドアを開ける手段と、開ける者（REQ-177）。失敗したら、続けて試せるように開いたままにする */
 function LockedDoorMenu({
   game,
@@ -450,7 +453,6 @@ function LockedDoorMenu({
       />
     )
   }
-  const isAnyoneAble = (items: readonly MenuItem[]) => items.some(({ disabled }) => disabled === undefined)
   return (
     <Menu
       key="means"
@@ -596,7 +598,7 @@ function ChestMenu({
           const worker = members.find((item) => item.id === id)
           if (!worker) return
           // 調べた結果を見て、次にすることを選ぶ
-          if (chosen.id === 'InspectChest') setAction(null)
+          if (chosen.id === 'InspectChest' || chosen.id === 'Calfo') setAction(null)
           onCommand(worker.command)
         }}
         onBack={() => {
@@ -608,6 +610,11 @@ function ChestMenu({
   }
   const chest = chestHere(game)
   const isKnown = chest !== undefined && isTrapKnown(chest)
+  const problemOf = (id: ChestAction) => {
+    if ((id === 'InspectChest' || id === 'Calfo') && isKnown) return disabledBy('TrapKnown')
+    const lacksCaster = id === 'Calfo' && !isAnyoneAble(chestWorkerItems(game, id, session.check))
+    return lacksCaster ? NO_CALFO : undefined
+  }
   return (
     <Menu
       key="action"
@@ -616,7 +623,7 @@ function ChestMenu({
       items={[
         ...CHEST_ACTIONS.map(({ id, key, label }) => ({
           ...{ id, key, label },
-          disabled: id === 'InspectChest' && isKnown ? disabledBy('TrapKnown') : undefined,
+          disabled: problemOf(id),
         })),
         { id: 'leave', key: 'q', label: '立ち去る', goesBack: true },
       ]}

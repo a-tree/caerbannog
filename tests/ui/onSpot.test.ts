@@ -171,3 +171,17 @@ test('REQ-192: 見破った罠だけを、宝箱のメニューの見出しに�
   expect(titleOf('Safe')).toContain('罠: なし')
   expect(titleOf('Hidden')).toBe('宝箱: どうしますか？')
 })
+
+test('REQ-176, 215: 宝箱に CALFO を唱える者を並べる', () => {
+  const game = gameIn('Exploration', (save) => {
+    addMember(save, { class: 'Priest' })
+  })
+  const items = chestWorkerItems(game, 'Calfo', (command) =>
+    command.type === 'CastInField' && command.character === 2 ? null : 'SpellUnknown',
+  )
+  expect(items).toMatchObject([
+    { key: '1', disabled: expect.stringContaining('覚えていません') as string },
+    { key: '2', command: { type: 'CastInField', character: 2, spell: 'calfo' } },
+  ])
+  expect(items[1]?.disabled).toBeUndefined()
+})

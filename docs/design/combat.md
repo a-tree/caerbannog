@@ -94,6 +94,7 @@
 - ダメージは1体ごとに、無効化（T-09 の `spellImmunity`）→ ダイス → 属性に強い敵（`resists`）なら半分、の順に決める
 - 奇襲したラウンドには、唱えられない
 - 品を使うときも、MP を使わないほかは、これと同じ（[itemUse.ts](../../src/domain/itemUse.ts)）。ただし、奇襲したラウンドにも、沈黙していても使える（REQ-210, 212）
+- PONTI で増えた打撃の回数は `combat.hasted` に持つ。「戦う」にもバックスタブにも効き、T-03 の `maxAttacks` を超えない
 - 状態は、敵が (`basePercent` ＋ `percentPerLevel` × 敵のレベル)% で防ぐ
 
 敵が唱える（値は T-12 の `foeSpells`）:
@@ -158,4 +159,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。召喚、T-08 にまだない呪文（PONTI、V 独自の仕組みの呪文、願いの呪文、キャンプの MALOR など）。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。召喚、T-08 にまだない呪文（CORTU などの V 独自の仕組みの呪文、願いの呪文、キャンプの MALOR など）。

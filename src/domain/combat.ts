@@ -53,7 +53,14 @@ import {
   revealDown,
   spotHiders,
 } from './skills.ts'
-import { cast, currentArmorClass, orderProblem, regainVoices, type SpellOrder } from './spells.ts'
+import {
+  cast,
+  currentArmorClass,
+  currentAttacks,
+  orderProblem,
+  regainVoices,
+  type SpellOrder,
+} from './spells.ts'
 import { rowOf } from './tables.ts'
 import { useInCombat, itemOrderProblem, type UseOrder } from './itemUse.ts'
 import { loseHp } from './wipe.ts'
@@ -282,10 +289,11 @@ function strike(
   const lined = groupsOf(game).find((g) => g.monsterParty === monsterParty && g.group === group)
   const acChange = lined?.entry.acChange ?? 0
   const chance = memberHitChance(attack.hit + backstab.hit, row.ac + acChange, groupNumber, tables)
+  const times = currentAttacks(game, member, tables)
   const { hits, damage, beheaded, hp } = landBlows(
     member,
     attack,
-    { times: attack.attacks, chance, multiplier: backstab.damageMultiplier },
+    { times, chance, multiplier: backstab.damageMultiplier },
     target,
     found.monsterId,
     { dice, tables },

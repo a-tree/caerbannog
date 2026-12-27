@@ -1,3 +1,4 @@
+import { inspectFrom } from './chest.ts'
 import { placeOf, type Cell, type Direction } from './cells.ts'
 import { changeParties, dropMasopic, isBossKind, shareXp } from './engagement.ts'
 import { memberOf } from './equipment.ts'
@@ -11,7 +12,7 @@ import { rowOf } from './tables.ts'
 import { unlockFrom } from './unlock.ts'
 import { distance, hasLineOfSight, seesInvisible, visibleMonsters } from './vision.ts'
 
-// 移動画面で唱える呪文（契約の CastSpellInField）と、品の呪文（itemUse.ts）の効果。敵にかけるものは、効果が戦闘と同じ。ほかに、施錠ドアを開ける DESTO がある
+// 移動画面で唱える呪文（契約の CastSpellInField）と、品の呪文（itemUse.ts）の効果。敵にかけるものは、効果が戦闘と同じ。ほかに、施錠ドアを開ける DESTO と、宝箱の罠を見破る CALFO がある
 
 /** 方向を決めて唱える。戦闘には入らない（REQ-68） */
 export interface FieldSpellCommand {
@@ -44,6 +45,10 @@ export function castInField(
   if (row.effect.type === 'Unlock') {
     const opened = unlockFrom(paid.game, character, direction, spellRange(member, context.rules))
     return accept(opened.game, [...paid.events, ...opened.events])
+  }
+  if (row.effect.type === 'XRay') {
+    const inspected = inspectFrom(paid.game, character, direction, spellRange(member, context.rules))
+    return accept(inspected.game, [...paid.events, ...inspected.events])
   }
   return hurl(game, paid, { member, row, direction }, context)
 }
