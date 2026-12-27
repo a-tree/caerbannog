@@ -96,6 +96,16 @@ export const withCharacters = (game: Game, ...changed: readonly Member[]): Game 
   roster: game.roster.map((c) => changed.find(({ id }) => id === c.id) ?? c),
 })
 
+/** 束から1つ減らす。なくなれば、持ち物の枠が空く。item は、アイテムの番号 */
+export const spendOne = (member: Member, item: number): Member => ({
+  ...member,
+  inventory: member.inventory.flatMap((entry) => {
+    if (entry.item.id !== item) return [entry]
+    const quantity = entry.item.quantity - 1
+    return quantity === 0 ? [] : [{ ...entry, item: { ...entry.item, quantity } }]
+  }),
+})
+
 /** 呼ぶ側が、街かキャンプの入力待ちであることを確かめておく */
 export function executeEquipment(
   game: Game,

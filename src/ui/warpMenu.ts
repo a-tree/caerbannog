@@ -1,10 +1,11 @@
+import { isSamePlace } from '../domain/cells.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Reason } from '../domain/turn.ts'
-import { warpTargets, type WarpTarget } from '../domain/warp.ts'
+import { warpPosition, warpTargets, type WarpTarget } from '../domain/warp.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
-import { warpName } from './scenarioText.ts'
+import { markerName, warpName } from './scenarioText.ts'
 
 // MALOR の行き先の選択肢（REQ-97, 161, 162）
 
@@ -14,9 +15,13 @@ export interface WarpItem extends MenuItem {
 
 /** 行き先の名前。どの階にあるかも示す */
 export const targetName = (target: WarpTarget, game: Game, tables: Tables): string =>
-  target.kind === 'Warp'
-    ? warpName(target.id, game, tables)
-    : `目印（地下${target.position.depth}階の ${target.position.x}, ${target.position.y}）`
+  target.kind === 'Warp' ? warpName(target.id, game, tables) : markerName(target.position)
+
+/** 今いるマスにある行き先か */
+export function isHere(target: WarpTarget, game: Game): boolean {
+  const position = warpPosition(game, target)
+  return !!position && !!game.party.position && isSamePlace(position, game.party.position)
+}
 
 /** 設置済みの目印と、登録済みのワープ先。problemOf は、それを選べない理由 */
 export const warpTargetItems = (
@@ -25,7 +30,8 @@ export const warpTargetItems = (
   problemOf: (target: WarpTarget) => Reason | null = () => null,
 ): WarpItem[] =>
   warpTargets(game).map((target, i) => ({
-    ...{ id: String(i), key: String(i + 1), label: targetName(target, game, tables), target },
+    ...{ id: String(i), key: String(i + 1), target },
+    label: `${targetName(target, game, tables)}${isHere(target, game) ? '（今いるマス）' : ''}`,
     disabled: disabledBy(problemOf(target)),
   }))
 

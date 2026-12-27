@@ -1,7 +1,7 @@
 import type { Rules } from '../generated/rules.ts'
 import type { Position, Scenario } from '../generated/save-data.ts'
 import { doorAt, isSamePlace, placeOf, type DungeonView } from './cells.ts'
-import { definitionOf, memberOf, withCharacters } from './equipment.ts'
+import { definitionOf, memberOf, spendOne, withCharacters } from './equipment.ts'
 import type { DeepReadonly, Game, Phase } from './game.ts'
 import { accept, reject, type Accepted, type Rejected } from './result.ts'
 import type { Tables } from './tables.ts'
@@ -129,14 +129,9 @@ function placeMarker(
   if (doorAt(floor, position)) return reject('OnDoor')
   if (dungeon.markers.some((marker) => isSamePlace(marker, position))) return reject('AlreadyPlaced')
   if (!hasFreeSlot(game, rules)) return reject('WarpSlotsFull')
-  const inventory = member.inventory.flatMap((e) => {
-    if (e !== entry) return [e]
-    const quantity = e.item.quantity - 1
-    return quantity === 0 ? [] : [{ ...e, item: { ...e.item, quantity } }]
-  })
   const { depth, x, y } = position
   return accept({
-    ...withCharacters(game, { ...member, inventory }),
+    ...withCharacters(game, spendOne(member, item)),
     dungeon: { ...dungeon, markers: [...dungeon.markers, { depth, x, y }] },
   })
 }

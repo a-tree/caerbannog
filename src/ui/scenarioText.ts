@@ -1,8 +1,8 @@
 import { knownConditions } from '../domain/conditions.ts'
 import { ownedParts } from '../domain/elements.ts'
-import type { Game } from '../domain/game.ts'
+import type { DeepReadonly, Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import type { ScenarioStatus } from '../generated/save-data.ts'
+import type { Position, ScenarioStatus } from '../generated/save-data.ts'
 
 // シナリオの表示に使う文。題材の名前は T-14
 
@@ -30,6 +30,10 @@ export function warpName(id: string, { dungeon, scenario }: Game, { scenarioPart
   return point ? `${name}（地下${point.position.depth}階）` : name
 }
 
+/** 目印の名前。同じ名前の物がいくつもあるので、場所で見分ける */
+export const markerName = ({ depth, x, y }: DeepReadonly<Position>): string =>
+  `目印（地下${depth}階の ${x}, ${y}）`
+
 /** シナリオの画面の文。まだ見つけていない条件は明かさない */
 export function scenarioLines(game: Game, tables: Tables): string[] {
   const { scenario, dungeon } = game
@@ -47,10 +51,10 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
   const { treasure } = scenario.goal
   const items = scenario.keyItems.filter(({ state }) => state !== 'NotFound')
   const warps = [
+    ...(dungeon?.markers ?? []).map(markerName),
     ...scenario.warpDestinations
       .filter(({ registered }) => registered)
       .map(({ id }) => warpName(id, game, tables)),
-    ...(dungeon?.markers ?? []).map(({ depth, x, y }) => `目印（地下${depth}階の ${x}, ${y}）`),
   ]
   return [
     `目的: ${goal.name}（${STATUS[scenario.status]}）`,

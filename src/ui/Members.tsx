@@ -146,19 +146,21 @@ export function Members(
   const perform = (command: Command, done: string) => {
     const result = session.dispatch(command)
     if (result.type === 'Accepted') {
-      // 捨てた後は、最後の「戻る」に置く。Enter の連打で、次の品を装備したり捨てたりするのを防ぐ
-      if (command.type === 'DiscardItem') trail.point('members/Sheet', person.inventory.length)
+      const after = session.getState().game?.roster.find((c) => c.id === target)
+      // 品がなくなったら、最後の「戻る」に置く。Enter の連打で、次の品を装備したり捨てたりするのを防ぐ
+      if (!after?.inventory.some((e) => e.item.id === item))
+        trail.point('members/Sheet', person.inventory.length)
       setPlace(sheet)
     }
     const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
     if (result.type === 'Rejected') onMessage(messageOf(result))
     else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
   }
-  /** 使う。結果を知らせて、持ち物の一覧に戻る */
   const usage = (aim: { ally?: number; destination?: WarpTarget }): Command => ({
     ...{ type: 'UseItem', character: target, item },
     ...aim,
   })
+  /** 使う。結果を知らせて、持ち物の一覧に戻る */
   const use = (aim: Parameters<typeof usage>[0] = {}) => {
     const result = session.dispatch(usage(aim))
     const { events, game: after } = session.getState()
@@ -243,10 +245,12 @@ export function Members(
     const range = rangeLabel(definition, tables)
     const spell = spellIn(person, item, tables)
     const isMarker = definition.kind === 'Marker'
-    const summary = isMarker ? '今いるマスに置く' : spell?.summary
+    const summary = isMarker ? 'キャンプで、今いるマスに置く' : spell?.summary
     const placing: Command = { type: 'PlaceMarker', character: target, item }
     const cannotUse = isMarker
-      ? check(placing)
+      ? inCamp
+        ? check(placing)
+        : disabledBy('ItemNotUsableHere')
       : disabledBy(
           person.status === 'Ok' ? itemProblem(person, item, inCamp ? 'Camp' : 'Town', { tables }) : 'NotOk',
         )

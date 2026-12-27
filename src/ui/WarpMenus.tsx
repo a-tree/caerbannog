@@ -6,7 +6,7 @@ import type { WarpTarget } from '../domain/warp.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import { messageOf } from './messages.ts'
 import type { TownProps } from './Town.tsx'
-import { confirmRemoval, targetName, warpTargetItems } from './warpMenu.ts'
+import { confirmRemoval, isHere, targetName, warpTargetItems } from './warpMenu.ts'
 
 interface PickerProps {
   readonly game: Game
@@ -23,10 +23,13 @@ interface PickerProps {
 export function DestinationPicker(props: PickerProps) {
   const { game, tables, title, problemOf, onPick, onBack, onMessage } = props
   const items = warpTargetItems(game, tables, problemOf)
+  // 置いたばかりの足元の目印に合わせると、Enter の連打で MP を無駄にする
+  const usable = items.filter(({ disabled }) => disabled === undefined)
+  const first = usable.find(({ target }) => !isHere(target, game)) ?? usable[0]
   return (
     <Menu
       key="destination"
-      initial={items.find(({ disabled }) => disabled === undefined)?.id}
+      initial={first?.id}
       {...{ title, items, onBack, onMessage }}
       onChoose={(id) => {
         const chosen = items.find((item) => item.id === id)

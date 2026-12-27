@@ -219,7 +219,7 @@ interface GameScreenProps {
 /** 今の GameMode の画面 */
 function GameScreen(props: GameScreenProps) {
   const { game, session, tables, onScenario, onSystem, onMessage } = props
-  /** 戦闘かキャンプの呪文で、移動画面に出たところか */
+  /** 戦闘かキャンプの呪文か品で、移動画面に出たところか */
   const [landed, setLanded] = useState(false)
   const resume = useCallback(() => {
     setLanded(false)

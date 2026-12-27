@@ -4,7 +4,7 @@ import type { Command } from '../../src/domain/turn.ts'
 import type { WarpTarget } from '../../src/domain/warp.ts'
 import type { Character, Dungeon, Position, Scenario } from '../../src/generated/save-data.ts'
 import { lock, putKeyItem } from './dungeons.ts'
-import { addMember, noDice, noDungeon, queuedDice, rules, withPhase } from './games.ts'
+import { addMember, noDice, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
@@ -266,6 +266,38 @@ describe('REQ-97: キャンプの MALOR', () => {
       spot(6, 1),
     )
   })
+  test('REQ-56, 240: 落とし穴のマスの目印では、下の階へ落ちる。LITOFEIT 中は落ちず、モンスターがいれば選べない', () => {
+    const pit = (edit: (parts: Parts) => void = () => undefined) =>
+      camp((parts) => {
+        marked(spot(2, 2))(parts)
+        const trapType = tables.traps.floorTraps.find(({ effect }) => effect === 'Fall')?.id ?? ''
+        parts.floor.traps = [{ x: 2, y: 2, trapType, state: 'Discovered', dropsTo: spot(1, 1, 2) }]
+        edit(parts)
+      })
+    const { trapType } = floorOf(pit()).traps[0] ?? { trapType: '' }
+    const fallen = accepted(pit(), malor(markerAt(2, 2)), noDice, {}, [
+      ...TOLD,
+      { type: 'TrapSprung', trapType },
+    ])
+    expect(fallen.party.position).toEqual(spot(1, 1, 2))
+    const floating = pit(({ save }) => {
+      save.party.activeEffects = [{ spell: 'litofeit', duration: 'WholeExpedition', remainingTurns: null }]
+    })
+    const hovering = accepted(floating, malor(markerAt(2, 2)), noDice, {}, [...TOLD])
+    expect(hovering.party.position).toEqual(spot(2, 2))
+    const blocked = pit(({ floor }) => (floor.monsters = [monster(1600, 2, 2)]))
+    expectRejected(blocked, malor(markerAt(2, 2)), 'DestinationBlocked')
+  })
+  test('REQ-139: 登録するイベントのマスに着くと登録を待ち、その後もモンスターの番にならない', () => {
+    const before = camp((parts) => {
+      withWarps()(parts)
+      marked(spot(5, 1))(parts)
+    })
+    const after = accepted(before, malor(markerAt(5, 1)), noDice, {}, [
+      ...[...TOLD, { type: 'RepeatableEventOccurred', definitionId: 'warp-registration' } as const],
+    ])
+    expect(after.phase).toEqual({ kind: 'WarpChoice', warp: 'w1', monstersNext: false })
+  })
   test('REQ-166, 173: 着いたマスの罠は作動し、品は拾わない。全滅したら街に戻る', () => {
     const before = camp((parts) => {
       marked(spot(2, 2))(parts)
@@ -318,6 +350,14 @@ describe('REQ-97: キャンプの MALOR', () => {
         ...find(before, 1),
         inventory: [{ item: { ...helmet, definitionId: 'helm' }, equipped: true }],
       })
+    })
+    test('REQ-240: 行き先がふさがれていれば拒否し、兜は変わらない', () => {
+      const before = wearing(true, spot(2, 2))
+      const dungeon = structuredClone(before.dungeon) as Dungeon
+      const trapType = tables.traps.floorTraps.find(({ effect }) => effect === 'Fall')?.id ?? ''
+      dungeon.floors[0]?.traps.push({ x: 2, y: 2, trapType, state: 'Discovered', dropsTo: spot(1, 1, 2) })
+      dungeon.floors[0]?.monsters.push(monster(1600, 2, 2))
+      expectRejected({ ...before, dungeon }, use(markerAt(2, 2)), 'DestinationBlocked')
     })
     test('行き先がないか、装備していなければ拒否し、兜は変わらない', () => {
       expectRejected(wearing(true), use(), 'NoDestination')
