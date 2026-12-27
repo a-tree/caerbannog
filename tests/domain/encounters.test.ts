@@ -10,6 +10,8 @@ import { seeds, spread } from './seeds.ts'
 const { floors, monsters } = tables.monsters
 const make = (floorCount: number, seed: readonly number[], changes: Partial<typeof rules> = {}) =>
   createLetterMap(floorCount, { rules: { ...rules, ...changes }, tables, dice: createDice(seed) })
+/** 強い徘徊者の編成を作らない */
+const noStrong = { strongWanderer: { ...rules.strongWanderer, formations: 0 } }
 const isSmall = ({ letter }: LetterAssignment) => letter === letter.toLowerCase()
 const average = ({ formation }: LetterAssignment) =>
   formation.reduce((sum, { min, max }) => sum + (min + max) / 2, 0)
@@ -72,42 +74,53 @@ describe('REQ-30: 文字の割り当て', () => {
       }),
     )
   })
-  test('REQ-31: 強い徘徊者の編成は、2〜3階深い階（なければ最深部）の編成と同じ', async () => {
+  /** 強い徘徊者の編成を作った出現階として、ありうるもの */
+  const tiersOf = ({ formation }: LetterAssignment, candidates: readonly (typeof floors)[number][]) =>
+    candidates.filter(
+      ({ encounters, maxGroups, maxCount }) =>
+        encounters.some((e) => e.monsters.includes(formation[0]?.monsterId ?? '')) &&
+        formation.length <= maxGroups &&
+        formation.every(({ max }) => max <= maxCount),
+    )
+  /** 今いる階の出現階より、deeper だけ深い出現階。なければ最も深い出現階 */
+  const deeperTier = (depth: number, floorCount: number, deeper: number) => {
+    const here = floors.indexOf(rowForDepth(floors, depth, floorCount))
+    return floors.slice(0, here + deeper + 1).at(-1)
+  }
+  test('REQ-31: 強い徘徊者の編成は、2〜3段深い出現階（なければ最も深い出現階）のもの', async () => {
     await fc.assert(
       fc.property(floorCounts, seeds, (floorCount, seed) => {
-        const map = make(floorCount, seed)
-        for (const row of map.filter(({ strongWanderer }) => strongWanderer)) {
-          const from = [2, 3].map((deeper) => Math.min(row.depth + deeper, floorCount))
-          const sources = map.filter(({ depth, strongWanderer }) => !strongWanderer && from.includes(depth))
-          // 同じ編成が、ある階では小文字、別の階では大文字のことがある
-          const same = sources.filter(
-            (source) => JSON.stringify(source.formation) === JSON.stringify(row.formation),
-          )
-          expect(same.map(isSmall)).toContain(isSmall(row))
+        for (const row of make(floorCount, seed).filter(({ strongWanderer }) => strongWanderer)) {
+          const candidates = [2, 3].flatMap((deeper) => deeperTier(row.depth, floorCount, deeper) ?? [])
+          expect(tiersOf(row, candidates)).not.toEqual([])
         }
       }),
-      { examples: [[9, [2160103965, 1928250317, 4294967277, 947156004]]] },
     )
   })
-  test('REQ-31: 強い徘徊者の編成は、2階深い階のことも3階深い階のこともある', () => {
-    const only = (deeper: number) =>
-      spread.some((seed) => {
-        const map = make(10, seed)
-        const idsAt = (depth: number) =>
-          map.filter((row) => row.depth === depth && !row.strongWanderer).map(idsOf)
-        return map
-          .filter((row) => row.depth === 1 && row.strongWanderer)
-          .some((row) => idsAt(1 + deeper).includes(idsOf(row)) && !idsAt(6 - deeper).includes(idsOf(row)))
+  test('REQ-31: 5階のシナリオの地下2階でも、強い徘徊者は原典の地下5〜6階のもの', () => {
+    expect([2, 3].map((deeper) => deeperTier(2, 5, deeper)?.id)).toEqual(['b5', 'b6'])
+  })
+  test('REQ-31: 強い徘徊者の編成は、2段深いことも3段深いこともある', () => {
+    const rows = spread.flatMap((seed) =>
+      make(10, seed).filter(({ depth, strongWanderer }) => depth === 1 && strongWanderer),
+    )
+    const only = (id: string) =>
+      rows.some((row) => {
+        const found = tiersOf(
+          row,
+          floors.filter((tier) => ['b3', 'b4'].includes(tier.id)),
+        )
+        return found.length === 1 && found[0]?.id === id
       })
-    expect(only(2)).toBe(true)
-    expect(only(3)).toBe(true)
+    expect(only('b3')).toBe(true)
+    expect(only('b4')).toBe(true)
   })
   test('文字も、強い徘徊者の編成も、無作為に選ぶ', () => {
     const maps = spread.slice(0, 100).map((seed) => make(5, seed).filter(({ depth }) => depth === 1))
     const letters = new Set(maps.flatMap((map) => map.map(({ letter }) => letter)))
     // ボスの文字のほかの全て
     expect(letters.size).toBe(51)
-    // 選び方を尋ねる候補は、深い2つの階の編成の全て
+    // 選び方を尋ねる候補は、深い出現階の編成の全て。出現階が1つだけの表なので、同じ出現階から作り直す
     const { dice, asked } = queuedDice({
       EncounterTier: Array<boolean>(8).fill(true),
       EncounterLead: [0, 1, 2, 3, 0, 1, 2, 3],
@@ -116,11 +129,12 @@ describe('REQ-30: 文字の割り当て', () => {
       StrongOrder: [3, ...Array<number>(20).fill(0)],
     })
     const small = { ...rules, monster: { ...rules.monster, formations: 4 } }
-    const map = createLetterMap(2, { rules: small, tables, dice })
+    const using = { ...tables, monsters: { ...tables.monsters, floors: floors.slice(0, 1) } }
+    const map = createLetterMap(1, { rules: small, tables: using, dice })
     expect(asked.find(([kind]) => kind === 'StrongOrder')).toEqual(['StrongOrder', 0, 3])
-    const last = map.filter(({ depth, strongWanderer }) => depth === 2 && !strongWanderer)
-    const [chosen] = map.filter(({ depth, strongWanderer }) => depth === 1 && strongWanderer)
-    expect(chosen?.formation).toEqual(last[3]?.formation)
+    const own = map.filter(({ strongWanderer }) => !strongWanderer)
+    const [chosen] = map.filter(({ strongWanderer }) => strongWanderer)
+    expect(chosen?.formation).toEqual(own[3]?.formation)
   })
   test('先頭の選び方は、残りの確率の合計を分母にして、上から順に判定する', () => {
     const [tier] = floors
@@ -136,10 +150,9 @@ describe('REQ-30: 文字の割り当て', () => {
       EncounterLead: [0, 0],
       Companion: [false, false],
       LetterOrder: Array<number>(60).fill(0),
-      StrongOrder: [0, 0],
     })
     const using = { ...tables, monsters: { ...tables.monsters, floors: [{ ...tier, encounters }] } }
-    const small = { ...rules, monster: { ...rules.monster, formations: 2 } }
+    const small = { ...rules, ...noStrong, monster: { ...rules.monster, formations: 2 } }
     const map = createLetterMap(1, { rules: small, tables: using, dice })
     expect(new Set(map.map(idsOf))).toEqual(new Set(['kobold', 'rogue']))
     expect(asked.filter(([kind]) => kind === 'EncounterTier')).toEqual([
@@ -155,9 +168,8 @@ describe('REQ-30: 文字の割り当て', () => {
       EncounterLead: [1, 1, 2, 0],
       Companion: [true, false, false, false],
       LetterOrder: Array<number>(200).fill(0),
-      StrongOrder: Array<number>(200).fill(0),
     })
-    const changes = { monster: { ...rules.monster, formations: 4 } }
+    const changes = { ...noStrong, monster: { ...rules.monster, formations: 4 } }
     const map = createLetterMap(1, { rules: { ...rules, ...changes }, tables, dice })
     // 地下1階（b1 だけ）: 2番目の先頭はオーク。後ろにコボルドが続き、2グループで止まる
     expect(new Set(map.filter(({ strongWanderer }) => !strongWanderer).map(idsOf))).toEqual(

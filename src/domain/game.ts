@@ -95,10 +95,11 @@ export interface CombatState {
   readonly fallen: readonly FallenParty[]
 }
 
-/** 戦闘で倒したモンスターパーティの、いたマス */
+/** 戦闘で倒したモンスターパーティの、いたマスと文字 */
 export interface FallenParty {
   readonly x: number
   readonly y: number
+  readonly letter: string
 }
 
 /** ゲームの状態。操作のたびに新しい値を作る */

@@ -715,10 +715,22 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
     expect(typesOf(events)).toContain('ChestLeft')
     expect(typesOf(events)).not.toContain('GoldFound')
   })
-  test('強い徘徊者も、宝箱を残す（REQ-31）', () => {
+  test('強い徘徊者なら、段階を2つ深くした宝箱を残す（REQ-31）', () => {
     const game = fighting({}, ({ scenario }) => {
       const [row] = scenario.letterMap
       if (row) row.strongWanderer = true
+    })
+    // 地下1階なので、浅い方から3番目の reward-12。お金は 6d5 × 10
+    const { game: after } = win(game, {
+      ...{ ChestTrapKind: [0], ChestGold: [1, 1, 1, 1, 1, 1], ChestGoldMultiplier: [1] },
+      ChestHasItem: [false, false],
+    })
+    expect(floorOf(after).chests).toMatchObject([{ x: 4, y: 2, gold: 60 }])
+  })
+  test('ほかの階の強い徘徊者と同じ文字でも、段階は深くならない', () => {
+    const game = fighting({}, ({ scenario }) => {
+      const [row] = scenario.letterMap
+      if (row) scenario.letterMap.unshift({ ...row, depth: 2, strongWanderer: true })
     })
     expect(chestsAfter(game)).toEqual([[4, 2]])
   })

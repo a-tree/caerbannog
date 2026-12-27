@@ -60,8 +60,8 @@ export function createChest(
 }
 
 /** その階の宝箱の段階 */
-export function tierAt(depth: number, floorCount: number, { treasures }: Tables): ChestTier {
-  return rowForDepth(treasures.chests, depth, floorCount)
+export function tierAt(depth: number, floorCount: number, { treasures }: Tables, deeper = 0): ChestTier {
+  return rowForDepth(treasures.chests, depth, floorCount, deeper)
 }
 
 /** 罠と中身を抽選する */

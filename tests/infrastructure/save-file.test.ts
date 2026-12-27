@@ -51,12 +51,13 @@ function firstVersion(save: SaveData) {
     game: { ...save.game, consecutiveRests: 3, scenario: scenario && { ...scenario, letterMap } },
   }
 }
-test('REQ-112: 版1のファイルを、今の形に直して読む', async () => {
+test('REQ-112: 版1のファイルを、今の形に直して読む。休憩で現れるはずだった編成は除く', async () => {
   const save = sampleSave()
   const [row] = save.game.scenario?.letterMap ?? []
   if (!row) throw new Error('見本に編成がない')
-  save.game.scenario?.letterMap.push({ ...row, letter: 'z', strongWanderer: true })
-  const file = new File([JSON.stringify(firstVersion(save))], 'save.json')
+  const old = firstVersion(save)
+  old.game.scenario?.letterMap?.push({ ...row, letter: 'z', fromRest: true })
+  const file = new File([JSON.stringify(old)], 'save.json')
   expect(await parseSaveFile(file)).toEqual({ type: 'Parsed', save })
 })
 test('REQ-114: 版1で、編成の項目が欠けたファイルを拒否する', async () => {

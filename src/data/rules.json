@@ -68,6 +68,7 @@
     "percent": 25,
     "minDeeper": 2,
     "maxDeeper": 3,
+    "treasureDeeper": 2,
     "formations": 2
   },
   "exploration": {

@@ -27,12 +27,15 @@ export function createLetterMap(
   })
   return floors.flatMap((own, i) => {
     const depth = i + 1
-    // 強い徘徊者は、深い階の編成。その深さの階がなければ、最深部の編成
-    const deeper = floors.filter(
-      (_, j) => j + 1 >= Math.min(depth + minDeeper, floorCount) && j + 1 <= depth + maxDeeper,
+    // 強い徘徊者は、深い出現階の編成。階でなく出現階で数えるのは、階数が少ないときに、強くなりすぎないようにするため
+    const tiers = Array.from({ length: strongCount > 0 ? maxDeeper - minDeeper + 1 : 0 }, (_, j) =>
+      rowForDepth(tables.monsters.floors, depth, floorCount, minDeeper + j),
     )
-    // 2つの階に、同じ並びの編成があることもある
-    const distinct = new Map(deeper.flat().map((row) => [idsOf(row.formation), row])).values()
+    const deeper = [...new Set(tiers)].flatMap((tier) =>
+      createFormations(tier, rules.monster.formations, tables, dice),
+    )
+    // 2つの出現階に、同じ並びの編成があることもある
+    const distinct = new Map(deeper.map((row) => [idsOf(row.formation), row])).values()
     const strong = shuffle({ kind: 'StrongOrder' }, [...distinct], dice).slice(0, strongCount)
     const small = shuffle({ kind: 'LetterOrder' }, LETTERS, dice)
     const large = shuffle(

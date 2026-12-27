@@ -367,7 +367,7 @@
       "type": "object",
       "description": "強い徘徊者（REQ-30, 31）。深い階の編成で、置くときは必ず起きている",
       "additionalProperties": false,
-      "required": ["minDepth", "percent", "minDeeper", "maxDeeper", "formations"],
+      "required": ["minDepth", "percent", "minDeeper", "maxDeeper", "treasureDeeper", "formations"],
       "properties": {
         "minDepth": {
           "type": "integer",
@@ -383,12 +383,18 @@
         "minDeeper": {
           "type": "integer",
           "minimum": 1,
-          "description": "何階深い編成か（最少）"
+          "description": "T-09 の出現階で、何段深い編成か（最少）"
         },
         "maxDeeper": {
           "type": "integer",
           "minimum": 1,
-          "description": "何階深い編成か（最多）"
+          "description": "T-09 の出現階で、何段深い編成か（最多）"
+        },
+        "treasureDeeper": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "description": "倒した報酬の、T-13 の段階を何段深くするか"
         },
         "formations": {
           "type": "integer",

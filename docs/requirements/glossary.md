@@ -81,7 +81,7 @@
 | `Monster` | モンスター | kind, hp, status, invisible | 生存 / 睡眠など / 死亡 | - |
 | `MonsterGroup` | グループ | 同種のモンスターの並び | - | `MonsterGroup` |
 | `MonsterParty` | モンスターパーティ | グループの列（最大4）、letter, position, lostSightTurns, lastSeen, friendly | `MonsterMode` = `IdleAsleep` / `IdleWandering` / `Hostile`。友好的な相手は、戦っている間だけ `friendly` でなくなる | `MonsterParty`、`MonsterMode`、`Game.friendly`、`Game.wasFriendly`（戦闘の間だけ）。Quint: `MonsterParty`、`MonsterMode`、`game.monsters`、`combat.wasFriendly` |
-| `StrongWanderer` | 強い徘徊者 | 2〜3階深い階（なければ最深部）の編成の `MonsterParty`。置くときは必ず起きている | - | - |
+| `StrongWanderer` | 強い徘徊者 | T-09 の出現階で2〜3段深い編成の `MonsterParty`。置くときは必ず起きている | - | - |
 | `Formation` | 編成 | モンスターパーティの組み合わせ | - | `Formation` |
 | `LetterMap` | 文字の割り当て | 階ごとの、文字から編成への対応。シナリオが持つ | - | `Scenario.letterMap` |
 | `Combat` | 戦闘 | participants, summoned, round | 進行中 / 勝利 / 離脱 / 全滅 | `Game.participants`、`Game.summoned`。Quint: `CombatState`、`CombatEnd` |

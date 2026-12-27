@@ -512,7 +512,10 @@ function sweep(game: Game): Game {
     if (!participants.has(party.id)) return party
     const rest = withoutFallen(party)
     if (rest.groups.length > 0) return rest
-    if (combat.beaten.includes(party.id)) fallen.push({ x: party.x, y: party.y })
+    if (combat.beaten.includes(party.id)) {
+      const { x, y, letter } = party
+      fallen.push({ x, y, letter })
+    }
     return undefined
   })
   const left = engaged(swept).map(({ id }) => id)

@@ -5,7 +5,7 @@ import { keyOf, stepsTo } from './route.ts'
 import { createChest, rollGold, divideGold, tierAt } from './treasure.ts'
 import { occupiedCells } from './vacancy.ts'
 
-// 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）
+// 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）。強い徘徊者なら、少し深い段階
 
 /** 倒した組ごとに、宝箱を残す。置けるマスがなければ、お金を分ける */
 export function giveRewards(game: Game, fallen: readonly FallenParty[], context: Context): Accepted {
@@ -18,7 +18,7 @@ export function giveRewards(game: Game, fallen: readonly FallenParty[], context:
       current = left
       count++
     } else {
-      gold += rollGold(tierHere(current, context), context.dice)
+      gold += rollGold(tierFor(current, party, context), context.dice)
     }
   }
   const events: GameEvent[] = [
@@ -28,17 +28,22 @@ export function giveRewards(game: Game, fallen: readonly FallenParty[], context:
   return accept(gold > 0 ? divideGold(current, gold) : current, events)
 }
 
-const tierHere = (game: Game, { tables }: Context) => {
-  const { dungeon, position } = placeOf(game)
-  return tierAt(position.depth, dungeon.floors.length, tables)
+function tierFor(game: Game, { letter }: FallenParty, { rules, tables }: Context) {
+  const { dungeon, position, scenario } = placeOf(game)
+  const isStrong = scenario.letterMap.some(
+    (row) => row.depth === position.depth && row.letter === letter && row.strongWanderer,
+  )
+  const deeper = isStrong ? rules.strongWanderer.treasureDeeper : 0
+  return tierAt(position.depth, dungeon.floors.length, tables, deeper)
 }
 
 /** 宝箱を置く。置けるマスがなければ undefined（報酬はお金になる） */
-function leaveChest(game: Game, at: Cell, context: Context): Game | undefined {
-  const cell = chestCell(game, at)
+function leaveChest(game: Game, party: FallenParty, context: Context): Game | undefined {
+  const cell = chestCell(game, party)
   if (!cell) return undefined
   const { dungeon, floor } = placeOf(game)
-  const { chest, nextId } = createChest(cell, tierHere(game, context), { ...context, nextId: game.nextId })
+  const tier = tierFor(game, party, context)
+  const { chest, nextId } = createChest(cell, tier, { ...context, nextId: game.nextId })
   return { ...game, nextId, dungeon: withFloor(dungeon, { ...floor, chests: [...floor.chests, chest] }) }
 }
 
