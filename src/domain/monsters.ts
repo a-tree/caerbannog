@@ -14,6 +14,7 @@ import { freeCells } from './vacancy.ts'
  * 合否判定に合格した形状に、モンスターを置く（REQ-31, 121）。1つの部屋に1組までにし、ドアの前と、
  * 落とし穴などの通り抜けられないマスのある部屋を避ける。眠っていて動かない相手が、通り道をふさがないようにするため。
  * 入った直後に襲われないように、入口の部屋も避ける。
+ * 最後に、強い徘徊者を1組、確率で加える。
  * 部屋は縦も横も2マス以上あるので、空きマスも残る（REQ-164）
  */
 export function placeMonsters(
@@ -23,11 +24,14 @@ export function placeMonsters(
 ): Dungeon {
   const { dice, rules, tables } = context
   const { minMonsters, maxMonsters } = rules.placement
+  const { minDepth, percent } = rules.strongWanderer
   let { nextId } = context
   const areas = mapAreas(dungeon)
   const floors = dungeon.floors.map((floor): Floor => {
     const { depth, doors } = floor
-    const rows = letterMap.filter((row) => row.depth === depth && !row.fromRest)
+    const here = letterMap.filter((row) => row.depth === depth)
+    const rows = here.filter(({ strongWanderer }) => !strongWanderer)
+    const strong = here.filter(({ strongWanderer }) => strongWanderer)
     if (rows.length === 0) return floor
     const beside = ({ x, y }: Cell) => SIDES.map(({ dx, dy }) => ({ depth, x: x + dx, y: y + dy }))
     const barriers = barriersOf(floor, tables).flatMap(beside)
@@ -39,12 +43,15 @@ export function placeMonsters(
     )
     const count = dice.roll({ kind: 'MonsterCount' }, minMonsters, maxMonsters)
     const monsters: MonsterParty[] = []
-    while (monsters.length < count && free.length > 0) {
+    const place = (candidates: typeof rows) => {
       const cell = dice.pick({ kind: 'MonsterCell' }, free)
       const room = areas.at({ depth, ...cell })
       free = free.filter((other) => areas.at({ depth, ...other }) !== room)
-      monsters.push(createParty(nextId++, cell, dice.pick({ kind: 'MonsterLetter' }, rows), context))
+      monsters.push(createParty(nextId++, cell, dice.pick({ kind: 'MonsterLetter' }, candidates), context))
     }
+    while (monsters.length < count && free.length > 0) place(rows)
+    const canAdd = depth >= minDepth && strong.length > 0 && free.length > 0
+    if (canAdd && dice.chance({ kind: 'StrongWanderer' }, percent / 100)) place(strong)
     return { ...floor, monsters }
   })
   return { ...dungeon, floors }
@@ -61,10 +68,12 @@ function barriersOf({ traps, repeatableEvents }: Floor, { traps: { floorTraps } 
 function createParty(
   id: number,
   { x, y }: Cell,
-  { letter, formation }: DeepReadonly<LetterAssignment>,
+  { letter, formation, strongWanderer }: DeepReadonly<LetterAssignment>,
   { dice, rules, tables }: DungeonContext,
 ): MonsterParty {
-  const isAsleep = dice.chance({ kind: 'MonsterAsleep' }, rules.monster.asleepPercent / 100)
+  // 強い徘徊者は、いつも起きている
+  const isAsleep =
+    !strongWanderer && dice.chance({ kind: 'MonsterAsleep' }, rules.monster.asleepPercent / 100)
   return {
     ...{ id, x, y, letter, boss: false, lostSightTurns: 0, dazed: false },
     mode: isAsleep ? 'IdleAsleep' : 'IdleWandering',

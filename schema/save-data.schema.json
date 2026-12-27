@@ -7,7 +7,7 @@
   "required": ["formatVersion", "game"],
   "properties": {
     "formatVersion": {
-      "const": 1,
+      "const": 2,
       "description": "形式の版。互換性のない変更で増やす"
     },
     "game": {
@@ -430,7 +430,7 @@
       "type": "object",
       "description": "階ごとの、文字から編成への対応",
       "additionalProperties": false,
-      "required": ["depth", "letter", "formation", "fromRest"],
+      "required": ["depth", "letter", "formation", "strongWanderer"],
       "properties": {
         "depth": {
           "type": "integer",
@@ -450,9 +450,9 @@
           "minItems": 1,
           "maxItems": 4
         },
-        "fromRest": {
+        "strongWanderer": {
           "type": "boolean",
-          "description": "休憩で現れる深い階の編成か"
+          "description": "強い徘徊者になる、深い階の編成か"
         }
       }
     },
@@ -1420,7 +1420,6 @@
       "required": [
         "mode",
         "turn",
-        "consecutiveRests",
         "rngState",
         "nextId",
         "roster",
@@ -1438,12 +1437,6 @@
         "turn": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 1000000000
-        },
-        "consecutiveRests": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "続けて休憩した回数（REQ-47）",
           "maximum": 1000000000
         },
         "rngState": {

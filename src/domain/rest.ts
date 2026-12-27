@@ -5,8 +5,7 @@ import type { Context } from './result.ts'
 type Member = Game['roster'][number]
 
 /**
- * 休憩で、パーティの者の HP を回復する（REQ-46）。turn は呼ぶ側が進める。
- * 現れる敵（REQ-47）は T-09、祈り（REQ-147）は T-16 ができてから Issue #8 で足す
+ * 休憩で、パーティの者の HP を回復する（REQ-46）。turn は呼ぶ側が進める。祈り（REQ-147）は behavior.ts
  */
 export function rest(game: Game, context: Context): Game {
   const rested = new Map(
@@ -17,7 +16,6 @@ export function rest(game: Game, context: Context): Game {
   )
   return {
     ...game,
-    consecutiveRests: game.consecutiveRests + 1,
     roster: game.roster.map((c) => rested.get(c.id) ?? c),
   }
 }

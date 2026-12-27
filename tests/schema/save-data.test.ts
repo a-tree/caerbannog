@@ -31,7 +31,7 @@ describe('セーブデータのスキーマ', () => {
   })
 
   test.each<[string, (s: ReturnType<typeof sampleSave>) => unknown]>([
-    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 2 })],
+    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 3 })],
     ['REQ-114: 項目の不足', (s) => Reflect.deleteProperty(s.game, 'turn')],
     ['REQ-114: 知らない項目', (s) => Object.assign(s.game, { extra: 1 })],
     ['INV-21: 移動中の状態', (s) => Object.assign(s.game, { mode: 'Exploration' })],

@@ -10,7 +10,8 @@ export type GameMode = 'Town' | 'Exploration' | 'Camp' | 'Combat'
 /** 入力待ちか、処理の途中か（docs/design/architecture.md の「状態」） */
 export type Phase =
   | { readonly kind: 'Input' }
-  | { readonly kind: 'MonsterPhase' }
+  /** rested は、休憩で進んだ turn か。祈りが効く（REQ-147） */
+  | { readonly kind: 'MonsterPhase'; readonly rested?: true }
   | { readonly kind: 'JoinPhase' }
   | { readonly kind: 'WarpChoice'; readonly warp: string; readonly monstersNext: boolean }
   | { readonly kind: 'FriendlyChoice'; readonly monsterParty: number; readonly pickUp: boolean }
@@ -94,13 +95,10 @@ export interface CombatState {
   readonly fallen: readonly FallenParty[]
 }
 
-/** 戦闘で倒したモンスターパーティ */
+/** 戦闘で倒したモンスターパーティの、いたマス */
 export interface FallenParty {
-  /** 倒れたマス */
   readonly x: number
   readonly y: number
-  /** 休憩で現れた組か。報酬がお金だけになる */
-  readonly fromRest: boolean
 }
 
 /** ゲームの状態。操作のたびに新しい値を作る */
@@ -118,7 +116,6 @@ export function newGame(rngState: readonly number[], tables: Tables): Game {
     phase: { kind: 'Input' },
     combat: null,
     turn: 0,
-    consecutiveRests: 0,
     rngState,
     nextId: 1,
     roster: [],

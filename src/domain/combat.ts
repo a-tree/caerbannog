@@ -38,7 +38,7 @@ import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
 import { regenerateGroup } from './recovery.ts'
 import { followThrough } from './relocation.ts'
-import { giveRewards, recordFallen } from './reward.ts'
+import { giveRewards } from './reward.ts'
 import {
   accept,
   reject,
@@ -512,7 +512,7 @@ function sweep(game: Game): Game {
     if (!participants.has(party.id)) return party
     const rest = withoutFallen(party)
     if (rest.groups.length > 0) return rest
-    if (combat.beaten.includes(party.id)) fallen.push(recordFallen(game, party))
+    if (combat.beaten.includes(party.id)) fallen.push({ x: party.x, y: party.y })
     return undefined
   })
   const left = engaged(swept).map(({ id }) => id)

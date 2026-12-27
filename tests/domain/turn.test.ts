@@ -66,15 +66,6 @@ describe('REQ-05: ターンを使う行動', () => {
     expect(canAdvance(game, rules)).toBe(false)
   })
 
-  test('休憩以外の行動で、続けて休憩した回数（REQ-47）が 0 に戻る', () => {
-    const result = execute(
-      gameIn('Exploration', (g) => (g.consecutiveRests = 3)),
-      WAIT,
-      context,
-    )
-    expect(result).toMatchObject({ type: 'Accepted', game: { consecutiveRests: 0 } })
-  })
-
   test('REQ-172: 眠っているパーティの者を、規則の確率で1人ずつ目覚めさせる', () => {
     const asked: unknown[] = []
     const dice = scriptedDice((question, probability) => {

@@ -31,13 +31,12 @@ function aiming(user: Partial<Character>, { distance = 4, foe = {}, edit }: Sett
   return walkIn(
     ROWS,
     (parts) => {
-      const { save, first, floor, at } = parts
+      const { first, floor, at } = parts
       Object.assign(first, HERO, user)
       const { x, y } = at('@')
       floor.monsters = [
         { ...party(x + distance, y, FOE, [group(8, ['Ok', 'Ok'])]), mode: 'IdleWandering', ...foe },
       ]
-      save.consecutiveRests = 2
       edit?.(parts)
     },
     { scenario: scenarioWithMonsters() },
@@ -72,7 +71,7 @@ describe('REQ-102, 213: 離れた敵に使う', () => {
     expect(heldBy(after)).toEqual([['broken-item', false]])
     expect(find(after, 1).mp).toEqual(find(game, 1).mp)
     expect(after).toMatchObject({
-      ...{ mode: 'Exploration', combat: null, turn: game.turn + 1, consecutiveRests: 0 },
+      ...{ mode: 'Exploration', combat: null, turn: game.turn + 1 },
       ...{ phase: { kind: 'MonsterPhase' }, party: { position: game.party.position } },
     })
   })

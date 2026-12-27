@@ -1,11 +1,36 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Priesthood",
-  "description": "T-16 退魔で近づけない強さの基準（REQ-149）。祈り（REQ-147）の値は、作るときに足す",
+  "description": "T-16 祈りの大きさ（REQ-147）と、退魔で近づけない強さの基準（REQ-149）",
   "type": "object",
   "additionalProperties": false,
-  "required": ["repel"],
+  "required": ["prayer", "repel"],
   "properties": {
+    "prayer": {
+      "type": "object",
+      "description": "祈り（REQ-147）。休憩した turn に、モンスターが気づく距離",
+      "additionalProperties": false,
+      "required": ["classes", "noticeDistancePercent", "sources"],
+      "properties": {
+        "classes": {
+          "type": "array",
+          "minItems": 1,
+          "description": "祈りのできるクラス",
+          "items": {
+            "$ref": "#/$defs/CharacterClass"
+          }
+        },
+        "noticeDistancePercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "rules.json の sight.distance に掛ける割合。端数は切り捨てる"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
     "repel": {
       "type": "object",
       "description": "移動画面の退魔（REQ-149）。レベル − levelPenalty が、組の中で最も高い敵のレベル（T-09 の hp.count）より高ければ、近づけない",

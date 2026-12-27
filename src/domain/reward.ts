@@ -1,6 +1,5 @@
 import { isGround, isSameCell, placeOf, withFloor, type Cell } from './cells.ts'
 import type { FallenParty, Game } from './game.ts'
-import type { MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { keyOf, stepsTo } from './route.ts'
 import { createChest, rollGold, divideGold, tierAt } from './treasure.ts'
@@ -8,21 +7,13 @@ import { occupiedCells } from './vacancy.ts'
 
 // 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）
 
-/** 倒した組を、報酬を決めるために覚えておく。階から消えるので、いたマスも残す */
-export function recordFallen(game: Game, { x, y, letter }: MonstersView): FallenParty {
-  const { scenario, position } = placeOf(game)
-  const row = scenario.letterMap.find((other) => other.depth === position.depth && other.letter === letter)
-  // ボスの文字は、割り当てにない
-  return { x, y, fromRest: row?.fromRest ?? false }
-}
-
-/** 倒した組ごとに、宝箱を残すか、お金を分ける。後から現れた組は、休み続けて稼げないように、お金だけにする */
+/** 倒した組ごとに、宝箱を残す。置けるマスがなければ、お金を分ける */
 export function giveRewards(game: Game, fallen: readonly FallenParty[], context: Context): Accepted {
   let current = game
   let gold = 0
   let count = 0
   for (const party of fallen) {
-    const left = party.fromRest ? undefined : leaveChest(current, party, context)
+    const left = leaveChest(current, party, context)
     if (left) {
       current = left
       count++

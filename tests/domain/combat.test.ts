@@ -715,23 +715,10 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
     expect(typesOf(events)).toContain('ChestLeft')
     expect(typesOf(events)).not.toContain('GoldFound')
   })
-  test('休憩で現れた組は宝箱を残さず、戦闘不能でない者がお金を分け合う', () => {
-    const base = fighting({}, (parts) => {
-      addMember(parts, 2, { status: 'Asleep', gold: 0 })
-      addMember(parts, 3, { status: 'Dead', hp: 0, gold: 0 })
-      Object.assign(parts.first, { gold: 0 })
-      const [row] = parts.scenario.letterMap
-      if (row) row.fromRest = true
-    })
-    const { game, events } = win(base, { ChestGold: [2, 3], ChestGoldMultiplier: [1] })
-    expect(floorOf(game).chests).toEqual([])
-    expect(game.roster.map((c) => c.gold)).toEqual([25, 25, 0])
-    expect(events).toContainEqual({ type: 'GoldFound', amount: 50 })
-  })
-  test('同じ文字でも、別の階の割り当ては見ない', () => {
+  test('強い徘徊者も、宝箱を残す（REQ-31）', () => {
     const game = fighting({}, ({ scenario }) => {
       const [row] = scenario.letterMap
-      if (row) scenario.letterMap.unshift({ ...row, depth: 2, fromRest: true })
+      if (row) row.strongWanderer = true
     })
     expect(chestsAfter(game)).toEqual([[4, 2]])
   })
@@ -806,23 +793,17 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
     expect(ids).toEqual([game.nextId - 2, game.nextId - 1])
     expect(events.filter(({ type }) => type === 'ChestLeft')).toEqual([{ type: 'ChestLeft', count: 2 }])
   })
-  test('休憩で現れた組と混ざっていれば、宝箱とお金の両方になる', () => {
-    const { game, events } = winBoth(
-      { letter: 'b' },
-      { ...REWARD, ChestGold: [2, 3, 1, 1], ChestGoldMultiplier: [1, 1] },
-      ({ scenario }) => {
-        const [row] = scenario.letterMap
-        if (row) scenario.letterMap.push({ ...row, letter: 'b', fromRest: true })
-      },
-    )
-    expect(floorOf(game).chests).toMatchObject([{ x: 4, y: 2, gold: 50 }])
-    expect(events).toContainEqual({ type: 'GoldFound', amount: 20 })
-  })
-  test('置けるマスがなければ、お金になる', () => {
+  test('置けるマスがなければ、戦闘不能でない者がお金を分け合う', () => {
     const rows = ['------', '|<>@+-', '------']
-    const met = perform(start([foe(4, 1)], undefined, rows), RIGHT, unseen()).game
+    const edit = (parts: Parts) => {
+      addMember(parts, 2, { status: 'Asleep', gold: 0 })
+      addMember(parts, 3, { status: 'Dead', hp: 0, gold: 0 })
+      Object.assign(parts.first, { gold: 0 })
+    }
+    const met = perform(start([foe(4, 1)], edit, rows), RIGHT, unseen()).game
     const { game, events } = win(met, { ChestGold: [2, 3], ChestGoldMultiplier: [1] })
     expect(floorOf(game).chests).toEqual([])
+    expect(game.roster.map((c) => c.gold)).toEqual([25, 25, 0])
     expect(events).toContainEqual({ type: 'GoldFound', amount: 50 })
   })
   test('倒しきらずに逃げたら、報酬はない', () => {

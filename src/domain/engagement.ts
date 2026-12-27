@@ -166,7 +166,6 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
     ...revealed.game,
     mode: 'Combat',
     phase: { kind: 'Input' },
-    consecutiveRests: 0,
     combat: {
       round: 0,
       participants: [id],

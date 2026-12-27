@@ -2,7 +2,7 @@ import { isGround, monsterAt, STEPS, type Cell, type Direction, type FloorView }
 import type { Game } from './game.ts'
 import { hasMember, isAwake, provoke, pursue, uncharm, type MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
-import { giveRewards, recordFallen } from './reward.ts'
+import { giveRewards } from './reward.ts'
 import { defeatBoss } from './scenario.ts'
 
 // 遠隔攻撃（REQ-63〜76）に共通の、道筋と、受けた相手の反応と、全滅。射撃は shooting.ts、呪文は fieldSpells.ts
@@ -47,11 +47,7 @@ export const hasNoticed = (before: MonstersView, after: MonstersView | undefined
 
 /** 全滅させた組の報酬を出す（REQ-73）。ボスのいる組があれば、目的を果たす（REQ-143） */
 export function clearParties(game: Game, parties: readonly MonstersView[], context: Context): Accepted {
-  const rewarded = giveRewards(
-    game,
-    parties.map((party) => recordFallen(game, party)),
-    context,
-  )
+  const rewarded = giveRewards(game, parties, context)
   if (!parties.some(({ boss }) => boss)) return rewarded
   const defeated = defeatBoss(rewarded.game)
   return accept(defeated.game, [...rewarded.events, ...defeated.events])

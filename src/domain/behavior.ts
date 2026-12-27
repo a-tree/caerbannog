@@ -1,6 +1,7 @@
 import { mapAreas } from './areas.ts'
 import { isSameCell, monsterAt, placeOf, STEPS, withFloor, type Cell, type FloorView } from './cells.ts'
 import type { Game } from './game.ts'
+import { ableMembers } from './party.ts'
 import {
   canSee,
   changeMonsters,
@@ -23,7 +24,7 @@ import { accept, type Accepted, type Context, type GameEvent } from './result.ts
 import { around, canPass, keyOf, stepsTo } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { vacanciesAt } from './vacancy.ts'
-import { visibleMonsters } from './vision.ts'
+import { distance, visibleMonsters } from './vision.ts'
 
 // 1ターンごとのモンスターの行動（REQ-74〜80, 164, 172）。順序は docs/adr/0002-game-state-transitions.md。
 // 退魔（REQ-149）の相手の見分け方は repel.ts
@@ -31,11 +32,15 @@ import { visibleMonsters } from './vision.ts'
 /** MASOPIC の効きにくい種類（REQ-80）。ほかに、ボスと透明な者 */
 const KEEN_KINDS: ReadonlySet<string> = new Set(['Demon', 'Dragon'])
 
-/** 今いる階のモンスターパーティを、並び順に1組ずつ行動させる。戦闘が始まっても、残りの組は行動を続ける */
-export function actMonsters(game: Game, context: Context): Accepted {
+/**
+ * 今いる階のモンスターパーティを、並び順に1組ずつ行動させる。戦闘が始まっても、残りの組は行動を続ける。
+ * rested は、休憩で進んだ turn か
+ */
+export function actMonsters(game: Game, rested: boolean, context: Context): Accepted {
   const { dungeon, floor } = placeOf(game)
   if (floor.monsters.length === 0) return accept(game)
   const areas = mapAreas(dungeon)
+  const noticeDistance = noticeDistanceOf(game, rested, context)
   const areaOf = (cell: Cell) => areas.at({ depth: floor.depth, ...cell })
   /** 区画の最後の空きマスに入らないか（REQ-164） */
   const leavesRoom = (current: FloorView, from: Cell, to: Cell): boolean =>
@@ -46,7 +51,7 @@ export function actMonsters(game: Game, context: Context): Accepted {
     const place = placeOf(current)
     const before = place.floor.monsters.find((party) => party.id === id)
     if (!before) continue
-    const after = actOne(current, place.floor, before, leavesRoom, context)
+    const after = actOne(current, place.floor, before, { leavesRoom, noticeDistance }, context)
     const monsters = place.floor.monsters.map((party) => (party === before ? after.party : party))
     current = { ...current, dungeon: withFloor(place.dungeon, { ...place.floor, monsters }) }
     if (hasRecovered(before, after.party) && visibleMonsters(current, context.tables).includes(id))
@@ -59,7 +64,12 @@ export function actMonsters(game: Game, context: Context): Accepted {
   return accept(current, events)
 }
 
-type LeavesRoom = (floor: FloorView, from: Cell, to: Cell) => boolean
+/** どの組にも共通の、この turn の決まり */
+interface Limits {
+  readonly leavesRoom: (floor: FloorView, from: Cell, to: Cell) => boolean
+  /** パーティに気づく距離 */
+  readonly noticeDistance: number
+}
 
 interface Acted {
   readonly party: MonstersView
@@ -71,33 +81,34 @@ function actOne(
   game: Game,
   floor: FloorView,
   before: MonstersView,
-  leavesRoom: LeavesRoom,
+  { leavesRoom, noticeDistance }: Limits,
   context: Context,
 ): Acted {
   const { dazed } = before
   const isFighting = game.combat?.participants.includes(before.id)
   const stirred = unfreeze(game, stir(isFighting ? before : recover(before), context), context)
   // 戦っている者の声は、ラウンドの終わりに判定してある（REQ-207）
-  const rested = { ...(isFighting ? stirred : regainVoice(stirred, context)), dazed: false }
+  const ready = { ...(isFighting ? stirred : regainVoice(stirred, context)), dazed: false }
   // 目覚めた者は、次の turn から行動する（REQ-172）
   if (isFighting || dazed || before.mode === 'IdleAsleep' || !hasMember(before, isAwake)) {
-    return { party: rested, attacks: false }
+    return { party: ready, attacks: false }
   }
   const { position } = placeOf(game)
   if (game.mode === 'Exploration' && canEngage(game, before, context.tables))
-    return { party: rested, attacks: true }
+    return { party: ready, attacks: true }
   const repelled = isRepelled(game, before, context.tables)
   const isFree = (to: Cell) =>
     !isSameCell(to, position) &&
     !monsterAt(floor, to) &&
-    canPass(floor, rested, to) &&
-    leavesRoom(floor, rested, to) &&
+    canPass(floor, ready, to) &&
+    leavesRoom(floor, ready, to) &&
     !(repelled && isCloser(floor, before, to, position))
   const canMove = hasMember(before, ({ status }) => status === 'Ok')
   const moved = canMove
-    ? move(rested, floor, position, { isFree, repelled }, context)
-    : { party: rested, approaches: false }
-  const sees = canSee(floor, moved.party, position, context.rules)
+    ? move(ready, floor, position, { isFree, repelled }, context)
+    : { party: ready, approaches: false }
+  const isNear = before.mode === 'Hostile' || distance(moved.party, position) <= noticeDistance
+  const sees = isNear && canSee(floor, moved.party, position, context.rules)
   return { party: look(before, moved, sees, game, context), attacks: false }
 }
 
@@ -263,6 +274,13 @@ function look(
   const notices =
     percent > 0 && dice.chance({ kind: 'MonsterNotices', monsterParty: party.id }, percent / 100)
   return notices ? pursue(party, position) : party
+}
+
+/** 気づく距離。休憩した turn は、祈りで縮む（REQ-147） */
+function noticeDistanceOf(game: Game, rested: boolean, { rules: { sight }, tables }: Context): number {
+  const { classes, noticeDistancePercent } = tables.priesthood.prayer
+  const prays = rested && ableMembers(game).some((member) => classes.includes(member.class))
+  return prays ? Math.floor((sight.distance * noticeDistancePercent) / 100) : sight.distance
 }
 
 /** 気づく確率。SOPIC と MASOPIC で下がる */

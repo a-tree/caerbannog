@@ -122,7 +122,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     // 行動可能な者がいなくてもできる（REQ-168）
     case 'Rest':
       if (game.mode !== 'Exploration') return reject('WrongMode')
-      return endTurn(rest(game, context), deadMembers(game), context)
+      return endTurn(rest(game, context), deadMembers(game), context, { kind: 'MonsterPhase', rested: true })
     case 'EnterDungeon':
       return game.mode === 'Town' ? enterDungeon(game, context) : reject('WrongMode')
     case 'StartScenario':
@@ -277,15 +277,14 @@ function act(
 
 /** 着いた後を片付けて、turn を進める。deadBefore は、操作の前の deadMembers（REQ-110）。全滅するか街に戻るなら、ターンの終わりの処理はしない */
 function settle(deadBefore: readonly number[], { game, events, next }: Arrival, context: Context): Accepted {
-  const rested = { ...game, consecutiveRests: 0 }
-  const advanced = { ...rested, turn: rested.turn + 1 }
+  const advanced = { ...game, turn: game.turn + 1 }
   const home = wipeOut(advanced, deadBefore, context)
   if (home) return accept(home.game, [...events, ...home.events])
   if (next === 'Town') {
     const returned = returnToTown(advanced, context)
     return accept(returned.game, [...events, ...returned.events])
   }
-  const ended = endTurn(rested, deadBefore, context)
+  const ended = endTurn(game, deadBefore, context)
   const told = [...events, ...ended.events]
   // 毒か品で全滅したら、もう登録する場所にいない
   if (next === 'Stay' || ended.game.mode === 'Town') return accept(ended.game, told)
@@ -298,11 +297,10 @@ function leaveCampBySpell(
   { game, events, next }: Arrival,
   context: Context,
 ): Accepted {
-  const rested = { ...game, consecutiveRests: 0 }
   const home =
-    wipeOut(rested, deadBefore, context) ?? (next === 'Town' ? returnToTown(rested, context) : undefined)
+    wipeOut(game, deadBefore, context) ?? (next === 'Town' ? returnToTown(game, context) : undefined)
   if (home) return accept(home.game, [...events, ...home.events])
-  const seen = recordSeen(rested, context.tables)
+  const seen = recordSeen(game, context.tables)
   if (typeof next === 'string') return accept(seen, events)
   return accept({ ...seen, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: false } }, events)
 }
@@ -317,13 +315,18 @@ function isWatched(game: Game, { rules, tables }: Context): boolean {
 }
 
 /** ターンを使う行動の終わり（REQ-05, 174, 200）。毒か、持っている品で全滅したら街に戻る */
-function endTurn(game: Game, deadBefore: readonly number[], context: Context): Accepted {
+function endTurn(
+  game: Game,
+  deadBefore: readonly number[],
+  context: Context,
+  phase: Phase = { kind: 'MonsterPhase' },
+): Accepted {
   const { game: worn, events: ended } = wearEffects({ ...game, turn: game.turn + 1 })
   const { game: hurt, events: changed } = changeHpOverTurn(worn, context)
   const events = [...ended, ...changed]
   const home = wipeOut(hurt, deadBefore, context)
   if (home) return accept(home.game, [...events, ...home.events])
-  return accept({ ...hurt, phase: { kind: 'MonsterPhase' } }, events)
+  return accept({ ...hurt, phase }, events)
 }
 
 /** 続いている効果を1ターン分だけ短くし、期限が来たものを消す（REQ-94）。唱えたターンも数える */
@@ -356,11 +359,11 @@ export function advance(game: Game, context: Context): Accepted {
   }
   if (game.phase.kind === 'JoinPhase') return joinCombat(game, context)
   if (game.phase.kind !== 'MonsterPhase') throw new Error(`進める処理がない: ${game.phase.kind}`)
-  return monsterTurn(game, context)
+  return monsterTurn(game, game.phase.rested === true, context)
 }
 
 /** 眠っている味方の目覚めと、沈黙の回復 → モンスターの行動（REQ-172, 207） */
-function monsterTurn(game: Game, context: Context): Accepted {
+function monsterTurn(game: Game, rested: boolean, context: Context): Accepted {
   const { dice, rules, tables } = context
   const probability = rules.wakePercent.individual / 100
   const woken = game.party.members.filter((id) => {
@@ -378,7 +381,7 @@ function monsterTurn(game: Game, context: Context): Accepted {
     status: woken.includes(c.id) ? ('Ok' as const) : c.status,
     silenced: c.silenced && !voiced.includes(c.id),
   }))
-  const acted = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, context)
+  const acted = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, rested, context)
   // 戦闘に入っても、入力を待つ状態になったので、見えている所を記録する
   const seen = game.mode === 'Exploration' ? recordSeen(acted.game, tables) : acted.game
   const next: Game =

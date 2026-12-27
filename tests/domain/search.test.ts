@@ -50,7 +50,6 @@ describe('REQ-53: 探す', () => {
   test('隣の隠しドアと罠を、1つずつ確率で見つける。turn が 1 進む', () => {
     const { game } = walkIn(['-----', '|<>.|', '|.@.|', '--+--'], (parts) => {
       hideDoors(parts)
-      parts.save.consecutiveRests = 2
       parts.floor.traps = [hiddenTrap(3, 2), hiddenTrap(1, 2)]
     })
     const { dice, asked, unused } = queuedDice({ SearchFinds: [true, false, true] })
@@ -62,7 +61,7 @@ describe('REQ-53: 探す', () => {
     expect(unused()).toBe(0)
     expect(floorOf(after).doors).toMatchObject([{ hidden: false }])
     expect(floorOf(after).traps.map(({ state }) => state)).toEqual(['Hidden', 'Discovered'])
-    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' }, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' } })
     expect(after.party.position).toEqual(game.party.position)
   })
   test('足元と斜めの隣も探す', () => {

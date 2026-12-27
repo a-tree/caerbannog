@@ -14,7 +14,7 @@
     "duration",
     "range",
     "rest",
-    "restAmbush",
+    "strongWanderer",
     "exploration",
     "trap",
     "wakePercent",
@@ -363,12 +363,23 @@
         }
       }
     },
-    "restAmbush": {
+    "strongWanderer": {
       "type": "object",
-      "description": "休憩で現れる敵（REQ-47）",
+      "description": "強い徘徊者（REQ-30, 31）。深い階の編成で、いつも起きて徘徊する",
       "additionalProperties": false,
-      "required": ["minDeeper", "maxDeeper", "formations"],
+      "required": ["minDepth", "percent", "minDeeper", "maxDeeper", "formations"],
       "properties": {
+        "minDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "置き始める階"
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "階ごとに、1組を置く確率"
+        },
         "minDeeper": {
           "type": "integer",
           "minimum": 1,
@@ -383,7 +394,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 10,
-          "description": "休憩で現れる編成の、階ごとの種類の数。1種類ごとに専用の文字を使う（REQ-30）"
+          "description": "強い徘徊者の編成の、階ごとの種類の数。1種類ごとに専用の文字を使う（REQ-30）"
         }
       }
     },

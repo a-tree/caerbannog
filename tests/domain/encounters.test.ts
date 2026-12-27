@@ -24,12 +24,12 @@ describe('REQ-30: 文字の割り当て', () => {
         const map = make(floorCount, seed)
         for (const depth of depthsOf(floorCount)) {
           const here = map.filter((row) => row.depth === depth)
-          const own = here.filter(({ fromRest }) => !fromRest)
+          const own = here.filter(({ strongWanderer }) => !strongWanderer)
           expect(own).toHaveLength(rules.monster.formations)
-          expect(here).toHaveLength(rules.monster.formations + rules.restAmbush.formations)
+          expect(here).toHaveLength(rules.monster.formations + rules.strongWanderer.formations)
           expect(new Set(own.map(idsOf)).size).toBe(own.length)
-          const ambushes = here.filter(({ fromRest }) => fromRest)
-          expect(new Set(ambushes.map(idsOf)).size).toBe(ambushes.length)
+          const wanderers = here.filter(({ strongWanderer }) => strongWanderer)
+          expect(new Set(wanderers.map(idsOf)).size).toBe(wanderers.length)
           expect(new Set(here.map(({ letter }) => letter)).size).toBe(here.length)
           expect(here.map(({ letter }) => letter)).not.toContain(rules.boss.letter)
         }
@@ -41,7 +41,7 @@ describe('REQ-30: 文字の割り当て', () => {
     await fc.assert(
       fc.property(floorCounts, seeds, (floorCount, seed) => {
         for (const depth of depthsOf(floorCount)) {
-          const own = make(floorCount, seed).filter((row) => row.depth === depth && !row.fromRest)
+          const own = make(floorCount, seed).filter((row) => row.depth === depth && !row.strongWanderer)
           const small = own.filter(isSmall)
           const large = own.filter((row) => !isSmall(row))
           expect(small).toHaveLength(rules.monster.formations / 2)
@@ -54,8 +54,8 @@ describe('REQ-30: 文字の割り当て', () => {
   test('T-09: グループの数と、1グループの数は、その階の上限までに収まり、後続の並びは表のとおり', async () => {
     await fc.assert(
       fc.property(floorCounts, seeds, (floorCount, seed) => {
-        for (const { depth, formation, fromRest } of make(floorCount, seed)) {
-          if (fromRest) continue
+        for (const { depth, formation, strongWanderer } of make(floorCount, seed)) {
+          if (strongWanderer) continue
           const tier = rowForDepth(floors, depth, floorCount)
           const leads = tier.encounters.flatMap((e) => e.monsters)
           expect(leads).toContain(formation[0]?.monsterId)
@@ -72,13 +72,13 @@ describe('REQ-30: 文字の割り当て', () => {
       }),
     )
   })
-  test('REQ-47: 休憩で現れる編成は、2〜3階深い階（なければ最深部）の編成と同じ', async () => {
+  test('REQ-31: 強い徘徊者の編成は、2〜3階深い階（なければ最深部）の編成と同じ', async () => {
     await fc.assert(
       fc.property(floorCounts, seeds, (floorCount, seed) => {
         const map = make(floorCount, seed)
-        for (const row of map.filter(({ fromRest }) => fromRest)) {
+        for (const row of map.filter(({ strongWanderer }) => strongWanderer)) {
           const from = [2, 3].map((deeper) => Math.min(row.depth + deeper, floorCount))
-          const sources = map.filter(({ depth, fromRest }) => !fromRest && from.includes(depth))
+          const sources = map.filter(({ depth, strongWanderer }) => !strongWanderer && from.includes(depth))
           // 同じ編成が、ある階では小文字、別の階では大文字のことがある
           const same = sources.filter(
             (source) => JSON.stringify(source.formation) === JSON.stringify(row.formation),
@@ -89,19 +89,20 @@ describe('REQ-30: 文字の割り当て', () => {
       { examples: [[9, [2160103965, 1928250317, 4294967277, 947156004]]] },
     )
   })
-  test('REQ-47: 休憩で現れる編成は、2階深い階のことも3階深い階のこともある', () => {
+  test('REQ-31: 強い徘徊者の編成は、2階深い階のことも3階深い階のこともある', () => {
     const only = (deeper: number) =>
       spread.some((seed) => {
         const map = make(10, seed)
-        const idsAt = (depth: number) => map.filter((row) => row.depth === depth && !row.fromRest).map(idsOf)
+        const idsAt = (depth: number) =>
+          map.filter((row) => row.depth === depth && !row.strongWanderer).map(idsOf)
         return map
-          .filter((row) => row.depth === 1 && row.fromRest)
+          .filter((row) => row.depth === 1 && row.strongWanderer)
           .some((row) => idsAt(1 + deeper).includes(idsOf(row)) && !idsAt(6 - deeper).includes(idsOf(row)))
       })
     expect(only(2)).toBe(true)
     expect(only(3)).toBe(true)
   })
-  test('文字も、休憩で現れる編成も、無作為に選ぶ', () => {
+  test('文字も、強い徘徊者の編成も、無作為に選ぶ', () => {
     const maps = spread.slice(0, 100).map((seed) => make(5, seed).filter(({ depth }) => depth === 1))
     const letters = new Set(maps.flatMap((map) => map.map(({ letter }) => letter)))
     // ボスの文字のほかの全て
@@ -112,13 +113,13 @@ describe('REQ-30: 文字の割り当て', () => {
       EncounterLead: [0, 1, 2, 3, 0, 1, 2, 3],
       Companion: Array<boolean>(8).fill(false),
       LetterOrder: Array<number>(200).fill(0),
-      AmbushOrder: [3, ...Array<number>(20).fill(0)],
+      StrongOrder: [3, ...Array<number>(20).fill(0)],
     })
     const small = { ...rules, monster: { ...rules.monster, formations: 4 } }
     const map = createLetterMap(2, { rules: small, tables, dice })
-    expect(asked.find(([kind]) => kind === 'AmbushOrder')).toEqual(['AmbushOrder', 0, 3])
-    const last = map.filter(({ depth, fromRest }) => depth === 2 && !fromRest)
-    const [chosen] = map.filter(({ depth, fromRest }) => depth === 1 && fromRest)
+    expect(asked.find(([kind]) => kind === 'StrongOrder')).toEqual(['StrongOrder', 0, 3])
+    const last = map.filter(({ depth, strongWanderer }) => depth === 2 && !strongWanderer)
+    const [chosen] = map.filter(({ depth, strongWanderer }) => depth === 1 && strongWanderer)
     expect(chosen?.formation).toEqual(last[3]?.formation)
   })
   test('先頭の選び方は、残りの確率の合計を分母にして、上から順に判定する', () => {
@@ -135,7 +136,7 @@ describe('REQ-30: 文字の割り当て', () => {
       EncounterLead: [0, 0],
       Companion: [false, false],
       LetterOrder: Array<number>(60).fill(0),
-      AmbushOrder: [0, 0],
+      StrongOrder: [0, 0],
     })
     const using = { ...tables, monsters: { ...tables.monsters, floors: [{ ...tier, encounters }] } }
     const small = { ...rules, monster: { ...rules.monster, formations: 2 } }
@@ -154,12 +155,12 @@ describe('REQ-30: 文字の割り当て', () => {
       EncounterLead: [1, 1, 2, 0],
       Companion: [true, false, false, false],
       LetterOrder: Array<number>(200).fill(0),
-      AmbushOrder: Array<number>(200).fill(0),
+      StrongOrder: Array<number>(200).fill(0),
     })
     const changes = { monster: { ...rules.monster, formations: 4 } }
     const map = createLetterMap(1, { rules: { ...rules, ...changes }, tables, dice })
     // 地下1階（b1 だけ）: 2番目の先頭はオーク。後ろにコボルドが続き、2グループで止まる
-    expect(new Set(map.filter(({ fromRest }) => !fromRest).map(idsOf))).toEqual(
+    expect(new Set(map.filter(({ strongWanderer }) => !strongWanderer).map(idsOf))).toEqual(
       new Set(['orc,kobold', 'orc', 'kobold', 'bubbly-slime']),
     )
     expect(asked[0]).toEqual(['EncounterTier', 0.75])

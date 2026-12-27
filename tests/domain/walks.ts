@@ -70,6 +70,6 @@ export function scenarioWithMonsters(conditions: Record<string, string[]> = {}):
   const formation = [{ monsterId: 'm1', min: 1, max: 1 }]
   return {
     ...scenarioWith(conditions),
-    letterMap: [{ depth: 1, letter: 'a', formation, fromRest: false }],
+    letterMap: [{ depth: 1, letter: 'a', formation, strongWanderer: false }],
   }
 }
