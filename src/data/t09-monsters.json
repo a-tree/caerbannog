@@ -8551,6 +8551,259 @@
           "note": "Wizardry I に透明なモンスターはいない"
         }
       ]
+    },
+    {
+      "id": "caerbannog-rabbit",
+      "name": "キャルバノグのウサギ",
+      "unidentifiedName": "ウサギ",
+      "originalName": "RABBIT OF CAERBANNOG",
+      "kind": "Animal",
+      "hp": {
+        "count": 14,
+        "sides": 1,
+        "bonus": 226
+      },
+      "ac": -10,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["CriticalHit"],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 85,
+      "resists": ["Cold"],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "xp": 12000,
+      "count": {
+        "count": 1,
+        "sides": 1,
+        "bonus": 0
+      },
+      "companion": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "ボス。本作独自の仮の値で、遊んで見直す（Issue #127）"
+        }
+      ]
+    },
+    {
+      "id": "great-wizard",
+      "name": "大魔道士",
+      "unidentifiedName": "ローブを着た男",
+      "originalName": "GREAT WIZARD",
+      "kind": "Mage",
+      "hp": {
+        "count": 15,
+        "sides": 1,
+        "bonus": 105
+      },
+      "ac": -7,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 6,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 6,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Paralyze"],
+      "drain": 0,
+      "mageSpells": 7,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 75,
+      "resists": [],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "xp": 15000,
+      "count": {
+        "count": 1,
+        "sides": 1,
+        "bonus": 0
+      },
+      "companion": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "ボス。本作独自の仮の値で、遊んで見直す（Issue #127）"
+        }
+      ]
+    },
+    {
+      "id": "ancient-dragon",
+      "name": "古竜",
+      "unidentifiedName": "ドラゴン",
+      "originalName": "ANCIENT DRAGON",
+      "kind": "Dragon",
+      "hp": {
+        "count": 16,
+        "sides": 1,
+        "bonus": 144
+      },
+      "ac": -8,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 4,
+          "sides": 8,
+          "bonus": 0
+        }
+      ],
+      "onHit": [],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": "Fire",
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 85,
+      "resists": ["Fire"],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "xp": 14000,
+      "count": {
+        "count": 1,
+        "sides": 1,
+        "bonus": 0
+      },
+      "companion": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "ボス。本作独自の仮の値で、遊んで見直す（Issue #127）"
+        }
+      ]
     }
   ],
   "floors": [

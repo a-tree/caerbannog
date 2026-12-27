@@ -508,8 +508,10 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
       if (lastSeen && (party.mode !== 'Hostile' || !isPassable(floor, lastSeen))) {
         report('REQ-77', `${party.id} の最後に見た場所が、追跡していないのにあるか、通れないマスにある`)
       }
-      // ボスは編成とは別に置き、編成に使っていない文字で表す
-      if (letters.has(letterKey(floor.depth, party.letter)) === party.boss) {
+      // ボスは編成とは別に置き、編成に使っていない文字で表す。ボスが倒れた後も、残った手下はその文字のまま（REQ-244）
+      const isAssigned = letters.has(letterKey(floor.depth, party.letter))
+      const isLeft = !party.boss && scenario.goal.boss?.defeated === true
+      if (isAssigned ? party.boss : !party.boss && !isLeft) {
         report('INV-13', `${floor.depth} 階の文字 ${party.letter} が、編成の割り当てと合わない`)
       }
     }

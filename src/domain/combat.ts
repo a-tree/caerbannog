@@ -1,6 +1,7 @@
 import { actAsSummoned, strikeSummoned } from './summonedTurns.ts'
 import { afflict, wardChance } from './afflictions.ts'
 import { arrive, type Arrival } from './arrival.ts'
+import { expireImmunity } from './barriers.ts'
 import { landBlows, landMonsterBlows } from './blows.ts'
 import { canStep, monsterAt, placeOf, STEPS } from './cells.ts'
 import { openDoor } from './conditions.ts'
@@ -8,6 +9,7 @@ import {
   changeParties,
   combatOf,
   creditKill,
+  bossTraits,
   engaged,
   frontRow,
   groupsOf,
@@ -19,6 +21,7 @@ import {
   withoutFallen,
   type Target,
 } from './engagement.ts'
+import type { Question } from './dice.ts'
 import { memberOf } from './equipment.ts'
 import { fleeCells, fleePercent, oddsOf, outmatches } from './flee.ts'
 import { advanceGroups, chooseFoeAction, performFoeAction } from './foes.ts'
@@ -50,7 +53,7 @@ import {
   type Reason,
   type Rejected,
 } from './result.ts'
-import { defeatBoss } from './scenario.ts'
+import { settleBoss } from './scenario.ts'
 import {
   backstabOf,
   coverProblem,
@@ -215,8 +218,9 @@ function resolve(game: Game, actions: Actions, context: Context): Accepted | Arr
     const result = act(current)
     // 呪文で抜けたので、残りの者は行動しない
     if ('next' in result) return { ...result, events: [...events, ...result.events] }
-    current = revealDown(result.game)
-    events.push(...result.events)
+    const settled = settleBoss(result.game)
+    current = revealDown(settled.game)
+    events.push(...result.events, ...settled.events)
   }
   const spotted = spotHiders(current, combatOf(game).hiddenCharacters, context)
   const combat = combatOf(spotted.game)
@@ -236,16 +240,21 @@ interface Stances {
 /** このラウンドに一度死亡し、生き返った者か。選んであった行動も、向けられていた行動も、無効になる（REQ-91） */
 const hasRisen = (game: Game, id: number): boolean => combatOf(game).risen.includes(id)
 
+/** 素早さで決まる行動の順番。キャラクターとボスに使う（REQ-248） */
+function rollOrder(question: Question, agility: number, { dice, tables }: Context): number {
+  const { swiftFrom, memberSides, memberMin, memberMax } = tables.combat.initiative
+  if (agility >= swiftFrom) return 0
+  const rolled = dice.roll(question, 0, memberSides - 1)
+  return Math.min(memberMax, Math.max(memberMin, rolled + delayOf(agility, tables)))
+}
+
 function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
-  const { dice, tables } = context
-  const { memberSides, memberMin, memberMax } = tables.combat.initiative
   const groups = groupsOf(game)
   return membersInOrder(game).flatMap(({ id, attributes }, place) => {
     const action = actions.find(({ character }) => character === id)?.action
     // かばうことは、順番によらず、ラウンドの初めから効く（REQ-152）
     if (!action || action.type === 'Defend' || action.type === 'Cover') return []
-    const rolled = dice.roll({ kind: 'MemberInitiative', character: id }, 0, memberSides - 1)
-    const order = Math.min(memberMax, Math.max(memberMin, rolled + delayOf(attributes.agility, tables)))
+    const order = rollOrder({ kind: 'MemberInitiative', character: id }, attributes.agility, context)
     const act = (now: Game): Accepted | Arrival => {
       // 順番が来る前に、行動できなくなった（REQ-91）
       if (memberOf(now, id)?.status !== 'Ok' || hasRisen(now, id)) return accept(now)
@@ -255,14 +264,10 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
           action.type === 'Cast'
             ? cast(now, id, place, action, context)
             : useInCombat(now, id, place, action, context)
-        const result = followThrough(released, context)
-        return 'next' in result ? result : engaged(now).reduce(settleBoss, result)
+        return followThrough(released, context)
       }
       const { type, target } = action
-      if (type === 'Dispel') {
-        const aimed = engaged(now).find((party) => party.id === target.monsterParty)
-        return settleBoss(dispel(now, id, target, context), aimed)
-      }
+      if (type === 'Dispel') return dispel(now, id, target, context)
       return strike(now, id, place, target, numberOf(groups, target), type === 'Backstab', context)
     }
     return [{ order, act }]
@@ -277,7 +282,7 @@ function summonedTurns(game: Game, context: Context): Turn[] {
   const inReach = groupsOf(game).slice(0, context.tables.combat.reach.unarmed.front)
   return (summonedGroup(game)?.members ?? []).flatMap(({ status }, index) => {
     if (status !== 'Ok') return []
-    const act = (now: Game) => engaged(now).reduce(settleBoss, actAsSummoned(now, index, inReach, context))
+    const act = (now: Game) => actAsSummoned(now, index, inReach, context)
     return [{ order: context.dice.roll(question, monsterMin, monsterMax), act }]
   })
 }
@@ -333,18 +338,7 @@ function strike(
       ...(freed ? [{ type: 'FoesFreed' as const, foe, from: 'Charmed' as const, count: 1 }] : []),
     ],
   )
-  return hp === 0 ? afterKill(struck, party, row.xp) : struck
-}
-
-function afterKill({ game, events }: Accepted, party: MonstersView, xp: number): Accepted {
-  return settleBoss(accept(creditKill(game, party.id, xp), events), party)
-}
-
-/** party は、行動の前にいた相手。ボスのいる組で、もう誰も残っていなければ、その時点で目的を果たす（REQ-143） */
-function settleBoss(result: Accepted, party: MonstersView | undefined): Accepted {
-  if (!party?.boss || engaged(result.game).some(({ id }) => id === party.id)) return result
-  const defeated = defeatBoss(result.game)
-  return accept(defeated.game, [...result.events, ...defeated.events])
+  return hp === 0 ? accept(creditKill(struck.game, party.id, row.xp), struck.events) : struck
 }
 
 /** 敵の行動と、狙う相手と順番を、ラウンドの初めに決める。打撃で狙うのは、隠れていない前列と、姿を現した者（REQ-202） */
@@ -353,27 +347,30 @@ function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
   const { monsterMin, monsterMax } = tables.combat.initiative
   const front = frontRow(game, context)
   const { exposedCharacters } = combatOf(game)
-  const targets = membersInOrder(game)
-    .filter((c) => front.includes(c) || (exposedCharacters.includes(c.id) && !isDown(c)))
-    .map(({ id }) => id)
-    .filter((id) => !isHidden(game, id))
+  const targetsOf = (reachesBack: boolean) =>
+    membersInOrder(game)
+      .filter((c) => front.includes(c) || ((reachesBack || exposedCharacters.includes(c.id)) && !isDown(c)))
+      .map(({ id }) => id)
+      .filter((id) => !isHidden(game, id))
+  const nearTargets = targetsOf(false)
   const hasSummoned = summonedGroup(game) !== undefined
   const outmatched = outmatches(oddsOf(game, context))
   return groupsOf(game).flatMap((entry, i) => {
     const { monsterParty, group, found } = entry
-    const rollOrder = () => dice.roll({ kind: 'MonsterInitiative', monsterParty }, monsterMin, monsterMax)
+    const boss = bossTraits(game, monsterParty, found.monsterId, tables)
+    const targets = boss?.reachesBack ? targetsOf(true) : nearTargets
+    const question = { kind: 'MonsterInitiative', monsterParty } as const
+    const orderOf = () =>
+      boss ? rollOrder(question, boss.agility, context) : dice.roll(question, monsterMin, monsterMax)
     return found.members.flatMap(({ status }, index) => {
       if (status !== 'Ok') return []
       const action = chooseFoeAction(game, entry, index, outmatched, context)
       if (action) {
-        const act = (now: Game): Accepted => {
-          const actor = engaged(now).find((party) => party.id === monsterParty)
-          return settleBoss(performFoeAction(now, { monsterParty, group }, index, action, context), actor)
-        }
-        return [{ order: rollOrder(), act }]
+        const act = (now: Game) => performFoeAction(now, { monsterParty, group }, index, action, context)
+        return [{ order: orderOf(), act }]
       }
       if (targets.length === 0 && !hasSummoned) return []
-      const chance = reachChance(i + 1, index, tables)
+      const chance = boss?.reachesBack ? 1 : reachChance(i + 1, index, tables)
       if (chance < 1 && !dice.chance({ kind: 'MonsterReaches', monsterParty }, chance)) return []
       // パーティに狙える者がいなければ、必ず召喚した組を狙う（REQ-218）
       const aimsAtSummoned =
@@ -382,12 +379,12 @@ function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
           dice.chance({ kind: 'MonsterTargetsSummoned', monsterParty }, rules.summon.targetPercent / 100))
       if (aimsAtSummoned) {
         const act = (now: Game) => strikeSummoned(now, { monsterParty, group }, index, context)
-        return [{ order: rollOrder(), act }]
+        return [{ order: orderOf(), act }]
       }
       const target = dice.pick({ kind: 'MonsterTarget', monsterParty }, targets)
       return [
         {
-          order: rollOrder(),
+          order: orderOf(),
           act: (now: Game) => bite(now, { monsterParty, group }, index, target, stances, context),
         },
       ]
@@ -466,11 +463,17 @@ export function closeRound(game: Game, before: Game, context: Context): Accepted
   const goesOn = groupsOf(revealed).some(({ found }) => hasAlive(found))
   // 勝ったなら、続く MonsterTurn で判定する
   const heard = goesOn ? endAfflictions(revealed, before, context) : accept(revealed)
-  const swept = sweep(heard.game)
+  const lasted = goesOn ? expireImmunity(heard.game) : accept(heard.game)
+  const swept = sweep(lasted.game)
   if (engaged(swept).length > 0) {
     const kept = closeSummoned(swept, context)
     const advanced = advanceGroups(regenerate(kept.game, context), context)
-    return accept(identify(advanced.game, context), [...heard.events, ...kept.events, ...advanced.events])
+    return accept(identify(advanced.game, context), [
+      ...heard.events,
+      ...lasted.events,
+      ...kept.events,
+      ...advanced.events,
+    ])
   }
   const left = leaveCombat(swept)
   const { fallen } = combatOf(swept)

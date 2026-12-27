@@ -336,6 +336,16 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
   }
   const treasures = parts.treasures.map(({ id }) => id)
   for (const { id, treasure } of parts.goals) if (treasure !== null) expect(treasures, id).toContain(treasure)
+  const known = monsters.monsters.map(({ id }) => id)
+  const bosses = parts.goals.flatMap(({ boss }) => boss ?? [])
+  expect(new Set(bosses.map(({ letter }) => letter)).size).toBe(bosses.length)
+  for (const { monster, minions } of bosses) {
+    expect(known).toEqual(expect.arrayContaining([monster, minions.monster]))
+    // ボスは種類で見分ける
+    expect(minions.monster).not.toBe(monster)
+    // ABRIEL の全快で、元の値に戻る
+    expect(monsters.monsters.find(({ id }) => id === monster)?.hp.sides).toBe(1)
+  }
   expect(parts.repeatableEvents.map(({ id }) => id)).toEqual(
     expect.arrayContaining(['town-warp', 'warp-registration']),
   )
@@ -430,14 +440,15 @@ test('T-05, T-13: 壊れたアイテムのほかは、どの品も店か宝箱�
   for (const id of ['short-sword-plus-1', 'helm-plus-1', 'dial-potion']) expect(found.has(id), id).toBe(true)
 })
 
-test('T-09: ID が重複せず、後続と出現階の参照先があり、どのモンスターも先頭か後続で現れる', () => {
+test('T-09, REQ-246: ID が重複せず、後続と出現階の参照先があり、ボスのほかのどのモンスターも先頭か後続で現れる', () => {
   const ids = monsters.monsters.map(({ id }) => id)
   expect(new Set(ids).size).toBe(ids.length)
   const appearing = new Set(
     monsters.floors.flatMap(({ encounters }) => encounters.flatMap((e) => e.monsters)),
   )
   for (const { companion } of monsters.monsters) if (companion) appearing.add(companion.monster)
-  expect([...appearing].sort()).toEqual([...ids].sort())
+  const bosses = new Set(parts.goals.flatMap(({ boss }) => boss?.monster ?? []))
+  expect([...appearing].sort()).toEqual(ids.filter((id) => !bosses.has(id)).sort())
 })
 
 test('T-09: 種類が全てそろい、T-05 の種類の名前がどれもある', () => {
@@ -544,11 +555,14 @@ test('T-09: 原典の値と同じ（特徴の違うモンスターを抜き出�
   })
   expect(byId.get('flack')).toMatchObject({ breath: 'Cold', canBeFriendly: false })
   // 原典で友好的にならない4種
+  const bosses = parts.goals.flatMap(({ boss }) => boss?.monster ?? [])
   expect(monsters.monsters.filter((m) => !m.canBeFriendly).map(({ id }) => id)).toEqual([
     'bubbly-slime',
     'kobold',
     'bleeb',
     'flack',
+    // 本作独自
+    ...bosses,
   ])
 })
 

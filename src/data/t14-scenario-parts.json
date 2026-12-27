@@ -6,9 +6,10 @@
       "request": "洞窟の最も深い所に、古い王の財宝が眠っているという。見つけ出して持ち帰れ",
       "fulfilled": "ついに財宝を見つけた！ 街へ持ち帰ろう",
       "treasure": "old-kings-treasure",
+      "boss": null,
       "sources": [
         {
-          "fields": ["name", "request", "fulfilled", "treasure"],
+          "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
         }
@@ -20,9 +21,10 @@
       "request": "姫がさらわれ、洞窟の最も深い所に囚われている。助け出して連れ帰れ",
       "fulfilled": "囚われていた姫を助け出した！ 街へ連れ帰ろう",
       "treasure": null,
+      "boss": null,
       "sources": [
         {
-          "fields": ["name", "request", "fulfilled", "treasure"],
+          "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
         }
@@ -34,11 +36,90 @@
       "request": "寺院の秘宝が盗まれ、洞窟の最も深い所に隠された。取り戻して持ち帰れ",
       "fulfilled": "盗まれた秘宝を取り戻した！ 街へ持ち帰ろう",
       "treasure": "temple-relic",
+      "boss": null,
       "sources": [
         {
-          "fields": ["name", "request", "fulfilled", "treasure"],
+          "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
+        }
+      ]
+    },
+    {
+      "id": "cave-beast",
+      "name": "洞窟の怪物を退治する",
+      "request": "洞窟の最も深い所に、騎士たちを一噛みで倒した怪物がいるという。見た目に惑わされず、退治せよ",
+      "fulfilled": "白い怪物は、二度と動かなくなった！ 街へ知らせに戻ろう",
+      "treasure": null,
+      "boss": {
+        "monster": "caerbannog-rabbit",
+        "letter": "R",
+        "minions": {
+          "monster": "vorpal-bunny",
+          "count": 4
+        },
+        "agility": 30,
+        "reachesBack": true,
+        "dodgePercent": 50,
+        "castsAbriel": false
+      },
+      "sources": [
+        {
+          "fields": ["name", "request", "fulfilled", "treasure", "boss"],
+          "kind": "new",
+          "note": "目的とボスは人間が決めた（2026-12-27、Issue #127）。文と名前は本作独自"
+        }
+      ]
+    },
+    {
+      "id": "stolen-amulet",
+      "name": "奪われた護符を奪い返す",
+      "request": "大魔道士が王家の護符を奪い、洞窟の最も深い所に立てこもった。倒して取り返せ",
+      "fulfilled": "大魔道士を倒し、護符を奪い返した！ 街へ持ち帰ろう",
+      "treasure": "royal-amulet",
+      "boss": {
+        "monster": "great-wizard",
+        "letter": "W",
+        "minions": {
+          "monster": "vampire",
+          "count": 2
+        },
+        "agility": 18,
+        "reachesBack": false,
+        "dodgePercent": 0,
+        "castsAbriel": true
+      },
+      "sources": [
+        {
+          "fields": ["name", "request", "fulfilled", "treasure", "boss"],
+          "kind": "new",
+          "note": "目的とボスは人間が決めた（2026-12-27、Issue #127）。文と名前は本作独自"
+        }
+      ]
+    },
+    {
+      "id": "ancient-dragon",
+      "name": "古竜を退治する",
+      "request": "洞窟の最も深い所で、村々を焼いた古竜が眠りから覚めた。再び飛び立つ前に退治せよ",
+      "fulfilled": "古竜を倒した！ 街へ知らせに戻ろう",
+      "treasure": null,
+      "boss": {
+        "monster": "ancient-dragon",
+        "letter": "D",
+        "minions": {
+          "monster": "wyvern",
+          "count": 3
+        },
+        "agility": 18,
+        "reachesBack": false,
+        "dodgePercent": 0,
+        "castsAbriel": true
+      },
+      "sources": [
+        {
+          "fields": ["name", "request", "fulfilled", "treasure", "boss"],
+          "kind": "new",
+          "note": "目的とボスは人間が決めた（2026-12-27、Issue #127）。文と名前は本作独自"
         }
       ]
     }
@@ -58,6 +139,17 @@
     {
       "id": "temple-relic",
       "name": "寺院の秘宝",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "royal-amulet",
+      "name": "王家の護符",
       "sources": [
         {
           "fields": ["name"],

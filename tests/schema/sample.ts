@@ -1,4 +1,3 @@
-import rules from '../../src/data/rules.json' with { type: 'json' }
 import type { Character, Floor, MonsterParty, SaveData } from '../../src/generated/save-data.ts'
 
 const position = () => ({ depth: 1, x: 1, y: 1 })
@@ -64,7 +63,7 @@ function boss(): MonsterParty {
     id: 199,
     x: 5,
     y: 1,
-    letter: rules.boss.letter,
+    letter: 'R',
     mode: 'IdleWandering',
     friendly: false,
     boss: true,

@@ -1,11 +1,11 @@
 import { charmChance } from './barriers.ts'
 import { inspectFrom } from './chest.ts'
 import { placeOf, type Cell, type Direction } from './cells.ts'
-import { changeParties, dropMasopic, isBossKind, shareXp } from './engagement.ts'
+import { changeParties, dropMasopic, bossTraits, isBossKind, shareXp } from './engagement.ts'
 import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
 import { calm, changeMonsters, fizzleFor, hasMember, wake, weakenFor, type MonstersView } from './pursuit.ts'
-import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
+import { chase, settleParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { affectGroup, type SpellRow } from './spellEffects.ts'
 import { attributeFor, castProblem, spendPoint } from './spells.ts'
@@ -112,7 +112,7 @@ export function hurl(
     hits.reduce((sum, { xp }) => sum + xp, 0),
   )
   const fallen = hits.flatMap(({ party, left }) => (left ? [] : [party]))
-  const cleared = fallen.length > 0 ? clearParties(shared.game, fallen, context) : accept(shared.game)
+  const cleared = settleParties(shared.game, fallen, context)
   const isNoticed = hits.some(({ party, left, isSeen }) => isSeen && hasNoticed(party, left))
   return accept(cleared.game, [
     ...paid.events,
@@ -170,7 +170,8 @@ function strike(game: Game, party: MonstersView, bolt: Bolt, context: Context): 
       return fizzleFor(group, (fizzled?.strength ?? 0) + casterLevel, rules.duration.shortTurns)
     }
     const isBoss = isBossKind(game, party.id, monsterId)
-    const aimed = { monsterParty: party.id, group, isBoss, casterLevel, casterAttribute, foe }
+    const dodgePercent = bossTraits(game, party.id, monsterId, context.tables)?.dodgePercent ?? 0
+    const aimed = { monsterParty: party.id, group, isBoss, dodgePercent, casterLevel, casterAttribute, foe }
     const result = affectGroup(aimed, effect, field.target === 'Foe' ? place : null, context)
     events.push(...result.events)
     xp += result.xp

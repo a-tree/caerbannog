@@ -26,7 +26,16 @@
       "type": "object",
       "description": "行動の順番。小さいほど先",
       "additionalProperties": false,
-      "required": ["memberSides", "agility", "memberMin", "memberMax", "monsterMin", "monsterMax", "sources"],
+      "required": [
+        "memberSides",
+        "agility",
+        "swiftFrom",
+        "memberMin",
+        "memberMax",
+        "monsterMin",
+        "monsterMax",
+        "sources"
+      ],
       "properties": {
         "memberSides": {
           "type": "integer",
@@ -81,6 +90,11 @@
         },
         "sources": {
           "$ref": "#/$defs/Sources"
+        },
+        "swiftFrom": {
+          "type": "integer",
+          "minimum": 19,
+          "description": "素早さがこれ以上のボスは、誰よりも先に動く（REQ-248）"
         }
       }
     },

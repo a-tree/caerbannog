@@ -3,6 +3,7 @@ import { resists } from './afflictions.ts'
 import { bestow, boonProblem, type Boon } from './boons.ts'
 import {
   changeLine,
+  areFoesImmune,
   dissolve,
   fizzleGroup,
   raise,
@@ -20,6 +21,7 @@ import {
   engaged,
   groupsOf,
   hasAlive,
+  bossTraits,
   isBossKind,
   withGroup,
   type FoeGroupView,
@@ -390,6 +392,7 @@ export function hurlAtFoes(
   caster: Caster,
   context: Context,
 ): Accepted {
+  if (areFoesImmune(game)) return accept(game, [{ type: 'ScreenHeld', barrier: 'FoeImmunity' }])
   // 場は、壁では防げない
   if (spell.effect.type === 'Fizzle') return affectFoes(game, views, spell, caster, context)
   const force = { level: caster.casterLevel, wear: spellLevelOf(spell.id, context.tables) }
@@ -427,7 +430,10 @@ function affectFoes(
     }
     const isBoss = isBossKind(current, monsterParty, found.monsterId)
     const isStripped = view.entry.stripped === true
-    const aimed = { monsterParty, group: found, isBoss, isStripped, casterLevel, casterAttribute, foe }
+    const dodgePercent = bossTraits(current, monsterParty, found.monsterId, context.tables)?.dodgePercent ?? 0
+    const aimed = {
+      ...{ monsterParty, group: found, isBoss, dodgePercent, isStripped, casterLevel, casterAttribute, foe },
+    }
     const result = affectGroup(aimed, effect, spell.target === 'Foe' ? place : null, context)
     current = withGroup(current, view, result.group)
     if (result.killed > 0) current = creditKill(current, monsterParty, result.xp)

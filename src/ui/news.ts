@@ -96,6 +96,10 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   FoesFelled: true,
   FoesHushed: true,
   ArmorPerfected: true,
+  DemonJoined: true,
+  BossArmored: true,
+  BossHealed: true,
+  MinionsRose: true,
   GrewYounger: false,
   Unbound: false,
   SpellLasts: true,
@@ -214,6 +218,7 @@ const AFFLICTIONS: Record<SpellStatus | 'Charmed' | 'Sapped', string> = {
 /** 魔法の壁と、呪文を妨げる場。順に、張られた、消えた */
 const BARRIERS: Record<BarrierName, { readonly raised: string; readonly gone: string }> = {
   PartyScreen: { raised: '魔法の壁がパーティを包んだ', gone: 'パーティの魔法の壁が消えた' },
+  FoeImmunity: { raised: '敵に、呪文が一切効かなくなった！', gone: '敵に、再び呪文が効くようになった' },
   FoeScreen: { raised: '魔法の壁が敵を包んだ', gone: '敵の魔法の壁が消えた' },
   PartyFizzle: {
     raised: '呪文を妨げる場がパーティを包んだ！',
@@ -370,7 +375,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'FoesFizzled':
       return `呪文を妨げる場が${targetName(event.foe)}を包んだ`
     case 'ScreenHeld':
-      return '魔法の壁が防いだ'
+      return event.barrier === 'FoeImmunity' ? '今の敵に、呪文は一切効かない' : '魔法の壁が防いだ'
     case 'SpellFizzled':
       return '呪文は場に妨げられ、かき消えた'
     case 'FoeDistracted':
@@ -524,6 +529,14 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${targetName(event.foe)}は、この戦いの間、動けなくなった`
     case 'ArmorPerfected':
       return `全員の AC が ${event.armorClass} になった（もっと良い者はそのまま）`
+    case 'DemonJoined':
+      return `${foeName(event.foe, game, tables)}が呼び出され、敵に加わった！`
+    case 'BossArmored':
+      return `${foeName(event.foe, game, tables)}の AC が ${event.armorClass} になった`
+    case 'BossHealed':
+      return `${foeName(event.foe, game, tables)}の HP が ${event.amount} 回復した`
+    case 'MinionsRose':
+      return `${foeName(event.foe, game, tables)}が ${event.count} 体、呼び戻された！`
     case 'FoesStripped':
       return `${targetName(event.foe)}は、呪文を無効にする力を失った`
     case 'GrewYounger':

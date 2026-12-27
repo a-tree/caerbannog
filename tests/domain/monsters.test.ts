@@ -137,26 +137,31 @@ describe('REQ-31: モンスターの配置', () => {
       expect({ friendly, boss }).toEqual({ friendly: false, boss: false })
     }
   })
-  test('強い徘徊者は、地下2階から、階ごとに決めた確率で1組だけ置く。必ず起きている', () => {
-    const { minDepth, percent } = rules.strongWanderer
-    expect({ minDepth, percent }).toEqual({ minDepth: 2, percent: 25 })
-    const floors = spread.flatMap((seed) => {
-      const scenario = withLetters(chain, seed)
-      return create(scenario, seed).floors.map(({ depth, monsters }) => {
-        const strong = monsters.filter(({ letter }) =>
-          scenario.letterMap.some((r) => r.depth === depth && r.letter === letter && r.strongWanderer),
-        )
-        return { depth, modes: strong.map(({ mode }) => mode) }
+  // 単独でも約3秒かかるので、ほかの検査と同時に動かしても時間切れにならないようにする
+  test(
+    '強い徘徊者は、地下2階から、階ごとに決めた確率で1組だけ置く。必ず起きている',
+    { timeout: 20_000 },
+    () => {
+      const { minDepth, percent } = rules.strongWanderer
+      expect({ minDepth, percent }).toEqual({ minDepth: 2, percent: 25 })
+      const floors = spread.flatMap((seed) => {
+        const scenario = withLetters(chain, seed)
+        return create(scenario, seed).floors.map(({ depth, monsters }) => {
+          const strong = monsters.filter(({ letter }) =>
+            scenario.letterMap.some((r) => r.depth === depth && r.letter === letter && r.strongWanderer),
+          )
+          return { depth, modes: strong.map(({ mode }) => mode) }
+        })
       })
-    })
-    expect(floors.filter(({ depth }) => depth === 1).flatMap(({ modes }) => modes)).toEqual([])
-    const below = floors.filter(({ depth }) => depth > 1)
-    expect(Math.max(...below.map(({ modes }) => modes.length))).toBe(1)
-    expect(new Set(below.flatMap(({ modes }) => modes))).toEqual(new Set(['IdleWandering']))
-    const share = below.filter(({ modes }) => modes.length > 0).length / below.length
-    expect(share).toBeGreaterThan(0.2)
-    expect(share).toBeLessThan(0.3)
-  })
+      expect(floors.filter(({ depth }) => depth === 1).flatMap(({ modes }) => modes)).toEqual([])
+      const below = floors.filter(({ depth }) => depth > 1)
+      expect(Math.max(...below.map(({ modes }) => modes.length))).toBe(1)
+      expect(new Set(below.flatMap(({ modes }) => modes))).toEqual(new Set(['IdleWandering']))
+      const share = below.filter(({ modes }) => modes.length > 0).length / below.length
+      expect(share).toBeGreaterThan(0.2)
+      expect(share).toBeLessThan(0.3)
+    },
+  )
   test('強い徘徊者は、ほかの組の後に、残った部屋から選んで置く', () => {
     const room = ['-------', '|.....|', '|.....|', '-------']
     const { dungeon } = draw(['----', '|<>|', '----'], ['-------', '|<...>|', '|.....|', ...room])

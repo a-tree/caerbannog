@@ -103,9 +103,12 @@ function actOne(
     canPass(floor, ready, to) &&
     leavesRoom(floor, ready, to) &&
     !(repelled && isCloser(floor, before, to, position))
+  // ボスは、目的の場所で待つ（REQ-243）
+  const { goalAt } = placeOf(game).dungeon
+  const home = before.boss && goalAt.depth === floor.depth ? goalAt : undefined
   const canMove = hasMember(before, ({ status }) => status === 'Ok')
   const moved = canMove
-    ? move(ready, floor, position, { isFree, repelled }, context)
+    ? move(ready, floor, position, { isFree, repelled, home }, context)
     : { party: ready, approaches: false }
   const isNear = before.mode === 'Hostile' || distance(moved.party, position) <= noticeDistance
   const sees = isNear && canSee(floor, moved.party, position, context.rules)
@@ -190,13 +193,15 @@ function isCloser(floor: FloorView, from: Cell, to: Cell, target: Cell): boolean
 interface Reach {
   readonly isFree: (to: Cell) => boolean
   readonly repelled: boolean
+  /** ボスが待つマス。ボスでなければ undefined */
+  readonly home: Cell | undefined
 }
 
 function move(
   before: MonstersView,
   floor: FloorView,
   position: Cell,
-  { isFree, repelled }: Reach,
+  { isFree, repelled, home }: Reach,
   { dice, rules }: Context,
 ): Moved {
   const sees = before.mode === 'Hostile' && canSee(floor, before, position, rules)
@@ -212,6 +217,10 @@ function move(
     return { party: isSameCell(moved, lastSeen) ? forget(moved) : moved, approaches }
   }
   if (sees) return { party, approaches: false }
+  if (party.boss && party.mode !== 'Hostile') {
+    const next = home && findRoute(floor, party, home, isFree)?.next
+    return { party: { ...party, ...next }, approaches: false }
+  }
   // 徘徊する。最後に見た場所に、着いたか、もう着けないなら、忘れる（REQ-77）
   const question = { kind: 'Wander', monsterParty: party.id } as const
   const { dx, dy } = dice.pick(question, Object.values(STEPS))

@@ -430,6 +430,28 @@ test('REQ-100, 217, 218: 召喚したモンスターのしたことを、敵と�
   ])
 })
 
+test('REQ-245, REQ-247: ボスの ABRIEL の結果を知らせる', () => {
+  const foe = { monsterId: 'orc', identified: true }
+  const events: GameEvent[] = [
+    { type: 'BarrierRaised', barrier: 'FoeImmunity' },
+    { type: 'ScreenHeld', barrier: 'FoeImmunity' },
+    { type: 'BarrierGone', barrier: 'FoeImmunity' },
+    { type: 'DemonJoined', foe },
+    { type: 'BossArmored', foe, armorClass: -10 },
+    { type: 'BossHealed', foe, amount: 7 },
+    { type: 'MinionsRose', foe, count: 2 },
+  ]
+  expect(newsOf(events, gameIn('Combat'), tables)).toEqual([
+    '敵に、呪文が一切効かなくなった！',
+    '今の敵に、呪文は一切効かない',
+    '敵に、再び呪文が効くようになった',
+    'オークが呼び出され、敵に加わった！',
+    'オークの AC が -10 になった',
+    'オークの HP が 7 回復した',
+    'オークが 2 体、呼び戻された！',
+  ])
+})
+
 test('REQ-219〜229: 妨害の呪文の結果を知らせる', () => {
   const texts = newsOf(
     [

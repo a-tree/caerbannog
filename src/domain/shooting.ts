@@ -6,7 +6,7 @@ import { definitionOf, memberOf, spendOne, withCharacters } from './equipment.ts
 import type { Game } from './game.ts'
 import { attackOf, memberHitChance } from './melee.ts'
 import { changeMonsters, wake } from './pursuit.ts'
-import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
+import { chase, fly, hasNoticed, settleParties, survivorsOf } from './ranged.ts'
 import { accept, reject, type Accepted, type Context, type Foe, type Rejected } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { seesInvisible, visibleMonsters } from './vision.ts'
@@ -74,7 +74,7 @@ export function shoot(
   const chasing = left && chase(changeMonsters(left, wake), position)
   const shot = changeParties(fired, (party) => (party.id === target.id ? chasing : party))
   const killed = hp === 0 ? shareXp(shot, row.xp) : accept(shot)
-  const fallen = chasing ? accept(killed.game) : clearParties(killed.game, [target], context)
+  const fallen = settleParties(killed.game, chasing ? [] : [target], context)
   const isNoticed = isSeen && hasNoticed(target, chasing)
   return accept(fallen.game, [
     { type: 'ShotHit', character, foe, damage, killed: hp === 0 && !beheaded },

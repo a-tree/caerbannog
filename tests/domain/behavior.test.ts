@@ -305,7 +305,7 @@ describe('REQ-79, REQ-80: 気づかれにくくする呪文', () => {
     change: Partial<MonsterParty> = {},
     boss = false,
   ): number | undefined => {
-    const target = foe(8, 3, { ...change, ...(boss && { boss: true, letter: rules.boss.letter }) })
+    const target = foe(8, 3, { ...change, ...(boss && { boss: true, letter: 'R' }) })
     const { game } = walkIn(
       HALL,
       (parts) => {

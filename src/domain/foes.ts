@@ -1,6 +1,7 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { resists } from './afflictions.ts'
 import { breathWearOf, testBarrier } from './barriers.ts'
+import { castBossWish, wantsBossWish } from './bossWish.ts'
 import { rollDice } from './dice.ts'
 import {
   changeParties,
@@ -27,7 +28,7 @@ import { loseHp } from './wipe.ts'
 export type FoeAction =
   | FoeSpellOrder
   | { readonly type: 'Breathe'; readonly element: Element }
-  | { readonly type: 'CallHelp' | 'RunAway' }
+  | { readonly type: 'BossWish' | 'CallHelp' | 'RunAway' }
 
 const aliveIn = ({ members }: MonstersView['groups'][number]): number =>
   members.filter(({ hp }) => hp > 0).length
@@ -42,6 +43,7 @@ export function chooseFoeAction(
 ): FoeAction | null {
   const { dice, tables } = context
   const { monsterParty, found } = view
+  if (wantsBossWish(game, view, index, context)) return { type: 'BossWish' }
   // 気が散っていると、呪文もブレスも仲間を呼ぶこともできない（REQ-225）
   const isDistracted = found.members[index]?.distracted !== undefined
   const spell = isDistracted ? null : chooseFoeSpell(game, view, index, context)
@@ -90,6 +92,8 @@ export function performFoeAction(
   switch (action.type) {
     case 'Cast':
       return castByFoe(game, target, index, action, context)
+    case 'BossWish':
+      return castBossWish(game, target, index, context)
     case 'Breathe':
       return breathe(game, foe, action.element, actor.hp, context)
     case 'CallHelp':

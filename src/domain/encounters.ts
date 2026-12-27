@@ -21,6 +21,7 @@ export function createLetterMap(
   { dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
 ): LetterAssignment[] {
   const { minDeeper, maxDeeper, formations: strongCount } = rules.strongWanderer
+  const bossLetters = new Set(tables.scenarioParts.goals.flatMap(({ boss }) => boss?.letter ?? []))
   const floors = Array.from({ length: floorCount }, (_, i) => {
     const tier = rowForDepth(tables.monsters.floors, i + 1, floorCount)
     return createFormations(tier, rules.monster.formations, tables, dice)
@@ -47,7 +48,7 @@ export function createLetterMap(
     )
     // ボスの文字は、編成に使わない（INV-13）
     const usable = (letters: readonly string[]) =>
-      letters.filter((letter) => letter !== rules.boss.letter).values()
+      letters.filter((letter) => !bossLetters.has(letter)).values()
     const letters = { small: usable(small), large: usable(large) }
     const assign = ({ isLarge, formation }: Sized, strongWanderer: boolean): LetterAssignment => {
       const { value: letter } = letters[isLarge ? 'large' : 'small'].next()

@@ -14,11 +14,11 @@ export const testParts: ScenarioParts = {
   goals: [
     {
       ...named('captive-princess', '姫を助ける'),
-      ...{ request: '姫の依頼', fulfilled: '姫を助けた', treasure: null },
+      ...{ request: '姫の依頼', fulfilled: '姫を助けた', treasure: null, boss: null },
     },
     {
       ...named('stolen-relic', '秘宝を取り戻す'),
-      ...{ request: '秘宝の依頼', fulfilled: '秘宝を見つけた', treasure: 'temple-relic' },
+      ...{ request: '秘宝の依頼', fulfilled: '秘宝を見つけた', treasure: 'temple-relic', boss: null },
     },
   ],
   treasures: [named('temple-relic', '寺院の秘宝')],

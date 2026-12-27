@@ -358,7 +358,7 @@ describe('移動画面の KATU（REQ-227）', () => {
     expect(floorOf(after).monsters[0]).toMatchObject({ friendly: false, mode: 'Hostile' })
   })
   test('ボスのいる組には、効かない', () => {
-    const { game } = walking({ boss: true, letter: rules.boss.letter })
+    const { game } = walking({ boss: true, letter: 'R' })
     const { game: after, events, asked } = perform(game, inField('katu'), {}, PLAIN)
     expect(askedFor(asked, 'FoeCharmed')).toEqual([])
     expect(floorOf(after).monsters[0]?.friendly).toBe(false)
