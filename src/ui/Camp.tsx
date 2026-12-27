@@ -11,6 +11,8 @@ import { Reorder, reorderItem } from './Reorder.tsx'
 import { CampSpells, CancelEffects } from './CampSpells.tsx'
 import type { TownProps } from './Town.tsx'
 import { TrailContext } from './trail.ts'
+import { warpTargets } from '../domain/warp.ts'
+import { RemoveWarps } from './WarpMenus.tsx'
 
 interface Props extends TownProps {
   readonly onScenario: () => void
@@ -18,7 +20,7 @@ interface Props extends TownProps {
   /** 移動画面のメッセージ */
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
-  /** 呪文で、別のマスに着いた */
+  /** 呪文か品で、別のマスに着いた */
   readonly onLand: () => void
 }
 
@@ -34,7 +36,7 @@ export function Camp(props: Props) {
   const leave = () => {
     onMessage(messageOf(session.dispatch({ type: 'LeaveCamp' })))
   }
-  /** 呪文で、キャンプを出た（REQ-98） */
+  /** 呪文か品で、キャンプを出た（REQ-97, 98） */
   const depart = (events: readonly GameEvent[], after: Game) => {
     trail.clear()
     if (after.mode === 'Town') {
@@ -70,6 +72,10 @@ export function Camp(props: Props) {
             ...EFFECTS,
             disabled: game.party.activeEffects.length === 0 ? '有効な効果はありません' : undefined,
           },
+          {
+            ...WARPS,
+            disabled: warpTargets(game).length === 0 ? 'MALOR の行き先はありません' : undefined,
+          },
           reorderItem(game.party.members),
           SCENARIO,
           SYSTEM,
@@ -95,7 +101,7 @@ export function Camp(props: Props) {
 }
 
 /** キャンプから開く画面 */
-const SCREENS = { Members, Reorder, Spells: CampSpells, Effects: CancelEffects }
+const SCREENS = { Members, Reorder, Spells: CampSpells, Effects: CancelEffects, Warps: RemoveWarps }
 
 const MEMBERS: MenuItem<'Members'> = {
   id: 'Members',
@@ -104,6 +110,7 @@ const MEMBERS: MenuItem<'Members'> = {
 }
 const SPELLS: MenuItem<'Spells'> = { id: 'Spells', key: 'z', label: '呪文を唱える' }
 const EFFECTS: MenuItem<'Effects'> = { id: 'Effects', key: 'e', label: '呪文の効果を消す' }
+const WARPS: MenuItem<'Warps'> = { id: 'Warps', key: 'w', label: 'MALOR の行き先を消す' }
 const SCENARIO: MenuItem<'scenario'> = { id: 'scenario', key: 'n', label: 'シナリオ' }
 const SYSTEM: MenuItem<'system'> = { id: 'system', key: 's', label: 'システム' }
 const LEAVE: MenuItem<'leave'> = { id: 'leave', key: 'q', label: 'キャンプをたたむ', goesBack: true }

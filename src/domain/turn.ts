@@ -23,12 +23,19 @@ import { executeScenario, type ScenarioCommand } from './scenario.ts'
 import { search } from './search.ts'
 import { shoot, type ShootCommand } from './shooting.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
-import { executeCampSpell, type CampSpellCommand } from './spells.ts'
+import { executeCampSpell, type CampSpellCommand, type Released } from './spells.ts'
 import { executeTemple, type TempleCommand } from './temple.ts'
 import { unlockDoor, type UnlockCommand } from './unlock.ts'
 import { useInField, useItem, type FieldItemCommand, type UseItemCommand } from './itemUse.ts'
 import { recordSeen, visibleMonsters } from './vision.ts'
-import { answerWarpChoice, hasFreeSlot, registerWarp, type WarpCommand } from './warp.ts'
+import {
+  answerWarpChoice,
+  executeMarker,
+  hasFreeSlot,
+  registerWarp,
+  type MarkerCommand,
+  type WarpCommand,
+} from './warp.ts'
 import { changeHpOverTurn, wipeOut } from './wipe.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
@@ -52,6 +59,7 @@ export type Command =
   | MovementCommand
   | ScenarioCommand
   | WarpCommand
+  | MarkerCommand
   | RosterCommand
   | CreationCommand
   | ShopCommand
@@ -174,19 +182,26 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       return executeEquipment(game, command, context)
     case 'UseItem':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
-      return useItem(game, command, game.mode, context)
+      return finish(game, useItem(game, command, game.mode, context), context)
     case 'ReorderParty':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return reorder(game, command)
     case 'CastInCamp':
     case 'CancelEffect': {
       if (game.mode !== 'Camp') return reject('WrongMode')
-      const released = executeCampSpell(game, command, context)
-      if (released.type === 'Rejected') return released
-      const result = followThrough(released, context)
-      return 'next' in result ? leaveCampBySpell(deadMembers(game), result, context) : result
+      return finish(game, executeCampSpell(game, command, context), context)
     }
+    case 'PlaceMarker':
+    case 'RemoveWarp':
+      return game.mode === 'Camp' ? executeMarker(game, command, context) : reject('WrongMode')
   }
+}
+
+/** 呪文か品でパーティが移るなら、続けて移し、キャンプを出る。before は、操作の前の状態 */
+function finish(before: Game, released: Released | Rejected, context: Context): Accepted | Rejected {
+  if (released.type === 'Rejected') return released
+  const result = followThrough(released, context)
+  return 'next' in result ? leaveCampBySpell(deadMembers(before), result, context) : result
 }
 
 function answerFriendly(
@@ -276,7 +291,7 @@ function settle(deadBefore: readonly number[], { game, events, next }: Arrival, 
   return accept({ ...ended.game, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, told)
 }
 
-/** キャンプの呪文で着いた後を片付ける。turn は進まず、モンスターも行動しない */
+/** キャンプの呪文か品で着いた後を片付ける。turn は進まず、モンスターも行動しない */
 function leaveCampBySpell(
   deadBefore: readonly number[],
   { game, events, next }: Arrival,

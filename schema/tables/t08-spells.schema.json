@@ -183,15 +183,20 @@
                 "type": "object",
                 "description": "パーティを、今いる階の別の場所へ移す。戦闘中なら抜ける（REQ-98, 138）。行き先は、生きて街に戻れる所に限る（REQ-163）",
                 "additionalProperties": false,
-                "required": ["type", "to"],
+                "required": ["type", "inCombat", "inCamp"],
                 "properties": {
                   "type": {
                     "const": "Relocate"
                   },
-                  "to": {
+                  "inCombat": {
                     "type": "string",
                     "enum": ["RandomCell", "ReturnPoint"],
-                    "description": "無作為な空きマスか、最も近い帰還手段"
+                    "description": "戦闘での行き先。無作為な空きマスか、最も近い帰還手段"
+                  },
+                  "inCamp": {
+                    "type": "string",
+                    "enum": ["ChosenWarp", "ReturnPoint"],
+                    "description": "キャンプでの行き先。目印と登録済みのワープ先から選んだものか、最も近い帰還手段"
                   }
                 }
               },

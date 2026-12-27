@@ -1321,25 +1321,26 @@
     },
     {
       "id": "malor",
-      "usableIn": ["Combat"],
+      "usableIn": ["Combat", "Camp"],
       "target": "Party",
       "field": null,
       "duration": "Instant",
       "effect": {
         "type": "Relocate",
-        "to": "RandomCell"
+        "inCombat": "RandomCell",
+        "inCamp": "ChosenWarp"
       },
-      "summary": "同じ階のどこかへ飛び、戦闘から抜ける",
+      "summary": "戦闘では同じ階のどこかへ、キャンプでは選んだ行き先へ飛ぶ",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],
           "kind": "new",
-          "note": "REQ-138。キャンプで行き先を選ぶ使い方（REQ-97）は、目印と一緒に作る（Issue #11）"
+          "note": "REQ-97, 138"
         },
         {
           "fields": ["effect"],
           "kind": "new",
-          "note": "REQ-138, 163。戦闘中に無作為な場所へ飛ぶのは原典と同じだが、生きて街に戻れる所に限る"
+          "note": "REQ-97, 138, 163。戦闘中に無作為な場所へ飛ぶのは原典と同じだが、生きて街に戻れる所に限る。キャンプでは、座標ではなく、目印とワープ先から選ぶ"
         },
         {
           "fields": ["summary"],
@@ -2517,7 +2518,8 @@
       "duration": "Instant",
       "effect": {
         "type": "Relocate",
-        "to": "ReturnPoint"
+        "inCombat": "ReturnPoint",
+        "inCamp": "ReturnPoint"
       },
       "summary": "この階の、最も近い上り階段か街へのワープ地点へ移る",
       "sources": [

@@ -273,6 +273,16 @@ const ACTIONS: Record<string, Run> = {
     const step = run({ ...before, roster }, { type: 'CastInCamp', character, spell }, firstLevel)
     return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
   },
+  placeMarker: ({ game }, after) => {
+    const [character] = only(
+      [...after.game.roster].filter(([id, c]) => c.markers !== game.roster.get(id)?.markers),
+    )
+    const before = toGame(game)
+    const { inventory } = only(before.roster.filter(({ id }) => id === character))
+    const entry = inventory.find(({ item }) => item.definitionId === 'marker')
+    if (!entry) throw new Error('目印を持っていない')
+    return run(before, { type: 'PlaceMarker', character, item: entry.item.id })
+  },
   castLoktofeitInCamp: ({ game }, after) =>
     castKnowing('loktofeit', game, after, (character) => ({
       ...{ type: 'CastInCamp', character, spell: 'loktofeit' },
@@ -643,7 +653,6 @@ function isIncomparable({ game }: ModelState, { game: next, picks }: ModelState)
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
   8: ['move', 'restAndAmbush'],
-  11: ['placeMarker'],
 }
 
 const without = (all: readonly number[], removed: readonly number[]) =>
@@ -735,10 +744,10 @@ const UNTRACED = [
   ...['roundWithoutCommand', 'rejectTactic', 'cancelEffect'],
   'rejectRangedAttack',
   'rejectCastSpell',
-  // まだ作っていない（Issue #11）
-  ...['rejectPlaceMarker', 'removeMarker', 'removeWarp'],
-  ...['rejectRemoveWarp', 'castMalorInCamp', 'rejectCastMalor', 'castAbriel'],
-  'rejectCastAbriel',
+  ...['rejectPlaceMarker', 'removeMarker', 'removeWarp', 'rejectRemoveWarp'],
+  ...['castMalorInCamp', 'rejectCastMalor'],
+  // モデルではキャンプで、実装では戦闘中だけ唱える
+  ...['castAbriel', 'rejectCastAbriel'],
 ]
 /** 操作でない action。ほかの action を組み合わせるものと、開始の状態 */
 const isHelper = (action: string) =>
@@ -838,7 +847,7 @@ describe('モデルと同じ結果になる', () => {
       const comparable = (g: Game) => countItems(simplifyCombat(forgetUnmodeled(g), old, isWon))
       expect(forgetItemIds(comparable(game))).toEqual(forgetItemIds(comparable(toGame(after.game))))
       if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
-    } else if (after.action === 'buyItem') {
+    } else if (['buyItem', 'placeMarker'].includes(after.action)) {
       expect(countItems(game)).toEqual(countItems(toGame(after.game)))
     } else {
       const old = toGame(before.game)

@@ -112,8 +112,9 @@
 抜ける呪文（[relocation.ts](../../src/domain/relocation.ts)。T-08 の `Relocate`）:
 
 - 唱えた者の番で戦闘が終わり、残りの者と敵は、そのラウンドに行動しない。続けて `MonsterTurn` へ進む。逃走と同じ `escapeCombat` を通り、敵は1ターン動けない（REQ-214）
-- MALOR の行き先は、テレポーターの罠と同じ関数で選ぶ（ドアと、テレポーターのマスを除く）。LOKTOFEIT の行き先の近さは、壁を無視したマスの数で比べ、同じなら左、次に上を選ぶ
+- 戦闘中の MALOR の行き先は、テレポーターの罠と同じ関数で選ぶ（ドアと、テレポーターのマスを除く）。LOKTOFEIT の行き先の近さは、壁を無視したマスの数で比べ、同じなら左、次に上を選ぶ
 - 着いたマスの罠などで全滅したら、ラウンドの初めに死亡していた者だけが、死亡したまま街に戻る（REQ-110）
+- キャンプの MALOR の行き先は、設置済みの目印と登録済みのワープ先から選ぶ（[destination.ts](../../src/domain/destination.ts)）。生きて街に戻れない所と、区画がモンスターで埋まっている所は選べない（REQ-240）。別の階へ移るときは、階段と同じく元の階の追跡をやめさせる
 - キャンプで唱えたら、turn も `MonsterTurn` も進めずに、移動画面に出る
 
 移動画面で唱える:
@@ -200,4 +201,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。キャンプの MALOR、ボスが唱える ABRIEL（REQ-142）など。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。ボスが唱える ABRIEL（REQ-142）など。

@@ -10,7 +10,7 @@ import { addMember, noDice, noDungeon, queuedDice, rules } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
-// 呪文でパーティを移す LOKTOFEIT と、戦闘中の MALOR（Issue #97）
+// 呪文でパーティを移す LOKTOFEIT と、戦闘中の MALOR（Issue #97）。キャンプの MALOR は markers.test.ts
 
 const points = (left: number) => Array.from({ length: 7 }, () => left)
 const CASTER: Partial<Character> = {
@@ -156,10 +156,9 @@ describe('REQ-98: キャンプの LOKTOFEIT', () => {
     ])
     expect(after.party.position).toEqual(spot(9, 1))
   })
-  test('REQ-101: 唱えられなければ拒否する。MALOR は、キャンプではまだ使えない', () => {
+  test('REQ-101: 唱えられなければ拒否する', () => {
     const silenced = camp(ROOM, ({ first }) => (first.silenced = true), PLAIN)
     expectRejected(silenced, RETURN, 'Silenced')
-    expectRejected(camp(ROOM, undefined, PLAIN), { ...RETURN, spell: 'malor' }, 'NotUsableHere')
   })
 })
 

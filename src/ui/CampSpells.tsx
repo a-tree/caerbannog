@@ -4,6 +4,8 @@ import type { Game } from '../domain/game.ts'
 import { revivalOf } from '../domain/spells.ts'
 import { rowOf } from '../domain/tables.ts'
 import type { Command, GameEvent } from '../domain/turn.ts'
+import { choosesWarp } from '../domain/destination.ts'
+import { warpTargets, type WarpTarget } from '../domain/warp.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import { disabledBy, messageOf } from './messages.ts'
 import { newsOf } from './news.ts'
@@ -18,6 +20,7 @@ import {
 } from './spellMenu.ts'
 import { SpellPicker } from './SpellPicker.tsx'
 import type { TownProps } from './Town.tsx'
+import { DestinationPicker } from './WarpMenus.tsx'
 
 interface Props extends TownProps {
   readonly onClose: () => void
@@ -35,12 +38,14 @@ interface OnAlly {
 type Place =
   | SpellStep
   | ({ readonly at: 'Ally' } & OnAlly)
+  /** 行き先を選ぶ呪文（MALOR） */
+  | ({ readonly at: 'Destination' } & OnAlly)
   /** 恩恵を選ぶ呪文 */
   | ({ readonly at: 'Boon'; readonly ally: number } & OnAlly)
   /** 蘇生は、失敗すると元に戻せないので確かめる */
   | ({ readonly at: 'Confirm'; readonly ally: number } & OnAlly)
 
-/** キャンプで呪文を唱える（REQ-49）。唱える者 → レベル → 呪文 → 相手 の順に選ぶ。蘇生なら続けて確認し、IHALON なら恩恵を選ぶ */
+/** キャンプで呪文を唱える（REQ-49）。唱える者 → レベル → 呪文 → 相手 の順に選ぶ。蘇生なら続けて確認し、IHALON なら恩恵を選ぶ。MALOR は、相手の代わりに行き先を選ぶ */
 export function CampSpells({ game, session, tables, onMessage, onClose, onDepart }: SpellProps) {
   const [place, setPlace] = useState<Place>({ at: 'Who' })
   const go = (next: Place) => {
@@ -55,15 +60,18 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
     else if (after && after.mode !== 'Camp') onDepart(events, after)
     else if (after) onMessage(newsOf(events, after, tables).join('。'))
   }
-  if (place.at !== 'Ally' && place.at !== 'Boon' && place.at !== 'Confirm') {
+  if (place.at === 'Who' || place.at === 'Level' || place.at === 'Spell') {
     return (
       <SpellPicker
         place="Camp"
         step={place}
         onStep={go}
         onPick={({ caster, spell }) => {
-          if (rowOf(tables.spells.spells, spell).target === 'Ally')
-            go({ at: 'Ally', caster, page: pageOf(spell, tables), spell })
+          const { target, effect } = rowOf(tables.spells.spells, spell)
+          const page = pageOf(spell, tables)
+          if (target === 'Ally') go({ at: 'Ally', caster, page, spell })
+          else if (choosesWarp(effect) && warpTargets(game).length > 0)
+            go({ at: 'Destination', caster, page, spell })
           else cast({ type: 'CastInCamp', character: caster, spell })
         }}
         {...{ game, tables, onClose, onMessage }}
@@ -82,6 +90,24 @@ export function CampSpells({ game, session, tables, onMessage, onClose, onDepart
     boonItems(rosterOf(game, Number(ally)), tables, (boon) => session.check(castOn(ally, boon)))
   const { name, school, level } = rowOf(tables.spellLearning.spells, spell)
   const left = `（残り ${person.mp[school][level - 1] ?? 0}）`
+  if (place.at === 'Destination') {
+    const castTo = (destination: WarpTarget): Command => ({
+      ...{ type: 'CastInCamp', character: caster, spell, destination },
+    })
+    return (
+      <DestinationPicker
+        title={`${person.name}: ${name} でどこへ飛びますか？${left}`}
+        problemOf={(target) => session.check(castTo(target))}
+        onPick={(target) => {
+          cast(castTo(target))
+        }}
+        onBack={() => {
+          go({ at: 'Spell', caster, page })
+        }}
+        {...{ game, tables, onMessage }}
+      />
+    )
+  }
   if (place.at === 'Boon') {
     const ally = String(place.ally)
     const boons = boonsOf(ally)
