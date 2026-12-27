@@ -6,11 +6,13 @@ import { attackOf } from '../domain/melee.ts'
 import { isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/skills.ts'
-import { spellsFor, voiceProblem } from '../domain/spells.ts'
+import { levelProblem, spellsFor, voiceProblem } from '../domain/spells.ts'
 import { summonedGroup, summonProblem } from '../domain/summoning.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
+import { hasPatient, type WishName } from '../domain/wishes.ts'
 import type { Command } from '../domain/turn.ts'
 import { usableItems } from './itemMenu.ts'
+import { listKey } from './labels.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 import { spellItems } from './spellMenu.ts'
@@ -67,13 +69,37 @@ function groupLabel(group: ReturnType<typeof groupsOf>[number]['found'], game: G
   ].join('')
   return `${group.members.length} ${foeName(group, game, tables)} (${able})${hindered}`
 }
-/** 戦闘で唱える呪文の選択肢。前に呼び出した組が残っていれば、召喚を選べなくする（REQ-216） */
+/** 戦闘で唱える呪文の選択肢。前に呼び出した組が残っていれば召喚を（REQ-216）、レベル1なら願いを（REQ-233）選べなくする */
 export const combatSpellItems = (game: Game, caster: Member, page: string, tables: Tables): MenuItem[] =>
   spellItems(caster, 'Combat', page, tables).map((item) => {
     const row = rowOf(tables.spells.spells, item.id)
-    if (item.disabled !== undefined || row.effect.type !== 'Summon') return item
-    return { ...item, disabled: disabledBy(summonProblem(game)) }
+    if (item.disabled !== undefined) return item
+    const problem = row.effect.type === 'Summon' ? summonProblem(game) : levelProblem(caster, item.id, tables)
+    return { ...item, disabled: disabledBy(problem) }
   })
+
+const hintOf = (game: Game, wish: WishName): string =>
+  (wish === 'HealAll' || wish === 'CureAll' || wish === 'RaiseAll') && !hasPatient(game, wish)
+    ? '（今は、効く相手がいない）'
+    : ''
+const WISHES: Record<WishName, string> = {
+  HealAll: '死者を除く全員の HP を全快させる',
+  CureAll: '死者を除く全員の、毒や麻痺などを治す',
+  SilenceFoes: '全ての敵を、戦闘が終わるまで黙らせる',
+  StripImmunity: '全ての敵の、呪文を無効にする力をなくす',
+  Shield: '全員の AC を戦闘の間だけ良くする',
+  SlayGroup: '敵の1グループを滅ぼす',
+  RaiseAll: '死者と灰になった者を生き返らせる',
+  FellFoes: '全ての敵を行動できなくする',
+  SummonDemon: '最も強い悪魔を呼び出す',
+  PerfectArmor: '全員の AC を最良にする',
+}
+/** 唱える者が選ぶ願い（REQ-234）。選ばない呪文なら undefined。癒やす相手がいなくても、順番までに変わることがあるので、選べるままにして知らせる。敵に効かないことは、正体が分かってしまうので知らせない */
+export function wishItems(game: Game, spell: string, tables: Tables): MenuItem<WishName>[] | undefined {
+  const { effect } = rowOf(tables.spells.spells, spell)
+  if (effect.type !== 'Wish' || !effect.chosen) return undefined
+  return effect.wishes.map((id, i) => ({ id, key: listKey(i), label: `${WISHES[id]}${hintOf(game, id)}` }))
+}
 
 export type Orders = Extract<CombatCommand, { type: 'ResolveRound' }>['actions']
 type Member = Game['roster'][number]
@@ -187,12 +213,13 @@ export function orderLines(game: Game, orders: Orders, tables: Tables): string[]
           : ACTION_NAMES[action.type]
     if ('ally' in action) return `${name} → ${nameOf(action.ally)}`
     if (action.type === 'Defend' || action.type === 'Hide') return name
-    if (!action.target) return name
+    const wish = action.type === 'Cast' && action.wish ? `（${WISHES[action.wish]}）` : ''
+    if (!action.target) return `${name}${wish}`
     const { monsterParty, group } = action.target
     const index = groups.findIndex(
       ({ target }) => target.monsterParty === monsterParty && target.group === group,
     )
-    return groups.length > 1 ? `${name} → ${index + 1}` : name
+    return groups.length > 1 ? `${name}${wish} → ${index + 1}` : `${name}${wish}`
   }
   return orders.map(({ character, action }) => `${nameOf(character)}: ${textOf(character, action)}`)
 }

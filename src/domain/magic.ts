@@ -11,11 +11,14 @@ export const noPoints = (): SpellPoints => ({
 
 type Caster = DeepReadonly<Pick<Character, 'class' | 'level' | 'knownSpells' | 'abrielUnlocked'>>
 
+/** 唱えられる呪文。使えるようになった ABRIEL も数える（REQ-141） */
+export const knownBy = ({ knownSpells, abrielUnlocked }: Pick<Caster, 'knownSpells' | 'abrielUnlocked'>) =>
+  new Set([...knownSpells, ...(abrielUnlocked ? ['abriel'] : [])])
+
 /** MP の上限（docs/design/town-rules.md）。T-07 の式の値と、覚えている呪文の数の、大きい方 */
 export function maxPoints(caster: Caster, { spellLearning }: Tables): SpellPoints {
   const { spells, growth, learning } = spellLearning
-  // 使えるようになった ABRIEL も数える（REQ-141）
-  const known = new Set([...caster.knownSpells, ...(caster.abrielUnlocked ? ['abriel'] : [])])
+  const known = knownBy(caster)
   const pointsOf = (school: 'Mage' | 'Priest') => {
     const row = growth.find((g) => g.class === caster.class && g.school === school)
     return SPELL_LEVELS.map((level) => {

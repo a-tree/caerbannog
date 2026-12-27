@@ -24,9 +24,10 @@ import {
   type FoeGroupView,
   type Target,
 } from './engagement.ts'
-import { armorClass, memberOf, withCharacters } from './equipment.ts'
+import { memberOf, withCharacters } from './equipment.ts'
 import type { Game, LinedGroup } from './game.ts'
-import { attackOf } from './melee.ts'
+import { knownBy } from './magic.ts'
+import { changeMembersAc, hasten, withEffect } from './memberEffects.ts'
 import { isDead, membersInOrder } from './party.ts'
 import { resistChance, spellResistChance } from './resistance.ts'
 import {
@@ -42,11 +43,12 @@ import {
 } from './result.ts'
 import { refocus } from './pursuit.ts'
 import { expose, isHidden } from './skills.ts'
-import { affectGroup, halve, type Effect, type SpellRow } from './spellEffects.ts'
+import { affectGroup, halve, spellOf, type Effect, type SpellRow } from './spellEffects.ts'
 import { summon, summonProblem } from './summoning.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { mapFloor } from './vision.ts'
 import { loseHp } from './wipe.ts'
+import { canWish, grantWish, payLevel, wishesFor, wishProblem, type WishName } from './wishes.ts'
 
 // 戦闘とキャンプで唱える呪文（REQ-49, 93, 101, 146）。効果は T-08、式は docs/design/combat.md。移動画面のものは fieldSpells.ts
 
@@ -64,13 +66,11 @@ export interface SpellOrder extends Aim {
 export interface Aim {
   readonly target?: Target
   readonly ally?: number
+  /** 選んだ願い（MAHAMAN だけ） */
+  readonly wish?: WishName
 }
 
 // --- 唱えられるか ---------------------------------------------------------------
-
-/** T-08 の行。まだ効果が決まっていない呪文なら undefined */
-export const spellOf = (spell: string, { spells }: Tables): SpellRow | undefined =>
-  spells.spells.find(({ id }) => id === spell)
 
 /** 残りの MP */
 export function pointsFor({ mp }: Member, spell: string, { spellLearning }: Tables): number {
@@ -79,9 +79,9 @@ export function pointsFor({ mp }: Member, spell: string, { spellLearning }: Tabl
 }
 
 /** 覚えていて、その場面で使える呪文。T-07 の順 */
-export const spellsFor = ({ knownSpells }: Member, place: SpellPlace, tables: Tables): readonly SpellRow[] =>
+export const spellsFor = (member: Member, place: SpellPlace, tables: Tables): readonly SpellRow[] =>
   tables.spellLearning.spells.flatMap(({ id }) => {
-    const row = knownSpells.includes(id) ? spellOf(id, tables) : undefined
+    const row = knownBy(member).has(id) ? spellOf(id, tables) : undefined
     return row?.usableIn.includes(place) ? [row] : []
   })
 
@@ -92,7 +92,7 @@ export function castProblem(
   place: SpellPlace,
   { tables }: Pick<Context, 'tables'>,
 ): 'SpellUnknown' | 'NotUsableHere' | 'Silenced' | 'NoPoints' | null {
-  if (!member.knownSpells.includes(spell)) return 'SpellUnknown'
+  if (!knownBy(member).has(spell)) return 'SpellUnknown'
   if (!spellsFor(member, place, tables).some(({ id }) => id === spell)) return 'NotUsableHere'
   if (member.silenced) return 'Silenced'
   return pointsFor(member, spell, tables) === 0 ? 'NoPoints' : null
@@ -112,17 +112,23 @@ export function orderProblem(
   return (
     castProblem(member, order.spell, 'Combat', context) ??
     voiceProblem(game, member) ??
+    levelProblem(member, order.spell, context.tables) ??
     aimProblem(game, rowOf(context.tables.spells.spells, order.spell), order)
   )
 }
+
+/** 願いの代償を払えない理由（REQ-233） */
+export const levelProblem = (member: Member, spell: string, tables: Tables): 'LevelTooLow' | null =>
+  spellOf(spell, tables)?.effect.type === 'Wish' && !canWish(member) ? 'LevelTooLow' : null
 
 /** 選んだ相手に、その呪文をかけられない理由 */
 export function aimProblem(
   game: Game,
   { target: scope, effect }: SpellRow,
-  { target, ally }: Aim,
-): 'NoTarget' | 'AlreadySummoned' | AllyProblem | null {
+  { target, ally, wish }: Aim,
+): 'NoTarget' | 'NoWish' | 'AlreadySummoned' | AllyProblem | null {
   if (effect.type === 'Summon') return summonProblem(game)
+  if (effect.type === 'Wish') return wishProblem(game, effect, wish, target)
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
   return scope === 'Ally' ? allyProblem(game, ally, effect) : null
 }
@@ -138,66 +144,6 @@ function allyProblem(game: Game, ally: number | undefined, effect: SpellRow['eff
 
 const groupAt = (game: Game, { monsterParty, group }: Target): FoeGroupView | undefined =>
   groupsOf(game).find((other) => other.monsterParty === monsterParty && other.group === group)
-
-// --- AC ------------------------------------------------------------------------
-
-/** 呪文も含めた、今の AC */
-export function currentArmorClass(game: Game, member: Member, tables: Tables): number {
-  const inCombat = (game.combat?.acChanges ?? [])
-    .filter(({ character }) => character === member.id)
-    .reduce((sum, { change }) => sum + change, 0)
-  // 続く効果は、パーティの全員に効く
-  const lasting = !game.party.members.includes(member.id)
-    ? 0
-    : game.party.activeEffects.reduce((sum, { spell }) => {
-        const effect = spellOf(spell, tables)?.effect
-        return sum + (effect?.type === 'Lasting' ? effect.armorClass : 0)
-      }, 0)
-  return armorClass(member, tables) + inCombat + lasting
-}
-
-/** 呪文も含めた、今の打撃の回数 */
-export function currentAttacks(game: Game, member: Member, tables: Tables): number {
-  const extra = combatOf(game).hasted.filter((id) => id === member.id).length
-  return Math.min(tables.classAbilities.limits.maxAttacks, attackOf(member, tables).attacks + extra)
-}
-
-/** 戦闘の間、効いている呪文を覚える */
-function withEffect(game: Game, spell: string): Game {
-  const combat = combatOf(game)
-  if (combat.effects.includes(spell)) return game
-  return { ...game, combat: { ...combat, effects: [...combat.effects, spell] } }
-}
-
-/** 戦闘の間の AC の増減を加える */
-function changeMembersAc(game: Game, members: readonly Member[], spell: string, change: number): Accepted {
-  const combat = combatOf(game)
-  const characters = members.map(({ id }) => id)
-  const acChanges = [...combat.acChanges, ...characters.map((character) => ({ character, change }))]
-  return accept(withEffect({ ...game, combat: { ...combat, acChanges } }, spell), [
-    { type: 'MembersAcChanged', characters, change },
-  ])
-}
-
-/** 戦闘の間、打撃の回数を増やす。上限に達している者は、AC だけが変わる */
-function hasten(
-  game: Game,
-  members: readonly Member[],
-  spell: string,
-  { attacks, armorClass: change }: Effect<'Haste'>,
-  tables: Tables,
-): Accepted {
-  const changed = changeMembersAc(game, members, spell, change)
-  const { maxAttacks } = tables.classAbilities.limits
-  const characters = members.flatMap((m) => (currentAttacks(game, m, tables) < maxAttacks ? [m.id] : []))
-  if (characters.length === 0) return changed
-  const added = characters.flatMap((id) => Array.from({ length: attacks }, () => id))
-  const combat = combatOf(changed.game)
-  return accept({ ...changed.game, combat: { ...combat, hasted: [...combat.hasted, ...added] } }, [
-    ...changed.events,
-    { type: 'Hastened', characters, attacks },
-  ])
-}
 
 // --- 味方が唱える ----------------------------------------------------------------
 
@@ -249,6 +195,7 @@ export function release(
   // 同じラウンドに、先に呼び出された
   if (row.effect.type === 'Summon' && summonProblem(game))
     return accept(game, [{ type: 'GateClosed', character: id }])
+  if (row.effect.type === 'Wish') return makeWish(game, id, row.id, row.effect, aim, pay, context)
   const foes = foesAimedAt(game, row, aim.target)
   const isAimedAtFoes = row.target === 'Foe' || row.target === 'FoeGroup' || row.target === 'AllFoes'
   if (isAimedAtFoes && foes.length === 0) return accept(game, [{ type: 'TargetGone', character: id }])
@@ -270,6 +217,34 @@ export function release(
   const isDone = row.effect.type === 'Dissolve' && paid.events.some(({ type }) => type === 'BarrierGone')
   const told = isDone ? result.events.filter(({ type }) => type !== 'SpellFailed') : result.events
   return accept(result.game, [...paid.events, ...told])
+}
+
+/** 願いを1つ起こし、レベルを下げる（REQ-232〜234）。叶えられる願いがなければ、何も払わない */
+function makeWish(
+  game: Game,
+  id: number,
+  spell: string,
+  effect: Effect<'Wish'>,
+  aim: Aim,
+  pay: () => Payment,
+  context: Context,
+): Accepted {
+  const member = memberOf(game, id)
+  if (!member) return accept(game)
+  // 順番の前に、敵にレベルを下げられた
+  if (!canWish(member)) return accept(game, [{ type: 'WishUnspoken', character: id, cause: 'LevelTooLow' }])
+  if (effect.chosen && wishProblem(game, effect, aim.wish, aim.target) === 'NoTarget')
+    return accept(game, [{ type: 'TargetGone', character: id }])
+  const wishes = wishesFor(game, effect, aim, context)
+  if (wishes.length === 0)
+    return accept(game, [{ type: 'WishUnspoken', character: id, cause: 'NothingToGrant' }])
+  const paid = pay()
+  if (paid.fizzled) return paid
+  const wish = (effect.chosen ? aim.wish : undefined) ?? context.dice.pick({ kind: 'WishGranted' }, wishes)
+  const target = effect.chosen ? aim.target : undefined
+  const granted = grantWish(paid.game, { character: id, spell }, wish, target, context)
+  const spent = payLevel(granted.game, id, context)
+  return accept(spent.game, [...paid.events, ...granted.events, ...spent.events])
 }
 
 export function spendPoint(game: Game, member: Member, spell: string, { spellLearning }: Tables): Game {
@@ -432,7 +407,8 @@ function affectFoes(
       continue
     }
     const isBoss = isBossKind(current, monsterParty, found.monsterId)
-    const aimed = { monsterParty, group: found, isBoss, casterLevel, foe }
+    const isStripped = view.entry.stripped === true
+    const aimed = { monsterParty, group: found, isBoss, isStripped, casterLevel, foe }
     const result = affectGroup(aimed, effect, spell.target === 'Foe' ? place : null, context)
     current = withGroup(current, view, result.group)
     if (result.killed > 0) current = creditKill(current, monsterParty, result.xp)
@@ -557,7 +533,7 @@ export function castByFoe(
   const power = (school === 'Mage' ? mageSpells : priestSpells) - sapped
   if (sapped > 0 && spellLevelOf(spell, tables) > power) return accept(game, [{ type: 'FoeOutOfPower', foe }])
   // 狙った者が、先に死亡したか、隠れた。打撃と同じ（REQ-91, 202）
-  if (target && isDead(target)) return accept(game)
+  if (target && (isDead(target) || combatOf(game).risen.includes(target.id))) return accept(game)
   if (target && isHidden(game, target.id))
     return accept(game, [{ type: 'TargetLost', foe, character: target.id }])
   const targets = target ? [target] : membersInOrder(game).filter((member) => !isDead(member))
@@ -717,9 +693,10 @@ export function executeCampSpell(
 // --- 沈黙と妨害が解ける -----------------------------------------------------------
 
 type FoeMember = FoeGroupView['found']['members'][number]
-/** 1体の沈黙と魅了と KANTIOS が、それぞれ確率で解ける。before は、ラウンドの初めの状態 */
+/** 1体の沈黙と魅了と KANTIOS が、それぞれ確率で解ける。isHushed なら、願いによる沈黙なので解けない（REQ-236）。before は、ラウンドの初めの状態 */
 function recoverFoe(
   member: FoeMember,
+  isHushed: boolean,
   before: FoeMember | undefined,
   monsterParty: number,
   { dice, rules: { wakePercent } }: Context,
@@ -728,7 +705,7 @@ function recoverFoe(
   const ends = (kind: 'VoiceReturnsToFoe' | 'CharmEnds' | 'DistractionEnds', percent: number) =>
     dice.chance({ kind, monsterParty }, percent / 100)
   let freed = member
-  if (member.silenced && before.silenced && ends('VoiceReturnsToFoe', wakePercent.voice))
+  if (!isHushed && member.silenced && before.silenced && ends('VoiceReturnsToFoe', wakePercent.voice))
     freed = { ...freed, silenced: false }
   if (member.status === 'Charmed' && before.status === 'Charmed' && ends('CharmEnds', wakePercent.charmed))
     freed = { ...freed, status: 'Ok' }
@@ -752,12 +729,14 @@ export function endAfflictions(game: Game, before: Game, context: Context): Acce
   // ラウンドの途中では、敵の並びは変わらない
   const earlier = new Map(engaged(before).map((party) => [party.id, party]))
   const events: GameEvent[] = voiced.map(({ id }) => ({ type: 'VoiceReturned', character: id }))
+  const isHushed = (monsterParty: number, group: number) =>
+    combatOf(game).line.some((e) => e.monsterParty === monsterParty && e.group === group && e.hushed)
   const recovered = changeParties(game, (party) => {
     const old = earlier.get(party.id)
     if (!old) return party
     const groups = party.groups.map((group, i) => {
       const members = group.members.map((member, j) =>
-        recoverFoe(member, old.groups[i]?.members[j], party.id, context),
+        recoverFoe(member, isHushed(party.id, i), old.groups[i]?.members[j], party.id, context),
       )
       const foe: Foe = { monsterId: group.monsterId, identified: group.identified }
       const tell = (from: 'Charmed' | 'Distracted', has: (member: FoeMember) => boolean) => {

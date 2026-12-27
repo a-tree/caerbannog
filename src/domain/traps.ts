@@ -8,7 +8,7 @@ import { safePlaces } from './judgement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import { resistChance } from './resistance.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
-import { currentArmorClass } from './spells.ts'
+import { currentArmorClass } from './memberEffects.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { loseHp } from './wipe.ts'
 

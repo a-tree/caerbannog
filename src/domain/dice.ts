@@ -101,6 +101,8 @@ export type Question =
   // 魔法の壁か、呪文を妨げる場が防ぐか
   | { readonly kind: 'BarrierHolds' }
   | { readonly kind: 'RevivalSucceeds'; readonly character: number }
+  // 起きる願いと、全滅させるグループ（REQ-234）
+  | { readonly kind: 'WishGranted' | 'WishedGroup' }
   // IHALON で、上がる能力値と、若返る年数
   | { readonly kind: 'AttributeBlessed' | 'YearsShed'; readonly character: number }
   | {

@@ -32,6 +32,7 @@ import {
   monsterHitChance,
   reachChance,
 } from './melee.ts'
+import { currentArmorClass, currentAttacks } from './memberEffects.ts'
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
@@ -62,14 +63,7 @@ import {
   revealDown,
   spotHiders,
 } from './skills.ts'
-import {
-  cast,
-  currentArmorClass,
-  currentAttacks,
-  orderProblem,
-  endAfflictions,
-  type SpellOrder,
-} from './spells.ts'
+import { cast, orderProblem, endAfflictions, type SpellOrder } from './spells.ts'
 import { closeSummoned, SUMMONED_PARTY, summonedGroup } from './summoning.ts'
 import { rowOf } from './tables.ts'
 import { useInCombat, itemOrderProblem, type UseOrder } from './itemUse.ts'
@@ -216,7 +210,7 @@ function resolve(game: Game, actions: Actions, context: Context): Accepted | Arr
 
   const events: GameEvent[] = []
   // 前のラウンドで姿を現した者を狙うのは、このラウンドの初めまで（REQ-202）
-  let current: Game = { ...game, combat: { ...combatOf(game), exposedCharacters: [] } }
+  let current: Game = { ...game, combat: { ...combatOf(game), exposedCharacters: [], risen: [] } }
   for (const { act } of turns) {
     const result = act(current)
     // 呪文で抜けたので、残りの者は行動しない
@@ -239,6 +233,9 @@ interface Stances {
   readonly covers: readonly { readonly character: number; readonly ally: number }[]
 }
 
+/** このラウンドに一度死亡し、生き返った者か。選んであった行動も、向けられていた行動も、無効になる（REQ-91） */
+const hasRisen = (game: Game, id: number): boolean => combatOf(game).risen.includes(id)
+
 function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
   const { dice, tables } = context
   const { memberSides, memberMin, memberMax } = tables.combat.initiative
@@ -251,7 +248,7 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
     const order = Math.min(memberMax, Math.max(memberMin, rolled + delayOf(attributes.agility, tables)))
     const act = (now: Game): Accepted | Arrival => {
       // 順番が来る前に、行動できなくなった（REQ-91）
-      if (memberOf(now, id)?.status !== 'Ok') return accept(now)
+      if (memberOf(now, id)?.status !== 'Ok' || hasRisen(now, id)) return accept(now)
       if (action.type === 'Hide') return hide(now, id, context)
       if (action.type === 'Cast' || action.type === 'Use') {
         const released =
@@ -413,13 +410,15 @@ function bite(
   const aimed = memberOf(game, aimedId)
   // 順番が来る前に、行動できなくなったか、狙った相手が死亡した（REQ-91）
   if (!found || attacker?.status !== 'Ok' || attacker.hp === 0 || !aimed || isDead(aimed)) return accept(game)
+  if (hasRisen(game, aimedId)) return accept(game)
 
   const row = rowOf(tables.monsters.monsters, found.monsterId)
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
   if (isHidden(game, aimedId)) return accept(game, [{ type: 'TargetLost', foe, character: aimedId }])
   // 行動できなくなった者は、もうかばえない（REQ-153）
   const cover = covers.find(
-    ({ character, ally }) => ally === aimedId && memberOf(game, character)?.status === 'Ok',
+    ({ character, ally }) =>
+      ally === aimedId && memberOf(game, character)?.status === 'Ok' && !hasRisen(game, character),
   )
   const target = (cover && memberOf(game, cover.character)) ?? aimed
   const targetId = target.id

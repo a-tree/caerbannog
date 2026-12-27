@@ -6,6 +6,7 @@ import type { Game } from '../domain/game.ts'
 import type { Aim as SpellAim } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
+import { scopeOf, type WishName } from '../domain/wishes.ts'
 import { spellIn } from '../domain/itemUse.ts'
 import {
   actionItems,
@@ -13,6 +14,7 @@ import {
   allyItems,
   barrierLines,
   summonedLabel,
+  wishItems,
   combatSpellItems,
   commanders,
   foeGroups,
@@ -71,8 +73,12 @@ export function Combat(props: Props) {
   const [orders, setOrders] = useState<Orders>([])
   /** 行動を選び、その相手を選んでいる途中か */
   const [aim, setAim] = useState<Aim>()
-  /** 選んでいる途中の呪文。page は系統とレベル */
-  const [spell, setSpell] = useState<{ readonly page: string; readonly id?: string }>()
+  /** 選んでいる途中の呪文。page は系統とレベル、wish は選んだ願い */
+  const [spell, setSpell] = useState<{
+    readonly page: string
+    readonly id?: string
+    readonly wish?: WishName
+  }>()
   /** 使う相手を選んでいる途中の品 */
   const [item, setItem] = useState<number>()
   const trail = useContext(TrailContext)
@@ -125,6 +131,7 @@ export function Combat(props: Props) {
   }
   const goBack = () => {
     if (item !== undefined) setItem(undefined)
+    else if (spell?.id !== undefined && spell.wish) setSpell({ page: spell.page, id: spell.id })
     else if (spell?.id !== undefined) setSpell({ page: spell.page })
     else if (spell) setSpell(undefined)
     else if (aim) setAim(undefined)
@@ -192,7 +199,7 @@ export function Combat(props: Props) {
     )
   }
 
-  /** 呪文のレベル → 呪文 → 相手 の順に選ぶ */
+  /** 呪文のレベル → 呪文 → 相手 の順に選ぶ。MAHAMAN なら、呪文の後に願いを選ぶ */
   const spellMenu = (caster: (typeof members)[number]) => {
     if (!spell) {
       const levels = spellLevelItems(caster, 'Combat', tables)
@@ -211,7 +218,7 @@ export function Combat(props: Props) {
         />
       )
     }
-    const { page, id } = spell
+    const { page, id, wish } = spell
     if (id === undefined) {
       return (
         <Menu
@@ -220,9 +227,36 @@ export function Combat(props: Props) {
           title={`${caster.name}: どの呪文を唱えますか？`}
           items={combatSpellItems(game, caster, page, tables)}
           onChoose={(chosen) => {
-            const sole = aimWithoutAsking(rowOf(tables.spells.spells, chosen).target)
+            const sole = wishItems(game, chosen, tables)
+              ? undefined
+              : aimWithoutAsking(rowOf(tables.spells.spells, chosen).target)
             if (sole) order({ type: 'Cast', spell: chosen, ...sole })
             else setSpell({ page, id: chosen })
+          }}
+          onBack={goBack}
+          onMessage={sayOnce}
+        />
+      )
+    }
+    const wishes = wishItems(game, id, tables)
+    if (wishes) {
+      const orderWish = (chosen: WishName, aimed: SpellAim) => {
+        order({ type: 'Cast', spell: id, wish: chosen, ...aimed })
+      }
+      if (wish)
+        return aimMenu(`wish-target/${id}`, `${caster.name}: どの敵を滅ぼしますか？`, 'FoeGroup', (aimed) => {
+          orderWish(wish, aimed)
+        })
+      return (
+        <Menu
+          key={`wish/${id}/${round}`}
+          name={`wish/${id}/${round}`}
+          title={`${caster.name}: 何を願いますか？（レベルが1つ下がり、HP の上限も減ります）`}
+          items={wishes}
+          onChoose={(chosen) => {
+            const sole = aimWithoutAsking(scopeOf(chosen))
+            if (sole) orderWish(chosen, sole)
+            else setSpell({ page, id, wish: chosen })
           }}
           onBack={goBack}
           onMessage={sayOnce}

@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react'
+import { knownBy } from '../domain/magic.ts'
 import { armorClass, definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
@@ -360,7 +361,7 @@ const VIEWER_ITEMS = [{ id: RENAME, key: 'n', label: '名前を変える' }]
 
 /** キャラクターの詳しい情報 */
 function Sheet({ person, tables }: { readonly person: Game['roster'][number]; readonly tables: Tables }) {
-  const known = tables.spellLearning.spells.filter((spell) => person.knownSpells.includes(spell.id))
+  const known = tables.spellLearning.spells.filter((spell) => knownBy(person).has(spell.id))
   const years = Math.floor(person.age / tables.races.aging.weeksPerYear)
   const points = (school: 'Mage' | 'Priest') =>
     person.mp[school].map((left, level) => `${left}/${person.maxMp[school][level] ?? 0}`).join(' ')

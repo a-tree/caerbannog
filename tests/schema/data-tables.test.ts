@@ -620,6 +620,11 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       expect({ target, usableIn }, id).toEqual({ target: 'Party', usableIn: ['Combat'] })
       continue
     }
+    // 願いは、戦闘だけで使う。相手のグループは、選んだ願いで決まる（REQ-232〜235）
+    if (effect.type === 'Wish') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Party', usableIn: ['Combat'] })
+      continue
+    }
     const isAid = ['Caster', 'Ally', 'Party'].includes(target)
     if (['Heal', 'Lasting', 'Haste', 'Screen', 'Dissolve'].includes(effect.type)) expect(isAid, id).toBe(true)
     else if (effect.type === 'ArmorClass') expect((effect.change ?? 0) < 0, id).toBe(isAid)
@@ -640,7 +645,8 @@ test('REQ-230: 光線の数は一覧の数を超えず、敵が唱える値を�
 })
 
 test('REQ-102: 品が起こす呪文は、全て T-08 にある', () => {
-  const known = effects.spells.map(({ id }) => id)
+  // 願いの代償（レベル）を、品で払う決まりはない
+  const known = effects.spells.flatMap(({ id, effect }) => (effect.type === 'Wish' ? [] : [id]))
   expect(items.items.flatMap(({ spell }) => (spell && !known.includes(spell) ? [spell] : []))).toEqual([])
 })
 

@@ -185,6 +185,19 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 - KANTIOS は `distracted`（残りのターン）、HAKANIDO は `sapped`（下がったレベルと残りのターン）に、1体ごとに持つ。戦っている組では、残りを減らさない。どちらも、先に選んであった呪文を、唱える直前に止める
 - 移動画面の KATU で友好的にした組には `MonsterParty.charmed` を付け、戦闘に入るときに `wasFriendly` に数えない
 
+## 願いの呪文
+
+[wishes.ts](../../src/domain/wishes.ts)。効果の一覧は T-08 の `wishes`、値は [rules.json](../../src/data/rules.json) の `wish`。
+
+- 順は、レベルと、効果のある願いが残っているかを調べる → MP を払い、沈黙と場を判定する → 願いを選ぶ → 起こす → レベルを下げる
+- 敵の壁（CORTU）は判定せず、弱まりもしない
+- 敵の全体への願いは、グループごとに `combat.line` の `stripped`（呪文無効化なし）、`felled`（行動不能）、`hushed`（沈黙）に持つ。`hushed` のグループの沈黙も、戦闘の間は解ける判定をしない。`felled` のグループの麻痺は、戦闘の間は解ける判定をしない。戦闘を抜けると、普通の麻痺として判定する
+- かけた願いを `combat.decrees` に覚え、後から加わる組にも、加わったときに同じ印を付ける（`enactOn`）
+- 沈黙した者が仲間を呼ぶと、来た者も沈黙している（原典と同じ）。MONTINO の沈黙も、こうして引き継がれる
+- 最良の AC は、今の AC との差を `combat.acChanges` に足す。それより良い者は変えない
+- 蘇生した者は、そのラウンドの間 `combat.risen` に持ち、行動も、向けられていた行動も無効にする
+- 蘇生した者は `combat.deadAtStart` から除く。除かないと、続けて全滅したときに、死亡していない状態のまま扱われる
+
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。T-08 にまだない呪文（願いの呪文、キャンプの MALOR など）。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。キャンプの MALOR、ボスが唱える ABRIEL（REQ-142）など。

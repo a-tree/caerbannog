@@ -23,6 +23,7 @@
     "combat",
     "summon",
     "hindrance",
+    "wish",
     "experience",
     "boss",
     "scenario"
@@ -657,6 +658,23 @@
           "minimum": 0,
           "maximum": 100,
           "description": "魅了された敵が、打撃でダメージを受けたときに解ける確率"
+        }
+      }
+    },
+    "wish": {
+      "type": "object",
+      "description": "願いの呪文（REQ-232〜235）",
+      "additionalProperties": false,
+      "required": ["armorClass", "bestArmorClass"],
+      "properties": {
+        "armorClass": {
+          "type": "integer",
+          "maximum": -1,
+          "description": "全員の AC を良くする願い（Shield）の、AC の増減"
+        },
+        "bestArmorClass": {
+          "type": "integer",
+          "description": "全員の AC を最良にする願い（PerfectArmor）の、AC"
         }
       }
     },

@@ -90,6 +90,12 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   Cured: true,
   Revived: false,
   RevivalFailed: false,
+  LevelSpent: false,
+  WishUnspoken: true,
+  FoesStripped: true,
+  FoesFelled: true,
+  FoesHushed: true,
+  ArmorPerfected: true,
   GrewYounger: false,
   Unbound: false,
   SpellLasts: true,
@@ -506,6 +512,20 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return event.status === 'Ashes'
         ? `蘇生に失敗し、${nameOf(event.character)}は灰になった`
         : `蘇生に失敗し、${nameOf(event.character)}は永遠に失われた`
+    case 'LevelSpent':
+      return `${nameOf(event.character)}は願いの代償に、レベルが ${event.level}、HP の上限が ${event.maxHp} に下がった`
+    case 'WishUnspoken': {
+      const reason = event.cause === 'LevelTooLow' ? 'もう捧げるレベルがない' : '叶えられる願いがなかった'
+      return `${nameOf(event.character)}は願おうとしたが、${reason}（MP もレベルも減らない）`
+    }
+    case 'FoesHushed':
+      return `${targetName(event.foe)}は、この戦いの間、声を失った`
+    case 'FoesFelled':
+      return `${targetName(event.foe)}は、この戦いの間、動けなくなった`
+    case 'ArmorPerfected':
+      return `全員の AC が ${event.armorClass} になった（もっと良い者はそのまま）`
+    case 'FoesStripped':
+      return `${targetName(event.foe)}は、呪文を無効にする力を失った`
     case 'GrewYounger':
       return `${nameOf(event.character)}は ${event.years} 歳若返った`
     case 'SpellHurt': {

@@ -12,7 +12,8 @@ import {
   type Reason,
   type Rejected,
 } from './result.ts'
-import { aidMembers, aimProblem, release, spellOf, type Aim, type Released } from './spells.ts'
+import { spellOf } from './spellEffects.ts'
+import { aidMembers, aimProblem, release, type Aim, type Released } from './spells.ts'
 import { rowOf, type Tables } from './tables.ts'
 
 // アイテムを使う（REQ-49, 83, 102, 179, 210〜213）。規則は docs/design/town-rules.md の「使う品」。

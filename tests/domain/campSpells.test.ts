@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Game } from '../../src/domain/game.ts'
-import { currentArmorClass, isFading } from '../../src/domain/spells.ts'
+import { currentArmorClass } from '../../src/domain/memberEffects.ts'
+import { isFading } from '../../src/domain/spells.ts'
 import type { Command } from '../../src/domain/turn.ts'
 import type { Character } from '../../src/generated/save-data.ts'
 import { addMember, gameIn, MODES, queuedDice, rules, tables, withPhase } from './games.ts'

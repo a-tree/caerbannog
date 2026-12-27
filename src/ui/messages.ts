@@ -66,6 +66,7 @@ const REASONS: Record<Reason, string> = {
   NoBoon: '授けられる恩恵がありません',
   AttributesAtMax: '能力値は、もう全て上限です',
   TooYoung: '若返るには、まだ若すぎます',
+  NoWish: '願いを選んでください',
   NotStuck: '呪いで外せなくなっている品ではありません',
   LevelTooLow: 'まだレベルが足りません',
   SpellUnknown: 'その呪文を覚えていません',

@@ -95,10 +95,10 @@ export function afflict(struck: Member, row: MonsterRow, drainable: boolean, con
 }
 
 /**
- * レベルを下げる（REQ-197）。経験値は、今のクラスで新しいレベルにちょうど届く値になる。
+ * レベルを下げる（REQ-197, 232）。経験値は、今のクラスで新しいレベルにちょうど届く値になる。
  * レベルを保ったまま NINJA になった者（town-rules.md の BecomeNinja）なら、増えることもある
  */
-function drain(member: Member, levels: number, context: Context): Member {
+export function drain(member: Member, levels: number, context: Context): Member {
   const level = Math.max(1, member.level - levels)
   const maxHp = Math.max(1, Math.floor(member.maxHp / member.level) * level)
   const drained = { ...member, level, maxHp, xp: xpToReach({ class: member.class, level }, context) }

@@ -122,6 +122,10 @@
     "charmBasePercent": 30,
     "charmBreakPercent": 50
   },
+  "wish": {
+    "armorClass": -4,
+    "bestArmorClass": -10
+  },
   "experience": {
     "multiplier": 1
   },
