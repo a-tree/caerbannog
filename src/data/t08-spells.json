@@ -825,7 +825,7 @@
       "duration": "Instant",
       "effect": {
         "type": "Rays",
-        "count": 1,
+        "count": 2,
         "rays": [
           {
             "type": "Damage",
@@ -852,7 +852,7 @@
             "status": "Silenced",
             "foeResist": {
               "basePercent": 0,
-              "percentPerLevel": 10
+              "percentPerLevel": 5
             },
             "memberResist": null,
             "onlyKind": null,
@@ -864,7 +864,7 @@
             "status": "Paralyzed",
             "foeResist": {
               "basePercent": 0,
-              "percentPerLevel": 10
+              "percentPerLevel": 5
             },
             "memberResist": null,
             "onlyKind": null,
@@ -876,7 +876,7 @@
             "status": "Dead",
             "foeResist": {
               "basePercent": 0,
-              "percentPerLevel": 10
+              "percentPerLevel": 5
             },
             "memberResist": null,
             "onlyKind": null,
@@ -888,7 +888,7 @@
             "status": "Dead",
             "foeResist": {
               "basePercent": 0,
-              "percentPerLevel": 10
+              "percentPerLevel": 5
             },
             "memberResist": null,
             "onlyKind": null,
@@ -897,7 +897,7 @@
           }
         ]
       },
-      "summary": "敵1グループの1体ごとに、炎・冷気・沈黙・麻痺・石化・即死のどれかが起きる",
+      "summary": "敵1グループの1体ごとに、炎・冷気・沈黙・麻痺・石化・即死のうち2つが起きる",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],
@@ -1388,7 +1388,7 @@
       "duration": "Instant",
       "effect": {
         "type": "Rays",
-        "count": 2,
+        "count": 4,
         "rays": [
           {
             "type": "Damage",
@@ -1415,7 +1415,7 @@
             "status": "Silenced",
             "foeResist": {
               "basePercent": 0,
-              "percentPerLevel": 10
+              "percentPerLevel": 5
             },
             "memberResist": null,
             "onlyKind": null,
@@ -1427,7 +1427,7 @@
             "status": "Paralyzed",
             "foeResist": {
               "basePercent": 0,
-              "percentPerLevel": 10
+              "percentPerLevel": 5
             },
             "memberResist": null,
             "onlyKind": null,
@@ -1439,7 +1439,7 @@
             "status": "Dead",
             "foeResist": {
               "basePercent": 0,
-              "percentPerLevel": 10
+              "percentPerLevel": 5
             },
             "memberResist": null,
             "onlyKind": null,
@@ -1451,7 +1451,7 @@
             "status": "Dead",
             "foeResist": {
               "basePercent": 0,
-              "percentPerLevel": 10
+              "percentPerLevel": 5
             },
             "memberResist": null,
             "onlyKind": null,
@@ -1460,7 +1460,7 @@
           }
         ]
       },
-      "summary": "全ての敵の1体ごとに、VASKYRE の効果のうち2つが、より強く起きる",
+      "summary": "全ての敵の1体ごとに、VASKYRE の効果のうち4つが起きる。炎と冷気は、より強い",
       "sources": [
         {
           "fields": ["usableIn", "target", "field", "duration"],

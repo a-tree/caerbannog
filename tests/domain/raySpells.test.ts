@@ -37,11 +37,25 @@ const VASKYRE: CombatAction = {
 const MAWXIWTZ: CombatAction = { type: 'Cast', spell: 'mawxiwtz' }
 const ones = (count: number) => Array.from({ length: count }, () => 1)
 
-const ofLevel = (count: number, change: Partial<Row> = {}) =>
+const realOf = (count: number, change: Partial<Row> = {}) =>
   withFoe({
     ...{ kind: 'Animal', hp: { count, sides: 8, bonus: 0 }, xp: 90, spellImmunity: 0, resists: [] },
     ...change,
   })
+/** 光線1本ごとの働きを確かめやすいように、本数を VASKYRE は1本、MAWXIWTZ は2本に減らした表 */
+const ofLevel = (count: number, change: Partial<Row> = {}): Tables => {
+  const base = realOf(count, change)
+  const rays = new Map([
+    ['vaskyre', 1],
+    ['mawxiwtz', 2],
+  ])
+  const spells = base.spells.spells.map((row) =>
+    row.effect.type === 'Rays'
+      ? { ...row, effect: { ...row.effect, count: rays.get(row.id) ?? row.effect.count } }
+      : row,
+  )
+  return { ...base, spells: { ...base.spells, spells } }
+}
 /** 行動しない敵 */
 const still = (hp: number, count: number, monsterId = 'm1', status: Status = 'Asleep'): Group =>
   group(
@@ -63,7 +77,22 @@ function castOnce(
 const membersOf = (game: Parameters<typeof foesOf>[0], index = 0) => foesOf(game)?.[index]?.members
 const foe = { monsterId: 'm1', identified: true }
 
-describe('REQ-230: VASKYRE', () => {
+describe('REQ-230: 光線の数', () => {
+  test('VASKYRE は、1体に違う光線を2本', () => {
+    const answers = { RayDrawn: [RAY.fire, 0], SpellAmount: ones(16) }
+    const { asked, game } = castOnce(VASKYRE, [still(90, 1)], answers, { using: realOf(1) })
+    expect(askedFor(asked, 'RayDrawn')).toEqual([6, 5])
+    expect(membersOf(game)?.[0]?.hp).toBe(74)
+  })
+  test('MAWXIWTZ は、1体に違う光線を4本', () => {
+    const answers = { RayDrawn: [0, 0, 0, 0], SpellAmount: ones(24), FoeWithstands: [false, false] }
+    const { asked, game } = castOnce(MAWXIWTZ, [still(90, 1)], answers, { using: realOf(1) })
+    expect(askedFor(asked, 'RayDrawn')).toEqual([6, 5, 4, 3])
+    expect(membersOf(game)).toEqual([{ hp: 66, status: 'Paralyzed', silenced: true }])
+  })
+})
+
+describe('REQ-230: 光線1本ごとの働き（VASKYRE）', () => {
   test('1体ごとに、6種類から1つを選ぶ。狙ったグループだけに当たる', () => {
     const { asked, game } = castOnce(VASKYRE, [still(90, 2), still(90, 1, 'm2')], {
       RayDrawn: [RAY.fire, RAY.silence],
@@ -95,7 +124,7 @@ describe('REQ-230: VASKYRE', () => {
     expect(membersOf(game)?.[0]?.hp).toBe(90)
   })
   test.each(['silence', 'paralysis', 'stone', 'death'] as const)(
-    '%s は、レベル × 10%% で防がれ、防げば何も起きない',
+    '%s は、レベル × 5%% で防がれ、防げば何も起きない',
     (ray) => {
       const { asked, game, events } = castOnce(
         VASKYRE,
@@ -103,7 +132,7 @@ describe('REQ-230: VASKYRE', () => {
         { RayDrawn: [RAY[ray]], FoeWithstands: [true] },
         { using: ofLevel(3) },
       )
-      expect(askedFor(asked, 'FoeWithstands')[0]).toBeCloseTo(0.3)
+      expect(askedFor(asked, 'FoeWithstands')[0]).toBeCloseTo(0.15)
       expect(membersOf(game)).toEqual([{ hp: 90, status: 'Asleep', silenced: false }])
       expect(events).toContainEqual({ type: 'FoesHurt', foe, amounts: [0], killed: 0 })
     },
@@ -166,7 +195,7 @@ describe('REQ-230: VASKYRE', () => {
   })
 })
 
-describe('REQ-230: MAWXIWTZ', () => {
+describe('REQ-230: 光線を続けて浴びせる（MAWXIWTZ）', () => {
   test('全ての敵の1体ごとに、違う光線を2本選ぶ。ダメージは 12d8', () => {
     const { asked, game } = castOnce(MAWXIWTZ, [still(90, 1), still(90, 1, 'm2')], {
       // 2本目の番号は、1本目を除いた残りの中で数える
