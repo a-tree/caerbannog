@@ -33,10 +33,10 @@ import { readTraces, toGame, withWalls, type ModelState } from './model.ts'
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
 // ステップごとに移すので、まだ作っていない操作がトレースの途中にあっても、残りを確かめられる
 
-/** モデルの目印と弾は、どちらも1個 1 のお金。弾は、矢と太矢を区別しない仮の行 */
 /** モデルの、退魔の効くモンスター（docs/models/quint/spec.qnt の UNDEAD）。どの PRIEST よりも弱い */
 const UNDEAD = 'm3'
 
+/** モデルの目印と弾は、どちらも1個 1 のお金。弾は、矢と太矢を区別しない仮の行 */
 const tables: Tables = freeze({
   ...realTables,
   monsters: {
@@ -674,7 +674,7 @@ function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
   return { ...expected, roster: expected.roster.map(keep) }
 }
 
-/** モデルは、見た所の記録、最後に見た場所、遠隔攻撃への怒り、続けて休憩した回数を持たない */
+/** モデルは、見た所の記録、最後に見た場所、怒り（REQ-241）、続けて休憩した回数を持たない */
 function forgetUnmodeled(game: Game): Game {
   const floors = game.dungeon?.floors.map((floor) => ({
     ...floor,

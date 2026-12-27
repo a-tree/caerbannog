@@ -89,10 +89,10 @@ function actOne(
   const repelled = isRepelled(game, before, context.tables)
   const isFree = (to: Cell) =>
     !isSameCell(to, position) &&
-    !(repelled && isCloser(floor, before, to, position)) &&
     !monsterAt(floor, to) &&
     canPass(floor, rested, to) &&
-    leavesRoom(floor, rested, to)
+    leavesRoom(floor, rested, to) &&
+    !(repelled && isCloser(floor, before, to, position))
   const canMove = hasMember(before, ({ status }) => status === 'Ok')
   const moved = canMove
     ? move(rested, floor, position, { isFree, repelled }, context)

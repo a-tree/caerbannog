@@ -44,7 +44,9 @@ export function forget(monsters: MonstersView): MonstersView {
   return lastSeen ? rest : monsters
 }
 
-/** 追うのをやめた者から、最後に見た場所と、遠隔攻撃への怒り（REQ-241）を消す */
+/** 遠隔攻撃か戦闘で怒らせる。追うのをやめるまで、退魔が効かない（REQ-241） */
+export const provoke = (monsters: MonstersView): MonstersView => ({ ...monsters, provoked: true })
+/** 追うのをやめた者から、最後に見た場所と、怒り（REQ-241）を消す */
 export function calm(monsters: MonstersView): MonstersView {
   const forgotten = forget(monsters)
   const { provoked, ...rest } = forgotten

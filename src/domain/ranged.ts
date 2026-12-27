@@ -1,6 +1,6 @@
 import { isGround, monsterAt, STEPS, type Cell, type Direction, type FloorView } from './cells.ts'
 import type { Game } from './game.ts'
-import { hasMember, isAwake, pursue, uncharm, type MonstersView } from './pursuit.ts'
+import { hasMember, isAwake, provoke, pursue, uncharm, type MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { giveRewards, recordFallen } from './reward.ts'
 import { defeatBoss } from './scenario.ts'
@@ -37,9 +37,8 @@ export function survivorsOf(party: MonstersView): MonstersView | undefined {
 
 /** 攻撃した者を追わせる（REQ-76）。追うのをやめるまで、退魔も効かない（REQ-241）。from は、パーティのいるマス */
 export const chase = (party: MonstersView, from: Cell): MonstersView => ({
-  ...pursue(uncharm(party), from),
+  ...provoke(pursue(uncharm(party), from)),
   friendly: false,
-  provoked: true,
 })
 
 /** 攻撃で、新しく気づかれたか（REQ-75）。攻撃の前から追われていたか、起きている者がいなければ false */

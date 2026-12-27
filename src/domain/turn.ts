@@ -16,6 +16,7 @@ import { enterDungeon, executeMovement, swapWith, type MovementCommand } from '.
 import { deadMembers, hasAbleMember, isDead } from './party.ts'
 import { canSee } from './pursuit.ts'
 import { followThrough } from './relocation.ts'
+import { isRepelled } from './repel.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
@@ -98,7 +99,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'EnterCamp':
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
-      return isWatched(game, context.rules) ? reject('SeenByHostile') : accept({ ...game, mode: 'Camp' })
+      return isWatched(game, context) ? reject('SeenByHostile') : accept({ ...game, mode: 'Camp' })
     case 'LeaveCamp':
       if (game.mode !== 'Camp') return reject('WrongMode')
       return accept(recordSeen({ ...game, mode: 'Exploration' }, context.tables))
@@ -306,10 +307,13 @@ function leaveCampBySpell(
   return accept({ ...seen, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: false } }, events)
 }
 
-/** Hostile のモンスターパーティに見られているか（REQ-126） */
-function isWatched(game: Game, rules: DeepReadonly<Rules>): boolean {
+/** Hostile のモンスターパーティに見られているか（REQ-126）。退魔で近づけない組は、襲ってこないので数えない */
+function isWatched(game: Game, { rules, tables }: Context): boolean {
   const { position, floor } = placeOf(game)
-  return floor.monsters.some((party) => party.mode === 'Hostile' && canSee(floor, party, position, rules))
+  return floor.monsters.some(
+    (party) =>
+      party.mode === 'Hostile' && canSee(floor, party, position, rules) && !isRepelled(game, party, tables),
+  )
 }
 
 /** ターンを使う行動の終わり（REQ-05, 174, 200）。毒か、持っている品で全滅したら街に戻る */

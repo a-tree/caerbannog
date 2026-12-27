@@ -786,7 +786,8 @@ module spec {
   // [REQ-48][REQ-126]
   pure def campReason(g: Game): Reason =
     if (hereOf(g).exists(m => g.monsters.get(m).mode == Hostile
-      and not(g.monsters.get(m).asleep) and inSight(g.monsters.get(m).position, g.position))) SeenByHostile
+      and not(g.monsters.get(m).asleep) and inSight(g.monsters.get(m).position, g.position)
+      and not(isRepelled(g, m)))) SeenByHostile
     else Pass
   action enterCamp: bool = all { acting, campReason(game) == Pass, done("EnterCamp", { ...game, mode: Camp }) }
   action rejectEnterCamp: bool = all { acting, reject("EnterCamp", campReason(game)) }
@@ -1418,7 +1419,7 @@ module spec {
   }
 
   /** 戦闘（打撃、増援、逃走、全滅）を重点的に調べるための初期状態: 地下1階で、何組かに追われている。
-   *  --init=initSkirmish のときだけ使う。実装の退魔（Issue #9）ができるまで、PRIEST のいないパーティにする */
+   *  --init=initSkirmish のときだけ使う。PRIEST のいないパーティにする（退魔の追跡と戦闘は tests/domain/repel.test.ts で確かめる） */
   action initSkirmish = {
     nondet layout = LAYOUTS.oneOf()
     nondet hunters = Set(1, 2, 3).powerset().oneOf()

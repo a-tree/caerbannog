@@ -5,7 +5,7 @@ import { rowOf, type Tables } from './tables.ts'
 
 // 退魔のうち、移動画面で近づけない特徴（REQ-149, 241）。戦闘の解呪は skills.ts
 
-/** パーティに近づけず、戦闘も仕掛けられない組か。遠隔攻撃を受けて追っている間と、ボスのいる組には効かない */
+/** パーティに近づけず、戦闘も仕掛けられない組か。遠隔攻撃か戦闘で怒って追っている間と、ボスのいる組には効かない */
 export function isRepelled(
   game: Game,
   monsters: MonstersView,

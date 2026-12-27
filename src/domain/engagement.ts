@@ -6,6 +6,7 @@ import {
   changeMonsters,
   clearHindrance,
   hasMember,
+  provoke,
   pursue,
   strengthen,
   uncharm,
@@ -158,7 +159,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
   // KATU で友好的にした組は、戦いを仕掛けたら戻さない（REQ-159）
   const wasFriendly = floor.monsters.some((party) => party.id === id && party.friendly && !party.charmed)
   const met = changeParties(game, (party) =>
-    party.id === id ? { ...pursue(uncharm(strengthen(party)), position), friendly: false } : party,
+    party.id === id ? { ...provoke(pursue(uncharm(strengthen(party)), position)), friendly: false } : party,
   )
   const revealed = dropMasopic(met)
   const started: Game = {
@@ -216,7 +217,7 @@ export function joinCombat(game: Game, { rules, tables }: Context): Accepted {
   )
   if (!joining) return accept({ ...game, phase: { kind: 'Input' } })
   const entered: Game = {
-    ...changeParties(game, (party) => (party === joining ? strengthen(party) : party)),
+    ...changeParties(game, (party) => (party === joining ? provoke(strengthen(party)) : party)),
     combat: {
       ...combat,
       participants: [...combat.participants, joining.id],

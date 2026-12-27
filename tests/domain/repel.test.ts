@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { STEPS, type Direction } from '../../src/domain/cells.ts'
 import type { Game } from '../../src/domain/game.ts'
+import { leaveCombat, startCombat } from '../../src/domain/engagement.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
-import { advance, type Command } from '../../src/domain/turn.ts'
+import { advance, execute, type Command } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty } from '../../src/generated/save-data.ts'
 import { fighting, FOE, group, HERO, party, perform, round, seen, typesOf, DEFEND } from './fights.ts'
 import { addMember, data, freeze, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
@@ -13,6 +14,8 @@ import { floorOf, scenarioWithMonsters, walkIn } from './walks.ts'
 const ROWS = ['------------', '|<>........|', '|@.........|', '|..........|', '------------']
 /** `Wander` の答え。その方向を選ぶ */
 const go = (direction: Direction) => Object.keys(STEPS).indexOf(direction)
+/** 右の部屋からは、壁とドアに遮られて、パーティが見えない。ドアは (5, 3) */
+const SPLIT = ['-----------', '|<>@.|....|', '|....|....|', '|....+....|', '-----------']
 const PRIEST: Partial<Character> = { ...HERO, class: 'Priest', level: 4 }
 /** レベル 3 のアンデッド */
 const undead = (change: Partial<MonsterParty> = {}, x = 6, y = 2): MonsterParty => ({
@@ -89,6 +92,37 @@ describe('REQ-149: 近づけない動き', () => {
     const { foe } = act(waiting([undead()]))
     expect(foe).toEqual(undead({ lastSeen: { x: 1, y: 2 } }))
   })
+  test('見失っても、最後に見た場所へ近づかず、あきらめるまで数える', () => {
+    const { game } = walkIn(
+      SPLIT,
+      ({ first, floor }) => {
+        Object.assign(first, PRIEST)
+        floor.monsters = [undead({ lastSeen: { x: 4, y: 3 } }, 8, 1)]
+      },
+      { scenario: scenarioWithMonsters() },
+    )
+    const { foe } = act(game)
+    expect(foe).toMatchObject({ mode: 'Hostile', lostSightTurns: 1 })
+    // ドアの手前の (6, 3) まで、2歩のまま
+    expect(Math.max((foe?.x ?? 0) - 6, 3 - (foe?.y ?? 0))).toBe(2)
+  })
+  test('友好的な相手も、近づかない', () => {
+    const friend = undead({ mode: 'IdleWandering', friendly: true })
+    expect(act(waiting([friend]), { Wander: [go('Left')] }).foe?.x).toBe(6)
+  })
+  test('REQ-126: 見られていても、キャンプに入れる。怒らせた相手なら入れない', () => {
+    const camp = (foe: MonsterParty) =>
+      execute(
+        freeze(withPhase(waiting([foe]), { kind: 'Input' })),
+        { type: 'EnterCamp' },
+        {
+          ...{ dice: queuedDice({}).dice, rules, tables },
+          createDungeon: noDungeon,
+        },
+      )
+    expect(camp(undead())).toMatchObject({ type: 'Accepted', game: { mode: 'Camp' } })
+    expect(camp(undead({ provoked: true }))).toEqual({ type: 'Rejected', reason: 'SeenByHostile' })
+  })
   test('隣にいても、戦闘を始めない', () => {
     const { game, foe } = act(waiting([undead({}, 2)]))
     expect(game).toMatchObject({ mode: 'Exploration', combat: null })
@@ -104,14 +138,14 @@ describe('REQ-149: 近づけない動き', () => {
   })
   test('近さは、歩く道で決まる。壁の向こうでは、直線で近づく動きもできる', () => {
     const { game } = walkIn(
-      ['-----------', '|<>@.|....|', '|....|....|', '|....+....|', '-----------'],
+      SPLIT,
       ({ first, floor }) => {
         Object.assign(first, PRIEST)
         floor.monsters = [undead({ mode: 'IdleWandering' }, 7, 1)]
       },
       { scenario: scenarioWithMonsters() },
     )
-    // ドアは (5, 3)。左は道の長さが同じ、下は短くなる
+    // 左は道の長さが同じ、下は短くなる
     expect(act(game, { Wander: [go('Left')] }).foe).toMatchObject({ x: 6, y: 1 })
     expect(act(game, { Wander: [go('DownLeft')] }).foe).toMatchObject({ x: 7, y: 1 })
   })
@@ -123,12 +157,12 @@ describe('REQ-149: 近づけない動き', () => {
 })
 
 describe('REQ-85, 149: 増援', () => {
-  const beside = (level: number) => {
+  const beside = (level: number, x = 4) => {
     const game = fighting([{ ...PRIEST, level }], { groups: [group(50)], using: tables })
     const { dungeon } = game
     if (!dungeon) throw new Error('形状がない')
     const floors = dungeon.floors.map((floor, i) =>
-      i === 0 ? { ...floor, monsters: [...floor.monsters, { ...undead({}, 4, 1), id: FOE + 1 }] } : floor,
+      i === 0 ? { ...floor, monsters: [...floor.monsters, { ...undead({}, x, 1), id: FOE + 1 }] } : floor,
     )
     const answers = { ...seen(), MonsterInitiative: [5], MonsterTarget: [0], MonsterHits: [false] }
     return perform({ ...game, dungeon: { ...dungeon, floors } }, round(DEFEND), answers, tables).game
@@ -138,13 +172,20 @@ describe('REQ-85, 149: 増援', () => {
   test('近づけない相手は、隣にいても加わらない', () => {
     expect(next(beside(4))).toMatchObject({ phase: { kind: 'Input' }, combat: { participants: [FOE] } })
   })
-  test('効かない相手は加わる', () => {
+  test('離れていれば、戦闘中も近づかない', () => {
+    const xOf = (level: number) => floorOf(next(beside(level, 6))).monsters[1]?.x
+    expect(xOf(4)).toBe(6)
+    expect(xOf(3)).toBe(5)
+  })
+  test('効かない相手は加わり、怒る', () => {
     expect(next(beside(3)).phase.kind).toBe('JoinPhase')
-    expect(next(next(beside(3))).combat?.participants).toEqual([FOE, FOE + 1])
+    const joined = next(next(beside(3)))
+    expect(joined.combat?.participants).toEqual([FOE, FOE + 1])
+    expect(floorOf(joined).monsters[1]).toMatchObject({ provoked: true })
   })
 })
 
-describe('REQ-241: 遠隔攻撃を受けた相手', () => {
+describe('REQ-241: 怒らせた相手', () => {
   const archer: Partial<Character> = {
     ...HERO,
     inventory: [
@@ -154,6 +195,13 @@ describe('REQ-241: 遠隔攻撃を受けた相手', () => {
   }
   const shoot: Command = { type: 'Shoot', character: 2, direction: 'Right' }
   const ready = () => withPhase(waiting([undead()], PRIEST, archer), { kind: 'Input' })
+
+  const cast = (spell: string, foe: MonsterParty, answers: Parameters<typeof queuedDice>[0]) => {
+    const caster = { ...PRIEST, class: 'Bishop' as const, level: 20, knownSpells: [spell] }
+    const mp = { Mage: [9, 9, 9, 9, 9, 9, 9], Priest: [9, 9, 9, 9, 9, 9, 9] }
+    const game = withPhase(waiting([foe], { ...caster, mp, maxMp: mp }), { kind: 'Input' })
+    return perform(game, { type: 'CastInField', character: 1, spell, direction: 'Right' }, answers, tables)
+  }
 
   test('当たれば、退魔が効かずに近づいてくる', () => {
     const { game } = perform(ready(), shoot, { MemberHits: [true], MemberDamage: [1] }, tables)
@@ -165,10 +213,47 @@ describe('REQ-241: 遠隔攻撃を受けた相手', () => {
     expect(typesOf(events)).toEqual(['ShotMissed'])
     expect(act(game).foe?.x).toBe(6)
   })
+  test('呪文は、抵抗されても当たったとみなす', () => {
+    const { game } = cast('montino', undead(), { FoeWithstands: [true] })
+    expect(floorOf(game).monsters[0]).toMatchObject({ provoked: true, mode: 'Hostile' })
+  })
+  test('全員が眠るか、友好的になれば、怒りも消える', () => {
+    const angry = { provoked: true as const, groups: [group(8, ['Ok'], 'orc')] }
+    const slept = cast('katino', undead(angry), { FoeWithstands: [false] }).game
+    expect(floorOf(slept).monsters[0]?.mode).toBe('IdleAsleep')
+    expect(floorOf(slept).monsters[0]).not.toHaveProperty('provoked')
+    const charmed = cast('katu', undead(angry), { FoeCharmed: [true] }).game
+    expect(floorOf(charmed).monsters[0]).toMatchObject({ friendly: true })
+    expect(floorOf(charmed).monsters[0]).not.toHaveProperty('provoked')
+  })
+  test('パーティから戦いを仕掛けた組も怒り、逃げても追ってくる', () => {
+    const met = withPhase(waiting([undead({}, 2)]), { kind: 'Input' })
+    const { game } = perform(met, { type: 'Move', direction: 'Right', pickUp: true }, seen(), tables)
+    expect(floorOf(game).monsters[0]).toMatchObject({ provoked: true })
+    const left = leaveCombat(game).game
+    expect(floorOf(left).monsters[0]).toMatchObject({ provoked: true, mode: 'Hostile' })
+    expect(act(left, seen()).game.mode).toBe('Combat')
+  })
+  test('戦闘を抜けたとき、眠っているか、元が友好的なら、怒りも消える', () => {
+    const calmed = (change: Partial<MonsterParty>) => {
+      const met = waiting([undead(change, 2)])
+      const begun = startCombat(met, FOE, false, {
+        ...{ dice: queuedDice(seen()).dice, rules, tables },
+        createDungeon: noDungeon,
+      }).game
+      return floorOf(leaveCombat(begun).game).monsters[0]
+    }
+    const slept = calmed({ groups: [group(8, ['Asleep'], 'shade')] })
+    expect(slept?.mode).toBe('IdleAsleep')
+    expect(slept).not.toHaveProperty('provoked')
+    const friend = calmed({ mode: 'IdleWandering', friendly: true })
+    expect(friend?.friendly).toBe(true)
+    expect(friend).not.toHaveProperty('provoked')
+  })
   test('追うのをあきらめたら、また退魔が効く', () => {
     const lost = undead({ provoked: true, lostSightTurns: rules.monster.lostSightTurns - 1 })
     const { game } = walkIn(
-      ['-----------', '|<>@.|....|', '|....|....|', '|....+....|', '-----------'],
+      SPLIT,
       ({ first, floor }) => {
         Object.assign(first, PRIEST)
         floor.monsters = [{ ...lost, x: 8, y: 1 }]
