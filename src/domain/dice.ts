@@ -82,11 +82,17 @@ export type Question =
         | 'ChestItem'
     }
   // 文字ごとの編成（T-09）。EncounterTier は、先頭の選び方の行を上から順に、選ぶかどうか
-  | { readonly kind: 'EncounterTier' | 'EncounterLead' | 'Companion' | 'AmbushOrder' | 'LetterOrder' }
-  // モンスターの配置。MonsterHp はダイス1個ごと
+  | { readonly kind: 'EncounterTier' | 'EncounterLead' | 'Companion' | 'StrongOrder' | 'LetterOrder' }
+  // モンスターの配置。StrongWanderer は、強い徘徊者を置くか。MonsterHp はダイス1個ごと
   | {
       readonly kind:
-        'MonsterCount' | 'MonsterCell' | 'MonsterLetter' | 'MonsterAsleep' | 'GroupSize' | 'MonsterHp'
+        | 'MonsterCount'
+        | 'MonsterCell'
+        | 'MonsterLetter'
+        | 'MonsterAsleep'
+        | 'StrongWanderer'
+        | 'GroupSize'
+        | 'MonsterHp'
     }
   | { readonly kind: 'Friendly'; readonly monsterParty: number }
   // モンスターの行動。MonsterWakes は、IdleAsleep ならパーティごとに、ほかは1体ごとに1回

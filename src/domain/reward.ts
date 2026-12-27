@@ -1,33 +1,25 @@
 import { isGround, isSameCell, placeOf, withFloor, type Cell } from './cells.ts'
 import type { FallenParty, Game } from './game.ts'
-import type { MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { keyOf, stepsTo } from './route.ts'
-import { createChest, rollGold, divideGold, tierAt } from './treasure.ts'
+import { createChest, rollGold, divideGold, tierAt, type ChestTier } from './treasure.ts'
 import { occupiedCells } from './vacancy.ts'
 
-// 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）
+// 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）。強い徘徊者なら、少し深い段階
 
-/** 倒した組を、報酬を決めるために覚えておく。階から消えるので、いたマスも残す */
-export function recordFallen(game: Game, { x, y, letter }: MonstersView): FallenParty {
-  const { scenario, position } = placeOf(game)
-  const row = scenario.letterMap.find((other) => other.depth === position.depth && other.letter === letter)
-  // ボスの文字は、割り当てにない
-  return { x, y, fromRest: row?.fromRest ?? false }
-}
-
-/** 倒した組ごとに、宝箱を残すか、お金を分ける。後から現れた組は、休み続けて稼げないように、お金だけにする */
+/** 倒した組ごとに、宝箱を残す。置けるマスがなければ、お金を分ける */
 export function giveRewards(game: Game, fallen: readonly FallenParty[], context: Context): Accepted {
   let current = game
   let gold = 0
   let count = 0
   for (const party of fallen) {
-    const left = party.fromRest ? undefined : leaveChest(current, party, context)
+    const tier = tierFor(current, party, context)
+    const left = leaveChest(current, party, tier, context)
     if (left) {
       current = left
       count++
     } else {
-      gold += rollGold(tierHere(current, context), context.dice)
+      gold += rollGold(tier, context.dice)
     }
   }
   const events: GameEvent[] = [
@@ -37,17 +29,21 @@ export function giveRewards(game: Game, fallen: readonly FallenParty[], context:
   return accept(gold > 0 ? divideGold(current, gold) : current, events)
 }
 
-const tierHere = (game: Game, { tables }: Context) => {
-  const { dungeon, position } = placeOf(game)
-  return tierAt(position.depth, dungeon.floors.length, tables)
+function tierFor(game: Game, { letter }: FallenParty, { rules, tables }: Context) {
+  const { dungeon, position, scenario } = placeOf(game)
+  const isStrong = scenario.letterMap.some(
+    (row) => row.depth === position.depth && row.letter === letter && row.strongWanderer,
+  )
+  const deeper = isStrong ? rules.strongWanderer.treasureDeeper : 0
+  return tierAt(position.depth, dungeon.floors.length, tables, deeper)
 }
 
 /** 宝箱を置く。置けるマスがなければ undefined（報酬はお金になる） */
-function leaveChest(game: Game, at: Cell, context: Context): Game | undefined {
+function leaveChest(game: Game, at: Cell, tier: ChestTier, context: Context): Game | undefined {
   const cell = chestCell(game, at)
   if (!cell) return undefined
   const { dungeon, floor } = placeOf(game)
-  const { chest, nextId } = createChest(cell, tierHere(game, context), { ...context, nextId: game.nextId })
+  const { chest, nextId } = createChest(cell, tier, { ...context, nextId: game.nextId })
   return { ...game, nextId, dungeon: withFloor(dungeon, { ...floor, chests: [...floor.chests, chest] }) }
 }
 

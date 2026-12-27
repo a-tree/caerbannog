@@ -42,7 +42,8 @@ flowchart LR
 | `phase` | 持つ値 | 意味 |
 | --- | --- | --- |
 | `Input` | - | 操作を待つ |
-| `MonsterPhase` / `JoinPhase` | - | `MonsterTurn` / `JoinCombat` を待つ |
+| `MonsterPhase` | `rested`（休憩で進んだ turn か。祈りが効く。REQ-147） | `MonsterTurn` を待つ |
+| `JoinPhase` | - | `JoinCombat` を待つ |
 | `WarpChoice` | `warp`、`monstersNext`（選んだ後に `MonsterTurn` があるか。キャンプの呪文で着いたときはない） | ワープ先の登録を待つ。枠に空きがあれば `advance` が登録し、一杯なら選択を待つ（REQ-139, 161） |
 | `FriendlyChoice` | `monsterParty`、`pickUp`（`m` で入ったか。入れ替わった後に拾うかを決める） | 「戦う / 見逃す / やめる」を待つ（REQ-131） |
 | `BonusAllocation` | `name`、`race`、`alignment`、`bonus`（決まったボーナス点） | 作成の途中で、配分とクラスを待つ（REQ-18） |
@@ -155,4 +156,4 @@ flowchart LR
 - 要素の数を先に調べるのは、多すぎると安全な状態の計算が終わらず、画面が固まるため
 - ID で表を引くときは `Map` を使う（ファイルの値をオブジェクトの添字にしない）
 - スキーマで表せない規則（ID の参照先がある、hp ≤ maxHp、地図の行の長さが幅と同じ、など）は `domain` の不変条件の検査で調べる。同じ検査を、テストで全ての操作の後にも行う
-- 版を上げたら、古い版から新しい版に変換する関数を足す。最初の公開までは、版を上げずに変えてよい
+- 版を上げたら、古い版から新しい版に変換する関数を足す。最初の公開までは、版を上げずに変えてよい。変換は [save-upgrade.ts](../../src/infrastructure/save-upgrade.ts)。版2で、続けて休憩した回数をなくし、`fromRest` を `strongWanderer` に変えた。休憩で現れるはずだった編成は強すぎるので除くため、版1のシナリオには強い徘徊者が現れない（Issue #125）

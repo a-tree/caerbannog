@@ -28,11 +28,11 @@ describe('REQ-35: 8方向の移動', () => {
     ['DownLeft', -1, 1],
     ['DownRight', 1, 1],
   ])('%s', (direction, dx, dy) => {
-    const { game, at } = walkIn(ROOM, ({ save }) => (save.consecutiveRests = 2))
+    const { game, at } = walkIn(ROOM)
     const { x, y } = at('@')
     const after = accepted(game, move(direction))
     expect(after.party).toEqual({ ...game.party, position: { depth: 1, x: x + dx, y: y + dy } })
-    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' }, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' } })
   })
 
   test('REQ-185: 次の入力を待つときに、着いたマスから見えた所を記録する', () => {
@@ -232,7 +232,7 @@ describe('REQ-37, 38, 39, 41: 拾う', () => {
   test('REQ-39: , で足元の物を拾い、turn を進める', () => {
     const game = itemsAt({ x: 3, y: 2 }, [item(1500, 'dagger')])
     const after = accepted(game, PICK_UP, noDice, {}, [picked(1, 'dagger')])
-    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' }, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' } })
     expect(after.party.position).toEqual(game.party.position)
   })
   test('REQ-39, 41: 拾える物がなければ拒否する', () => {

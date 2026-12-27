@@ -341,9 +341,9 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
   )
 })
 
-test('rules.json: モンスターの数と、休憩で現れる敵の深さは、最少が最多を超えない', () => {
+test('rules.json: モンスターの数と、強い徘徊者の深さは、最少が最多を超えない', () => {
   expect(rules.placement.minMonsters).toBeLessThanOrEqual(rules.placement.maxMonsters)
-  expect(rules.restAmbush.minDeeper).toBeLessThanOrEqual(rules.restAmbush.maxDeeper)
+  expect(rules.strongWanderer.minDeeper).toBeLessThanOrEqual(rules.strongWanderer.maxDeeper)
 })
 
 test('T-14: どの抽選になっても、部品が足りる', () => {

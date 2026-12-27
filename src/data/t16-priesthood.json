@@ -1,4 +1,15 @@
 {
+  "prayer": {
+    "classes": ["Priest"],
+    "noticeDistancePercent": 50,
+    "sources": [
+      {
+        "fields": ["classes", "noticeDistancePercent"],
+        "kind": "new",
+        "note": "祈りは本作独自。休憩した turn だけ効き、HP の回復は変えない（2026-12-27 に人間が決めた）"
+      }
+    ]
+  },
   "repel": {
     "classes": [
       {

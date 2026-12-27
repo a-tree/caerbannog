@@ -293,7 +293,7 @@ function toFloor(model: ModelState['saved'], depth: number): Floor {
         id: 100 + id,
         x: m.position.x,
         y: m.position.y,
-        letter: 'abcde'[id - 1] ?? '?',
+        letter: 'abcd'[id - 1] ?? '?',
         mode: m.mode.tag,
         friendly: m.friendly,
         boss: id === 4,
@@ -347,7 +347,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
   const layout = LAYOUTS[dungeon.layout]
   const inDungeon = mode !== 'Town'
   // ボス（d）は編成に使わない（INV-13）。番号との対応を保つため、後で除く
-  const letters = 'abcde'.split('')
+  const letters = 'abcd'.split('')
   return {
     mode,
     phase:
@@ -393,7 +393,6 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
           }
         : null,
     turn: model.turn,
-    consecutiveRests: 0,
     rngState: [1, 2, 3, 4],
     nextId: 1000,
     roster: [...model.roster].map(([id, c]) => toCharacter(id, c)),
@@ -431,7 +430,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
                   depth,
                   letter,
                   formation: [{ monsterId: `m${i + 1}`, min: 1, max: 2 }],
-                  fromRest: letter === 'e',
+                  strongWanderer: false,
                 }))
                 .filter(({ letter }) => letter !== 'd'),
             ),

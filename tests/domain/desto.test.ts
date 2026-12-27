@@ -24,7 +24,6 @@ const locked = (rows: readonly string[], edit?: (parts: Parts) => void, scenario
     (parts) => {
       Object.assign(parts.first, CASTER)
       parts.floor.doors.forEach((door) => (door.locked = true))
-      parts.save.consecutiveRests = 2
       edit?.(parts)
     },
     { scenario },
@@ -41,7 +40,7 @@ describe('REQ-59, 93: DESTO で開ける', () => {
     const after = accepted(game, cast(), noDice, {}, OPENED)
     expect(floorOf(after).doors).toEqual(floorOf(game).doors.map((door) => ({ ...door, locked: false })))
     expect(find(after, 1).mp).toEqual({ ...points(), Mage: [0, 1, 0, 0, 0, 0, 0] })
-    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' }, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' } })
     expect(after.party.position).toEqual(game.party.position)
   })
   test('REQ-167: 通行条件の付いたドアも開く。条件は、通るまで達成にならない', () => {

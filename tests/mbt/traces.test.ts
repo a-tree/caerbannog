@@ -113,10 +113,21 @@ async function withSession(
 const fileOf = (text: string) => new File([text], 'save.json')
 const savedFile = (state: ModelState) => fileOf(JSON.stringify(toSaveData(toGame(state.saved))))
 
+/** モデルの、パーティの人数の上限（spec.qnt の MAX_PARTY） */
+const MAX_PARTY = 2
+
 /** action 名と実装の操作の対応。ここにないものは PLANNED に、作る Issue の番号を書く */
 const ACTIONS: Record<string, Run> = {
   addToParty: ({ game }, after) =>
     run(toGame(game), { type: 'AddToParty', character: only(without(after.game.party, game.party)) }),
+  // トレースには誰を選んだかが残らないので、同じ理由で拒否される者を選ぶ。パーティの上限は、モデルの方が少ない
+  rejectAddToParty: ({ game }, after) => {
+    const isMember = reasonOf(after) === 'AlreadyInParty'
+    const character = [...game.roster.keys()].find((id) => game.party.includes(id) === isMember)
+    if (character === undefined) throw new Error('加えられない者がいない')
+    const full = { ...rules, limits: { ...rules.limits, party: MAX_PARTY } }
+    return run(toGame(game), { type: 'AddToParty', character }, { ...context, rules: full })
+  },
   removeFromParty: ({ game }, after) =>
     run(toGame(game), { type: 'RemoveFromParty', character: only(without(game.party, after.game.party)) }),
   changeClass: ({ game }, after) => {
@@ -197,6 +208,8 @@ const ACTIONS: Record<string, Run> = {
     const result = advance(withWalls(toGame(game)), context)
     return { result, game: result.game }
   },
+  pickUpItem: ({ game }) => run(toGame(game), { type: 'PickUp' }),
+  rejectPickUp: ({ game }) => run(toGame(game), { type: 'PickUp' }),
   // モデルは、HP が必ず 1 回復する
   rest: ({ game }) => run(toGame(game), { type: 'Rest' }, { ...context, dice: scriptedDice(() => true) }),
   // 仕切りの向こうの Hostile には、見られていない
@@ -637,20 +650,35 @@ function answering({ wanders, sights, wakes, wakers }: ModelState['picks']): { d
  * 実装とモデルの違いのため、比べられない monsterTurn か。違いは次のとおり
  * - モデルのドアは、マスを占めない。実装では、隣の部屋まで1ターン多くかかる
  * - 見失った相手は、モデルでは今の居場所へ、実装では最後に見た場所へ向かう（ADR 0002）
+ * - ほかの組にふさがれた相手は、モデルではその場で待ち、実装では同じ近さのマスへ回り込む
  */
 function isIncomparable({ game }: ModelState, { picks }: ModelState): boolean {
+  const gapOf = (a: Position, b: Position) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+  /** 近づくマスに、ほかの組がいる */
+  const isBlocked = (position: Position) => {
+    const gap = gapOf(position, game.position)
+    return [...game.monsters.values()].some(
+      (other) =>
+        other.position.depth === position.depth &&
+        gap > 1 &&
+        gapOf(other.position, position) === 1 &&
+        gapOf(other.position, game.position) < gap,
+    )
+  }
   const sideOf = (x: number) => (x === 0 ? 'Left' : 'Right')
-  return [...game.monsters].some(([id, { position, mode, asleep }]) => {
+  return [...game.monsters].some(([id, { position, mode, asleep, dazed }]) => {
     if (position.depth !== game.position.depth || asleep) return false
     const side = sideOf(position.x)
-    if (mode.tag === 'Hostile') return side !== sideOf(game.position.x)
+    if (mode.tag === 'Hostile') {
+      return (!dazed && isBlocked(position)) || side !== sideOf(game.position.x)
+    }
     return sideOf(position.x + (picks.wanders.get(id)?.[0] ?? 0)) !== side
   })
 }
 
 /** まだ実装していない操作と、それを作る Issue */
 const PLANNED: Record<number, string[]> = {
-  8: ['move', 'restAndAmbush'],
+  8: ['move'],
 }
 
 const without = (all: readonly number[], removed: readonly number[]) =>
@@ -674,14 +702,15 @@ function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
   return { ...expected, roster: expected.roster.map(keep) }
 }
 
-/** モデルは、見た所の記録、最後に見た場所、怒り（REQ-241）、続けて休憩した回数を持たない */
+/** モデルは、見た所の記録、最後に見た場所、怒り（REQ-241）、休憩で進んだ turn かを持たない */
 function forgetUnmodeled(game: Game): Game {
   const floors = game.dungeon?.floors.map((floor) => ({
     ...floor,
     explored: floor.explored.map((row) => '0'.repeat(row.length)),
     monsters: floor.monsters.map(calm),
   }))
-  return { ...game, consecutiveRests: 0, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
+  const phase: Game['phase'] = game.phase.kind === 'MonsterPhase' ? { kind: 'MonsterPhase' } : game.phase
+  return { ...game, phase, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
 }
 
 /** モデルは品の番号と枠を持たず、数だけを数える */
@@ -736,9 +765,9 @@ test('トレースの全ての操作が、実装済みか、作る Issue が決�
 
 /** モデルにあるが、トレースに出てこない操作。tests/domain などの、ふつうのテストで確かめる */
 const UNTRACED = [
-  ...['rejectAddToParty', 'rejectBuyItem', 'rejectRestAtInn', 'rejectEnterDungeon'],
+  ...['rejectBuyItem', 'rejectRestAtInn', 'rejectEnterDungeon'],
   ...['healAtTemple', 'restAtInn', 'rejectPassFriendly', 'rejectUseStairs', 'rejectWithoutAble'],
-  ...['pickUpItem', 'rejectPickUp', 'registerWarpOverMarker', 'registerWarpOverWarp', 'declineWarp'],
+  ...['registerWarpOverMarker', 'registerWarpOverWarp', 'declineWarp'],
   ...['roundWithoutCommand', 'rejectTactic', 'cancelEffect'],
   'rejectRangedAttack',
   'rejectCastSpell',
@@ -844,6 +873,11 @@ describe('モデルと同じ結果になる', () => {
       const comparable = (g: Game) => countItems(simplifyCombat(forgetUnmodeled(g), old, isWon))
       expect(forgetItemIds(comparable(game))).toEqual(forgetItemIds(comparable(toGame(after.game))))
       if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
+    } else if (['pickUpItem', 'passFriendly'].includes(after.action)) {
+      const old = toGame(before.game)
+      const gained = (g: Game) => (hasNewEvent(before, after) ? ignoreGains(g, old) : g)
+      const comparable = (g: Game) => forgetItemIds(countItems(gained(forgetUnmodeled(g))))
+      expect(comparable(game)).toEqual(comparable(toGame(after.game)))
     } else if (['buyItem', 'placeMarker'].includes(after.action)) {
       expect(countItems(game)).toEqual(countItems(toGame(after.game)))
     } else {

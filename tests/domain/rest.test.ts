@@ -1,15 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import type { Command } from '../../src/domain/turn.ts'
+import { advance, type Command } from '../../src/domain/turn.ts'
 import type { Character, LifeStatus } from '../../src/generated/save-data.ts'
-import { addMember, gameIn, MODES, queuedDice, rules, withPhase } from './games.ts'
+import { addMember, gameIn, MODES, noDice, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
-import { walkIn } from './walks.ts'
+import { floorOf, scenarioWithMonsters, walkIn } from './walks.ts'
 
-// REQ-46: 休憩。現れる敵（REQ-47）は T-09、祈り（REQ-147）は T-16 ができてから
+// REQ-46, 47: 休憩。祈り（REQ-147）は prayer.test.ts
 
 const REST: Command = { type: 'Rest' }
 const HALL = ['------', '|<@.>|', '------']
 const rest = rules.rest
+const context = { dice: noDice, rules, tables, createDungeon: noDungeon }
 
 /** 1人目を書き換えた、休憩できるゲーム */
 const tired = (change: Partial<Character>, more: Partial<Character>[] = []) =>
@@ -80,9 +81,13 @@ describe('REQ-46: 休憩', () => {
   })
 })
 
-test('REQ-47: 続けて休憩した回数を数える', () => {
-  const before = walkIn(HALL, ({ save }) => (save.consecutiveRests = 3)).game
-  expect(accepted(before, REST).consecutiveRests).toBe(4)
+test('REQ-47: 続けて休憩しても、新しいモンスターは現れない', () => {
+  let game = walkIn(HALL, () => undefined, { scenario: scenarioWithMonsters() }).game
+  for (let i = 0; i < 100; i++) {
+    // HP は満ちていて、モンスターもいないので、抽選は1つも起きない
+    game = advance(accepted(game, REST), context).game
+  }
+  expect(floorOf(game).monsters).toEqual([])
 })
 
 test('REQ-168: 行動可能な者がいなくても、休憩はできる', () => {

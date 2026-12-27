@@ -54,7 +54,6 @@ const on = (
         change,
       )
       parts.floor.chests = [placed]
-      parts.save.consecutiveRests = 2
       edit(parts)
     },
     { scenario },
@@ -87,7 +86,7 @@ describe('REQ-61: 開ける', () => {
     expect(chestOf(after)).toMatchObject(isOpened)
     expect(find(after, 1).gold).toBe(30)
     expect(find(after, 1).inventory).toEqual([{ item: item(1500), equipped: false }])
-    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' }, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' } })
     expect(after.party).toEqual(game.party)
   })
   test('空なら、空だと知らせる', () => {
@@ -173,7 +172,7 @@ describe('REQ-192: 調べる', () => {
     expect(chestOf(after)).toEqual(
       chest('gas-bomb', { gold: 10, trap: { trapType: 'gas-bomb', state: 'Discovered' } }),
     )
-    expect(after).toMatchObject({ turn: game.turn + 1, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1 })
   })
   test('罠がないことも分かる', () => {
     const game = on(chest(null))
@@ -478,7 +477,7 @@ describe('T-10: 宝箱の罠', () => {
       {
         ...scenarioWithMonsters(),
         letterMap: [1, 2].map((depth) => ({
-          ...{ depth, letter: 'a', fromRest: false },
+          ...{ depth, letter: 'a', strongWanderer: false },
           formation: [{ monsterId: 'm1', min: 1, max: 1 }],
         })),
       },

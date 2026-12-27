@@ -107,11 +107,10 @@ export function character(id: number, name: string): Character {
 /** キャンプ中の、形式も不変条件も正しいセーブデータ。値そのものに意味はない */
 export function sampleSave(): SaveData {
   return {
-    formatVersion: 1,
+    formatVersion: 2,
     game: {
       mode: 'Camp',
       turn: 12,
-      consecutiveRests: 0,
       rngState: [1, 2, 3, 4],
       nextId: 2000,
       roster: [character(1, '魔法使いティム')],
@@ -134,7 +133,7 @@ export function sampleSave(): SaveData {
           depth,
           letter: 'a',
           formation: [{ monsterId: 'm1', min: 1, max: 3 }],
-          fromRest: false,
+          strongWanderer: false,
         })),
         keyItems: [{ id: 'k1', definitionId: 'bronze-key', state: 'NotFound' }],
         events: [{ id: 'e1', definitionId: 'old-hermit', grants: ['k1'], occurred: false }],

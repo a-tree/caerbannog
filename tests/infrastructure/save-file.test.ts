@@ -5,6 +5,7 @@ import {
   parseSaveFile,
   saveFileName,
 } from '../../src/infrastructure/save-file.ts'
+import type { SaveData } from '../../src/generated/save-data.ts'
 import { sampleSave } from '../schema/sample.ts'
 
 const broken = (problem: string) => ({ type: 'Broken', problem })
@@ -23,16 +24,53 @@ test('REQ-114: 大きすぎるファイルは、中身を読まずに拒否す�
 test.each([
   ['空', '', 'NotJson'],
   ['途中で切れた JSON', JSON.stringify(sampleSave()).slice(0, -10), 'NotJson'],
-  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 2 }), 'UnsupportedVersion'],
+  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 3 }), 'UnsupportedVersion'],
   // 版が違えば中身の形も違うはずなので、版の違いとして伝える
-  ['中身の形も違う新しい版', '{"formatVersion":2}', 'UnsupportedVersion'],
+  ['中身の形も違う新しい版', '{"formatVersion":3}', 'UnsupportedVersion'],
   ['版がない', '{}', 'WrongFormat'],
+  ['古すぎる版', '{"formatVersion":0}', 'UnsupportedVersion'],
   ['版が数でない', '{"formatVersion":"1"}', 'WrongFormat'],
   ['null', 'null', 'WrongFormat'],
   ['配列', '[]', 'WrongFormat'],
-  ['項目の不足', '{"formatVersion":1}', 'WrongFormat'],
+  ['項目の不足', '{"formatVersion":2}', 'WrongFormat'],
+  ['版1の、項目の不足', '{"formatVersion":1}', 'WrongFormat'],
+  ['版1の、形の違う中身', '{"formatVersion":1,"game":{"scenario":{"letterMap":[null,1]}}}', 'WrongFormat'],
 ])('REQ-114: %s を拒否する', async (_name, text, problem) => {
   expect(await parseSaveFile(new File([text], 'save.json'))).toEqual(broken(problem))
+})
+
+/** 版1の形。続けて休憩した回数があり、強い徘徊者の印が fromRest だった */
+function firstVersion(save: SaveData) {
+  const { scenario } = save.game
+  const letterMap = scenario?.letterMap.map(({ strongWanderer, ...row }) => ({
+    ...row,
+    fromRest: strongWanderer,
+  }))
+  return {
+    formatVersion: 1,
+    game: { ...save.game, consecutiveRests: 3, scenario: scenario && { ...scenario, letterMap } },
+  }
+}
+test('REQ-112: 版1のファイルを、今の形に直して読む。休憩で現れるはずだった編成は除く', async () => {
+  const save = sampleSave()
+  const [row] = save.game.scenario?.letterMap ?? []
+  if (!row) throw new Error('見本に編成がない')
+  const old = firstVersion(save)
+  old.game.scenario?.letterMap?.push({ ...row, letter: 'z', fromRest: true })
+  const file = new File([JSON.stringify(old)], 'save.json')
+  expect(await parseSaveFile(file)).toEqual({ type: 'Parsed', save })
+})
+test('REQ-114: 版1で、編成の項目が欠けたファイルを拒否する', async () => {
+  const save = firstVersion(sampleSave())
+  save.game.scenario?.letterMap?.forEach((row) => Reflect.deleteProperty(row, 'fromRest'))
+  const file = new File([JSON.stringify(save)], 'save.json')
+  expect(await parseSaveFile(file)).toEqual(broken('WrongFormat'))
+})
+test('REQ-112: シナリオのない版1のファイルも読む', async () => {
+  const save = sampleSave()
+  Object.assign(save.game, { scenario: null, dungeon: null })
+  const file = new File([JSON.stringify(firstVersion(save))], 'save.json')
+  expect(await parseSaveFile(file)).toEqual({ type: 'Parsed', save })
 })
 
 test('REQ-111: ファイル名に日時を入れ、名前の順が古い順になる', () => {

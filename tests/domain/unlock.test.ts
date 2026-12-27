@@ -30,7 +30,6 @@ const locked = (
     (parts) => {
       Object.assign(parts.first, { class: 'Thief', level: 2 }, change)
       parts.floor.doors.forEach((door) => (door.locked = true))
-      parts.save.consecutiveRests = 2
       edit?.(parts)
     },
     { scenario },
@@ -43,7 +42,7 @@ describe('REQ-59: 解錠', () => {
     const after = accepted(game, unlock(), dice, {}, [{ type: 'DoorUnlocked', character: 1 }])
     expect(asked).toEqual([['UnlockSucceeds', percentOf(id, 2) / 100]])
     expect(floorOf(after).doors).toEqual(floorOf(game).doors.map((door) => ({ ...door, locked: false })))
-    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' }, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' } })
     expect(after.party.position).toEqual(game.party.position)
   })
   test('確率は上限を超えない', () => {
@@ -89,7 +88,7 @@ describe('REQ-60: 開かない', () => {
     const { dice } = queuedDice({ UnlockSucceeds: [false] })
     const after = accepted(game, unlock(), dice, {}, [{ type: 'UnlockFailed', character: 1 }])
     expect(floorOf(after).doors).toEqual(floorOf(game).doors)
-    expect(after).toMatchObject({ turn: game.turn + 1, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1 })
   })
   test.each(['Fighter', 'Mage', 'Priest', 'Bishop', 'Samurai', 'Lord'] as const)(
     '%s は技能を持たない',

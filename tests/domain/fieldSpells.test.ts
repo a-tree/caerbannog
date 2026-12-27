@@ -75,13 +75,12 @@ function aiming(
   return walkIn(
     rows,
     (parts) => {
-      const { save, first, floor, at } = parts
+      const { first, floor, at } = parts
       Object.assign(first, CASTER, caster)
       const { x, y } = at('@')
       floor.monsters = [
         { ...party(x + distance, y, FOE, [group(8, ['Ok', 'Ok'])]), mode: 'IdleWandering', ...change },
       ]
-      save.consecutiveRests = 2
       edit?.(parts)
     },
     { scenario: scenarioWithMonsters() },
@@ -106,7 +105,7 @@ describe('REQ-64, 68, 93: 唱える', () => {
     ])
     expect(find(after, 1).mp).toEqual({ ...points(), Mage: [2, 3, 3, 3, 3, 3, 3] })
     expect(after).toMatchObject({
-      ...{ mode: 'Exploration', combat: null, turn: game.turn + 1, consecutiveRests: 0 },
+      ...{ mode: 'Exploration', combat: null, turn: game.turn + 1 },
       ...{ phase: { kind: 'MonsterPhase' }, party: { position: game.party.position } },
     })
   })
@@ -377,12 +376,6 @@ describe('REQ-73, 89: 倒す', () => {
     expect(floorOf(game).monsters).toEqual([])
     expect(floorOf(game).chests).toMatchObject([{ x: 5, y: 2, opened: false }])
     expect(typesOf(events)).toEqual(['SpellCast', 'FoesHurt', 'XpGained', 'ChestLeft'])
-  })
-  test('休憩で現れた組なら、お金だけ', () => {
-    const edit = ({ save }: Parts) => save.scenario?.letterMap.forEach((row) => (row.fromRest = true))
-    const { game, events } = finish(aiming({ groups: [group(1)] }, { edit }), cast('halito'))
-    expect(floorOf(game).chests).toEqual([])
-    expect(typesOf(events)).toContain('GoldFound')
   })
   const boss = { boss: true, letter: rules.boss.letter, groups: [group(1)] }
   const edit = ({ save }: Parts) => {

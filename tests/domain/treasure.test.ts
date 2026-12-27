@@ -87,6 +87,11 @@ describe('T-13: 階と中身の対応（Issue #62 の決定）', () => {
     expect(idsFor(10)).toEqual(TIERS.map(({ id }) => id))
     expect(idsFor(5)).toEqual(['reward-10', 'reward-12', 'reward-15', 'reward-17', 'reward-19'])
   })
+  test('段階を深くしても、最も深い段階で止まる', () => {
+    expect([1, 8, 9, 10].map((depth) => tierAt(depth, 10, tables, 2).id)).toEqual([
+      ...['reward-12', 'reward-19', 'reward-19', 'reward-19'],
+    ])
+  })
 })
 
 describe('T-13: 罠と中身の抽選', () => {

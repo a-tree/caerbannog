@@ -27,7 +27,6 @@ const game = (chests: Chest[], edit?: (parts: Parts) => void, rows = ROW) =>
     (parts) => {
       Object.assign(parts.first, CASTER)
       parts.floor.chests = chests
-      parts.save.consecutiveRests = 2
       edit?.(parts)
     },
     { scenario: scenarioWithMonsters() },
@@ -48,7 +47,7 @@ describe('REQ-215: 必ず見破る', () => {
     expect(trapStates(after)).toEqual(['Discovered'])
     expect(floorOf(after).chests[0]).toMatchObject({ opened: false, gold: 5 })
     expect(find(after, 1).mp).toEqual({ ...points(), Priest: [0, 1, 0, 0, 0, 0, 0] })
-    expect(after).toMatchObject({ turn: before.turn + 1, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: before.turn + 1 })
   })
   test('罠のないことも分かる', () => {
     expect(trapStates(accepted(game([chest(4, null)]), cast(), noDice, {}, found(null)))).toEqual([true])

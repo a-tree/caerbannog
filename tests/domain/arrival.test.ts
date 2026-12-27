@@ -39,17 +39,13 @@ const scenarioBelow = (): Scenario => {
 
 describe('REQ-42〜44: 階段', () => {
   test('下り階段で、1つ下の階の上り階段に着く。turn が 1 進む', () => {
-    const { game } = walkIn(
-      MAP,
-      standOn('>', ({ save }) => (save.consecutiveRests = 2)),
-    )
+    const { game } = walkIn(MAP, standOn('>'))
     const after = accepted(game, DOWN)
     expect(after.party.position).toEqual(at2(1))
     expect(after).toMatchObject({
       mode: 'Exploration',
       turn: game.turn + 1,
       phase: { kind: 'MonsterPhase' },
-      consecutiveRests: 0,
     })
   })
   test('上り階段で、1つ上の階の下り階段に着く', () => {
@@ -497,8 +493,7 @@ describe('街への帰還', () => {
   }
 
   test('REQ-44, 26: 地下1階の上り階段で街に戻り、形状だけを作り直す。turn が 1 進む', () => {
-    const { game, after, asked } = home(({ save, dungeon }) => {
-      save.consecutiveRests = 2
+    const { game, after, asked } = home(({ dungeon }) => {
       dungeon.markers = [{ depth: 1, x: 1, y: 1 }]
     })
     expect(after).toEqual({
@@ -506,7 +501,6 @@ describe('街への帰還', () => {
       mode: 'Town',
       phase: { kind: 'Input' },
       turn: game.turn + 1,
-      consecutiveRests: 0,
       party: { ...game.party, position: null },
       dungeon: rebuilt,
     })

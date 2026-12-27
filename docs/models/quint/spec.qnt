@@ -30,12 +30,11 @@ module spec {
   pure val SHORT_TURNS = 2                    // (20) [REQ-94]
   pure val FORMAT_VERSION = 1
 
-  pure val MONSTERS = Set(1, 2, 3, 4, 5)
-  pure val MONSTER_ORDER = [1, 2, 3, 4, 5]    // 1回の monsterTurn で動く順
+  pure val MONSTERS = Set(1, 2, 3, 4)
+  pure val MONSTER_ORDER = [1, 2, 3, 4]    // 1回の monsterTurn で動く順
   pure val UNDEAD = 3                         // 退魔の対象になるアンデッド
   pure val BOSS = 4
-  pure val DEEP = 5                           // 休憩中に現れる深い階の編成 [REQ-47]
-  pure def groupsOf(m: int): int = if (m == 2 or m == BOSS or m == DEEP) 2 else 1
+  pure def groupsOf(m: int): int = if (m == 2 or m == BOSS) 2 else 1
 
   // ===========================================================================
   // 地図: 2階、各階 4x2 マス。x = 0 の2マスと x = 1〜3 の6マスが別の区画で、(0,0) と (1,0) の間がドア
@@ -729,17 +728,10 @@ module spec {
     acting, pickUpReason(game) == Pass, commit("PickUp", turnOnly(achieve(takeItems(game)), layout)) }
   action rejectPickUp: bool = all { acting, reject("PickUp", pickUpReason(game)) }
 
-  // [REQ-46][REQ-47] 休憩。MP は回復しない
+  // [REQ-46][REQ-47] 休憩。MP は回復しない。祈り（REQ-147）は、気づくかどうかの非決定に含まれる
   pure def healedParty(g: Game): Game = { ...g, roster: g.roster.keys().mapBy(c =>
     if (partySet(g).contains(c)) gainHp(g.roster.get(c)) else g.roster.get(c)) }
   action rest(layout: int): bool = all { exploring, commit("Rest", turnOnly(healedParty(game), layout)) }
-  // 見えない場所に強力なモンスターが現れて向かってくる
-  action restAndAmbush(spawnAt: Cell, layout: int): bool = all {
-    exploring, not(game.monsters.keys().contains(DEEP)), keepsRoom(game, DEEP, spawnAt),
-    commit("Rest", turnOnly({ ...healedParty(game), monsters: game.monsters.put(DEEP, {
-      position: spawnAt, mode: Hostile, hp: groupsOf(DEEP), asleep: false, lostSightTurns: 0,
-      friendly: false, dazed: false }) }, layout)),
-  }
 
   // [REQ-63][REQ-68〜70][REQ-72][REQ-76][REQ-130]
   pure def rangedReason(g: Game, c: int): Reason =
@@ -1236,12 +1228,7 @@ module spec {
           nondet pickUp = Set(true, false).oneOf()
           any { moveIntoMonster(m), passFriendly(m, pickUp, victim, trapHarm, layout) } },
         useStairs(true, layout), useStairs(true, layout), useStairs(true, layout), useStairs(false, layout),
-        any {
-          rest(layout), rest(layout), rest(layout),
-          { nondet spawnAt = CELLS.filter(c => c.depth == game.position.depth
-              and not(inSight(c, game.position)) and monsterOn(game, c) == Set()).oneOf()
-            restAndAmbush(spawnAt, layout) },
-        },
+        rest(layout),
         { nondet c = members.oneOf()
           nondet target = hereOf(game).oneOf()
           nondet hit = Set(true, false).oneOf()
@@ -1318,7 +1305,7 @@ module spec {
       nondet wander2 = DIRS.oneOf()
       nondet wander3 = DIRS.oneOf()
       nondet wander4 = DIRS.oneOf()
-      nondet wander5 = DIRS.oneOf()
+      nondet wander5 = DIRS.oneOf()  // 使わない。消すと乱数の並びが変わるので、次にトレースを作り直すときに消す
       nondet sights = MONSTERS.powerset().oneOf()
       nondet wakes = MONSTERS.powerset().oneOf()
       nondet wakers = CHARACTERS.powerset().oneOf()
@@ -1382,7 +1369,7 @@ module spec {
       game.phase == MonsterPhase,
       { nondet wander1 = DIRS.oneOf()
         nondet wander2 = DIRS.oneOf()
-        monstersAct(Map(1 -> wander1, 2 -> wander2, 3 -> wander1, 4 -> wander2, 5 -> wander1), Set(), MONSTERS, Set()) },
+        monstersAct(Map(1 -> wander1, 2 -> wander2, 3 -> wander1, 4 -> wander2), Set(), MONSTERS, Set()) },
     },
   }
 
@@ -1468,14 +1455,15 @@ module spec {
     any {
       turnStep, warpStep,
       all { inTown, any {
-        enterDungeon, enterDungeon, addToParty(c), removeFromParty(c), buyItem(c, flag), rejectAbandonScenario(flag) } },
+        enterDungeon, enterDungeon, addToParty(c), removeFromParty(c), buyItem(c, flag), rejectAbandonScenario(flag),
+        rejectStartScenario, rejectHealAtTemple(c, c) } },
       all { exploring, any {
         enterCamp, rejectEnterCamp,
         { nondet m = hereOf(game).filter(m => adjacent(game.position, game.monsters.get(m).position)).oneOf()
           moveIntoMonster(m) },
         rest(layout),
       } },
-      all { camping, members.contains(c), any { leaveCamp, castLoktofeitInCamp(c, layout) } },
+      all { camping, members.contains(c), any { leaveCamp, castLoktofeitInCamp(c, layout), rejectCastLoktofeit(c) } },
       all { fighting, members.contains(c), {
         nondet dest = monsterFree(game).filter(x => x.depth == game.position.depth).oneOf()
         any { castMalorInCombat(c, dest, c, NoHarm, layout), castLoktofeitInCombat(c, layout) }
@@ -1823,7 +1811,6 @@ module spec {
     and adjacent(prev.monsters.get(UNDEAD).position, prev.position)
   observation reachFloorChangeStopsChase = lastAction == "UseStairs" and ok and game.mode != Town  // [REQ-125]
     and prev.monsters.keys().exists(m => isHostile(prev, m))
-  observation reachAmbush = game.monsters.keys().contains(DEEP)                               // [REQ-47]
   observation reachOccupiedLanding = lastAction == "EnterDungeon" and ok and game.position != ENTRANCE  // [REQ-158]
 
   // シナリオ、ワープ先、セーブ

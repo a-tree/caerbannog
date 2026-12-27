@@ -145,7 +145,7 @@ describe('REQ-74: 徘徊', () => {
     const game = waiting(SPLIT, [], ({ dungeon, scenario }) => {
       dungeon.floors[1]?.monsters.push(foe(1, 1))
       scenario.letterMap.push({
-        ...{ depth: 2, letter: 'a', fromRest: false },
+        ...{ depth: 2, letter: 'a', strongWanderer: false },
         formation: [{ monsterId: 'm1', min: 1, max: 1 }],
       })
     })

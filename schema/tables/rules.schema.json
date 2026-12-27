@@ -14,7 +14,7 @@
     "duration",
     "range",
     "rest",
-    "restAmbush",
+    "strongWanderer",
     "exploration",
     "trap",
     "wakePercent",
@@ -280,7 +280,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100,
-          "description": "1つの階に置くモンスターパーティの最多"
+          "description": "1つの階に置くモンスターパーティの最多。強い徘徊者は別に数える"
         }
       }
     },
@@ -363,27 +363,44 @@
         }
       }
     },
-    "restAmbush": {
+    "strongWanderer": {
       "type": "object",
-      "description": "休憩で現れる敵（REQ-47）",
+      "description": "強い徘徊者（REQ-30, 31, 89）。深い出現階（T-09）の編成で、置くときは必ず起きている",
       "additionalProperties": false,
-      "required": ["minDeeper", "maxDeeper", "formations"],
+      "required": ["minDepth", "percent", "minDeeper", "maxDeeper", "treasureDeeper", "formations"],
       "properties": {
+        "minDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "置き始める階"
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "階ごとに、1組を置く確率"
+        },
         "minDeeper": {
           "type": "integer",
           "minimum": 1,
-          "description": "何階深い編成か（最少）"
+          "description": "T-09 の出現階で、何段深い編成か（最少）"
         },
         "maxDeeper": {
           "type": "integer",
           "minimum": 1,
-          "description": "何階深い編成か（最多）"
+          "description": "T-09 の出現階で、何段深い編成か（最多）"
+        },
+        "treasureDeeper": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "description": "倒した報酬の、T-13 の段階を何段深くするか"
         },
         "formations": {
           "type": "integer",
           "minimum": 0,
           "maximum": 10,
-          "description": "休憩で現れる編成の、階ごとの種類の数。1種類ごとに専用の文字を使う（REQ-30）"
+          "description": "強い徘徊者の編成の、階ごとの種類の数。1種類ごとに専用の文字を使う（REQ-30）"
         }
       }
     },

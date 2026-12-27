@@ -41,13 +41,12 @@ function aiming(
   return walkIn(
     rows,
     (parts) => {
-      const { save, first, floor, at } = parts
+      const { first, floor, at } = parts
       Object.assign(first, armed())
       const { x, y } = at('@')
       floor.monsters = [
         { ...party(x + distance, y, FOE, [group(8, ['Asleep', 'Asleep'])]), mode: 'IdleAsleep', ...change },
       ]
-      save.consecutiveRests = 2
       edit?.(parts)
     },
     { scenario: scenarioWithMonsters() },
@@ -81,7 +80,7 @@ describe('REQ-63, 69: 命中', () => {
     expect(quantityOf(after)).toEqual([2])
     expect(itemsOn(after)).toEqual([])
     expect(after).toMatchObject({
-      ...{ mode: 'Exploration', combat: null, turn: game.turn + 1, consecutiveRests: 0 },
+      ...{ mode: 'Exploration', combat: null, turn: game.turn + 1 },
       phase: { kind: 'MonsterPhase' },
     })
     expect(after.party.position).toEqual(game.party.position)
@@ -324,11 +323,15 @@ describe('REQ-73, 89: 倒す', () => {
     expect(typesOf(events)).toEqual(['ShotHit', 'XpGained', 'ChestLeft'])
     expect(game.mode).toBe('Exploration')
   })
-  test('休憩で現れた組なら、お金だけ', () => {
-    const edit = ({ save }: Parts) => save.scenario?.letterMap.forEach((row) => (row.fromRest = true))
-    const { game, events } = finish(aiming({ groups: [group(1)] }, { edit }))
-    expect(floorOf(game).chests).toEqual([])
-    expect(typesOf(events)).toEqual(['ShotHit', 'XpGained', 'GoldFound'])
+  test('REQ-89: 強い徘徊者なら、段階を2つ深くした宝箱を残す', () => {
+    const goldOf = (strongWanderer: boolean) => {
+      const game = structuredClone(aiming({ groups: [group(1)] }))
+      game.scenario?.letterMap.forEach((row) => Object.assign(row, { strongWanderer }))
+      return floorOf(finish(game).game).chests.map(({ gold }) => gold)
+    }
+    // 地下1階は 2d5 × 10、2段深いと 6d5 × 10
+    expect(goldOf(false)).toEqual([20])
+    expect(goldOf(true)).toEqual([60])
   })
   test('REQ-143: ボスのいる組なら、目的を果たす', () => {
     const edit = ({ save }: Parts) => {

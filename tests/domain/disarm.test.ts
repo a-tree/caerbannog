@@ -37,7 +37,6 @@ const beside = (
     (parts) => {
       Object.assign(parts.first, { class: 'Thief', level: 1, hp: 9, maxHp: 9 }, change)
       parts.floor.traps = [trapAt(SPOT, trapType)]
-      parts.save.consecutiveRests = 2
       edit(parts)
     },
     { scenario },
@@ -57,7 +56,7 @@ describe('REQ-57: 罠の解除', () => {
     const { dice } = queuedDice({ DisarmSucceeds: [true] })
     const after = accepted(game, disarm(), dice, {}, [succeeded])
     expect(floorOf(after).traps).toEqual([trapAt(SPOT, 'bear-trap', 'Disarmed')])
-    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' }, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: game.turn + 1, phase: { kind: 'MonsterPhase' } })
     expect(after.party).toEqual(game.party)
   })
   test('解除した罠は、入っても作動しない', () => {
@@ -124,7 +123,7 @@ describe('REQ-58: 解除の失敗', () => {
     const after = accepted(agile, disarm(), dice, {}, [failed])
     expect(asked[1]).toEqual(['DisarmSlips', 0, 19])
     expect(floorOf(after).traps).toEqual(floorOf(agile).traps)
-    expect(after).toMatchObject({ turn: agile.turn + 1, consecutiveRests: 0 })
+    expect(after).toMatchObject({ turn: agile.turn + 1 })
     expect(after.party.heldTurns).toBeUndefined()
     accepted(agile, disarm(), slip(12).dice, {}, [failed, sprung('bear-trap')])
   })

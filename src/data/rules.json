@@ -63,9 +63,12 @@
     "amountBase": 1,
     "levelDivisor": 5
   },
-  "restAmbush": {
+  "strongWanderer": {
+    "minDepth": 2,
+    "percent": 25,
     "minDeeper": 2,
     "maxDeeper": 3,
+    "treasureDeeper": 2,
     "formations": 2
   },
   "exploration": {

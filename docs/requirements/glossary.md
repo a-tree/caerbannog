@@ -36,7 +36,7 @@
 | `Hidden` | 隠れている | THIEF / NINJA が戦闘中になれる状態。敵に狙われず、バックスタブができる | 隠れている / いない | `Game.hiddenCharacters`。Quint: `combat.hiddenCharacters` |
 | `Backstab` | バックスタブ | 隠れた状態から行う、威力の高い攻撃 | - | - |
 | `Cover` | かばう | FIGHTER が仲間を1人選び、そのラウンドの物理攻撃を代わりに受ける行動 | - | - |
-| `Prayer` | 祈り | PRIEST がいると、休憩が安全で速くなる特徴 | - | - |
+| `Prayer` | 祈り | PRIEST がいると、休憩した turn だけ、敵に気づかれる距離が縮む特徴 | - | - |
 | `TurnUndead` | 退魔 | PRIEST / BISHOP / LORD がアンデッドを消し去る（解呪）、または近づけない特徴。商店で呪いを解く「解呪」とは別 | - | Quint: `isRepelled`（近づけない特徴だけ） |
 
 - **行動可能**（`can_act`）: LifeStatus が `Ok` であること
@@ -81,6 +81,7 @@
 | `Monster` | モンスター | kind, hp, status, invisible | 生存 / 睡眠など / 死亡 | - |
 | `MonsterGroup` | グループ | 同種のモンスターの並び | - | `MonsterGroup` |
 | `MonsterParty` | モンスターパーティ | グループの列（最大4）、letter, position, lostSightTurns, lastSeen, friendly | `MonsterMode` = `IdleAsleep` / `IdleWandering` / `Hostile`。友好的な相手は、戦っている間だけ `friendly` でなくなる | `MonsterParty`、`MonsterMode`、`Game.friendly`、`Game.wasFriendly`（戦闘の間だけ）。Quint: `MonsterParty`、`MonsterMode`、`game.monsters`、`combat.wasFriendly` |
+| `StrongWanderer` | 強い徘徊者 | T-09 の出現階で2〜3段深い（なければ最も深い）編成の `MonsterParty`。置くときは必ず起きている | - | - |
 | `Formation` | 編成 | モンスターパーティの組み合わせ | - | `Formation` |
 | `LetterMap` | 文字の割り当て | 階ごとの、文字から編成への対応。シナリオが持つ | - | `Scenario.letterMap` |
 | `Combat` | 戦闘 | participants, summoned, round | 進行中 / 勝利 / 離脱 / 全滅 | `Game.participants`、`Game.summoned`。Quint: `CombatState`、`CombatEnd` |

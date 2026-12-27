@@ -20,20 +20,25 @@ export function createLetterMap(
   floorCount: number,
   { dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
 ): LetterAssignment[] {
-  const { minDeeper, maxDeeper, formations: ambushCount } = rules.restAmbush
+  const { minDeeper, maxDeeper, formations: strongCount } = rules.strongWanderer
   const floors = Array.from({ length: floorCount }, (_, i) => {
     const tier = rowForDepth(tables.monsters.floors, i + 1, floorCount)
     return createFormations(tier, rules.monster.formations, tables, dice)
   })
   return floors.flatMap((own, i) => {
     const depth = i + 1
-    // 休憩で現れるのは、深い階の編成。その深さの階がなければ、最深部の編成
-    const deeper = floors.filter(
-      (_, j) => j + 1 >= Math.min(depth + minDeeper, floorCount) && j + 1 <= depth + maxDeeper,
+    // 強い徘徊者は、深い出現階の編成。階でなく出現階で数えるのは、階数が少ないときに、強くなりすぎないようにするため
+    const tiers = Array.from({ length: strongCount > 0 ? maxDeeper - minDeeper + 1 : 0 }, (_, j) =>
+      rowForDepth(tables.monsters.floors, depth, floorCount, minDeeper + j),
     )
-    // 2つの階に、同じ並びの編成があることもある
-    const distinct = new Map(deeper.flat().map((row) => [idsOf(row.formation), row])).values()
-    const ambushes = shuffle({ kind: 'AmbushOrder' }, [...distinct], dice).slice(0, ambushCount)
+    const deeper = [...new Set(tiers)].flatMap((tier) =>
+      createFormations(tier, rules.monster.formations, tables, dice),
+    )
+    // 隣り合う出現階には同じ並びの編成ができることもあるので、重なりと、この階のほかの組と同じものを除く
+    const ordinary = new Set(own.map((row) => idsOf(row.formation)))
+    const distinct = new Map(deeper.map((row) => [idsOf(row.formation), row]))
+    const candidates = [...distinct].flatMap(([ids, row]) => (ordinary.has(ids) ? [] : [row]))
+    const strong = shuffle({ kind: 'StrongOrder' }, candidates, dice).slice(0, strongCount)
     const small = shuffle({ kind: 'LetterOrder' }, LETTERS, dice)
     const large = shuffle(
       { kind: 'LetterOrder' },
@@ -44,12 +49,12 @@ export function createLetterMap(
     const usable = (letters: readonly string[]) =>
       letters.filter((letter) => letter !== rules.boss.letter).values()
     const letters = { small: usable(small), large: usable(large) }
-    const assign = ({ isLarge, formation }: Sized, fromRest: boolean): LetterAssignment => {
+    const assign = ({ isLarge, formation }: Sized, strongWanderer: boolean): LetterAssignment => {
       const { value: letter } = letters[isLarge ? 'large' : 'small'].next()
       if (letter === undefined) throw new Error('rules.json の編成の種類が多すぎて、文字が足りない')
-      return { depth, letter, formation: formation.map((group) => ({ ...group })), fromRest }
+      return { depth, letter, formation: formation.map((group) => ({ ...group })), strongWanderer }
     }
-    return [...own.map((row) => assign(row, false)), ...ambushes.map((row) => assign(row, true))]
+    return [...own.map((row) => assign(row, false)), ...strong.map((row) => assign(row, true))]
   })
 }
 

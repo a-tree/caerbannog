@@ -9,7 +9,7 @@ import { freeCells } from './vacancy.ts'
 
 // 階に置く宝箱と、その罠と中身（T-13）。戦闘の報酬（reward.ts）でも使う
 
-type ChestTier = Tables['treasures']['chests'][number]
+export type ChestTier = Tables['treasures']['chests'][number]
 interface ChestContents {
   /** 罠なしなら null */
   readonly trapType: string | null
@@ -60,8 +60,8 @@ export function createChest(
 }
 
 /** その階の宝箱の段階 */
-export function tierAt(depth: number, floorCount: number, { treasures }: Tables): ChestTier {
-  return rowForDepth(treasures.chests, depth, floorCount)
+export function tierAt(depth: number, floorCount: number, { treasures }: Tables, deeper = 0): ChestTier {
+  return rowForDepth(treasures.chests, depth, floorCount, deeper)
 }
 
 /** 罠と中身を抽選する */

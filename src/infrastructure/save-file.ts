@@ -3,10 +3,11 @@ import type { DeepReadonly } from '../domain/game.ts'
 import { FORMAT_VERSION } from '../domain/save.ts'
 import type { SaveData } from '../generated/save-data.ts'
 import validate from '../generated/validate-save-data.js'
+import { upgradeSave } from './save-upgrade.ts'
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024
 
-/** 大きさ → JSON → 版 → スキーマの順に調べる（docs/design/architecture.md の「セーブと読み込み」） */
+/** 大きさ → JSON → 版（古ければ今の形に直す）→ スキーマの順に調べる（docs/design/architecture.md の「セーブと読み込み」） */
 export async function parseSaveFile(source: SaveSource): Promise<ParsedSave> {
   if (source.size > MAX_FILE_BYTES) return { type: 'Broken', problem: 'TooLarge' }
   const text = await source.text()
@@ -16,6 +17,7 @@ export async function parseSaveFile(source: SaveSource): Promise<ParsedSave> {
   } catch {
     return { type: 'Broken', problem: 'NotJson' }
   }
+  data = upgradeSave(data)
   if (typeof data === 'object' && data !== null && 'formatVersion' in data) {
     const { formatVersion } = data
     if (typeof formatVersion === 'number' && formatVersion !== FORMAT_VERSION) {

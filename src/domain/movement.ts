@@ -47,7 +47,6 @@ export function enterDungeon(game: Game, context: Context): Accepted | Rejected 
     ...game,
     dungeon: decideFriendly(game.dungeon, game, context),
     mode: 'Exploration',
-    consecutiveRests: 0,
     party: { ...game.party, position },
   }
   // 着いたのがエレベーターなら、条件が揃っていれば達成になる（REQ-167）

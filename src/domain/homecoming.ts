@@ -25,7 +25,6 @@ export function returnToTown(game: Game, context: Context): Accepted {
       mode: 'Town',
       phase: { kind: 'Input' },
       combat: null,
-      consecutiveRests: 0,
       scenario,
       party: { ...release(game).party, position: null, activeEffects: [] },
       roster: game.roster.map((c) =>

@@ -98,14 +98,13 @@ describe('REQ-31: モンスターの配置', () => {
     expect(rooms.some(({ entrance }) => entrance)).toBe(false)
     expect(rooms.some(({ below }) => below)).toBe(true)
   })
-  test('その階の編成のとおりに、体数と HP を決める。休憩で現れる編成は置かない', async () => {
+  test('その階の編成のとおりに、体数と HP を決める', async () => {
     await fc.assert(
       fc.property(seeds, (seed) => {
         const scenario = withLetters(chain, seed)
         for (const { depth, monsters } of create(scenario, seed).floors) {
           for (const party of monsters) {
             const row = scenario.letterMap.find((r) => r.depth === depth && r.letter === party.letter)
-            expect(row?.fromRest).toBe(false)
             expect(party.groups.map(({ monsterId }) => monsterId)).toEqual(
               row?.formation.map(({ monsterId }) => monsterId),
             )
@@ -138,6 +137,65 @@ describe('REQ-31: モンスターの配置', () => {
       expect({ friendly, boss }).toEqual({ friendly: false, boss: false })
     }
   })
+  test('強い徘徊者は、地下2階から、階ごとに決めた確率で1組だけ置く。必ず起きている', () => {
+    const { minDepth, percent } = rules.strongWanderer
+    expect({ minDepth, percent }).toEqual({ minDepth: 2, percent: 25 })
+    const floors = spread.flatMap((seed) => {
+      const scenario = withLetters(chain, seed)
+      return create(scenario, seed).floors.map(({ depth, monsters }) => {
+        const strong = monsters.filter(({ letter }) =>
+          scenario.letterMap.some((r) => r.depth === depth && r.letter === letter && r.strongWanderer),
+        )
+        return { depth, modes: strong.map(({ mode }) => mode) }
+      })
+    })
+    expect(floors.filter(({ depth }) => depth === 1).flatMap(({ modes }) => modes)).toEqual([])
+    const below = floors.filter(({ depth }) => depth > 1)
+    expect(Math.max(...below.map(({ modes }) => modes.length))).toBe(1)
+    expect(new Set(below.flatMap(({ modes }) => modes))).toEqual(new Set(['IdleWandering']))
+    const share = below.filter(({ modes }) => modes.length > 0).length / below.length
+    expect(share).toBeGreaterThan(0.2)
+    expect(share).toBeLessThan(0.3)
+  })
+  test('強い徘徊者は、ほかの組の後に、残った部屋から選んで置く', () => {
+    const room = ['-------', '|.....|', '|.....|', '-------']
+    const { dungeon } = draw(['----', '|<>|', '----'], ['-------', '|<...>|', '|.....|', ...room])
+    const [row] = withLetters(chain, [1, 2, 3, 4]).letterMap
+    if (!row) throw new Error('編成がない')
+    const formation = [{ monsterId: 'orc', min: 1, max: 1 }]
+    const letterMap = [
+      { ...row, depth: 2, letter: 'a', formation, strongWanderer: false },
+      { ...row, depth: 2, letter: 'c', formation, strongWanderer: true },
+    ]
+    const answers = {
+      ...{ MonsterCount: [1], MonsterCell: [0, 0], MonsterLetter: [0, 0], MonsterAsleep: [true] },
+      ...{ StrongWanderer: [true], GroupSize: [1, 1], MonsterHp: [1, 1] },
+    }
+    const { dice, asked, unused } = queuedDice(answers)
+    const few = { ...rules, placement: { ...rules.placement, minMonsters: 1 } }
+    const using = { rules: few, tables, nextId: 7 }
+    const placed = placeMonsters(dungeon, { ...chain, letterMap }, { ...using, dice })
+    expect(placed.floors[1]?.monsters).toMatchObject([
+      { id: 7, letter: 'a', mode: 'IdleAsleep' },
+      { id: 8, letter: 'c', mode: 'IdleWandering', groups: [{ members: [{ status: 'Ok' }] }] },
+    ])
+    const rooms = placed.floors[1]?.monsters.map(({ y }) => y > 3)
+    expect(new Set(rooms).size).toBe(2)
+    expect(asked).toContainEqual(['StrongWanderer', 0.25])
+    expect(unused()).toBe(0)
+    // 外れれば、置かない
+    const none = queuedDice({ ...answers, StrongWanderer: [false] }).dice
+    const without = placeMonsters(dungeon, { ...chain, letterMap }, { ...using, dice: none })
+    expect(without.floors[1]?.monsters).toHaveLength(1)
+    // 部屋が残っていなければ、抽選もしない
+    const { dungeon: narrow } = draw(['----', '|<>|', '----'], ['-------', '|<...>|', '|.....|', '-------'])
+    const full = queuedDice({
+      ...{ MonsterCount: [1], MonsterCell: [0], MonsterLetter: [0], MonsterAsleep: [true] },
+      ...{ GroupSize: [1], MonsterHp: [1] },
+    }).dice
+    const alone = placeMonsters(narrow, { ...chain, letterMap }, { ...using, dice: full })
+    expect(alone.floors[1]?.monsters).toMatchObject([{ letter: 'a' }])
+  })
   test('組の数、編成、眠っているか、グループの数を、決めた範囲と確率で抽選する', () => {
     const { dungeon } = draw(['----', '|<>|', '----'], ['-------', '|<...>|', '|.....|', '-------'])
     const [row] = withLetters(chain, [1, 2, 3, 4]).letterMap
@@ -146,7 +204,6 @@ describe('REQ-31: モンスターの配置', () => {
     const letterMap = [
       { ...row, depth: 2, letter: 'a', formation: formation(1, 2) },
       { ...row, depth: 2, letter: 'B', formation: formation(3, 5) },
-      { ...row, depth: 2, letter: 'c', formation: formation(1, 1), fromRest: true },
     ]
     const { dice, asked } = queuedDice({
       MonsterCount: [3],
@@ -173,14 +230,19 @@ describe('REQ-31: モンスターの配置', () => {
       ['GroupSize', 3, 5],
     ])
   })
-  test('どの階も、最少から最多までの数になる。置ける部屋が足りなければ減る', () => {
+  test('どの階も、最少から最多までの数になる。地下2階からは、強い徘徊者で1組増えることがある。置ける部屋が足りなければ減る', () => {
     const { minMonsters, maxMonsters } = rules.placement
     const floors = spread.slice(0, 60).flatMap((seed) => create(withLetters(chain, seed), seed).floors)
+    const countsAt = (depths: (depth: number) => boolean) =>
+      floors.filter(({ depth }) => depths(depth)).map(({ monsters }) => monsters.length)
     for (let depth = 1; depth <= chain.floorCount; depth++) {
-      const counts = floors.filter((floor) => floor.depth === depth).map(({ monsters }) => monsters.length)
-      expect(Math.max(...counts), `${depth} 階`).toBe(maxMonsters)
+      const counts = countsAt((other) => other === depth)
+      expect(Math.max(...counts), `${depth} 階`).toBeGreaterThanOrEqual(maxMonsters)
       expect(counts, `${depth} 階`).toContain(minMonsters)
     }
+    const { minDepth } = rules.strongWanderer
+    expect(Math.max(...countsAt((depth) => depth < minDepth))).toBe(maxMonsters)
+    expect(Math.max(...countsAt((depth) => depth >= minDepth))).toBe(maxMonsters + 1)
   })
   test('文字の割り当てがない、前の版のシナリオでは、置かない', () => {
     const [shape] = passed(chain, {}, 1)
