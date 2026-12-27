@@ -2782,6 +2782,104 @@
           "note": "表示する文"
         }
       ]
+    },
+    {
+      "id": "haman",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Wish",
+        "chosen": false,
+        "wishes": ["HealAll", "CureAll", "SilenceFoes", "StripImmunity"]
+      },
+      "summary": "レベルを1つ捧げ、願いが1つ叶う（何が起きるかは選べない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "人間が決めた（2026-12-27、Issue #114）"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "効果は人間が決めた（2026-12-27、Issue #114）。レベルが下がることは Issue #11"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "mahaman",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Wish",
+        "chosen": true,
+        "wishes": ["HealAll", "CureAll", "SilenceFoes", "StripImmunity", "Shield", "SlayGroup", "RaiseAll"]
+      },
+      "summary": "レベルを1つ捧げ、7つの願いから1つを選んで叶える",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "人間が決めた（2026-12-27、Issue #114）"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "効果は人間が決めた（2026-12-27、Issue #114）。V のマニュアルにある、レベル13以上という条件は付けない"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "abriel",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Wish",
+        "chosen": false,
+        "wishes": [
+          "FellFoes",
+          "SilenceFoes",
+          "StripImmunity",
+          "SummonDemon",
+          "SlayGroup",
+          "PerfectArmor",
+          "RaiseAll"
+        ]
+      },
+      "summary": "レベルを1つ捧げ、強大な奇跡が1つ起きる（何が起きるかは選べない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "人間が決めた（2026-12-27、Issue #114）"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "new",
+          "note": "効果は人間が決めた（2026-12-26、Issue #11）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
     }
   ]
 }

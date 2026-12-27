@@ -620,6 +620,11 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       expect({ target, usableIn }, id).toEqual({ target: 'Party', usableIn: ['Combat'] })
       continue
     }
+    // 願いは、戦闘だけで使う。相手のグループは、選んだ願いで決まる（REQ-232〜235）
+    if (effect.type === 'Wish') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Party', usableIn: ['Combat'] })
+      continue
+    }
     const isAid = ['Caster', 'Ally', 'Party'].includes(target)
     if (['Heal', 'Lasting', 'Haste', 'Screen', 'Dissolve'].includes(effect.type)) expect(isAid, id).toBe(true)
     else if (effect.type === 'ArmorClass') expect((effect.change ?? 0) < 0, id).toBe(isAid)

@@ -10,12 +10,18 @@ export type SpellRow = Tables['spells']['spells'][number]
 export type Effect<Type extends SpellRow['effect']['type']> = Extract<SpellRow['effect'], { type: Type }>
 type Group = MonstersView['groups'][number]
 
+/** T-08 の行。まだ効果が決まっていない呪文なら undefined */
+export const spellOf = (spell: string, { spells }: Tables): SpellRow | undefined =>
+  spells.spells.find(({ id }) => id === spell)
+
 /** 呪文の当たるグループ */
 export interface AimedGroup {
   readonly monsterParty: number
   readonly group: Group
   /** ボス自身か。必ず倒す呪文が効かない */
   readonly isBoss: boolean
+  /** 呪文無効化を、願いでなくしてあるか（REQ-234） */
+  readonly isStripped?: boolean
   /** 唱えたか、品を使った者のレベル */
   readonly casterLevel: number
   /** 知らせに出す名前。見えない相手なら null（REQ-81） */
@@ -133,7 +139,7 @@ function affectFoe(
   member: MonsterView,
   row: MonsterRow,
   effect: SpellRow['effect'],
-  { isBoss, casterLevel, monsterParty }: Pick<AimedGroup, 'isBoss' | 'casterLevel' | 'monsterParty'>,
+  { isBoss, isStripped, casterLevel, monsterParty }: Omit<AimedGroup, 'group' | 'foe'>,
   { dice, rules }: Pick<Context, 'dice' | 'rules'>,
 ): MonsterView {
   switch (effect.type) {
@@ -141,6 +147,7 @@ function affectFoe(
       if (effect.onlyKind !== null && effect.onlyKind !== row.kind) return member
       if (
         row.spellImmunity > 0 &&
+        !isStripped &&
         dice.chance({ kind: 'FoeUnaffected', monsterParty }, row.spellImmunity / 100)
       )
         return member
@@ -188,6 +195,7 @@ function affectFoe(
     case 'Fizzle':
     case 'Dissolve':
     case 'Rays':
+    case 'Wish':
       throw new Error(`${effect.type} は、敵にかけられない`)
   }
 }

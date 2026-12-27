@@ -76,6 +76,7 @@ export type Reason =
   | 'AttributesAtMax'
   | 'TooYoung'
   | 'NotStuck'
+  | 'NoWish'
   | 'LevelTooLow'
   | 'SpellUnknown'
   | 'NoPoints'
@@ -280,6 +281,13 @@ export type GameEvent =
   | { readonly type: 'GrewYounger'; readonly character: number; readonly years: number }
   /** 呪われた装備 item が外れた */
   | { readonly type: 'Unbound'; readonly character: number; readonly item: number }
+  // 願いの呪文（REQ-232〜235）
+  /** 願いの代償に、レベルが下がった */
+  | { readonly type: 'LevelSpent'; readonly character: number; readonly level: number }
+  /** 叶えられる願いがないか、レベルが足りず、唱えなかった */
+  | { readonly type: 'WishUnspoken'; readonly character: number }
+  /** 敵のグループの呪文無効化がなくなった */
+  | { readonly type: 'FoesStripped'; readonly foe: Foe }
   /** 冒険の間か、決まったターンの間、続く */
   | { readonly type: 'SpellLasts'; readonly spell: string }
   /** 続いていた効果の、期限が来た（REQ-94） */

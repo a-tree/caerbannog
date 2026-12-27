@@ -11,6 +11,7 @@ import {
   foeGroups,
   friendlyItems,
   orderLines,
+  wishItems,
 } from '../../src/ui/fight.ts'
 import { CURSOR_KEYS } from '../../src/ui/menu.ts'
 import { newsOf } from '../../src/ui/news.ts'
@@ -239,4 +240,36 @@ test('REQ-100, 216: 召喚したモンスターを示し、残っているうち
     combatSpellItems(state, caster, 'Mage/5', tables).map(({ id, disabled }) => [id, disabled === undefined])
   expect(Object.fromEntries(choices(game))).toEqual({ madalto: true, socordi: true })
   expect(Object.fromEntries(choices(allied))).toEqual({ madalto: true, socordi: false })
+})
+
+test('REQ-233, 234: MAHAMAN だけが願いを選ばせる。レベル1なら、願いの呪文を選べない', () => {
+  expect(wishItems('haman', tables)).toBeUndefined()
+  expect(wishItems('halito', tables)).toBeUndefined()
+  const wishes = wishItems('mahaman', tables) ?? []
+  expect(wishes).toHaveLength(7)
+  const keys = wishes.map(({ key }) => key)
+  expect(new Set(keys).size).toBe(7)
+  expect(keys.filter((key) => CURSOR_KEYS.has(key) || key === 'q')).toEqual([])
+  const game = fighting([orcs(true, 'Ok'), orcs(true, 'Ok')])
+  const [first] = game.roster
+  if (!first) throw new Error('見本に人がいない')
+  const disabledAt = (level: number) => {
+    const mage = { ...first, level, knownSpells: ['mahaman', 'tiltowait'], abrielUnlocked: true }
+    const mp = { ...first.mp, Mage: [1, 1, 1, 1, 1, 1, 1] }
+    return combatSpellItems(game, { ...mage, mp }, 'Mage/7', tables).map(({ id, disabled }) => [
+      id,
+      disabled !== undefined,
+    ])
+  }
+  expect(disabledAt(1)).toEqual([
+    ['tiltowait', false],
+    ['mahaman', true],
+    ['abriel', true],
+  ])
+  expect(disabledAt(2).every(([, disabled]) => disabled === false)).toBe(true)
+  const [party] = game.combat?.line ?? []
+  const target = { monsterParty: party?.monsterParty ?? 0, group: 1 }
+  const action = { type: 'Cast', spell: 'mahaman', wish: 'SlayGroup', target } as const
+  const [line] = orderLines(game, [{ character: first.id, action }], tables)
+  expect(line).toContain('MAHAMAN（敵の1グループを滅ぼす） → 2')
 })

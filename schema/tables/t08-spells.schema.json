@@ -307,6 +307,42 @@
               },
               {
                 "type": "object",
+                "description": "願い。wishes のうち1つを起こし、唱えた者のレベルを1つ下げる（REQ-232〜235）。数値は rules.json の wish",
+                "additionalProperties": false,
+                "required": ["type", "chosen", "wishes"],
+                "properties": {
+                  "type": {
+                    "const": "Wish"
+                  },
+                  "chosen": {
+                    "type": "boolean",
+                    "description": "唱える者が選ぶか。false なら、効果のあるものから同じ確率で決まる"
+                  },
+                  "wishes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "HealAll",
+                        "CureAll",
+                        "SilenceFoes",
+                        "StripImmunity",
+                        "Shield",
+                        "SlayGroup",
+                        "RaiseAll",
+                        "FellFoes",
+                        "SummonDemon",
+                        "PerfectArmor"
+                      ]
+                    },
+                    "description": "順に、全員の HP を全快、死者を除く全員の状態異常を治す、全ての敵を沈黙、全ての敵の呪文無効化をなくす、全員の AC を良くする、敵1グループを全滅、死者と灰の者を蘇生、全ての敵を行動不能、最も強い悪魔を召喚、全員の AC を最良にする"
+                  }
+                }
+              },
+              {
+                "type": "object",
                 "description": "唱えた側を守る魔法の壁の強さに、術者のレベルを加える（REQ-219, 220）",
                 "additionalProperties": false,
                 "required": ["type"],

@@ -90,6 +90,9 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   Cured: true,
   Revived: false,
   RevivalFailed: false,
+  LevelSpent: true,
+  WishUnspoken: true,
+  FoesStripped: true,
   GrewYounger: false,
   Unbound: false,
   SpellLasts: true,
@@ -506,6 +509,12 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return event.status === 'Ashes'
         ? `蘇生に失敗し、${nameOf(event.character)}は灰になった`
         : `蘇生に失敗し、${nameOf(event.character)}は永遠に失われた`
+    case 'LevelSpent':
+      return `${nameOf(event.character)}は願いの代償に、レベルが ${event.level} に下がった`
+    case 'WishUnspoken':
+      return `${nameOf(event.character)}は願おうとしたが、叶えられる願いがなかった`
+    case 'FoesStripped':
+      return `${targetName(event.foe)}は、呪文を無効にする力を失った`
     case 'GrewYounger':
       return `${nameOf(event.character)}は ${event.years} 歳若返った`
     case 'SpellHurt': {

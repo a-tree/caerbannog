@@ -33,6 +33,10 @@ export interface LinedGroup {
   readonly tired?: Readonly<Record<School, number>>
   /** BACORTU で周りにできた、呪文を妨げる場の強さ（REQ-221）。なければ 0 */
   readonly fizzle?: number
+  /** 願いで、呪文無効化をなくした（REQ-234） */
+  readonly stripped?: true
+  /** 願いで、戦闘が終わるまで行動不能にした。麻痺が解けない */
+  readonly felled?: true
 }
 
 /** 魔法の壁と、パーティにかかった呪文を妨げる場の強さ。なければ 0（REQ-219〜223） */

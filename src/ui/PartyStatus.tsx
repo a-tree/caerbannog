@@ -1,6 +1,6 @@
 import type { Session } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
-import { currentArmorClass } from '../domain/spells.ts'
+import { currentArmorClass } from '../domain/memberEffects.ts'
 import type { Tables } from '../domain/tables.ts'
 import { conditionOf, effectLabel, shortClass, stealthOf } from './labels.ts'
 

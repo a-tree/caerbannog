@@ -32,6 +32,7 @@ import {
   monsterHitChance,
   reachChance,
 } from './melee.ts'
+import { currentArmorClass, currentAttacks } from './memberEffects.ts'
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
@@ -62,14 +63,7 @@ import {
   revealDown,
   spotHiders,
 } from './skills.ts'
-import {
-  cast,
-  currentArmorClass,
-  currentAttacks,
-  orderProblem,
-  endAfflictions,
-  type SpellOrder,
-} from './spells.ts'
+import { cast, orderProblem, endAfflictions, type SpellOrder } from './spells.ts'
 import { closeSummoned, SUMMONED_PARTY, summonedGroup } from './summoning.ts'
 import { rowOf } from './tables.ts'
 import { useInCombat, itemOrderProblem, type UseOrder } from './itemUse.ts'

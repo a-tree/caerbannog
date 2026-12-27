@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { CombatAction } from '../../src/domain/combat.ts'
 import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
-import { currentArmorClass } from '../../src/domain/spells.ts'
+import { currentArmorClass } from '../../src/domain/memberEffects.ts'
 import type { Tables } from '../../src/domain/tables.ts'
 import { advance } from '../../src/domain/turn.ts'
 import type { Character, SaveData } from '../../src/generated/save-data.ts'

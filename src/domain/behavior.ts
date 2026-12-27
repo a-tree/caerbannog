@@ -75,7 +75,7 @@ function actOne(
 ): Acted {
   const { dazed } = before
   const isFighting = game.combat?.participants.includes(before.id)
-  const stirred = unfreeze(stir(isFighting ? before : recover(before), context), context)
+  const stirred = unfreeze(game, stir(isFighting ? before : recover(before), context), context)
   // 戦っている者の声は、ラウンドの終わりに判定してある（REQ-207）
   const rested = { ...(isFighting ? stirred : regainVoice(stirred, context)), dazed: false }
   // 目覚めた者は、次の turn から行動する（REQ-172）
@@ -135,10 +135,15 @@ const hasRecovered = (before: MonstersView, after: MonstersView): boolean =>
     return isFreed || (weakened && !group?.weakened) || (fizzled && !group?.fizzled)
   })
 
-/** 麻痺が、レベルに応じた確率で解ける */
-function unfreeze(party: MonstersView, context: Context): MonstersView {
+/** 麻痺が、レベルに応じた確率で解ける。願いで行動不能にしたグループは、戦闘の間は解けない（REQ-234） */
+function unfreeze({ combat }: Game, party: MonstersView, context: Context): MonstersView {
   if (!hasMember(party, ({ status }) => status === 'Paralyzed')) return party
-  return { ...party, groups: party.groups.map((group) => unfreezeGroup(group, party.id, context)) }
+  const isFelled = (index: number) =>
+    combat?.line.some((e) => e.monsterParty === party.id && e.group === index && e.felled) ?? false
+  return {
+    ...party,
+    groups: party.groups.map((group, i) => (isFelled(i) ? group : unfreezeGroup(group, party.id, context))),
+  }
 }
 
 /** 沈黙している者の声が、確率で戻る（REQ-207） */
