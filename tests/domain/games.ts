@@ -64,6 +64,7 @@ const combat: CombatState = {
   deadAtStart: [],
   effects: [],
   acChanges: [],
+  hasted: [],
   drained: [],
   surprised: false,
   xp: 0,

@@ -223,6 +223,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   FoesAfflicted: false,
   FoesExposed: false,
   MembersAcChanged: false,
+  Hastened: false,
   Healed: false,
   Cured: false,
   Revived: false,

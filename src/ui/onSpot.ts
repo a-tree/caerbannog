@@ -103,15 +103,23 @@ export const CHEST_ACTIONS = [
   { id: 'InspectChest', key: 'i', label: '調べる', prompt: '誰が宝箱を調べますか？' },
   { id: 'OpenChest', key: 'o', label: '開ける', prompt: '誰が宝箱を開けますか？' },
   { id: 'DisarmChest', key: 'd', label: '罠を外す', prompt: '誰が宝箱の罠を外しますか？' },
+  { id: 'Calfo', key: 'c', label: 'CALFO を唱える', prompt: '誰が CALFO を唱えますか？' },
 ] as const
-export type ChestAction = ChestCommand['type']
+export type ChestAction = ChestCommand['type'] | 'Calfo'
+export const NO_CALFO = 'CALFO を唱えられる者がいません'
 
-/** 宝箱を担当する者の選択肢（REQ-176） */
+/** 宝箱を担当する者の選択肢（REQ-176）。CALFO なら、唱える者 */
 export const chestWorkerItems = (
   game: Game,
   type: ChestAction,
   check: (command: Command) => Reason | null,
-): CommandItem[] => memberItems(game, check, (character) => ({ type, character }))
+): CommandItem[] =>
+  memberItems(game, check, (character) =>
+    // 足元の宝箱には、方向によらず効く
+    type === 'Calfo'
+      ? { type: 'CastInField', character, spell: 'calfo', direction: 'Up' }
+      : { type, character },
+  )
 
 /** 宝箱について分かっていること。見破った罠を、メニューの見出しに示す（REQ-192） */
 export function chestTitle(game: Game, tables: Tables): string {

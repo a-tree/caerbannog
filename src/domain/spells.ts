@@ -156,6 +156,23 @@ function changeMembersAc(game: Game, members: readonly Member[], spell: string, 
   ])
 }
 
+/** 戦闘の間、打撃の回数を増やす */
+function hasten(
+  game: Game,
+  members: readonly Member[],
+  spell: string,
+  { attacks, armorClass: change }: Effect<'Haste'>,
+): Accepted {
+  const changed = changeMembersAc(game, members, spell, change)
+  const characters = members.map(({ id }) => id)
+  const added = characters.flatMap((id) => Array.from({ length: attacks }, () => id))
+  const combat = combatOf(changed.game)
+  return accept({ ...changed.game, combat: { ...combat, hasted: [...combat.hasted, ...added] } }, [
+    ...changed.events,
+    { type: 'Hastened', characters, attacks },
+  ])
+}
+
 const changeLine = (
   game: Game,
   { monsterParty, group }: Target,
@@ -252,6 +269,7 @@ export function aidMembers(
   if (effect.type === 'MapFloor') return accept(mapFloor(game), [{ type: 'FloorMapped' }])
   const members = membersInOrder(game).filter(({ id }) => target === 'Party' || id === chosen)
   if (effect.type === 'ArmorClass') return changeMembersAc(game, members, spell, effect.change)
+  if (effect.type === 'Haste') return hasten(game, members, spell, effect)
   if (effect.type === 'Lasting') {
     if (duration === 'Instant' || duration === 'CombatOnly') throw new Error(`${spell} の長さが合わない`)
     const { shortTurns, longTurns } = rules.duration
@@ -489,7 +507,7 @@ const INFLICTED = {
   Silenced: 'Silenced',
   Paralyzed: 'Paralyzed',
   Dead: 'HeartStopped',
-} as const satisfies Record<SpellStatus, GameEvent['type']>
+} as const satisfies Record<Exclude<SpellStatus, 'Stunned'>, GameEvent['type']>
 /** 呪文への耐性（REQ-146）と、レベルなどによる確率の、どちらかで防げば受けない */
 function inflictMembers(
   game: Game,
@@ -498,7 +516,7 @@ function inflictMembers(
   context: Context,
 ): Accepted {
   const { dice, tables } = context
-  if (!memberResist) throw new Error('敵が唱えない呪文')
+  if (!memberResist || status === 'Stunned') throw new Error('敵が唱えない呪文')
   const affected = targets.filter((member) => {
     const isOpen = status === 'Dead' || (status === 'Silenced' ? !member.silenced : member.status === 'Ok')
     if (!isOpen || resistsSpell(member, context)) return false

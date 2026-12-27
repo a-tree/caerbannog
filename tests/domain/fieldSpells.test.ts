@@ -531,7 +531,7 @@ describe('REQ-72, 101: 唱えられなければ拒否し、MP も turn も変え
   test.each([
     ['キャンプの呪文', {}, 'dios', 'NotUsableHere'],
     ['戦闘だけの呪文', {}, 'badios', 'NotUsableHere'],
-    ['まだ効果を作っていない呪文', {}, 'bolatu', 'NotUsableHere'],
+    ['まだ効果を作っていない呪文', {}, 'kantios', 'NotUsableHere'],
     ['覚えていない', { knownSpells: ['dios'] }, 'halito', 'SpellUnknown'],
     ['MP がない', { mp: points(0) }, 'halito', 'NoPoints'],
     ['沈黙している', { silenced: true }, 'halito', 'Silenced'],

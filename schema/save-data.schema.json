@@ -950,6 +950,10 @@
         },
         "silenced": {
           "type": "boolean"
+        },
+        "stunned": {
+          "const": true,
+          "description": "ROKDO による、解けにくい麻痺か（REQ-208）。そうでなければ、この項目はない"
         }
       }
     },

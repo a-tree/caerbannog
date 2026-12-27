@@ -90,6 +90,8 @@ function affectFoe(
     case 'MapFloor':
     case 'Relocate':
     case 'Unlock':
+    case 'XRay':
+    case 'Haste':
     case 'Revive':
       throw new Error(`${effect.type} は、敵にかけられない`)
   }
@@ -98,20 +100,29 @@ function affectFoe(
 function inflictFoe(
   member: MonsterView,
   row: MonsterRow,
-  { status, foeResist, immuneKinds, needsSleepable }: Effect<'Inflict'>,
+  { status, foeResist, onlyKind, immuneKinds, needsSleepable }: Effect<'Inflict'>,
   isBoss: boolean,
   monsterParty: number,
   dice: Context['dice'],
 ): MonsterView {
-  const isSame = status === 'Silenced' ? member.silenced : member.status === status
+  const isSame =
+    status === 'Silenced'
+      ? member.silenced
+      : status === 'Stunned'
+        ? member.stunned === true
+        : member.status === status
   // 麻痺している者は、もう眠らない
   const isDeeper = status === 'Asleep' && member.status === 'Paralyzed'
   const isImmune =
-    (needsSleepable && !row.sleepable) || immuneKinds.includes(row.kind) || (status === 'Dead' && isBoss)
+    (needsSleepable && !row.sleepable) ||
+    (onlyKind !== null && onlyKind !== row.kind) ||
+    immuneKinds.includes(row.kind) ||
+    (status === 'Dead' && isBoss)
   if (isSame || isDeeper || isImmune) return member
   const percent = foeResist.basePercent + foeResist.percentPerLevel * row.hp.count
   if (dice.chance({ kind: 'FoeWithstands', monsterParty }, Math.min(100, percent) / 100)) return member
   if (status === 'Silenced') return { ...member, silenced: true }
+  if (status === 'Stunned') return { ...member, status: 'Paralyzed', stunned: true }
   return status === 'Dead' ? { ...member, hp: 0 } : { ...member, status }
 }
 

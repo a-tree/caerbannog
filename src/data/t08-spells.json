@@ -20,6 +20,7 @@
           "type": "Level",
           "percentPerLevel": 20
         },
+        "onlyKind": null,
         "immuneKinds": [],
         "needsSleepable": true
       },
@@ -147,6 +148,48 @@
       ]
     },
     {
+      "id": "bolatu",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "Foe",
+      "field": {
+        "target": "Foe",
+        "area": false
+      },
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Dead",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 10
+        },
+        "memberResist": null,
+        "onlyKind": null,
+        "immuneKinds": [],
+        "needsSleepable": false
+      },
+      "summary": "敵1体を石に変えて倒す（レベル10以上には効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。石になった敵は、倒したことにする"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "dilto",
       "usableIn": ["Combat"],
       "target": "FoeGroup",
@@ -265,6 +308,38 @@
           "kind": "original",
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "ponti",
+      "usableIn": ["Combat"],
+      "target": "Ally",
+      "field": null,
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "Haste",
+        "attacks": 1,
+        "armorClass": -1
+      },
+      "summary": "味方1人の AC を 1 良くし、打撃の回数を1回増やす",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料には、打撃の回数が増えるとだけある。1回にした"
         },
         {
           "fields": ["summary"],
@@ -597,6 +672,48 @@
       ]
     },
     {
+      "id": "rokdo",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "FoeGroup",
+      "field": {
+        "target": "FoeGroup",
+        "area": false
+      },
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Stunned",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 10
+        },
+        "memberResist": null,
+        "onlyKind": null,
+        "immuneKinds": [],
+        "needsSleepable": false
+      },
+      "summary": "敵1グループを、解けにくい麻痺にする（レベル10以上には効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。資料の「石化し、KATINO よりずっと回復しにくい」を、解けにくい麻痺で表す"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "litofeit",
       "usableIn": ["Camp"],
       "target": "Party",
@@ -716,6 +833,7 @@
           "percentPerLevel": 6
         },
         "memberResist": null,
+        "onlyKind": null,
         "immuneKinds": ["Undead"],
         "needsSleepable": false
       },
@@ -801,6 +919,48 @@
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
           "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "lokara",
+      "usableIn": ["Combat", "Exploration"],
+      "target": "AllFoes",
+      "field": {
+        "target": "AllFoes",
+        "area": true
+      },
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Dead",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 6
+        },
+        "memberResist": null,
+        "onlyKind": null,
+        "immuneKinds": ["Undead", "Dragon", "Demon"],
+        "needsSleepable": false
+      },
+      "summary": "全ての敵を地割れに落として倒す（アンデッド、ドラゴン、悪魔には効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。効かない種類も、資料には「ある」とだけあり、人間が決めた"
         },
         {
           "fields": ["summary"],
@@ -1109,6 +1269,36 @@
       ]
     },
     {
+      "id": "calfo",
+      "usableIn": ["Exploration"],
+      "target": "Chest",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "XRay"
+      },
+      "summary": "宝箱の罠を、離れた所からでも必ず見破る",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料には「非常に高い信頼性」とある。必ず見破ることにした（人間が決定、2026-12-27、Issue #104）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "montino",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
@@ -1128,6 +1318,7 @@
           "type": "Category",
           "category": "Silence"
         },
+        "onlyKind": null,
         "immuneKinds": [],
         "needsSleepable": false
       },
@@ -1168,6 +1359,7 @@
           "percentPerLevel": 5
         },
         "memberResist": null,
+        "onlyKind": null,
         "immuneKinds": [],
         "needsSleepable": false
       },
@@ -1609,6 +1801,7 @@
           "type": "Level",
           "percentPerLevel": 10
         },
+        "onlyKind": null,
         "immuneKinds": ["Undead"],
         "needsSleepable": false
       },
@@ -1701,6 +1894,45 @@
           "work": "Wizardry I（Apple II 版の逆コンパイル、COMBAT4 の CASTASPE）",
           "url": "https://github.com/snafaru/Wizardry.Code",
           "note": "属性に強い相手には半分になる（原典は、ダイスの数が半分 ＋ 1個になる）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "mogato",
+      "usableIn": ["Combat"],
+      "target": "Foe",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Dead",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 5
+        },
+        "memberResist": null,
+        "onlyKind": "Demon",
+        "immuneKinds": [],
+        "needsSleepable": false
+      },
+      "summary": "悪魔1体を、元の世界へ追い返す",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。追い返した敵は、倒したことにする"
         },
         {
           "fields": ["summary"],
@@ -1989,6 +2221,45 @@
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://www.mocagh.org/sir-tech/wiz5-spells.pdf",
           "note": "威力の範囲は V のまま。ダイスの分け方は、範囲から決めた"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "bakadi",
+      "usableIn": ["Combat"],
+      "target": "FoeGroup",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Inflict",
+        "status": "Dead",
+        "foeResist": {
+          "basePercent": 0,
+          "percentPerLevel": 5
+        },
+        "memberResist": null,
+        "onlyKind": null,
+        "immuneKinds": ["Undead"],
+        "needsSleepable": false
+      },
+      "summary": "敵1グループを死の風で倒す（アンデッドには効かない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「射程あり」「戦闘時のみ有効」などの印（docs/request.md）と、原典の対象"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式の呪文早見表とマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。アンデッドに効かないのは、ほかの即死の呪文に合わせた"
         },
         {
           "fields": ["summary"],

@@ -81,7 +81,8 @@
     "idleParty": 0.5,
     "voice": 30,
     "paralyzedPerLevel": 7,
-    "paralyzedMax": 50
+    "paralyzedMax": 50,
+    "stunnedMultiplier": 0.25
   },
   "sight": {
     "distance": 10,

@@ -52,6 +52,8 @@ export interface CombatState {
   readonly effects: readonly string[]
   /** 呪文による、味方の AC の増減。唱えるたびに足す */
   readonly acChanges: readonly { readonly character: number; readonly change: number }[]
+  /** PONTI で、打撃の回数が増えた者。1回分ごとに1つ並ぶ */
+  readonly hasted: readonly number[]
   /** この戦闘で、レベルを下げられた者（REQ-197） */
   readonly drained: readonly number[]
   /** 奇襲したか。最初のラウンドが終わると false になる */
