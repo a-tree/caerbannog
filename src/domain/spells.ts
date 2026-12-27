@@ -435,7 +435,7 @@ function affectFoes(
     const result = affectGroup(aimed, effect, spell.target === 'Foe' ? place : null, context)
     current = withGroup(current, view, result.group)
     if (result.killed > 0) current = creditKill(current, monsterParty, result.xp)
-    events.push(result.event)
+    events.push(...result.events)
   }
   return accept(current, events)
 }

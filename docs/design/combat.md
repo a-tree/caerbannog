@@ -96,6 +96,7 @@
 - 品を使うときも、MP を使わないほかは、これと同じ（[itemUse.ts](../../src/domain/itemUse.ts)）。ただし、奇襲したラウンドにも、沈黙していても使える（REQ-210, 212）
 - PONTI で増えた打撃の回数は `combat.hasted` に持つ。「戦う」にもバックスタブにも効き、T-03 の `maxAttacks` を超えない
 - 状態は、敵が (`basePercent` ＋ `percentPerLevel` × 敵のレベル)% で防ぐ
+- 光線の呪文（VASKYRE、MAWXIWTZ）は、1体ごとに、光線を選ぶ → その効果を起こす、を光線の数だけ繰り返す。無効化や防ぐ判定は、光線の1本ごとに行う。敵の壁は、呪文の1回につき1度だけ判定する
 
 敵が唱える（値は T-12 の `foeSpells`）:
 
@@ -186,4 +187,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。T-08 にまだない呪文（VASKYRE、MAWXIWTZ、願いの呪文、キャンプの MALOR など）。
+[Issue #10](https://github.com/a-tree/caerbannog/issues/10) と [Issue #11](https://github.com/a-tree/caerbannog/issues/11) で足す。T-08 にまだない呪文（願いの呪文、キャンプの MALOR など）。

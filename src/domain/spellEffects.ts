@@ -1,7 +1,7 @@
 import { rollDice } from './dice.ts'
 import { charmChance } from './barriers.ts'
 import type { MonstersView, MonsterView } from './pursuit.ts'
-import type { Context, Foe, GameEvent } from './result.ts'
+import type { Context, Foe, GameEvent, SpellStatus } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 
 // 呪文が、敵の1つのグループに及ぼす効果。戦闘と移動画面で使う。効果は T-08、式は docs/design/combat.md
@@ -28,33 +28,95 @@ interface Affected {
   readonly killed: number
   /** 倒した分の経験値 */
   readonly xp: number
-  readonly event: GameEvent
+  readonly events: readonly GameEvent[]
 }
 
 /** 1つのグループに効果を及ぼす。place は、1体だけを狙う呪文の、唱えた者の並び順の番号。全員に当たるなら null */
 export function affectGroup(
-  { monsterParty, group, isBoss, casterLevel, foe }: AimedGroup,
+  target: AimedGroup,
   effect: SpellRow['effect'],
   place: number | null,
   context: Pick<Context, 'dice' | 'rules' | 'tables'>,
 ): Affected {
+  const { group, foe } = target
   const row = rowOf(context.tables.monsters.monsters, group.monsterId)
   const alive = group.members.flatMap(({ hp }, index) => (hp > 0 ? [index] : []))
   const aimed = place === null ? alive : alive.slice(place % alive.length).slice(0, 1)
+  if (effect.type === 'Rays') return shower(target, effect, aimed, row, context)
   const members = group.members.map((member, index) =>
-    aimed.includes(index)
-      ? affectFoe(member, row, effect, { isBoss, casterLevel, monsterParty }, context)
-      : member,
+    aimed.includes(index) ? affectFoe(member, row, effect, target, context) : member,
   )
-  const killed = aimed.filter((index) => members[index]?.hp === 0).length
-  const affected = { group: { ...group, members }, killed, xp: killed * row.xp }
+  const affected = tally(group, members, aimed, row)
   const status = statusOf(effect)
   if (status) {
     const count = aimed.filter((index) => members[index] !== group.members[index]).length
-    return { ...affected, event: { type: 'FoesAfflicted', foe, status, count } }
+    return { ...affected, events: [{ type: 'FoesAfflicted', foe, status, count }] }
   }
   const amounts = aimed.map((index) => (group.members[index]?.hp ?? 0) - (members[index]?.hp ?? 0))
-  return { ...affected, event: { type: 'FoesHurt', foe, amounts, killed } }
+  return { ...affected, events: [{ type: 'FoesHurt', foe, amounts, killed: affected.killed }] }
+}
+
+/** 倒した数と経験値を添える */
+function tally(group: Group, members: Group['members'], aimed: readonly number[], { xp }: MonsterRow) {
+  const killed = aimed.filter((index) => members[index]?.hp === 0).length
+  return { group: { ...group, members }, killed, xp: killed * xp }
+}
+
+/** グループの1体ごとに光線を浴びせ、ダメージと、起きた状態ごとの数をまとめて知らせる（REQ-230） */
+function shower(
+  target: AimedGroup,
+  effect: Effect<'Rays'>,
+  aimed: readonly number[],
+  row: MonsterRow,
+  context: Pick<Context, 'dice' | 'rules'>,
+): Affected {
+  const { group, foe } = target
+  const struck = new Map(
+    aimed.flatMap((index) => {
+      const member = group.members[index]
+      return member ? [[index, showerFoe(member, row, effect, target, context)] as const] : []
+    }),
+  )
+  const members = group.members.map((member, index) => struck.get(index)?.member ?? member)
+  const results = [...struck.values()]
+  const burnt = results.filter(({ damage }) => damage > 0)
+  const statuses = results.flatMap((result) => result.statuses)
+  const afflicted = [...new Set(statuses)].map((status): GameEvent => {
+    const count = statuses.filter((other) => other === status).length
+    return { type: 'FoesAfflicted', foe, status, count }
+  })
+  // 何も起きなければ、効かなかったと知らせる
+  const isVain = burnt.length === 0 && afflicted.length === 0
+  const amounts = isVain ? [0] : burnt.map(({ damage }) => damage)
+  const killed = burnt.filter(({ member, statuses: own }) => member.hp === 0 && !own.includes('Dead')).length
+  const hurt: GameEvent[] = amounts.length > 0 ? [{ type: 'FoesHurt', foe, amounts, killed }] : []
+  return { ...tally(group, members, aimed, row), events: [...hurt, ...afflicted] }
+}
+
+/** 1体に、違う光線を順に浴びせる。倒れたら、残りは浴びせない */
+function showerFoe(
+  member: MonsterView,
+  row: MonsterRow,
+  { count, rays }: Effect<'Rays'>,
+  target: AimedGroup,
+  context: Pick<Context, 'dice' | 'rules'>,
+): { readonly member: MonsterView; readonly damage: number; readonly statuses: readonly SpellStatus[] } {
+  const { monsterParty } = target
+  let current = member
+  let damage = 0
+  let left = rays
+  const statuses: SpellStatus[] = []
+  for (let i = 0; i < count && current.hp > 0; i++) {
+    const ray = context.dice.pick({ kind: 'RayDrawn', monsterParty }, left)
+    left = left.filter((other) => other !== ray)
+    const next = affectFoe(current, row, ray, target, context)
+    if (ray.type === 'Damage') damage += current.hp - next.hp
+    else if (next !== current) statuses.push(ray.status)
+    current = next
+  }
+  // 倒れたら、その前に起きた状態は知らせない
+  const told = current.hp > 0 ? statuses : statuses.filter((status) => status === 'Dead')
+  return { member: current, damage, statuses: told }
 }
 
 /** 知らせに出す、起きる状態。ダメージの呪文なら null */
@@ -124,6 +186,7 @@ function affectFoe(
     case 'Screen':
     case 'Fizzle':
     case 'Dissolve':
+    case 'Rays':
       throw new Error(`${effect.type} は、敵にかけられない`)
   }
 }

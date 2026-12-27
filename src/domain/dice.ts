@@ -96,13 +96,13 @@ export type Question =
       readonly kind: 'MemberInitiative' | 'MemberHits' | 'MemberDamage' | 'Identifies' | 'IdentifiedGroup'
       readonly character: number
     }
-  // 呪文。SpellAmount はダイス1個ごと、ほかは対象の1人か1体ごと。FoeUnaffected は無効化、FoeWithstands は状態を防ぐか
+  // 呪文。SpellAmount はダイス1個ごと、ほかは対象の1人か1体ごと。FoeUnaffected は無効化、FoeWithstands は状態を防ぐか、RayDrawn は光線の種類（光線1本ごと）
   | { readonly kind: 'SpellAmount' }
   // 魔法の壁か、呪文を妨げる場が防ぐか
   | { readonly kind: 'BarrierHolds' }
   | { readonly kind: 'RevivalSucceeds'; readonly character: number }
   | {
-      readonly kind: 'FoeUnaffected' | 'FoeWithstands' | 'VoiceReturnsToFoe' | 'ParalysisEnds'
+      readonly kind: 'FoeUnaffected' | 'FoeWithstands' | 'RayDrawn' | 'VoiceReturnsToFoe' | 'ParalysisEnds'
       readonly monsterParty: number
     }
   | { readonly kind: 'SpellResisted' | 'Withstands' | 'VoiceReturns'; readonly character: number }
