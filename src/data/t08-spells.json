@@ -817,6 +817,37 @@
       ]
     },
     {
+      "id": "socordi",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "field": null,
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "Summon",
+        "kinds": ["Demon", "Dragon", "Enchanted", "Mythical"]
+      },
+      "summary": "悪魔や竜などを1グループ呼び出し、味方として戦わせる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「戦闘時のみ有効」（docs/request.md）と、REQ-100"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式のマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料には「精霊界から無作為の1グループ」とだけある。2つの呪文で種類を分け、強さを術者のレベルに合わせる（人間が決定、2026-12-27、Issue #106）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "lakanito",
       "usableIn": ["Combat", "Exploration"],
       "target": "FoeGroup",
@@ -1933,6 +1964,37 @@
           "work": "Wizardry V（公式の呪文早見表とマニュアル）",
           "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
           "note": "資料に確率はない。防ぐ確率は、人間が決めた（2026-12-27、Issue #104）。追い返した敵は、倒したことにする"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "bamordi",
+      "usableIn": ["Combat"],
+      "target": "Party",
+      "field": null,
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "Summon",
+        "kinds": ["Animal", "Insect", "Were"]
+      },
+      "summary": "獣や虫、獣人を1グループ呼び出し、味方として戦わせる",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration"],
+          "kind": "new",
+          "note": "要求の「戦闘時のみ有効」（docs/request.md）と、REQ-100"
+        },
+        {
+          "fields": ["effect"],
+          "kind": "adjusted",
+          "work": "Wizardry V（公式のマニュアル）",
+          "url": "https://mocagh.org/sir-tech/wiz5-manual.pdf",
+          "note": "資料には「精霊界から無作為の1グループ」とだけある。2つの呪文で種類を分け、強さを術者のレベルに合わせる（人間が決定、2026-12-27、Issue #106）"
         },
         {
           "fields": ["summary"],

@@ -1,3 +1,4 @@
+import { actAsAlly, strikeAlly } from './allies.ts'
 import { afflict, wardChance } from './afflictions.ts'
 import { arrive, type Arrival } from './arrival.ts'
 import { landBlows } from './blows.ts'
@@ -61,7 +62,8 @@ import {
   regainVoices,
   type SpellOrder,
 } from './spells.ts'
-import { rowOf } from './tables.ts'
+import { closeSummoned, SUMMONED_PARTY, summonedGroup, withSummoned } from './summoning.ts'
+import { rowOf, type Tables } from './tables.ts'
 import { useInCombat, itemOrderProblem, type UseOrder } from './itemUse.ts'
 import { loseHp } from './wipe.ts'
 
@@ -197,9 +199,10 @@ function resolve(game: Game, actions: Actions, context: Context): Accepted | Arr
       return action?.type === 'Cover' ? [{ character: id, ally: action.ally }] : []
     }),
   }
-  // 同じ順番なら味方が先になるように、先に並べる
+  // 同じ順番なら味方、召喚した者、敵の順になるように並べる
   const turns = [
     ...memberTurns(game, actions, context),
+    ...allyTurns(game, context),
     ...(combatOf(game).surprised ? [] : monsterTurns(game, stances, context)),
   ].toSorted((a, b) => a.order - b.order)
 
@@ -258,6 +261,17 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
       return strike(now, id, place, target, numberOf(groups, target), type === 'Backstab', context)
     }
     return [{ order, act }]
+  })
+}
+
+/** 召喚した組の行動。途中で来た者は、次のラウンドから行動する（REQ-217） */
+function allyTurns(game: Game, context: Context): Turn[] {
+  const { monsterMin, monsterMax } = context.tables.combat.initiative
+  const question = { kind: 'MonsterInitiative', monsterParty: SUMMONED_PARTY } as const
+  return (summonedGroup(game)?.members ?? []).flatMap(({ status }, index) => {
+    if (status !== 'Ok') return []
+    const act = (now: Game) => engaged(now).reduce(settleBoss, actAsAlly(now, index, context))
+    return [{ order: context.dice.roll(question, monsterMin, monsterMax), act }]
   })
 }
 
@@ -325,7 +339,7 @@ function settleBoss(result: Accepted, party: MonstersView | undefined): Accepted
 
 /** 敵の行動と、狙う相手と順番を、ラウンドの初めに決める。打撃で狙うのは、隠れていない前列と、姿を現した者（REQ-202） */
 function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
-  const { dice, tables } = context
+  const { dice, rules, tables } = context
   const { monsterMin, monsterMax } = tables.combat.initiative
   const front = frontRow(game, context)
   const { exposedCharacters } = combatOf(game)
@@ -333,6 +347,7 @@ function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
     .filter((c) => front.includes(c) || (exposedCharacters.includes(c.id) && !isDown(c)))
     .map(({ id }) => id)
     .filter((id) => !isHidden(game, id))
+  const ally = summonedGroup(game) !== undefined
   const outmatched = outmatches(oddsOf(game, context))
   return groupsOf(game).flatMap((entry, i) => {
     const { monsterParty, group, found } = entry
@@ -347,9 +362,18 @@ function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
         }
         return [{ order: rollOrder(), act }]
       }
-      if (targets.length === 0) return []
+      if (targets.length === 0 && !ally) return []
       const chance = reachChance(i + 1, index, tables)
       if (chance < 1 && !dice.chance({ kind: 'MonsterReaches', monsterParty }, chance)) return []
+      // パーティに狙える者がいなければ、必ず召喚した組を狙う（REQ-218）
+      const aimsAtAlly =
+        ally &&
+        (targets.length === 0 ||
+          dice.chance({ kind: 'MonsterTargetsAlly', monsterParty }, rules.summon.targetPercent / 100))
+      if (aimsAtAlly) {
+        const act = (now: Game) => strikeAlly(now, { monsterParty, group }, index, context)
+        return [{ order: rollOrder(), act }]
+      }
       const target = dice.pick({ kind: 'MonsterTarget', monsterParty }, targets)
       return [
         {
@@ -438,8 +462,9 @@ export function closeRound(game: Game, before: Game, context: Context): Accepted
   const heard = goesOn ? regainVoices(revealed, before, context) : accept(revealed)
   const swept = sweep(heard.game)
   if (engaged(swept).length > 0) {
-    const advanced = advanceGroups(regenerate(swept, context), context)
-    return accept(identify(advanced.game, context), [...heard.events, ...advanced.events])
+    const allied = closeSummoned(swept, context)
+    const advanced = advanceGroups(regenerate(allied.game, context), context)
+    return accept(identify(advanced.game, context), [...heard.events, ...allied.events, ...advanced.events])
   }
   const left = leaveCombat(swept)
   const { fallen } = combatOf(swept)
@@ -452,23 +477,27 @@ export function closeRound(game: Game, before: Game, context: Context): Accepted
   ])
 }
 
-/** 参加している敵の HP の回復。T-09 のダイスの最大を超えない */
+/** 参加している敵と、召喚した組の HP の回復（REQ-201） */
 function regenerate(game: Game, { tables }: Context): Game {
   const participants = new Set(combatOf(game).participants)
-  return changeParties(game, (party) => {
-    if (!participants.has(party.id)) return party
-    const groups = party.groups.map((group) => {
-      const { regeneration, hp } = rowOf(tables.monsters.monsters, group.monsterId)
-      if (regeneration === 0) return group
-      const most = hp.count * hp.sides + hp.bonus
-      const members = group.members.map((m) => ({
-        ...m,
-        hp: Math.max(m.hp, Math.min(most, m.hp + regeneration)),
-      }))
-      return { ...group, members }
-    })
-    return { ...party, groups }
-  })
+  const healed = changeParties(game, (party) =>
+    participants.has(party.id)
+      ? { ...party, groups: party.groups.map((group) => regenerateGroup(group, tables)) }
+      : party,
+  )
+  const ally = summonedGroup(healed)
+  return ally ? withSummoned(healed, regenerateGroup(ally, tables)) : healed
+}
+/** T-09 のダイスの最大を超えない */
+function regenerateGroup<Group extends MonstersView['groups'][number]>(group: Group, tables: Tables): Group {
+  const { regeneration, hp } = rowOf(tables.monsters.monsters, group.monsterId)
+  if (regeneration === 0) return group
+  const most = hp.count * hp.sides + hp.bonus
+  const members = group.members.map((m) => ({
+    ...m,
+    hp: Math.max(m.hp, Math.min(most, m.hp + regeneration)),
+  }))
+  return { ...group, members }
 }
 
 const hasAlive = ({ members }: MonstersView['groups'][number]): boolean => members.some(({ hp }) => hp > 0)

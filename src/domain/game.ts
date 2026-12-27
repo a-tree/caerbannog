@@ -33,6 +33,9 @@ export interface LinedGroup {
   readonly tired?: Readonly<Record<School, number>>
 }
 
+/** 召喚したモンスターの組。味方として戦う（REQ-100） */
+export type SummonedGroup = DeepReadonly<MonsterGroup> & Pick<LinedGroup, 'tired'>
+
 /** 戦闘の間だけある状態。ID はキャラクターかモンスターパーティの番号 */
 export interface CombatState {
   readonly round: number
@@ -41,7 +44,8 @@ export interface CombatState {
   readonly line: readonly LinedGroup[]
   /** 友好的だった参加者。抜けたときに戻す（REQ-159） */
   readonly wasFriendly: readonly number[]
-  readonly summoned: DeepReadonly<MonsterGroup[]>
+  /** 召喚した組。多くても1つ（REQ-216） */
+  readonly summoned: readonly SummonedGroup[]
   /** 隠れている者。敵に狙われない（REQ-133, 202） */
   readonly hiddenCharacters: readonly number[]
   /** 前のラウンドで姿を現した者。このラウンドの間、後列でも狙われる（REQ-202） */

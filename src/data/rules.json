@@ -105,6 +105,11 @@
     "fleeMinPercent": 5,
     "fleeMaxPercent": 95
   },
+  "summon": {
+    "minLevelPercent": 50,
+    "targetPercent": 50,
+    "withstandPercentPerLevel": 10
+  },
   "experience": {
     "multiplier": 1
   },

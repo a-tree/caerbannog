@@ -1,7 +1,7 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import type { FleeFailure, Foe, SpellStatus } from '../domain/result.ts'
+import type { ClashOutcome, FleeFailure, Foe, SpellStatus } from '../domain/result.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
@@ -62,6 +62,12 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   FoesHurt: true,
   FoesAfflicted: true,
   FoesExposed: true,
+  Summoned: true,
+  GateClosed: true,
+  AlliesGone: true,
+  AllyCast: true,
+  AllyBreathed: true,
+  MonstersClashed: true,
   MembersAcChanged: true,
   Hastened: true,
   Healed: true,
@@ -178,6 +184,14 @@ const AFFLICTIONS: Record<SpellStatus, string> = {
   Dead: 'を倒した！',
 }
 
+/** モンスターどうしの打撃で、相手に起きたこと */
+const CLASH_OUTCOMES: Record<ClashOutcome, string> = {
+  Killed: '。倒した！',
+  Paralyzed: '。麻痺させた',
+  Petrified: '。石に変えて倒した！',
+  Beheaded: '。首をはねた！',
+}
+
 /** 使った品が壊れて残る、使い道のない品 */
 const BROKEN_ITEM = 'broken-item'
 
@@ -185,6 +199,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
   const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
   const spellName = (spell: string) => rowOf(tables.spellLearning.spells, spell).name
   const targetName = (foe: Foe | null) => (foe ? foeName(foe, game, tables) : '見えない何か')
+  const allyName = (monsterId: string) => `味方の${rowOf(tables.monsters.monsters, monsterId).name}`
   const itemOf = (definitionId: string) => definitionOf(definitionId, tables).name
   switch (event.type) {
     case 'ItemPickedUp': {
@@ -292,6 +307,25 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
         ? `${attack}が、当たらなかった`
         : `${attack}。${event.hits}回当たって ${event.damage} のダメージ`
     }
+    case 'MonstersClashed': {
+      const [attacker, target] = [event.attacker, event.target].map((foe, i) =>
+        event.isAlly === (i === 0) ? allyName(foe.monsterId) : foeName(foe, game, tables),
+      )
+      const attack = `${attacker}は${target}を攻撃した`
+      if (event.hits === 0) return `${attack}が、当たらなかった`
+      const outcome = event.outcome === null ? '' : CLASH_OUTCOMES[event.outcome]
+      return `${attack}。${event.hits}回当たって ${event.damage} のダメージ${outcome}`
+    }
+    case 'Summoned':
+      return `${event.count}体の${rowOf(tables.monsters.monsters, event.monsterId).name}が現れ、味方についた！`
+    case 'GateClosed':
+      return `${nameOf(event.character)}は呼び出そうとしたが、もう味方のモンスターが来ている`
+    case 'AlliesGone':
+      return `${allyName(event.monsterId)}は全滅した`
+    case 'AllyCast':
+      return `${allyName(event.monsterId)}は ${spellName(event.spell)} を唱えた`
+    case 'AllyBreathed':
+      return `${allyName(event.monsterId)}は${BREATHS[event.element]}を吐いた！`
     case 'Breathed': {
       const breath = `${foeName(event.foe, game, tables)}は${BREATHS[event.element]}を吐いた`
       if (event.damages.length === 0) return `${breath}が、誰も傷つかなかった`

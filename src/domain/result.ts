@@ -78,6 +78,7 @@ export type Reason =
   | 'Silenced'
   | 'NotUsableHere'
   | 'TooSudden'
+  | 'AlreadySummoned'
   | 'NotUsable'
   | 'ItemNotUsableHere'
 
@@ -289,6 +290,25 @@ export type GameEvent =
   /** 誰にも効かなかった */
   | { readonly type: 'SpellFailed' }
   | { readonly type: 'VoiceReturned'; readonly character: number }
+  // 召喚（REQ-100, 216〜218）。monsterId は、召喚したモンスター
+  | { readonly type: 'Summoned'; readonly monsterId: string; readonly count: number }
+  /** 前に呼び出した組が残っていて、呼び出せなかった */
+  | { readonly type: 'GateClosed'; readonly character: number }
+  /** 召喚した組が全滅した */
+  | { readonly type: 'AlliesGone'; readonly monsterId: string }
+  /** 唱えた後と、ブレスの後には、敵に起きたことが並ぶ */
+  | { readonly type: 'AllyCast'; readonly monsterId: string; readonly spell: string }
+  | { readonly type: 'AllyBreathed'; readonly monsterId: string; readonly element: Element }
+  /** モンスターどうしの打撃。isAlly は、打ったのが召喚した者か */
+  | {
+      readonly type: 'MonstersClashed'
+      readonly isAlly: boolean
+      readonly attacker: Foe
+      readonly target: Foe
+      readonly hits: number
+      readonly damage: number
+      readonly outcome: ClashOutcome | null
+    }
   | { readonly type: 'Reinforced' }
   | { readonly type: 'Fled' }
   /** 狙ったグループが、順番の来る前に全滅していた（REQ-91） */
@@ -309,6 +329,9 @@ export type GameEvent =
 
 /** 呪文が起こす状態。Stunned は、解けにくい麻痺（REQ-208） */
 export type SpellStatus = 'Asleep' | 'Silenced' | 'Paralyzed' | 'Stunned' | 'Dead'
+
+/** モンスターどうしの打撃で、相手に起きたこと */
+export type ClashOutcome = 'Killed' | 'Paralyzed' | 'Petrified' | 'Beheaded'
 
 /** 戦った敵。倒した後でも、そのときの名前（REQ-132）で知らせるために、正体が分かっていたかも残す */
 export interface Foe {

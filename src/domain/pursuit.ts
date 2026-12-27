@@ -1,6 +1,8 @@
 import type { Rules } from '../generated/rules.ts'
 import type { Cell, FloorView } from './cells.ts'
 import type { DeepReadonly } from './game.ts'
+import type { Context } from './result.ts'
+import { rowOf } from './tables.ts'
 import { distance, hasLineOfSight } from './vision.ts'
 
 // モンスターパーティが、パーティを見つけることと、追跡を始めてやめること
@@ -65,3 +67,22 @@ export const strengthen = (monsters: MonstersView): MonstersView => ({
   ...monsters,
   groups: monsters.groups.map((group) => weakenFor(group, 0, 0)),
 })
+
+/** 麻痺が、レベルに応じた確率で解ける。ROKDO のものは解けにくい（REQ-208） */
+export function unfreezeGroup<Group extends MonstersView['groups'][number]>(
+  group: Group,
+  monsterParty: number,
+  { dice, rules: { wakePercent }, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
+): Group {
+  const { hp } = rowOf(tables.monsters.monsters, group.monsterId)
+  const percent = Math.min(wakePercent.paralyzedMax, wakePercent.paralyzedPerLevel * hp.count)
+  const members = group.members.map((member) => {
+    if (member.status !== 'Paralyzed') return member
+    const { stunned, ...rest } = member
+    const chance = (percent / 100) * (stunned ? wakePercent.stunnedMultiplier : 1)
+    return dice.chance({ kind: 'ParalysisEnds', monsterParty }, chance)
+      ? { ...rest, status: 'Ok' as const }
+      : member
+  })
+  return { ...group, members }
+}

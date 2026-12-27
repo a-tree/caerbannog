@@ -5,6 +5,8 @@ import {
   actionItems,
   aimItems,
   allyItems,
+  allyLabel,
+  combatSpellItems,
   commanders,
   foeGroups,
   friendlyItems,
@@ -221,4 +223,20 @@ test('REQ-83, 102: 戦闘で使える品だけを出す。装備していなけ�
   const roster = game.roster.map((c) => (c.id === user.id ? user : c))
   const orders = [{ character: 1, action: { type: 'Use' as const, item: 2001, ally: 2 } }]
   expect(orderLines({ ...game, roster }, orders, tables)).toEqual(['魔法使いティム: 治療の薬 → 2人目'])
+})
+test('REQ-100, 216: 召喚したモンスターを示し、残っているうちは召喚の呪文を選べない', () => {
+  const game = fighting([orcs(false, 'Ok')])
+  if (!game.combat) throw new Error('戦闘でない')
+  const allied: Game = { ...game, combat: { ...game.combat, summoned: [orcs(true, 'Ok', 'Paralyzed')] } }
+  expect(allyLabel(game, tables)).toBeUndefined()
+  expect(allyLabel(allied, tables)).toBe(`2 ${orc?.name} (1)`)
+  const caster = {
+    ...character(1, '術者'),
+    knownSpells: ['socordi', 'madalto'],
+    mp: { Mage: [0, 0, 0, 0, 1, 0, 0], Priest: [0, 0, 0, 0, 0, 0, 0] },
+  }
+  const choices = (state: Game) =>
+    combatSpellItems(state, caster, 'Mage/5', tables).map(({ id, disabled }) => [id, disabled === undefined])
+  expect(Object.fromEntries(choices(game))).toEqual({ madalto: true, socordi: true })
+  expect(Object.fromEntries(choices(allied))).toEqual({ madalto: true, socordi: false })
 })

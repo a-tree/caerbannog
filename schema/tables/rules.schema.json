@@ -21,6 +21,7 @@
     "sight",
     "monster",
     "combat",
+    "summon",
     "experience",
     "boss",
     "scenario"
@@ -588,6 +589,32 @@
           "minimum": 0,
           "maximum": 100,
           "description": "逃走の確率の上限"
+        }
+      }
+    },
+    "summon": {
+      "type": "object",
+      "description": "召喚したモンスター（REQ-100, 216〜218）",
+      "additionalProperties": false,
+      "required": ["minLevelPercent", "targetPercent", "withstandPercentPerLevel"],
+      "properties": {
+        "minLevelPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "呼び出す者のレベルの下限。術者のレベルに対する %"
+        },
+        "targetPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "敵の打撃が、パーティでなく、召喚したモンスターを狙う確率"
+        },
+        "withstandPercentPerLevel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "モンスターどうしの打撃で、麻痺と石化を防ぐ確率。受ける者のレベルごとに増える %"
         }
       }
     },

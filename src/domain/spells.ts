@@ -29,6 +29,7 @@ import {
 } from './result.ts'
 import { expose, isHidden } from './skills.ts'
 import { affectGroup, halve, type Effect, type SpellRow } from './spellEffects.ts'
+import { summon, summonedGroup } from './summoning.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { mapFloor } from './vision.ts'
 import { loseHp } from './wipe.ts'
@@ -106,7 +107,9 @@ export function aimProblem(
   game: Game,
   { target: scope, effect }: SpellRow,
   { target, ally }: Aim,
-): 'NoTarget' | AllyProblem | null {
+): 'NoTarget' | 'AlreadySummoned' | AllyProblem | null {
+  // 前に呼び出した組が残っている（REQ-216）
+  if (effect.type === 'Summon') return summonedGroup(game) ? 'AlreadySummoned' : null
   if (scope === 'Foe' || scope === 'FoeGroup') return target && groupAt(game, target) ? null : 'NoTarget'
   return scope === 'Ally' ? allyProblem(game, ally, effect) : null
 }
@@ -240,6 +243,9 @@ export function release(
   if (row.effect.type === 'Relocate' && engaged(game).length === 0) return accept(game)
   if (row.target === 'Ally' && allyProblem(game, aim.ally, row.effect))
     return accept(game, [{ type: 'AllyGone', character: id }])
+  // 同じラウンドに、先に呼び出された
+  if (row.effect.type === 'Summon' && summonedGroup(game))
+    return accept(game, [{ type: 'GateClosed', character: id }])
   const foes = foesAimedAt(game, row, aim.target)
   const isAimedAtFoes = row.target === 'Foe' || row.target === 'FoeGroup' || row.target === 'AllFoes'
   if (isAimedAtFoes && foes.length === 0) return accept(game, [{ type: 'TargetGone', character: id }])
@@ -247,6 +253,11 @@ export function release(
   const paid = pay()
   if (paid.fizzled) return paid
   if (row.effect.type === 'Relocate') return { type: 'Relocating', paid, to: row.effect.to }
+  if (row.effect.type === 'Summon') {
+    const level = memberOf(paid.game, id)?.level ?? 1
+    const called = summon(paid.game, level, row.effect, context)
+    return accept(called.game, [...paid.events, ...called.events])
+  }
   // 敵にかけると、姿を現す（REQ-202）
   const seen = isAimedAtFoes && isHidden(paid.game, id) ? expose(paid.game, id) : paid.game
   const result = isAimedAtFoes
@@ -364,8 +375,8 @@ function revive(game: Game, member: Member, effect: Effect<'Revive'>, { dice, ta
   ])
 }
 
-/** 敵のグループごとに効果を及ぼす */
-function affectFoes(
+/** 敵のグループごとに効果を及ぼす。召喚したモンスターの呪文（allies.ts）でも使う */
+export function affectFoes(
   game: Game,
   views: readonly FoeGroupView[],
   spell: SpellRow,
@@ -413,8 +424,9 @@ export interface FoeSpellOrder {
 export function chooseFoeSpell(
   game: Game,
   { monsterParty, found, entry }: FoeGroupView,
-  { dice, tables }: Context,
+  context: Context,
 ): FoeSpellOrder | null {
+  const { dice, tables } = context
   const aim = (spell: string, school: School): FoeSpellOrder | null => {
     const order = { type: 'Cast', spell, school } as const
     if (rowOf(tables.spells.spells, spell).target !== 'Foe') return order
@@ -422,7 +434,22 @@ export function chooseFoeSpell(
     if (seen.length === 0) return null
     return { ...order, aimed: dice.pick({ kind: 'FoeSpellTarget', monsterParty }, seen).id }
   }
-  const { mageSpells, priestSpells } = rowOf(tables.monsters.monsters, found.monsterId)
+  const chosen = pickMonsterSpell(
+    rowOf(tables.monsters.monsters, found.monsterId),
+    entry.tired,
+    monsterParty,
+    context,
+  )
+  return chosen && aim(chosen.spell, chosen.school)
+}
+
+/** モンスターが唱える呪文を選ぶ。唱えないなら null。tired は、唱え続けて下がったレベル */
+export function pickMonsterSpell(
+  { mageSpells, priestSpells }: Tables['monsters']['monsters'][number],
+  tired: LinedGroup['tired'],
+  monsterParty: number,
+  { dice, tables }: Context,
+): { readonly spell: string; readonly school: School } | null {
   const { foeSpells } = tables.combat
   const casts = (level: number): boolean =>
     level > 0 && dice.chance({ kind: 'FoeCasts', monsterParty }, foeSpells.percent / 100)
@@ -433,14 +460,29 @@ export function chooseFoeSpell(
     const favors = dice.chance({ kind: 'FoeSpellFavored', monsterParty }, foeSpells.favoredPercent / 100)
     return favors ? row.favored : row.other
   }
-  let mage = mageSpells - (entry.tired?.Mage ?? 0)
+  let mage = mageSpells - (tired?.Mage ?? 0)
   if (casts(mage)) {
     const lower = { kind: 'FoeSpellLower', monsterParty } as const
     while (mage > 1 && dice.chance(lower, foeSpells.mageLowerPercent / 100)) mage--
-    return aim(choose(foeSpells.mage, mage), 'Mage')
+    return { spell: choose(foeSpells.mage, mage), school: 'Mage' }
   }
-  const priest = priestSpells - (entry.tired?.Priest ?? 0)
-  return casts(priest) ? aim(choose(foeSpells.priest, priest), 'Priest') : null
+  const priest = priestSpells - (tired?.Priest ?? 0)
+  return casts(priest) ? { spell: choose(foeSpells.priest, priest), school: 'Priest' } : null
+}
+
+/** 唱えたことで、使えるレベルが下がるかを判定する。下がらなければ undefined */
+export function tireOf(
+  tired: LinedGroup['tired'],
+  school: School,
+  members: FoeGroupView['found']['members'],
+  monsterParty: number,
+  { dice, tables }: Context,
+): NonNullable<LinedGroup['tired']> | undefined {
+  const alive = members.filter(({ hp }) => hp > 0).length
+  if (!dice.chance({ kind: 'FoeTires', monsterParty }, 1 / (alive + tables.combat.foeSpells.restDie)))
+    return undefined
+  const before = tired ?? { Mage: 0, Priest: 0 }
+  return { ...before, [school]: before[school] + 1 }
 }
 
 /** 唱える。行動できることは、呼ぶ側が確かめておく */
@@ -451,7 +493,7 @@ export function castByFoe(
   { spell, school, aimed }: FoeSpellOrder,
   context: Context,
 ): Accepted {
-  const { dice, tables } = context
+  const { tables } = context
   const view = groupAt(game, caster)
   const row = rowOf(tables.spells.spells, spell)
   if (!view) return accept(game)
@@ -463,14 +505,8 @@ export function castByFoe(
   if (target && isHidden(game, target.id))
     return accept(game, [{ type: 'TargetLost', foe, character: target.id }])
   const targets = target ? [target] : membersInOrder(game).filter((member) => !isDead(member))
-  const alive = found.members.filter(({ hp }) => hp > 0).length
-  const tires = dice.chance({ kind: 'FoeTires', monsterParty }, 1 / (alive + tables.combat.foeSpells.restDie))
-  const after = !tires
-    ? game
-    : changeLine(game, caster, (entry) => {
-        const tired = entry.tired ?? { Mage: 0, Priest: 0 }
-        return { ...entry, tired: { ...tired, [school]: tired[school] + 1 } }
-      })
+  const tired = tireOf(view.entry.tired, school, found.members, monsterParty, context)
+  const after = tired ? changeLine(game, caster, (entry) => ({ ...entry, tired })) : game
   const told: GameEvent = { type: 'FoeSpellCast', foe, spell }
   if (found.members[index]?.silenced) return accept(after, [told, { type: 'SpellInaudible' }])
   const result = affectMembers(after, targets, row, context)

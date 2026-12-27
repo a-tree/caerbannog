@@ -387,3 +387,21 @@ test('ROKDO と PONTI の結果を知らせる', () => {
   )
   expect(news({ type: 'Hastened', characters: [1], attacks: 1 })).toEqual([`${NAME}の打撃が 1 回増えた`])
 })
+test('REQ-100, 217, 218: 召喚したモンスターのしたことを、敵と見分けられるように知らせる', () => {
+  const orc = { monsterId: 'orc', identified: true }
+  const clash = { type: 'MonstersClashed' as const, attacker: orc, target: orc, hits: 1, damage: 5 }
+  const events: GameEvent[] = [
+    { type: 'Summoned', monsterId: 'orc', count: 3 },
+    { ...clash, isAlly: true, outcome: 'Killed' },
+    { ...clash, isAlly: false, hits: 0, damage: 0, outcome: null },
+    { type: 'AllyCast', monsterId: 'orc', spell: 'halito' },
+    { type: 'AlliesGone', monsterId: 'orc' },
+  ]
+  expect(newsOf(events, gameIn('Combat'), tables)).toEqual([
+    '3体のオークが現れ、味方についた！',
+    '味方のオークはオークを攻撃した。1回当たって 5 のダメージ。倒した！',
+    'オークは味方のオークを攻撃したが、当たらなかった',
+    '味方のオークは HALITO を唱えた',
+    '味方のオークは全滅した',
+  ])
+})
