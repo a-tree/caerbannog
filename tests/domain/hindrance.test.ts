@@ -41,6 +41,7 @@ const points = (left: number) => ({
 const CASTER: Partial<Character> = {
   ...{ ...HERO, class: 'Bishop', level: 6, knownSpells: tables.spellLearning.spells.map(({ id }) => id) },
   ...{ mp: points(3), maxMp: points(9) },
+  attributes: { strength: 10, iq: 15, piety: 15, vitality: 10, agility: 10, luck: 10 },
 }
 /** 打撃しかしない、レベル4の敵 */
 const foe = (change: Partial<Row> = {}): Tables =>
@@ -215,13 +216,13 @@ describe('敵の CORTU と BACORTU、PALIOS（REQ-223, 224）', () => {
 
 describe('KANTIOS（REQ-225）', () => {
   const dragon = foe({ mageSpells: 1, breath: 'Fire', callsHelp: true })
-  test('敵は、レベル × 5% で防ぐ。効いた者は、先に選んでいたブレスも吐けない', () => {
+  test('敵は、REQ-238 の確率で防ぐ。効いた者は、先に選んでいたブレスも吐けない', () => {
     const answers: Answers = {
       ...{ MemberInitiative: [0], FoeCasts: [false], MonsterBreathes: [true], MonsterInitiative: [9] },
       ...{ FoeWithstands: [false], ...seen() },
     }
     const { game, events, asked } = perform(duel(dragon), round(castAt('kantios')), answers, dragon)
-    expect(askedFor(asked, 'FoeWithstands')).toEqual([0.2])
+    expect(askedFor(asked, 'FoeWithstands')).toEqual([0])
     expect(memberOf(game)?.distracted).toBeGreaterThan(0)
     expect(typesOf(events)).toContain('FoeDistracted')
     expect(hpsOf(game)).toEqual([50])
@@ -511,14 +512,14 @@ describe('KATU の細かい決まり（REQ-226）', () => {
 })
 
 describe('HAKANIDO の細かい決まり（REQ-228）', () => {
-  test('防がれる確率は 70% まで。先に選んでいた呪文も唱えられない', () => {
+  test('防がれる確率は 95% まで。先に選んでいた呪文も唱えられない', () => {
     const using = foe({ priestSpells: 1, hp: { count: 25, sides: 8, bonus: 0 } })
     const answers: Answers = {
       ...{ MemberInitiative: [0], FoeCasts: [true], FoeSpellTarget: [0], MonsterInitiative: [9] },
       ...{ FoeWithstands: [false], ...seen() },
     }
     const { game, events, asked } = perform(duel(using), round(castAt('hakanido')), answers, using)
-    expect(askedFor(asked, 'FoeWithstands')).toEqual([0.7])
+    expect(askedFor(asked, 'FoeWithstands')).toEqual([0.95])
     expect(typesOf(events)).toContain('FoeOutOfPower')
     expect(hpsOf(game)).toEqual([50])
   })

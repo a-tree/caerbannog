@@ -95,7 +95,7 @@
 - 奇襲したラウンドには、唱えられない
 - 品を使うときも、MP を使わないほかは、これと同じ（[itemUse.ts](../../src/domain/itemUse.ts)）。ただし、奇襲したラウンドにも、沈黙していても使える（REQ-210, 212）
 - PONTI で増えた打撃の回数は `combat.hasted` に持つ。「戦う」にもバックスタブにも効き、T-03 の `maxAttacks` を超えない
-- 状態は、敵が (`basePercent` ＋ `percentPerLevel` × 敵のレベル)% で防ぐ
+- 状態、石化、即死は、敵が REQ-238 の確率で防ぐ。分類は T-08 の `foeResist`（`null` なら防げず、判定もしない）、値は [rules.json](../../src/data/rules.json) の `foeResist`。能力値は、唱えたときだけ渡し、品と召喚したモンスターでは `null`
 - 光線の呪文（VASKYRE、MAWXIWTZ）は、1体ごとに、光線を選ぶ → その効果を起こす、を光線の数だけ繰り返す。無効化や防ぐ判定は、光線の1本ごとに行う。敵の壁は、呪文の1回につき1度だけ判定する
 
 敵が唱える（値は T-12 の `foeSpells`）:

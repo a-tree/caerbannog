@@ -162,7 +162,15 @@ export function cast(game: Game, id: number, place: number, order: SpellOrder, c
     const field = testBarrier(spent, 'partyFizzle', force, context)
     return { ...accept(field.game, [told, ...field.events]), fizzled: field.held }
   }
-  return release(game, id, place, row, order, pay, context)
+  return release(
+    game,
+    id,
+    { place, casterAttribute: attributeFor(member, row.id, tables) },
+    row,
+    order,
+    pay,
+    context,
+  )
 }
 
 /** MP か品を使った結果。fizzled なら、効果は起きない */
@@ -181,7 +189,7 @@ export type Released = Accepted | Relocating
 export function release(
   game: Game,
   id: number,
-  place: number,
+  { place, casterAttribute }: Omit<Caster, 'casterLevel'>,
   row: SpellRow,
   aim: Aim,
   pay: () => Payment,
@@ -211,7 +219,7 @@ export function release(
   // 敵にかけると、姿を現す（REQ-202）
   const seen = isAimedAtFoes && isHidden(paid.game, id) ? expose(paid.game, id) : paid.game
   const result = isAimedAtFoes
-    ? hurlAtFoes(seen, foes, row, { place, casterLevel: level }, context)
+    ? hurlAtFoes(seen, foes, row, { place, casterLevel: level, casterAttribute }, context)
     : aidMembers(seen, row, { chosen: row.target === 'Ally' ? aim.ally : id, casterLevel: level }, context)
   // PALIOS を唱えただけで場が消えたなら、「何も起きなかった」とは知らせない
   const isDone = row.effect.type === 'Dissolve' && paid.events.some(({ type }) => type === 'BarrierGone')
@@ -246,6 +254,10 @@ function makeWish(
   const spent = payLevel(granted.game, id, context)
   return accept(spent.game, [...paid.events, ...granted.events, ...spent.events])
 }
+
+/** その呪文の系統の能力値。MAGE は知恵、PRIEST は信仰心（REQ-238） */
+export const attributeFor = ({ attributes }: Member, spell: string, { spellLearning }: Tables): number =>
+  rowOf(spellLearning.spells, spell).school === 'Mage' ? attributes.iq : attributes.piety
 
 export function spendPoint(game: Game, member: Member, spell: string, { spellLearning }: Tables): Game {
   const { school, level } = rowOf(spellLearning.spells, spell)
@@ -361,6 +373,8 @@ function revive(game: Game, member: Member, effect: Effect<'Revive'>, { dice, ta
 interface Caster {
   readonly place: number
   readonly casterLevel: number
+  /** AimedGroup と同じ */
+  readonly casterAttribute: number | null
 }
 
 /** 敵に呪文をかける。敵の壁があれば、先に判定する（REQ-220）。召喚したモンスターの呪文（summonedTurns.ts）でも使う */
@@ -385,7 +399,7 @@ function affectFoes(
   game: Game,
   views: readonly FoeGroupView[],
   spell: SpellRow,
-  { place, casterLevel }: Caster,
+  { place, casterLevel, casterAttribute }: Caster,
   context: Context,
 ): Accepted {
   const events: GameEvent[] = []
@@ -408,7 +422,7 @@ function affectFoes(
     }
     const isBoss = isBossKind(current, monsterParty, found.monsterId)
     const isStripped = view.entry.stripped === true
-    const aimed = { monsterParty, group: found, isBoss, isStripped, casterLevel, foe }
+    const aimed = { monsterParty, group: found, isBoss, isStripped, casterLevel, casterAttribute, foe }
     const result = affectGroup(aimed, effect, spell.target === 'Foe' ? place : null, context)
     current = withGroup(current, view, result.group)
     if (result.killed > 0) current = creditKill(current, monsterParty, result.xp)

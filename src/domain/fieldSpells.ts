@@ -16,7 +16,7 @@ import {
 import { chase, clearParties, fly, hasNoticed, survivorsOf } from './ranged.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { affectGroup, type SpellRow } from './spellEffects.ts'
-import { castProblem, spendPoint } from './spells.ts'
+import { attributeFor, castProblem, spendPoint } from './spells.ts'
 import { rowOf } from './tables.ts'
 import { unlockFrom } from './unlock.ts'
 import { distance, hasLineOfSight, seesInvisible, visibleMonsters } from './vision.ts'
@@ -59,12 +59,15 @@ export function castInField(
     const inspected = inspectFrom(paid.game, character, direction, spellRange(member, context.rules))
     return accept(inspected.game, [...paid.events, ...inspected.events])
   }
-  return hurl(game, paid, { member, row, direction }, context)
+  const casterAttribute = attributeFor(member, spell, tables)
+  return hurl(game, paid, { member, casterAttribute, row, direction }, context)
 }
 
 interface Throw {
   /** 唱えるか、品を使う者 */
   readonly member: Game['roster'][number]
+  /** AimedGroup と同じ */
+  readonly casterAttribute: number | null
   readonly row: SpellRow
   readonly direction: Direction
 }
@@ -72,7 +75,7 @@ interface Throw {
 export function hurl(
   game: Game,
   paid: Accepted,
-  { member, row, direction }: Throw,
+  { member, casterAttribute, row, direction }: Throw,
   context: Context,
 ): Accepted {
   const { rules, tables } = context
@@ -97,7 +100,15 @@ export function hurl(
     ...strike(
       game,
       party,
-      { row, field, place, casterLevel: member.level, position, isSeen: visible.includes(party.id) },
+      {
+        row,
+        field,
+        place,
+        casterLevel: member.level,
+        casterAttribute,
+        position,
+        isSeen: visible.includes(party.id),
+      },
       context,
     ),
   }))
@@ -127,6 +138,7 @@ interface Bolt {
   /** 唱えるか、品を使った者の、並び順の番号 */
   readonly place: number
   readonly casterLevel: number
+  readonly casterAttribute: number | null
   /** パーティのいるマス */
   readonly position: Cell
   /** 当たる組が見えているか */
@@ -142,7 +154,7 @@ interface Struck {
 /** 1つのモンスターパーティに当てる。全体の呪文でなければ、先頭のグループだけに効く（REQ-66） */
 function strike(game: Game, party: MonstersView, bolt: Bolt, context: Context): Struck {
   const { rules, tables } = context
-  const { row, field, place, casterLevel, position, isSeen } = bolt
+  const { row, field, place, casterLevel, casterAttribute, position, isSeen } = bolt
   const { effect } = row
   if (effect.type === 'Charm') return befriend(party, bolt, context)
   const lulls = effect.type === 'Inflict' && effect.status === 'Asleep'
@@ -166,7 +178,7 @@ function strike(game: Game, party: MonstersView, bolt: Bolt, context: Context): 
       return fizzleFor(group, (fizzled?.strength ?? 0) + casterLevel, rules.duration.shortTurns)
     }
     const isBoss = isBossKind(game, party.id, monsterId)
-    const aimed = { monsterParty: party.id, group, isBoss, casterLevel, foe }
+    const aimed = { monsterParty: party.id, group, isBoss, casterLevel, casterAttribute, foe }
     const result = affectGroup(aimed, effect, field.target === 'Foe' ? place : null, context)
     events.push(...result.events)
     xp += result.xp

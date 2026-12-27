@@ -23,6 +23,7 @@
     "combat",
     "summon",
     "hindrance",
+    "foeResist",
     "wish",
     "experience",
     "boss",
@@ -635,8 +636,18 @@
           "maximum": 100,
           "description": "差 1 ごとに変わる確率"
         },
-        "minPercent": { "type": "number", "minimum": 0, "maximum": 100, "description": "確率の下限" },
-        "maxPercent": { "type": "number", "minimum": 0, "maximum": 100, "description": "確率の上限" },
+        "minPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "確率の下限"
+        },
+        "maxPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "確率の上限"
+        },
         "breathWear": {
           "type": "integer",
           "minimum": 1,
@@ -658,6 +669,105 @@
           "minimum": 0,
           "maximum": 100,
           "description": "魅了された敵が、打撃でダメージを受けたときに解ける確率"
+        }
+      }
+    },
+    "foeResist": {
+      "type": "object",
+      "description": "敵が呪文を防ぐ確率（REQ-238）。basePercent ＋ percentPerLevel ×（敵のレベル − 術者のレベル）− percentPerAttribute ×（術者の能力値 − attributeBase）",
+      "additionalProperties": false,
+      "required": ["percentPerLevel", "percentPerAttribute", "attributeBase", "maxPercent", "classes"],
+      "properties": {
+        "percentPerLevel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "レベルの差 1 ごとに変わる確率"
+        },
+        "percentPerAttribute": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "能力値（MAGE の呪文は知恵、PRIEST の呪文は信仰心）の 1 ごとに変わる確率。品と、召喚したモンスターの呪文には使わない"
+        },
+        "attributeBase": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "能力値による増減がない値"
+        },
+        "maxPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "確率の上限"
+        },
+        "classes": {
+          "type": "object",
+          "description": "防がれ方の分類。T-08 の foeResist が指す",
+          "additionalProperties": false,
+          "required": ["Status", "Petrify", "Death"],
+          "properties": {
+            "Status": {
+              "type": "object",
+              "description": "眠り、沈黙、麻痺などの状態",
+              "additionalProperties": false,
+              "required": ["basePercent", "minPercent"],
+              "properties": {
+                "basePercent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "術者と同じレベルで、能力値が attributeBase のときの確率"
+                },
+                "minPercent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "確率の下限"
+                }
+              }
+            },
+            "Petrify": {
+              "type": "object",
+              "description": "BOLATU の石化",
+              "additionalProperties": false,
+              "required": ["basePercent", "minPercent"],
+              "properties": {
+                "basePercent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "術者と同じレベルで、能力値が attributeBase のときの確率"
+                },
+                "minPercent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "確率の下限"
+                }
+              }
+            },
+            "Death": {
+              "type": "object",
+              "description": "即死と、光線の石化",
+              "additionalProperties": false,
+              "required": ["basePercent", "minPercent"],
+              "properties": {
+                "basePercent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "術者と同じレベルで、能力値が attributeBase のときの確率"
+                },
+                "minPercent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "確率の下限"
+                }
+              }
+            }
+          }
         }
       }
     },

@@ -400,28 +400,9 @@
                     "description": "1回で下がるレベル"
                   },
                   "foeResist": {
-                    "type": "object",
-                    "description": "敵が防ぐ確率（basePercent ＋ percentPerLevel × T-09 の hp.count。maxPercent まで）",
-                    "additionalProperties": false,
-                    "required": ["basePercent", "percentPerLevel", "maxPercent"],
-                    "properties": {
-                      "basePercent": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100
-                      },
-                      "percentPerLevel": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100
-                      },
-                      "maxPercent": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100,
-                        "description": "防ぐ確率の上限"
-                      }
-                    }
+                    "type": "string",
+                    "enum": ["Status", "Petrify", "Death"],
+                    "description": "敵の防ぎ方の分類（rules.json の foeResist.classes）"
                   }
                 }
               },
@@ -675,22 +656,8 @@
           "description": "Stunned は、解けにくい麻痺（REQ-208）。Distracted は、呪文・ブレス・仲間を呼ぶことができない（REQ-225）"
         },
         "foeResist": {
-          "type": "object",
-          "description": "敵が防ぐ確率（basePercent ＋ percentPerLevel × T-09 の hp.count）",
-          "additionalProperties": false,
-          "required": ["basePercent", "percentPerLevel"],
-          "properties": {
-            "basePercent": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-            },
-            "percentPerLevel": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100
-            }
-          }
+          "enum": ["Status", "Petrify", "Death", null],
+          "description": "敵の防ぎ方の分類（rules.json の foeResist.classes）。null なら防げない"
         },
         "memberResist": {
           "description": "味方が防ぐ確率。敵が唱えない呪文は null",

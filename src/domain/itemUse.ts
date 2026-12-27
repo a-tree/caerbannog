@@ -96,7 +96,7 @@ export function useInCombat(
   const row = member && spellIn(member, order.item, context.tables)
   if (!row) return accept(game)
   const pay = () => ({ ...wearOut(game, member, order.item, context), fizzled: false })
-  return release(game, id, place, row, order, pay, context)
+  return release(game, id, { place, casterAttribute: null }, row, order, pay, context)
 }
 
 /** キャンプか街で使う。turn は進まない。呼ぶ側が、入力待ちであることを確かめておく */
@@ -139,7 +139,12 @@ export function useInField(
   if (problem) return reject(problem)
   const row = spellIn(member, item, context.tables)
   if (!row) throw new Error(`${item} に呪文がない`)
-  return hurl(game, wearOut(game, member, item, context), { member, row, direction }, context)
+  return hurl(
+    game,
+    wearOut(game, member, item, context),
+    { member, casterAttribute: null, row, direction },
+    context,
+  )
 }
 
 function heldBy({ id, inventory }: Member, item: number, tables: Tables) {

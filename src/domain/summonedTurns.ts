@@ -79,7 +79,11 @@ function castAsSummoned(
     withSummoned(game, { ...group, ...(tired && { tired }) }),
     views,
     row,
-    { place, casterLevel: rowOf(context.tables.monsters.monsters, group.monsterId).hp.count },
+    {
+      place,
+      casterLevel: rowOf(context.tables.monsters.monsters, group.monsterId).hp.count,
+      casterAttribute: null,
+    },
     context,
   )
   return accept(result.game, [{ type: 'SummonedCast', monsterId: group.monsterId, spell }, ...result.events])
