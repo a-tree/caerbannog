@@ -448,7 +448,7 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100,
-          "description": "床の罠を置くかの確率。階の深さに掛け、100% を上限とする。落とし穴と、そのほかの罠の、それぞれに効く"
+          "description": "床の罠を置くかの確率。階の深さに掛け、100% を上限とする。地下1階でこの値になる（layout の PercentPerDepth は、地下1階では 0% になる）。落とし穴と、そのほかの罠の、それぞれに効く"
         },
         "depthPerDie": {
           "type": "integer",

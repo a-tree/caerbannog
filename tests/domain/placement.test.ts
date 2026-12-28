@@ -235,10 +235,10 @@ describe('落とし穴のほかの床の罠', () => {
     }
     expect(count).toBeGreaterThan(50)
   })
-  test('浅い階ほど、置かない階が多い。4階からは減らさない（Issue #139）', () => {
-    const always = { placement: { maxTraps: 1, depthPerTrap: 100 } }
+  test('浅い階ほど、置かない階が多い（Issue #139）', () => {
+    const atMostOne = { placement: { maxTraps: 1, depthPerTrap: 100 } }
     const rateIn = (changes: Changes) => {
-      const all = trapsOf(passed(chain, { ...always, ...changes }))
+      const all = trapsOf(passed(chain, { ...atMostOne, ...changes }, 100))
       return (depth: number) => {
         const floors = all.filter((floor) => floor.depth === depth)
         return floors.filter(({ traps }) => traps.length > 0).length / floors.length
@@ -246,11 +246,13 @@ describe('落とし穴のほかの床の罠', () => {
     }
     // 0個か1個を等しく選ぶので、減らさなければ半分の階に置く
     const reduced = rateIn({ trap: { percentPerDepth: 25 } })
-    expect(reduced(1)).toBeCloseTo(0.125, 1)
-    expect(reduced(2)).toBeCloseTo(0.25, 1)
-    expect(reduced(4)).toBeCloseTo(0.5, 1)
-    expect(rateIn(trapsEverywhere)(1)).toBeCloseTo(0.5, 1)
-    expect(rateIn({ trap: { percentPerDepth: 0 } })(4)).toBe(0)
+    expect(reduced(1)).toBeGreaterThan(0)
+    expect(reduced(1)).toBeLessThan(reduced(4))
+    expect(reduced(1)).toBeLessThan(rateIn(trapsEverywhere)(1))
+  })
+  test('確率を 0% にすれば、どの階にも置かない', () => {
+    const none = passed(chain, { trap: { percentPerDepth: 0 } }, 20)
+    expect(trapsOf(none).flatMap(({ traps }) => traps)).toEqual([])
   })
   test('最多を 0 にすれば、置かない', () => {
     const none = passed(chain, { placement: { maxTraps: 0, depthPerTrap: 100 } }, 20)

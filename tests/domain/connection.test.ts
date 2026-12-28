@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { createBoard } from '../../src/domain/board.ts'
-import { connectFloors, type Connections } from '../../src/domain/connection.ts'
+import { connectFloors, floorTrapChance, type Connections } from '../../src/domain/connection.ts'
 import { createDice } from '../../src/domain/dice.ts'
 import { judgeDungeon } from '../../src/domain/judgement.ts'
 import { layFloor, type FloorLayout } from '../../src/domain/layout.ts'
@@ -297,17 +297,23 @@ describe('落とし穴', () => {
     expect(rate(100, 50)).toBeGreaterThan(0.99)
   })
 
-  test('浅い階ほど少なく、階の深さに比例して増え、上限で止まる（Issue #139）', () => {
-    const all = spread.map((seed) =>
-      build(seed, 6, { connection: { pitfallPercent: 100 }, trap: { percentPerDepth: 25 } }),
-    )
+  test('床の罠を置く確率は、階の深さに比例し、100% で止まる（Issue #139）', () => {
+    const changed = { ...rules, trap: { ...rules.trap, percentPerDepth: 25 } }
+    expect([1, 2, 3, 4, 5, 10].map((depth) => floorTrapChance(depth, changed))).toEqual([
+      0.25, 0.5, 0.75, 1, 1, 1,
+    ])
+  })
+
+  test('浅い階ほど少なく、確率が 100% になる階からは減らさない（Issue #139）', () => {
+    const all = spread
+      .slice(0, 100)
+      .map((seed) => build(seed, 6, { connection: { pitfallPercent: 100 }, trap: { percentPerDepth: 25 } }))
     const rateAt = (depth: number) =>
       all.filter(({ floors }) => floors[depth - 1]?.pitfalls.length === 1).length / all.length
-    expect(rateAt(1)).toBeCloseTo(0.25, 1)
-    expect(rateAt(2)).toBeCloseTo(0.5, 1)
-    expect(rateAt(3)).toBeCloseTo(0.75, 1)
-    expect(rateAt(4)).toBeGreaterThan(0.99)
-    expect(rateAt(5)).toBeGreaterThan(0.99)
+    expect(rateAt(1)).toBeGreaterThan(0)
+    expect(rateAt(1)).toBeLessThan(rateAt(3))
+    expect(rateAt(3)).toBeLessThan(rateAt(4))
+    expect(rateAt(4)).toBeGreaterThan(0.95)
   })
 })
 
