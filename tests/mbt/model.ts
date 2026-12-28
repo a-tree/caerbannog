@@ -82,14 +82,21 @@ export interface ModelState {
     wakes: number[]
     wakers: number[]
     pickUp: boolean
+    /** move の方向 */
+    dir: [number, number]
+    /** 戦闘での味方の行動。打撃だけを試すトレースでは undefined */
+    tactic: string | undefined
     /** 戦闘で選ばれたもの。c は行動する味方、m は加わる組 */
     c: number | undefined
     m: number
     enemyFirst: boolean
     dest: Position | undefined
-    /** 射撃の相手と、当たったか */
+    /** 射撃か KATINO の相手 */
     target: number
+    /** 射撃が当たったか */
     hit: boolean
+    /** ラウンドの、味方の行動が効いたか */
+    works: boolean
     /** 遠隔の KATINO の結果 */
     sleep: Tagged<'AllAsleep' | 'SomeAwake'> | undefined
     /** キャンプで唱えた、続く呪文の ID */
@@ -147,12 +154,15 @@ function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
     wakes: pick('wakes', []),
     wakers: pick('wakers', []),
     pickUp: pick('pickUp', false),
+    dir: pick('dir', [0, 0] as [number, number]),
+    tactic: pick<Tagged | undefined>('tactic', undefined)?.tag,
     c: pick<number | undefined>('c', undefined),
     m: pick('m', 0),
     enemyFirst: pick('enemyFirst', false),
     dest: pick<Position | undefined>('dest', undefined),
     target: pick('target', 0),
     hit: pick('hit', false),
+    works: pick('works', false),
     sleep: pick<ModelState['picks']['sleep']>('sleep', undefined),
     spell: SPELLS[pick<Tagged>('spell', { tag: '' } as Tagged).tag],
   }
