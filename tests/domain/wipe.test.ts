@@ -139,6 +139,8 @@ describe('REQ-108, 110: 戦闘以外での全滅', () => {
       { type: 'AbrielUnlocked', character: 1 },
     ])
     expect(after).toMatchObject({ mode: 'Town', scenario: { status: 'Completed' } })
+    // REQ-256: 全滅から戻った者は Ok なので、称号も付く
+    expect(find(after, 1)).toMatchObject({ status: 'Ok', honored: true })
   })
   test('上り階段で街に戻るターンには、毒のダメージを受けない', () => {
     const { game, using } = party({ hp: damage, poisoned: true }, undefined, ({ save, at }) => {

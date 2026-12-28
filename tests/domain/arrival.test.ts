@@ -582,6 +582,29 @@ describe('街への帰還', () => {
     expect(after.roster.map((c) => c.abrielUnlocked)).toEqual([true, false, false, true, false, true])
     expect(asked).toEqual([after.scenario])
   })
+  test('REQ-256: 達成して戻ると、パーティの死亡・灰・消失でない者に称号が付き、前からの称号は残る', () => {
+    const scenario = { ...scenarioWith({}), status: 'GoalMet' as const }
+    const { after } = home(
+      ({ save, first }) => {
+        first.class = 'Fighter'
+        const add = (id: number, change: Partial<Character>) =>
+          save.roster.push({ ...first, id, name: `${id}人目`, inventory: [], ...change })
+        add(2, { status: 'Petrified' })
+        add(3, { status: 'Dead', hp: 0 })
+        add(4, { status: 'Ashes', hp: 0 })
+        add(5, { status: 'Lost', hp: 0 })
+        add(6, { status: 'Dead', hp: 0, honored: true })
+        add(7, {})
+        save.party.members.push(2, 3, 4, 5, 6)
+      },
+      scenario,
+      [{ type: 'ScenarioCompleted' }],
+    )
+    expect(after.roster.map((c) => c.honored)).toEqual([true, true, false, false, false, true, false])
+  })
+  test('REQ-256: 目的を果たしていなければ、称号は付かない', () => {
+    expect(find(home().after, 1).honored).toBe(false)
+  })
   test('REQ-141: 目的を果たしていなければ、使えるようにならない', () => {
     expect(find(home().after, 1).abrielUnlocked).toBe(false)
   })

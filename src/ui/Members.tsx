@@ -18,6 +18,7 @@ import {
   ALIGNMENTS,
   conditionOf,
   rangeLabel,
+  titledName,
 } from './labels.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
@@ -421,7 +422,7 @@ function Sheet({ person, tables }: { readonly person: Game['roster'][number]; re
     person.mp[school].map((left, level) => `${left}/${person.maxMp[school][level] ?? 0}`).join(' ')
   return (
     <section>
-      <h2>{person.name}</h2>
+      <h2>{titledName(person)}</h2>
       <p>
         {rowOf(tables.races.races, person.race).name} {ALIGNMENTS[person.alignment]}{' '}
         {classNameOf(person.class, tables)} Lv{person.level} {conditionOf(person)}

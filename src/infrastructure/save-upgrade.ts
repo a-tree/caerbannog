@@ -15,10 +15,19 @@ export function upgradeSave(data: unknown): unknown {
       return upgradeSave({ ...data, formatVersion: 2, game: upgradeGame(data.game) })
     // 版3で、設定を足した（Issue #135）
     case 2:
-      return { ...data, formatVersion: 3, settings: DEFAULT_SETTINGS }
+      return upgradeSave({ ...data, formatVersion: 3, settings: DEFAULT_SETTINGS })
+    // 版4で、称号を足した（Issue #12）。前に達成した者は分からないので、誰も持っていないことにする
+    case 3:
+      return { ...data, formatVersion: 4, game: addHonors(data.game) }
     default:
       return data
   }
+}
+
+function addHonors(game: unknown): unknown {
+  if (!isFields(game) || !Array.isArray(game.roster)) return game
+  const roster = game.roster.map((c: unknown) => (isFields(c) ? { ...c, honored: false } : c))
+  return { ...game, roster }
 }
 
 /**

@@ -1,11 +1,11 @@
 import type { Game } from './game.ts'
-import { release } from './party.ts'
+import { isDead, release } from './party.ts'
 import { renewDungeon } from './renewal.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 
 // 街への帰還（契約の ReturnToTown）
 
-/** 街に戻り、形状を作り直す（REQ-26, 96, 143）。turn は呼ぶ側が進める。目的を果たして GoalMet にするのは scenario.ts の reachGoal */
+/** 街に戻り、形状を作り直す（REQ-26, 96, 143, 256）。turn は呼ぶ側が進める。目的を果たして GoalMet にするのは scenario.ts の reachGoal */
 export function returnToTown(game: Game, context: Context): Accepted {
   if (!game.scenario) throw new Error('シナリオがないのに、ダンジョンにいる')
   const completed = game.scenario.status === 'GoalMet'
@@ -35,6 +35,8 @@ export function returnToTown(game: Game, context: Context): Accepted {
               poisoned: false,
               silenced: false,
               abrielUnlocked: c.abrielUnlocked || unlocked.includes(c.id),
+              // 全滅から戻る者は、先に Ok になっている（REQ-108）
+              honored: c.honored || (completed && !isDead(c)),
             }
           : c,
       ),

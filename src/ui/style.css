@@ -107,6 +107,14 @@ main:has(.exploration) > [role='status']:empty {
   font-size: 1rem;
 }
 .party .name {
+  display: flex;
+  gap: 0.5ch;
+}
+/* 長い名前を省略しても、称号は残す */
+.party .title {
+  flex: none;
+}
+.party .name span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

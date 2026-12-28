@@ -149,7 +149,7 @@ describe('REQ-18: 配分とクラスを決めると、名簿に加わる', () =>
       mp: { Mage: [0, 0, 0, 0, 0, 0, 0], Priest: [0, 0, 0, 0, 0, 0, 0] },
       maxMp: { Mage: [0, 0, 0, 0, 0, 0, 0], Priest: [0, 0, 0, 0, 0, 0, 0] },
       ...{ knownSpells: [], inventory: [] },
-      ...{ status: 'Ok', poisoned: false, silenced: false, abrielUnlocked: false },
+      ...{ status: 'Ok', poisoned: false, silenced: false, abrielUnlocked: false, honored: false },
     }
     // パーティには入らない
     expect(after).toEqual({ ...before, nextId: before.nextId + 1, roster: [...before.roster, made] })
@@ -335,9 +335,10 @@ describe('REQ-23, REQ-117: 転職', () => {
   )
 
   test('REQ-141, INV-25: ABRIEL は使えるままで、MP の上限にも数える', () => {
-    const before = withSecond({ ...veteran, abrielUnlocked: true })
+    const before = withSecond({ ...veteran, abrielUnlocked: true, honored: true })
     const after = find(accepted(before, change('Fighter'), years(1).dice), 2)
     expect(after.abrielUnlocked).toBe(true)
+    expect(after.honored).toBe(true)
     expect(after.maxMp).toEqual(points([3, 1, 0, 0, 0, 0, 1], []))
   })
 

@@ -100,13 +100,14 @@ export function character(id: number, name: string): Character {
     poisoned: false,
     silenced: false,
     abrielUnlocked: false,
+    honored: false,
   }
 }
 
 /** キャンプ中の、形式も不変条件も正しいセーブデータ。値そのものに意味はない */
 export function sampleSave(): SaveData {
   return {
-    formatVersion: 3,
+    formatVersion: 4,
     settings: { messageSeconds: 1 },
     game: {
       mode: 'Camp',

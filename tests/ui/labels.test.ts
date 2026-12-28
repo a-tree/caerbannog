@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
 import { definitionOf } from '../../src/domain/equipment.ts'
-import { conditionOf, effectLabel, partyItems, rangeLabel, shortClass } from '../../src/ui/labels.ts'
+import {
+  conditionOf,
+  effectLabel,
+  partyItems,
+  rangeLabel,
+  shortClass,
+  summaryOf,
+  titledName,
+} from '../../src/ui/labels.ts'
 import { addMember, gameIn, tables } from '../domain/games.ts'
 import { character } from '../schema/sample.ts'
 
@@ -49,4 +57,14 @@ test('仲間の一覧は、名前・短縮名・レベル・HP・状態を短く
   })
   const [, item] = partyItems(game, tables, game.party.members, () => '理由')
   expect(item).toMatchObject({ key: 'b', label: '侍  G-SAM  Lv3  HP 4/21  OK 毒 沈黙', disabled: '理由' })
+})
+
+test('REQ-257: 称号を持つ者は、名前の後に「>」を付けて示す', () => {
+  expect(titledName(member({}))).toBe('勇者')
+  expect(titledName(member({ honored: true }))).toBe('勇者 >')
+  expect(summaryOf(member({ honored: true }), tables)).toMatch(/^勇者 > {2}/)
+  const game = gameIn('Camp', (save) => {
+    addMember(save, { name: '侍', honored: true })
+  })
+  expect(partyItems(game, tables, game.party.members)[1]?.label).toMatch(/^侍 > {2}/)
 })

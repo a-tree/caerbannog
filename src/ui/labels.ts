@@ -53,11 +53,14 @@ export function stealthOf({ combat }: Game, { id }: Member): readonly string[] {
 export const classNameOf = (chosen: CharacterClass, { classRequirements }: Tables): string =>
   rowOf(classRequirements.classes, chosen).name
 
+/** 称号「>」を付けた名前（REQ-257）。メニューのカーソルも `>` なので、名前の後に置く */
+export const titledName = (c: Member): string => (c.honored ? `${c.name} >` : c.name)
+
 /** 名簿の1行 */
 export function summaryOf(c: Member, tables: Tables): string {
   const race = rowOf(tables.races.races, c.race).name
   const className = classNameOf(c.class, tables)
-  return `${c.name}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  AC ${armorClass(c, tables)}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
+  return `${titledName(c)}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  AC ${armorClass(c, tables)}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
 }
 
 /** 武器の射程（前から数えて、いくつ目のグループまで届くか）と、要る弾（REQ-195）。武器でなければ undefined */
@@ -102,7 +105,7 @@ export const partyItems = (...args: Parameters<typeof peopleOf>): MenuItem[] =>
     return c
       ? {
           ...item,
-          label: `${c.name}  ${shortClass(c)}  Lv${c.level}  HP ${c.hp}/${c.maxHp}  ${conditionOf(c)}`,
+          label: `${titledName(c)}  ${shortClass(c)}  Lv${c.level}  HP ${c.hp}/${c.maxHp}  ${conditionOf(c)}`,
         }
       : item
   })

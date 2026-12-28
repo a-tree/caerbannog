@@ -2,7 +2,7 @@ import type { SaveData, Settings } from '../generated/save-data.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import type { Rejected } from './turn.ts'
 
-export const FORMAT_VERSION = 3
+export const FORMAT_VERSION = 4
 /** 新しく遊び始めるときと、設定のない古い版を読んだときの設定（REQ-254） */
 export const DEFAULT_SETTINGS: DeepReadonly<Settings> = { messageSeconds: 1 }
 
