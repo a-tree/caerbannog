@@ -101,6 +101,8 @@ export function Exploration(props: Props) {
   const [itemChoice, setItemChoice] = useState<ItemChoice | null>(null)
   /** m や ^ などの続きに使ったキー。押し続けたまま、次の操作（歩くなど）になるのを防ぐ（REQ-07, 38） */
   const spentKey = useRef<string | null>(null)
+  /** この画面で押し直されたか。前の画面やダイアログから続いた反復で、歩いたり休憩したりしない（REQ-07, 252） */
+  const pressed = useRef(false)
   const { dungeon, position, floor } = placeOf(game)
   const trail = useContext(TrailContext)
   // 街やキャンプを出たら、メニューで合わせていた位置を忘れる。
@@ -173,7 +175,8 @@ export function Exploration(props: Props) {
   }
   useKeys(
     (key, held) => {
-      if (held.repeat && spentKey.current === key) return true
+      if (!held.repeat) pressed.current = true
+      if (!pressed.current || (held.repeat && spentKey.current === key)) return true
       if (!held.repeat) spentKey.current = pending ? key : null
       const action = fieldAction(pending, key, held)
       if (action.type === 'Ignored') return true

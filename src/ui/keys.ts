@@ -31,6 +31,15 @@ export type KeyReading =
   | { readonly type: 'Ime' }
   | ({ readonly type: 'Key'; readonly key: string } & Held)
 
+/** 修飾キーだけか、一緒に押されたキー。ブラウザに任せる */
+export const isModified = ({
+  key,
+  ctrlKey,
+  altKey,
+  metaKey,
+}: Pick<KeyInput, 'key' | 'ctrlKey' | 'altKey' | 'metaKey'>): boolean =>
+  ctrlKey || altKey || metaKey || MODIFIERS.has(key)
+
 const isIme = ({ isComposing, key, keyCode }: KeyInput) => isComposing || key === 'Process' || keyCode === 229
 
 /** 入力欄を閉じる Esc か。変換の取り消しと、前の画面から押し続けた Esc を除く */
@@ -41,7 +50,7 @@ export const closesTextField = (event: KeyInput): boolean =>
 export function readKey(event: KeyInput): KeyReading {
   if (event.inTextField) return { type: 'Browser' }
   if (isIme(event)) return { type: 'Ime' }
-  if (event.ctrlKey || event.altKey || event.metaKey || MODIFIERS.has(event.key)) return { type: 'Browser' }
+  if (isModified(event)) return { type: 'Browser' }
   return { type: 'Key', key: event.key, repeat: event.repeat, shift: event.shiftKey }
 }
 

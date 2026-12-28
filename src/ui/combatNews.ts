@@ -18,11 +18,13 @@ const START = '戦闘開始'
 const END = '戦闘終了'
 const borderOf = (title: string) => `-- ${title} --`
 
-/** 戦闘の結果。この後に続くのは、抜けた先で起きたこと */
+/** 戦闘の結果。続けて並び、その後に、抜けた先で起きたことが続く */
 const RESULTS: ReadonlySet<GameEvent['type']> = new Set([
   'CombatWon',
   'AllFoesFled',
   'Fled',
+  // 呪文か品で抜けた
+  'Relocated',
   'SummonedLeft',
   'XpGained',
   'GoldFound',
@@ -53,11 +55,13 @@ export function combatNewsOf(
 }
 
 function endOf(events: readonly GameEvent[], say: (part: readonly GameEvent[]) => string[]): CombatNews {
-  const last = events.findLastIndex(({ type }) => RESULTS.has(type))
-  // 呪文で抜けたときは、結果の知らせがない
-  const end = last < 0 ? events.length : last + 1
+  const isResult = ({ type }: GameEvent) => RESULTS.has(type)
+  const start = events.findIndex(isResult)
+  if (start < 0) throw new Error('戦闘の結果の知らせがない')
+  const others = events.slice(start).findIndex((event) => !isResult(event))
+  const end = others < 0 ? events.length : start + others
   return {
     lines: [...say(events.slice(0, end)), borderOf(END), ...say(events.slice(end))],
-    notices: [{ title: END, lines: say(events.filter(({ type }) => RESULTS.has(type))) }],
+    notices: [{ title: END, lines: say(events.slice(start, end)) }],
   }
 }
