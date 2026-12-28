@@ -35,7 +35,7 @@ describe('セーブデータのスキーマ', () => {
   })
 
   test.each<[string, (s: ReturnType<typeof sampleSave>) => unknown]>([
-    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 4 })],
+    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 5 })],
     ['REQ-254: 設定の不足', (s) => Reflect.deleteProperty(s, 'settings')],
     ['REQ-254: 範囲の外の表示時間', (s) => (s.settings.messageSeconds = 11)],
     ['REQ-254: 負の表示時間', (s) => (s.settings.messageSeconds = -1)],

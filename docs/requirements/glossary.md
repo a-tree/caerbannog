@@ -27,7 +27,7 @@
 
 | 識別子 | 日本語名 | 概要・主な属性 | 状態 | Alloy / Quint の対応 |
 | --- | --- | --- | --- | --- |
-| `Character` | キャラクター | name, race, alignment, class, attributes, age, level, xp, hp, maxHp, mp（系統とレベル別）, gold, inventory, abrielUnlocked | `LifeStatus` = `Ok` / `Asleep` / `Paralyzed` / `Petrified` / `Dead` / `Ashes` / `Lost`。毒 `poisoned` と沈黙 `silenced` は別の属性 | `Character`、`LifeStatus`、`Game.abrielUnlocked`。Quint: `Character`、`LifeStatus`（沈黙は扱わない） |
+| `Character` | キャラクター | name, race, alignment, class, attributes, age, level, xp, hp, maxHp, mp（系統とレベル別）, gold, inventory, abrielUnlocked, honored（称号「>」） | `LifeStatus` = `Ok` / `Asleep` / `Paralyzed` / `Petrified` / `Dead` / `Ashes` / `Lost`。毒 `poisoned` と沈黙 `silenced` は別の属性 | `Character`、`LifeStatus`、`Game.abrielUnlocked`。Quint: `Character`、`LifeStatus`（沈黙は扱わない） |
 | `Roster` | 登録名簿 | 作成済みキャラクターの集まり | - | `Game.roster`。Quint: `game.roster` |
 | `Party` | パーティ | 並び順のあるキャラクターの列。position, activeEffects, keyItems | - | `Game.party`（seq）。Quint: `game.party` |
 | `Race` | 種族 | `Human` / `Elf` / `Dwarf` / `Gnome` / `Halfling` | - | - |

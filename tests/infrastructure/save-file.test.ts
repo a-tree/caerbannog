@@ -24,20 +24,38 @@ test('REQ-114: 大きすぎるファイルは、中身を読まずに拒否す�
 test.each([
   ['空', '', 'NotJson'],
   ['途中で切れた JSON', JSON.stringify(sampleSave()).slice(0, -10), 'NotJson'],
-  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 4 }), 'UnsupportedVersion'],
+  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 5 }), 'UnsupportedVersion'],
   // 版が違えば中身の形も違うはずなので、版の違いとして伝える
-  ['中身の形も違う新しい版', '{"formatVersion":4}', 'UnsupportedVersion'],
+  ['中身の形も違う新しい版', '{"formatVersion":5}', 'UnsupportedVersion'],
   ['版がない', '{}', 'WrongFormat'],
   ['古すぎる版', '{"formatVersion":0}', 'UnsupportedVersion'],
   ['版が数でない', '{"formatVersion":"1"}', 'WrongFormat'],
   ['null', 'null', 'WrongFormat'],
   ['配列', '[]', 'WrongFormat'],
-  ['項目の不足', '{"formatVersion":3}', 'WrongFormat'],
+  ['項目の不足', '{"formatVersion":4}', 'WrongFormat'],
+  ['版3の、項目の不足', '{"formatVersion":3}', 'WrongFormat'],
+  ['版3の、形の違う名簿', '{"formatVersion":3,"game":{"roster":[null,1]}}', 'WrongFormat'],
   ['版2の、項目の不足', '{"formatVersion":2}', 'WrongFormat'],
   ['版1の、項目の不足', '{"formatVersion":1}', 'WrongFormat'],
   ['版1の、形の違う中身', '{"formatVersion":1,"game":{"scenario":{"letterMap":[null,1]}}}', 'WrongFormat'],
 ])('REQ-114: %s を拒否する', async (_name, text, problem) => {
   expect(await parseSaveFile(new File([text], 'save.json'))).toEqual(broken(problem))
+})
+
+/** 版3までの形。称号がなかった */
+function withoutHonors({ game }: SaveData) {
+  const roster = game.roster.map((c) => {
+    const old: Partial<typeof c> = { ...c }
+    delete old.honored
+    return old
+  })
+  return { ...game, roster }
+}
+test('REQ-256: 称号のない版3のファイルは、誰も持っていないものとして読む', async () => {
+  const save = sampleSave()
+  const old = { ...save, formatVersion: 3, game: withoutHonors(save) }
+  const file = new File([JSON.stringify(old)], 'save.json')
+  expect(await parseSaveFile(file)).toEqual({ type: 'Parsed', save })
 })
 
 /** 版1の形。続けて休憩した回数があり、強い徘徊者の印が fromRest だった */
@@ -49,7 +67,7 @@ function firstVersion(save: SaveData) {
   }))
   return {
     formatVersion: 1,
-    game: { ...save.game, consecutiveRests: 3, scenario: scenario && { ...scenario, letterMap } },
+    game: { ...withoutHonors(save), consecutiveRests: 3, scenario: scenario && { ...scenario, letterMap } },
   }
 }
 test('REQ-112: 版1のファイルを、今の形に直して読む。休憩で現れるはずだった編成は除く', async () => {
@@ -76,7 +94,7 @@ test('REQ-112: シナリオのない版1のファイルも読む', async () => {
 
 test('REQ-254: 設定のない版2のファイルは、表示時間を1秒として読む', async () => {
   const save = sampleSave()
-  const file = new File([JSON.stringify({ formatVersion: 2, game: save.game })], 'save.json')
+  const file = new File([JSON.stringify({ formatVersion: 2, game: withoutHonors(save) })], 'save.json')
   expect(await parseSaveFile(file)).toEqual({
     type: 'Parsed',
     save: { ...save, settings: { messageSeconds: 1 } },

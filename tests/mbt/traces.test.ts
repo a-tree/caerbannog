@@ -750,7 +750,7 @@ function ignoreClassChange(expected: Game, actual: Game, before: Game): Game {
   return { ...expected, roster: expected.roster.map(keep) }
 }
 
-/** モデルは、見た所の記録、最後に見た場所、怒り（REQ-241）、休憩で進んだ turn かを持たない */
+/** モデルは、見た所の記録、最後に見た場所、怒り（REQ-241）、休憩で進んだ turn か、称号（REQ-256）を持たない */
 function forgetUnmodeled(game: Game): Game {
   const floors = game.dungeon?.floors.map((floor) => ({
     ...floor,
@@ -758,7 +758,8 @@ function forgetUnmodeled(game: Game): Game {
     monsters: floor.monsters.map(calm),
   }))
   const phase: Game['phase'] = game.phase.kind === 'MonsterPhase' ? { kind: 'MonsterPhase' } : game.phase
-  return { ...game, phase, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
+  const roster = game.roster.map((c) => ({ ...c, honored: false }))
+  return { ...game, phase, roster, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
 }
 
 /** モデルは品の番号と枠を持たず、数だけを数える */

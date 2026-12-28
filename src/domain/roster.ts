@@ -164,6 +164,7 @@ export function executeCreation(
     level: 1,
     knownSpells: [...rowOf(tables.spellLearning.starting, command.class).spells],
     abrielUnlocked: false,
+    honored: false,
   }
   const hp = rollStartingHp(command.class, attributes.vitality, dice, tables)
   const points = maxPoints(learned, tables)

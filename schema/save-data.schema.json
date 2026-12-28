@@ -7,7 +7,7 @@
   "required": ["formatVersion", "settings", "game"],
   "properties": {
     "formatVersion": {
-      "const": 3,
+      "const": 4,
       "description": "形式の版。互換性のない変更で増やす"
     },
     "settings": {
@@ -227,7 +227,8 @@
         "status",
         "poisoned",
         "silenced",
-        "abrielUnlocked"
+        "abrielUnlocked",
+        "honored"
       ],
       "properties": {
         "id": {
@@ -319,6 +320,10 @@
         },
         "abrielUnlocked": {
           "type": "boolean"
+        },
+        "honored": {
+          "type": "boolean",
+          "description": "称号「>」を持つか（REQ-256）"
         }
       }
     },

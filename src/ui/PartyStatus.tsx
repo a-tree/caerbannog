@@ -30,7 +30,12 @@ export function PartyStatus({ game, session, tables }: Props) {
         <tbody>
           {members.map((c) => (
             <tr key={c.id}>
-              <td className="name">{c.name}</td>
+              <td>
+                <div className="name">
+                  <span>{c.name}</span>
+                  {c.honored && <span className="title">&gt;</span>}
+                </div>
+              </td>
               <td>{shortClass(c)}</td>
               <td>{currentArmorClass(game, c, tables)}</td>
               <td>
