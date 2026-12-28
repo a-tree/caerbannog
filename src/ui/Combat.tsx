@@ -23,12 +23,13 @@ import {
   type ActionId,
   type Orders,
 } from './fight.ts'
+import { combatNewsOf, type Notice } from './combatNews.ts'
 import { Log } from './Log.tsx'
 import { MapView } from './MapView.tsx'
 import { usableItems } from './itemMenu.ts'
 import { Menu } from './Menu.tsx'
 import { messageOf } from './messages.ts'
-import { addLines, addOnce, newsOf, tellHomecoming } from './news.ts'
+import { addLines, addOnce, tellHomecoming } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { patientItems, spellLevelItems } from './spellMenu.ts'
 import { TrailContext } from './trail.ts'
@@ -39,6 +40,8 @@ interface Props {
   readonly tables: Tables
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
+  /** メッセージ表示ダイアログを出す（REQ-252） */
+  readonly onNotice: (notices: readonly Notice[]) => void
   /** ダンジョンを出るときのメッセージ */
   readonly onMessage: (text: string) => void
   readonly onSystem: () => void
@@ -69,7 +72,7 @@ type SpellScope = Tables['spells']['spells'][number]['target']
 
 /** 戦闘画面（docs/design/ui.md）。並び順に1人ずつ行動を選び、最後に確認する */
 export function Combat(props: Props) {
-  const { game, session, tables, log, onLog, onMessage, onSystem, onLeave } = props
+  const { game, session, tables, log, onLog, onNotice, onMessage, onSystem, onLeave } = props
   const [orders, setOrders] = useState<Orders>([])
   /** 行動を選び、その相手を選んでいる途中か */
   const [aim, setAim] = useState<Aim>()
@@ -116,7 +119,9 @@ export function Combat(props: Props) {
       tellHomecoming(events, after, tables, { onLog, onMessage })
       return
     }
-    say(...newsOf(events, after, tables))
+    const { lines, notices } = combatNewsOf(events, game, after, tables)
+    say(...lines)
+    onNotice(notices)
     if (after.mode === 'Exploration') onLeave()
   }
 

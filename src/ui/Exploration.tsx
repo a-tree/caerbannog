@@ -18,7 +18,8 @@ import { MapView } from './MapView.tsx'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
-import { addLines, addOnce, newsOf, tellHomecoming } from './news.ts'
+import { combatNewsOf, type Notice } from './combatNews.ts'
+import { addLines, addOnce, tellHomecoming } from './news.ts'
 import {
   CHEST_ACTIONS,
   chestTitle,
@@ -52,6 +53,8 @@ interface Props {
   /** 直近のメッセージ。キャンプやシステムメニューから戻っても残す */
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
+  /** メッセージ表示ダイアログを出す（REQ-252） */
+  readonly onNotice: (notices: readonly Notice[]) => void
   /** 街から入ったか、戦闘を抜けたか、キャンプの呪文か品で着いたところか。今いるマスのメニュー（REQ-176）を出す */
   readonly landed: boolean
   readonly onResume: () => void
@@ -73,7 +76,7 @@ const PROMPTS: Record<NonNullable<Pending>, string> = {
 
 /** 移動画面（REQ-34、docs/design/ui.md） */
 export function Exploration(props: Props) {
-  const { game, session, tables, log, onLog, landed, onResume, onMessage, onSystem, onHelp } = props
+  const { game, session, tables, log, onLog, onNotice, landed, onResume, onMessage, onSystem, onHelp } = props
   const [pending, setPending] = useState<Pending>(null)
   /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで。ほかの画面から着いたところなら Landed */
   const [arrival, setArrival] = useState<'Walked' | 'Landed' | null>(landed ? 'Landed' : null)
@@ -98,6 +101,8 @@ export function Exploration(props: Props) {
   const [itemChoice, setItemChoice] = useState<ItemChoice | null>(null)
   /** m や ^ などの続きに使ったキー。押し続けたまま、次の操作（歩くなど）になるのを防ぐ（REQ-07, 38） */
   const spentKey = useRef<string | null>(null)
+  /** この画面で押し直されたか。前の画面やダイアログから続いた反復で、歩いたり休憩したりしない（REQ-07, 252） */
+  const pressed = useRef(false)
   const { dungeon, position, floor } = placeOf(game)
   const trail = useContext(TrailContext)
   // 街やキャンプを出たら、メニューで合わせていた位置を忘れる。
@@ -123,15 +128,19 @@ export function Exploration(props: Props) {
     }
     const { game: after, events } = session.getState()
     if (!after) return
-    const lines = newsOf(events, after, tables)
+    const news = combatNewsOf(events, game, after, tables)
     // 大文字の移動が、条件の揃わない扉などで止まった
-    if (result.stoppedBy) lines.push(disabledBy(result.stoppedBy) ?? '')
+    const stopped = result.stoppedBy ? [disabledBy(result.stoppedBy) ?? ''] : []
+    const lines = [...news.lines, ...stopped]
     if (hasArrived(game, after)) setArrival('Walked')
     // 押し間違いで続けて作動させないように、作動したらメニューを閉じる
     if (events.some(({ type }) => type === 'TrapSprung')) setTrapAttempt(null)
     if (after.mode === 'Town') {
       tellHomecoming(events, after, tables, { onLog, onMessage })
-    } else if (lines.length > 0) say(...lines)
+      return
+    }
+    if (lines.length > 0) say(...lines)
+    onNotice(news.notices)
   }
   const perform = (command: Command) => {
     const result = session.dispatch(command)
@@ -166,7 +175,8 @@ export function Exploration(props: Props) {
   }
   useKeys(
     (key, held) => {
-      if (held.repeat && spentKey.current === key) return true
+      if (!held.repeat) pressed.current = true
+      if (!pressed.current || (held.repeat && spentKey.current === key)) return true
       if (!held.repeat) spentKey.current = pending ? key : null
       const action = fieldAction(pending, key, held)
       if (action.type === 'Ignored') return true
