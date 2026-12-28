@@ -11,6 +11,9 @@
       "attacksLevelDivisor": 5,
       "acBonus": 0,
       "bowHit": 0,
+      "throwHitBase": 2,
+      "throwHitLevelDivisor": 3,
+      "throwDamagePercent": 80,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -39,6 +42,11 @@
           "fields": ["bowHit"],
           "kind": "new",
           "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
+        },
+        {
+          "fields": ["throwHitBase", "throwHitLevelDivisor", "throwDamagePercent"],
+          "kind": "new",
+          "note": "REQ-259 の順（NINJA > THIEF > FIGHTER・LORD・SAMURAI >> その他）。値は 2026-12-28 に人間が決めた（Issue #9）"
         }
       ]
     },
@@ -53,6 +61,9 @@
       "attacksLevelDivisor": null,
       "acBonus": 0,
       "bowHit": -3,
+      "throwHitBase": -2,
+      "throwHitLevelDivisor": 5,
+      "throwDamagePercent": 50,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -81,6 +92,11 @@
           "fields": ["bowHit"],
           "kind": "new",
           "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
+        },
+        {
+          "fields": ["throwHitBase", "throwHitLevelDivisor", "throwDamagePercent"],
+          "kind": "new",
+          "note": "REQ-259 の順（NINJA > THIEF > FIGHTER・LORD・SAMURAI >> その他）。値は 2026-12-28 に人間が決めた（Issue #9）"
         }
       ]
     },
@@ -95,6 +111,9 @@
       "attacksLevelDivisor": null,
       "acBonus": 0,
       "bowHit": -3,
+      "throwHitBase": -2,
+      "throwHitLevelDivisor": 5,
+      "throwDamagePercent": 50,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -123,6 +142,11 @@
           "fields": ["bowHit"],
           "kind": "new",
           "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
+        },
+        {
+          "fields": ["throwHitBase", "throwHitLevelDivisor", "throwDamagePercent"],
+          "kind": "new",
+          "note": "REQ-259 の順（NINJA > THIEF > FIGHTER・LORD・SAMURAI >> その他）。値は 2026-12-28 に人間が決めた（Issue #9）"
         }
       ]
     },
@@ -137,6 +161,9 @@
       "attacksLevelDivisor": null,
       "acBonus": 0,
       "bowHit": -3,
+      "throwHitBase": 4,
+      "throwHitLevelDivisor": 3,
+      "throwDamagePercent": 100,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -165,6 +192,11 @@
           "fields": ["bowHit"],
           "kind": "new",
           "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
+        },
+        {
+          "fields": ["throwHitBase", "throwHitLevelDivisor", "throwDamagePercent"],
+          "kind": "new",
+          "note": "REQ-259 の順（NINJA > THIEF > FIGHTER・LORD・SAMURAI >> その他）。値は 2026-12-28 に人間が決めた（Issue #9）"
         }
       ]
     },
@@ -179,6 +211,9 @@
       "attacksLevelDivisor": null,
       "acBonus": 0,
       "bowHit": -3,
+      "throwHitBase": -2,
+      "throwHitLevelDivisor": 5,
+      "throwDamagePercent": 50,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -207,6 +242,11 @@
           "fields": ["bowHit"],
           "kind": "new",
           "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
+        },
+        {
+          "fields": ["throwHitBase", "throwHitLevelDivisor", "throwDamagePercent"],
+          "kind": "new",
+          "note": "REQ-259 の順（NINJA > THIEF > FIGHTER・LORD・SAMURAI >> その他）。値は 2026-12-28 に人間が決めた（Issue #9）"
         }
       ]
     },
@@ -221,6 +261,9 @@
       "attacksLevelDivisor": 5,
       "acBonus": 0,
       "bowHit": 2,
+      "throwHitBase": 2,
+      "throwHitLevelDivisor": 3,
+      "throwDamagePercent": 80,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -249,6 +292,11 @@
           "fields": ["bowHit"],
           "kind": "new",
           "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
+        },
+        {
+          "fields": ["throwHitBase", "throwHitLevelDivisor", "throwDamagePercent"],
+          "kind": "new",
+          "note": "REQ-259 の順（NINJA > THIEF > FIGHTER・LORD・SAMURAI >> その他）。値は 2026-12-28 に人間が決めた（Issue #9）"
         }
       ]
     },
@@ -263,6 +311,9 @@
       "attacksLevelDivisor": 5,
       "acBonus": 2,
       "bowHit": -3,
+      "throwHitBase": 2,
+      "throwHitLevelDivisor": 3,
+      "throwDamagePercent": 80,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -291,6 +342,11 @@
           "fields": ["bowHit"],
           "kind": "new",
           "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
+        },
+        {
+          "fields": ["throwHitBase", "throwHitLevelDivisor", "throwDamagePercent"],
+          "kind": "new",
+          "note": "REQ-259 の順（NINJA > THIEF > FIGHTER・LORD・SAMURAI >> その他）。値は 2026-12-28 に人間が決めた（Issue #9）"
         }
       ]
     },
@@ -305,6 +361,9 @@
       "attacksLevelDivisor": 5,
       "acBonus": 0,
       "bowHit": 0,
+      "throwHitBase": 6,
+      "throwHitLevelDivisor": 3,
+      "throwDamagePercent": 120,
       "sources": [
         {
           "fields": ["initialHp"],
@@ -333,6 +392,11 @@
           "fields": ["bowHit"],
           "kind": "new",
           "note": "REQ-128 の順（SAMURAI > FIGHTER = NINJA >> その他）。1 で 5% 変わる。値は 2026-12-25 に人間が決めた"
+        },
+        {
+          "fields": ["throwHitBase", "throwHitLevelDivisor", "throwDamagePercent"],
+          "kind": "new",
+          "note": "REQ-259 の順（NINJA > THIEF > FIGHTER・LORD・SAMURAI >> その他）。値は 2026-12-28 に人間が決めた（Issue #9）"
         }
       ]
     }

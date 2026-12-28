@@ -33,6 +33,9 @@
           "attacksLevelDivisor",
           "acBonus",
           "bowHit",
+          "throwHitBase",
+          "throwHitLevelDivisor",
+          "throwDamagePercent",
           "sources"
         ],
         "properties": {
@@ -89,6 +92,20 @@
           "bowHit": {
             "type": "integer",
             "description": "弓と石弓を使うときの、命中の修正（REQ-128）"
+          },
+          "throwHitBase": {
+            "type": "integer",
+            "description": "投げるときに、hitBase の代わりに使う命中の基本値（REQ-259）"
+          },
+          "throwHitLevelDivisor": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "投げるときに、hitLevelDivisor の代わりに使う値（REQ-259）"
+          },
+          "throwDamagePercent": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "投げるときのダメージの倍率。%（REQ-259）"
           },
           "sources": {
             "$ref": "#/$defs/Sources"

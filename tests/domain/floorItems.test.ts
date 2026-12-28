@@ -57,15 +57,15 @@ describe('REQ-258: 床の品の配置', () => {
     const { dice, asked, unused } = queuedDice({
       FloorItemCount: [3],
       FloorItemCell: [0, 0, 0],
-      // 矢は 1〜50、太矢は 51〜60、治療の薬は 61〜75
-      FloorItemKind: [50, 51, 61],
+      // 矢は 1〜35、太矢は 36〜45、ダーツは 46〜60、治療の薬は 61〜75
+      FloorItemKind: [35, 60, 61],
       FloorItem: [0, 0, 0],
       FloorItemQuantity: [5, 10, 1],
     })
     const [floor] = placeFloorItems(dungeon, { rules, tables, dice, nextId: 700 }).floors
     expect(floor?.items.map(({ item }) => item)).toEqual([
       { id: 700, definitionId: 'arrow', quantity: 5, curseKnown: false },
-      { id: 701, definitionId: 'bolt', quantity: 10, curseKnown: false },
+      { id: 701, definitionId: 'dart', quantity: 10, curseKnown: false },
       { id: 702, definitionId: 'dios-potion', quantity: 1, curseKnown: false },
     ])
     expect(unused()).toBe(0)

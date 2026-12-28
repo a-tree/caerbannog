@@ -340,6 +340,23 @@ describe('REQ-134, 135: バックスタブ', () => {
     const { game } = perform(start, round(DEFEND, DEFEND, DEFEND, stab(3)), { ...hit, ...seen(4) })
     expect(foesOf(game)).toHaveLength(3)
   })
+  test('REQ-259: 後列から短刀で襲っても、投擲の命中とダメージにはならない', () => {
+    const chanceWith = (id: string) => {
+      const start = fighting([{}, {}, {}, { ...THIEF, ...wielding(id) }], {
+        groups: [group(30, 'Asleep')],
+        ...hidden(4),
+      })
+      const { asked, events } = perform(start, round(DEFEND, DEFEND, DEFEND, stab()), {
+        ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [1] },
+        ...seen(4),
+      })
+      // 眠っている相手に2倍、バックスタブで2倍
+      expect(events).toContainEqual(expect.objectContaining({ type: 'MemberAttacked', damage: 4 }))
+      return askedFor(asked, 'MemberHits')[0] ?? 0
+    }
+    // 命中は短刀が +1、短剣が +3。投擲の命中なら、短刀の方が当たりやすくなる
+    expect(chanceWith('short-sword') - chanceWith('dagger')).toBeCloseTo(2 / 20)
+  })
   test('隠れていないか、弾がないか、相手がいなければ拒否する。隠れている間は「戦う」を選べない', () => {
     expect(reasonOf(fighting([THIEF]), round(stab()))).toBe('NotHidden')
     expect(reasonOf(fighting([THIEF], hidden(1)), round(stab(1)))).toBe('NoTarget')

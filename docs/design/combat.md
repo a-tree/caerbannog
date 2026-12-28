@@ -2,7 +2,7 @@
 
 何が起きるかの正は [requirements.md](../requirements/requirements.md) の「戦闘」、値の正は T-12（[t12-combat.json](../../src/data/t12-combat.json)）、T-03、T-05、T-09。ここには式と、行動を決める順を書く。式は、断りがなければ Wizardry I（Apple II 版の逆コンパイル）のもの。
 
-実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)、呪文が [spells.ts](../../src/domain/spells.ts)、呪文が敵の1グループに及ぼす効果が [spellEffects.ts](../../src/domain/spellEffects.ts)（移動画面の呪文 [fieldSpells.ts](../../src/domain/fieldSpells.ts) でも使う）。味方の一打の計算（[blows.ts](../../src/domain/blows.ts)）は、移動画面の射撃（契約の `RangedAttack`。[shooting.ts](../../src/domain/shooting.ts)）でも使う。射撃は、先頭のグループを1回だけ打つものとして計算する。
+実装は、戦闘に入る・加わる・抜けるが [engagement.ts](../../src/domain/engagement.ts)、ラウンドが [combat.ts](../../src/domain/combat.ts)、打撃の計算が [melee.ts](../../src/domain/melee.ts)、逃走が [flee.ts](../../src/domain/flee.ts)、打撃が当たった後の効果が [afflictions.ts](../../src/domain/afflictions.ts)、報酬が [reward.ts](../../src/domain/reward.ts)、クラスごとの行動が [skills.ts](../../src/domain/skills.ts)、打撃のほかの敵の行動と前進が [foes.ts](../../src/domain/foes.ts)、呪文が [spells.ts](../../src/domain/spells.ts)、呪文が敵の1グループに及ぼす効果が [spellEffects.ts](../../src/domain/spellEffects.ts)（移動画面の呪文 [fieldSpells.ts](../../src/domain/fieldSpells.ts) でも使う）。味方の一打の計算（[blows.ts](../../src/domain/blows.ts)）は、移動画面の射撃と投擲（契約の `RangedAttack`。[shooting.ts](../../src/domain/shooting.ts)）でも使う。射撃と投擲は、先頭のグループを1回だけ打つものとして計算する。
 
 ## ラウンドの順
 
@@ -25,9 +25,10 @@
 | 敵の順番 | 2〜9 の乱数 |
 | 味方の命中 | 0〜19 の乱数が、21 − 敵の AC − 命中 ＋ 3 ×（何番目のグループか）− 6 以上なら当たる。必要な値は 1〜19 に収める |
 | 命中 | クラスの `hitBase` ＋ レベル ÷ `hitLevelDivisor` ＋ 力の修正 ＋ 装備の `hit` ＋ 弓か石弓ならクラスの `bowHit`（本作独自。REQ-128）。属性の合わない装備は、どれも −1 |
+| 投擲の命中 | `hitBase` と `hitLevelDivisor` の代わりに、T-03 の `throwHitBase` と `throwHitLevelDivisor` を使う。ほかは上と同じ（本作独自。REQ-259） |
 | 力の修正 | 16 以上なら 力 − 15（命中とダメージ）、5 以下なら 力 − 6（命中だけ） |
 | 攻撃の回数 | クラスの回数と、装備の `attacks` の大きい方。最大10回 |
-| 味方のダメージ | 当たるごとに、武器のダイス ＋ 力の修正。素手は 2d2、NINJA の素手は 2d4 |
+| 味方のダメージ | 当たるごとに、武器のダイス ＋ 力の修正。素手は 2d2、NINJA の素手は 2d4。投擲なら、合計に T-03 の `throwDamagePercent` を掛け、四捨五入する |
 | 敵の命中 | 0〜19 の乱数が、20 − 味方の AC − 敵のレベル（T-09 の `hp.count`）以上なら当たる。相手が防御していれば、必要な値に 2 を足す。その後、1〜19 に収める |
 | 敵のダメージ | T-09 の `attacks` の1つごとに判定して、合計する |
 | 2倍になるとき | 相手が眠っている。武器の `doubleDamageTo` の種類である（両方なら4倍） |
@@ -132,14 +133,15 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 | 種類 | 前列から | 後列から | 例 |
 | --- | --- | --- | --- |
-| 近接 | 2グループ | 届かない | 剣、メイス、短刀、杖、素手 |
+| 近接 | 2グループ | 届かない | 剣、メイス、杖、素手 |
 | 短 | 3グループ | 2グループ | 長柄、戦鎚、フレイル |
 | 中 | 4グループ | 3グループ | 盗賊の弓 |
-| 長 | 4グループ | 4グループ | 長弓、石弓 |
+| 長 | 4グループ | 4グループ | 長弓、石弓、投げられる武器（短刀、ダーツ、手裏剣など。本作独自） |
 
 - REQ-128 の順は、命中の値で比べる。当たる確率は 5〜95% に収めるので、差が消えることがある
 - 後ろのグループほど当たりにくい式（上の「味方の命中」）は、弓にもそのまま使う
-- 属性の合わない武器は、ダメージと同じように、射程も素手とみなす
+- 属性の合わない武器は、ダメージと同じように、射程も素手とみなす。投げることもできない
+- 投げられる武器は、ラウンドの初めに後列にいた者が打つときだけ、投擲の式を使う（REQ-259）
 
 ## 逃走の確率
 
@@ -213,4 +215,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-投擲（[Issue #9](https://github.com/a-tree/caerbannog/issues/9)）。
+薬と巻物の残り（[Issue #130](https://github.com/a-tree/caerbannog/issues/130)）と、敵の毒（[Issue #131](https://github.com/a-tree/caerbannog/issues/131)）。

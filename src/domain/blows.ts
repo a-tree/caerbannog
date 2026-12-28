@@ -6,7 +6,7 @@ import type { MonsterView } from './pursuit.ts'
 import type { Context } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 
-// 味方の一打。戦闘の打撃（combat.ts）と、移動画面の射撃（shooting.ts）で同じ計算をする。モンスターの一打は、相手がパーティでも、モンスターでも同じ
+// 味方の一打。戦闘の打撃（combat.ts）と、移動画面の射撃と投擲（shooting.ts）で同じ計算をする。モンスターの一打は、相手がパーティでも、モンスターでも同じ
 
 export interface Blows {
   /** 当たった回数と、その分のダメージの合計 */
@@ -17,7 +17,7 @@ export interface Blows {
   readonly hp: number
 }
 
-/** 相手の1体を times 回打つ。chance は1回ごとに当たる確率、multiplier はダメージの倍率 */
+/** 相手の1体を times 回打つ。chance は1回ごとに当たる確率、multiplier はダメージの倍率。端数は四捨五入する */
 export function landBlows(
   { id, level }: Game['roster'][number],
   attack: MemberAttack,
@@ -35,11 +35,12 @@ export function landBlows(
     hits++
     sum += rollDice(dice, { kind: 'MemberDamage', character: id }, attack.dice)
   }
-  const damage =
+  const damage = Math.round(
     sum *
-    multiplier *
-    (target.status === 'Asleep' ? asleepMultiplier : 1) *
-    (attack.slays.includes(row.kind) ? slayMultiplier : 1)
+      multiplier *
+      (target.status === 'Asleep' ? asleepMultiplier : 1) *
+      (attack.slays.includes(row.kind) ? slayMultiplier : 1),
+  )
   const left = Math.max(0, target.hp - damage)
   const beheaded =
     attack.beheads &&

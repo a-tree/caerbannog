@@ -80,6 +80,26 @@ describe('REQ-128, 195: 弓と射程', () => {
   })
 })
 
+describe('REQ-259, 260: 投げたときの命中とダメージ', () => {
+  const thrownBy = (job: Character['class'], level: number, id = 'dagger') =>
+    attackOf(member({ class: job, level, ...wearing(id) }), tables).thrown
+  test('クラスの基本値とレベルの伸びに、武器の命中と力の修正を足す', () => {
+    // 短刀の命中は +1
+    expect(thrownBy('Ninja', 1)).toEqual({ hit: 7, multiplier: 1.2, returns: false })
+    expect(thrownBy('Thief', 13)).toEqual({ hit: 9, multiplier: 1, returns: false })
+    expect(thrownBy('Fighter', 13)).toEqual({ hit: 7, multiplier: 0.8, returns: false })
+    expect(thrownBy('Mage', 13)).toEqual({ hit: 1, multiplier: 0.5, returns: false })
+    expect(attackOf(member(wearing('dagger'), 18), tables).thrown?.hit).toBe(6)
+  })
+  test('戻る武器と、投げられない武器', () => {
+    expect(thrownBy('Thief', 1, 'thieves-dagger')?.returns).toBe(true)
+    expect(thrownBy('Fighter', 1, 'long-sword')).toBeNull()
+    expect(attackOf(member({}), tables).thrown).toBeNull()
+    // 属性の合わない手裏剣は、素手とみなす
+    expect(attackOf(member({ alignment: 'Good', ...wearing('shuriken') }), tables).thrown).toBeNull()
+  })
+})
+
 describe('命中の確率', () => {
   const strike = (hit: number, ac: number, groupNumber: number) =>
     memberHitChance(hit, ac, groupNumber, tables)

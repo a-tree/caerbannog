@@ -84,7 +84,7 @@ export const disarmerItems = (
   check: (command: Command) => Reason | null,
 ): CommandItem[] => memberItems(game, check, (character) => ({ type: 'DisarmTrap', character, target }))
 
-/** 撃つ者の選択肢（REQ-63, 72）。撃てるかどうかは、方向によらない */
+/** 撃つか投げる者の選択肢（REQ-63, 72）。できるかどうかは、方向によらない */
 export const shooterItems = (game: Game, check: (command: Command) => Reason | null): CommandItem[] =>
   memberItems(game, check, (character) => ({ type: 'Shoot', character, direction: 'Up' }))
 

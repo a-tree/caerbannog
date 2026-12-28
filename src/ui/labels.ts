@@ -63,14 +63,15 @@ export function summaryOf(c: Member, tables: Tables): string {
   return `${titledName(c)}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  AC ${armorClass(c, tables)}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
 }
 
-/** 武器の射程（前から数えて、いくつ目のグループまで届くか）と、要る弾（REQ-195）。武器でなければ undefined */
+const THROWING = { Spent: ' 投げられる', Returns: ' 投げても戻る' }
+/** 武器の射程（前から数えて、いくつ目のグループまで届くか）と、要る弾（REQ-195）と、投げられるか（REQ-63, 260）。武器でなければ undefined */
 export function rangeLabel(
-  { range, ammo }: Tables['items']['items'][number],
+  { range, ammo, throwing }: Tables['items']['items'][number],
   tables: Tables,
 ): string | undefined {
   if (!range) return undefined
   const needs = ammo === null ? '' : ` 要 ${definitionOf(ammo, tables).name}`
-  return `射程 前列${range.front} 後列${range.back || '×'}${needs}`
+  return `射程 前列${range.front} 後列${range.back || '×'}${needs}${throwing === null ? '' : THROWING[throwing]}`
 }
 
 /** 有効な効果。残りのターンの数は見せず、切れる少し前にだけ知らせる（REQ-94） */
