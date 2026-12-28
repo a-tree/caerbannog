@@ -8,7 +8,8 @@
 
 ## 次にやること
 
-- 次の順に作る。人間と決めた内容は各 Issue にある（2026-12-28）: 称号「>」（[#12](https://github.com/a-tree/caerbannog/issues/12)）→ 呪文の効果を持つ巻物と、床に置く品（[#129](https://github.com/a-tree/caerbannog/issues/129)）→ 投擲（[#9](https://github.com/a-tree/caerbannog/issues/9)）→ 迅速の薬、武器強化の巻物、呪いを解く巻物（[#130](https://github.com/a-tree/caerbannog/issues/130)）→ 敵の毒と、武器に塗る毒の瓶（[#131](https://github.com/a-tree/caerbannog/issues/131)。決めることが残っている）
+- 試遊の感想（2026-12-28）から決めた画面の改善を、先に作る: 戦闘の開始と終了の表示（[#134](https://github.com/a-tree/caerbannog/issues/134)）→ 戦闘の行動を1つずつ表示し、表示時間を設定する（[#135](https://github.com/a-tree/caerbannog/issues/135)。設定はセーブデータに入れる）→ ウィンドウ化（[#136](https://github.com/a-tree/caerbannog/issues/136)。先に試作を見せる）
+- その後、次の順に作る。人間と決めた内容は各 Issue にある（2026-12-28）: 称号「>」（[#12](https://github.com/a-tree/caerbannog/issues/12)）→ 呪文の効果を持つ巻物と、床に置く品（[#129](https://github.com/a-tree/caerbannog/issues/129)）→ 投擲（[#9](https://github.com/a-tree/caerbannog/issues/9)）→ 迅速の薬、武器強化の巻物、呪いを解く巻物（[#130](https://github.com/a-tree/caerbannog/issues/130)）→ 敵の毒と、武器に塗る毒の瓶（[#131](https://github.com/a-tree/caerbannog/issues/131)。決めることが残っている）
 - キャンプ中に敵が襲ってくるアイデア（人間の要望、2026-12-26）を、人間と検討する: [#89](https://github.com/a-tree/caerbannog/issues/89)
 
 ## 注意点

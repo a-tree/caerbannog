@@ -4,11 +4,13 @@ import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import { Camp } from './Camp.tsx'
 import { Combat } from './Combat.tsx'
+import type { Notice } from './combatNews.ts'
 import { Exploration } from './Exploration.tsx'
 import { Help } from './Help.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf, saveMessageOf } from './messages.ts'
+import { NoticeDialog } from './NoticeDialog.tsx'
 import { Scenario } from './Scenario.tsx'
 import { Town } from './Town.tsx'
 import { createTrail, TrailContext } from './trail.ts'
@@ -218,6 +220,31 @@ interface GameScreenProps {
 
 /** 今の GameMode の画面 */
 function GameScreen(props: GameScreenProps) {
+  /** まだ示していないこと。先頭から1つずつ出す */
+  const [notices, setNotices] = useState<readonly Notice[]>([])
+  const [notice] = notices
+  return (
+    <>
+      <ModeScreen
+        {...props}
+        onNotice={(added) => {
+          setNotices([...notices, ...added])
+        }}
+      />
+      {notice && (
+        <NoticeDialog
+          key={notices.length}
+          notice={notice}
+          onClose={() => {
+            setNotices(notices.slice(1))
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+function ModeScreen(props: GameScreenProps & { readonly onNotice: (notices: readonly Notice[]) => void }) {
   const { game } = props
   /** 街、戦闘、キャンプの呪文か品から、移動画面に出たところか */
   const [landed, setLanded] = useState(false)

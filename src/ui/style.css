@@ -209,3 +209,26 @@ main:has(.exploration) > [role='status']:empty {
 main:has(.combat) > [role='status']:empty {
   display: none;
 }
+
+/* メッセージ表示ダイアログ。出ている間は、下の画面を押せないように全体を覆う */
+.notice {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.notice > div {
+  min-width: 16rem;
+  padding: 1rem 2rem;
+  border: 3px double;
+  background: #111;
+  text-align: center;
+}
+.notice h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.notice p {
+  margin: 0.5rem 0 0;
+}
