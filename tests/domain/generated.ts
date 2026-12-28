@@ -16,6 +16,7 @@ export interface Changes {
   layout?: Partial<Rules['layout']>
   connection?: Partial<Rules['connection']>
   placement?: Partial<Rules['placement']>
+  trap?: Partial<Rules['trap']>
 }
 function change(changes: Changes): Rules {
   return {
@@ -24,6 +25,7 @@ function change(changes: Changes): Rules {
     layout: { ...rules.layout, ...changes.layout },
     connection: { ...rules.connection, ...changes.connection },
     placement: { ...rules.placement, ...changes.placement },
+    trap: { ...rules.trap, ...changes.trap },
   }
 }
 /** 宝箱の品の番号は、見本のゲーム（gameIn）の続きから付ける */
@@ -40,6 +42,9 @@ export const passed = (scenario: Scenario, changes: Changes = {}, samples = spre
 /** 1回だけ作り、合否を調べない。置ききれなければ undefined */
 export const placeOnce = (scenario: Scenario, seed: readonly number[]): Dungeon | undefined =>
   assembleDungeon(scenario, { tables, rules, dice: createDice(seed) })
+
+/** 浅い階でも、深い階と同じ確率で床の罠を置く */
+export const trapsEverywhere: Changes = { trap: { percentPerDepth: 100 } }
 
 /** 作り直さずに、初めから単純な形状にする */
 export const simple: Changes = { generation: { maxAttempts: 0 } }
