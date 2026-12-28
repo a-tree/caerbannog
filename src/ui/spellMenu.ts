@@ -6,7 +6,7 @@ import type { Reason } from '../domain/turn.ts'
 import { isDead, membersInOrder } from '../domain/party.ts'
 import { castProblem, revivalOf, spellsFor, type SpellPlace } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import { conditionOf, listKey, peopleOf, STATUSES } from './labels.ts'
+import { conditionOf, listKey, partyItems, STATUSES } from './labels.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 
@@ -128,7 +128,7 @@ export function noBoonReason(items: readonly MenuItem[]): string | undefined {
 
 /** キャンプか移動画面で唱える者の選択肢 */
 export const casterItems = (game: Game, place: SpellPlace, tables: Tables): MenuItem[] =>
-  peopleOf(game, tables, game.party.members, (id) => {
+  partyItems(game, tables, game.party.members, (id) => {
     const member = game.roster.find((c) => c.id === id)
     if (!member) return undefined
     if (member.status !== 'Ok') return disabledBy('NotOk')

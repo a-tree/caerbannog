@@ -232,3 +232,59 @@ main:has(.combat) > [role='status']:empty {
 .notice p {
   margin: 0.5rem 0 0;
 }
+.notice .loss {
+  color: #f99;
+}
+
+/* 通ってきた画面を、左から順に並べる。幅が足りなければ、奥のウィンドウの右側を隠し、手前のものは全て見せる */
+.windows {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+.window {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 3px double;
+  background: #111;
+}
+.window:last-child {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.window:not(:last-child) {
+  border-color: #555;
+  color: #777;
+}
+/* 隠れても、中の折り返しを変えない */
+.window > div {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(44rem, 100vw - 2.5rem);
+  padding: 0.5rem 1rem;
+}
+/* 長い項目は折り返し、最後まで見せる。2行目からは、キーの後ろに揃える */
+.window .menu button {
+  padding-left: 5ch;
+  text-align: left;
+  text-indent: -5ch;
+  white-space: pre-wrap;
+}
+/* 長い確認の文は折り返し、奥のウィンドウを隠しすぎないようにする */
+.window h2 {
+  max-width: 30rem;
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.window p,
+.window ul {
+  margin: 0;
+}
+.window section + section {
+  margin-top: 0.5rem;
+  border-top: 1px solid #555;
+  padding-top: 0.5rem;
+}

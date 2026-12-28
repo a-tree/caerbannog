@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
 import { definitionOf } from '../../src/domain/equipment.ts'
-import { conditionOf, effectLabel, rangeLabel, shortClass } from '../../src/ui/labels.ts'
-import { tables } from '../domain/games.ts'
+import { conditionOf, effectLabel, partyItems, rangeLabel, shortClass } from '../../src/ui/labels.ts'
+import { addMember, gameIn, tables } from '../domain/games.ts'
 import { character } from '../schema/sample.ts'
 
 const member = (change: Partial<Character>): Character => ({ ...character(1, '勇者'), ...change })
@@ -40,4 +40,13 @@ test('REQ-195: 武器の射程を、前列と後列に分けて示す', () => {
   expect(textOf('pike')).toBe('射程 前列3 後列2')
   expect(textOf('heavy-crossbow')).toBe('射程 前列4 後列4 要 太矢')
   expect(textOf('robes')).toBeUndefined()
+})
+
+test('仲間の一覧は、名前・短縮名・レベル・HP・状態を短く示し、選べない理由を保つ', () => {
+  const game = gameIn('Camp', (save) => {
+    const change = { name: '侍', alignment: 'Good', class: 'Samurai', level: 3 } as const
+    addMember(save, { ...change, hp: 4, maxHp: 21, poisoned: true, silenced: true })
+  })
+  const [, item] = partyItems(game, tables, game.party.members, () => '理由')
+  expect(item).toMatchObject({ key: 'b', label: '侍  G-SAM  Lv3  HP 4/21  OK 毒 沈黙', disabled: '理由' })
 })

@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { stayResult, suggestedWeeks, weeksToHeal, type RoomId } from '../domain/inn.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import type { Command, GameEvent } from '../domain/turn.ts'
-import { ATTRIBUTE_NAMES, peopleOf } from './labels.ts'
+import type { Command } from '../domain/turn.ts'
+import { peopleOf } from './labels.ts'
+import { levelUpLines } from './levelUp.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
+import { NoticeDialog, type NoticeLine } from './NoticeDialog.tsx'
 import type { TownProps } from './Town.tsx'
 
 type Place =
   | { readonly at: 'Who' }
-  /** レベルが上がったことなどを、読み終わるまで示す */
-  | { readonly at: 'Result' }
+  /** レベルが上がったことを、何か押されるまで示す（REQ-255） */
+  | { readonly at: 'LevelUp'; readonly name: string; readonly lines: readonly NoticeLine[] }
   | { readonly at: 'Room'; readonly guest: number }
   | { readonly at: 'Weeks'; readonly guest: number; readonly room: RoomId; readonly weeks: number }
 
@@ -23,6 +25,8 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
     onMessage('')
     setPlace(next)
   }
+  /** レベルアップの下には、続けて泊まれるように、人を選ぶ一覧を出しておく */
+  const at = place.at === 'LevelUp' ? 'Who' : place.at
   const menu = <Id extends string>(
     title: string,
     items: readonly MenuItem<Id>[],
@@ -30,20 +34,15 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
     back: () => void,
     onAdjust?: (id: Id, delta: 1 | -1) => void,
   ) => (
-    <Menu
-      key={place.at}
-      name={`rest/${place.at}`}
-      {...{ title, items, onChoose, onAdjust, onMessage }}
-      onBack={back}
-    />
+    <Menu key={at} name={`rest/${at}`} {...{ title, items, onChoose, onAdjust, onMessage }} onBack={back} />
   )
   const stay = (character: number, room: RoomId, weeks: number): Command => ({
     ...{ type: 'RestAtInn', character },
     ...{ room, weeks },
   })
 
-  if (place.at === 'Who') {
-    return menu(
+  const who = () =>
+    menu(
       '誰が泊まりますか？',
       peopleOf(game, tables, game.party.members, (id) => disabledBy(session.check(stay(id, 'stables', 0)))),
       (id) => {
@@ -51,13 +50,22 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
       },
       onClose,
     )
-  }
+  if (place.at === 'Who') return who()
 
-  if (place.at === 'Result') {
-    const next = () => {
-      go({ at: 'Who' })
-    }
-    return menu('おはようございます', [{ id: 'next', key: 'c', label: '続ける', goesBack: true }], next, next)
+  if (place.at === 'LevelUp') {
+    return (
+      <>
+        {who()}
+        <NoticeDialog
+          notice={{ title: place.name, lines: place.lines }}
+          seconds={null}
+          ignoresDoublePress
+          onClose={() => {
+            go({ at: 'Who' })
+          }}
+        />
+      </>
+    )
   }
 
   const { guest } = place
@@ -114,13 +122,15 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
       else if (id === 'less') adjust(-1)
       else {
         const result = session.dispatch(command)
-        const { events } = session.getState()
-        if (result.type === 'Accepted') setPlace({ at: events.length > 0 ? 'Result' : 'Who' })
-        onMessage(
-          result.type === 'Accepted'
-            ? [`${person.name}は泊まりました`, ...news(events, tables)].join('。')
-            : messageOf(result),
-        )
+        if (result.type === 'Rejected') {
+          onMessage(messageOf(result))
+          return
+        }
+        const { events, game: after } = session.getState()
+        const rested = after?.roster.find((c) => c.id === guest) ?? person
+        const lines = levelUpLines(events, person, rested, tables)
+        setPlace(lines.length > 0 ? { at: 'LevelUp', name: person.name, lines } : { at: 'Who' })
+        onMessage(`${person.name}は泊まりました`)
       }
     },
     () => {
@@ -136,24 +146,4 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
 function agingOf(before: number, after: number, { races }: Tables): string {
   const years = Math.floor(after / races.aging.weeksPerYear)
   return after === before ? '年は取らない' : `${after - before} 週間分、年を取る（${years} 歳になる）`
-}
-
-/** 宿屋で起きたことの知らせ。呪文と能力値は、種類ごとにまとめる */
-function news(events: readonly GameEvent[], tables: Tables): string[] {
-  const learned = events.flatMap((event) =>
-    event.type === 'SpellLearned' ? [rowOf(tables.spellLearning.spells, event.spell).name] : [],
-  )
-  const changed = (change: 1 | -1) =>
-    events.flatMap((event) =>
-      event.type === 'AttributeChanged' && event.change === change ? [ATTRIBUTE_NAMES[event.attribute]] : [],
-    )
-  const level = events.flatMap((event) => (event.type === 'LeveledUp' ? [event.level] : []))
-  const [gained, lost] = [changed(1), changed(-1)]
-  return [
-    ...level.map((to) => `レベルが ${to} に上がりました`),
-    ...(learned.length > 0 ? [`呪文を覚えました: ${learned.join('、')}`] : []),
-    ...(gained.length > 0 ? [`上がった能力値: ${gained.join('、')}`] : []),
-    ...(lost.length > 0 ? [`下がった能力値: ${lost.join('、')}`] : []),
-    ...(events.some((event) => event.type === 'DiedOfOldAge') ? ['老衰で亡くなり、消失しました'] : []),
-  ]
 }

@@ -3,7 +3,7 @@ import { knownBy } from '../domain/magic.ts'
 import { armorClass, definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
-import type { Tables } from '../domain/tables.ts'
+import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command, GameEvent } from '../domain/turn.ts'
 import { choosesWarp } from '../domain/destination.ts'
 import { warpTargets, type WarpTarget } from '../domain/warp.ts'
@@ -13,29 +13,23 @@ import {
   classNameOf,
   itemLabel,
   listKey,
+  partyItems,
   peopleOf,
+  ALIGNMENTS,
+  conditionOf,
   rangeLabel,
-  summaryOf,
 } from './labels.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { Rename } from './Name.tsx'
 import { newsOf } from './news.ts'
+import { membersPath, type MembersPlace } from './paths.ts'
 import { patientItems } from './spellMenu.ts'
 import type { TownProps } from './Town.tsx'
 import { TrailContext } from './trail.ts'
 import { DestinationPicker } from './WarpMenus.tsx'
-
-type Place =
-  | { readonly at: 'Who' }
-  | { readonly at: 'Sheet'; readonly target: number }
-  | { readonly at: 'Rename'; readonly target: number }
-  | {
-      readonly at: 'Item' | 'GiveTo' | 'ConfirmDiscard' | 'UseOn' | 'UseTo' | 'ConfirmUse'
-      readonly target: number
-      readonly item: number
-    }
+import { Windows } from './Windows.tsx'
 
 /** 酒場とキャンプの「仲間を見る」。確認、装備の付け外し、使うこと、受け渡し、捨てること（REQ-49, 181, 184, 211）。名前の変更は酒場だけ（REQ-188） */
 export function Members(
@@ -46,27 +40,23 @@ export function Members(
   },
 ) {
   const { game, session, tables, onMessage, onClose, onDepart } = props
-  const [place, setPlace] = useState<Place>({ at: 'Who' })
+  const [place, setPlace] = useState<MembersPlace>({ at: 'Who' })
   const inCamp = game.mode === 'Camp'
   const trail = useContext(TrailContext)
-  const go = (next: Place) => {
+  const go = (next: MembersPlace) => {
     onMessage('')
     setPlace(next)
   }
   const check = (command: Command) => disabledBy(session.check(command))
-  const menu = <Id extends string>(
+  const menuAt = <Id extends string>(
+    at: MembersPlace['at'],
     title: string,
     items: readonly MenuItem<Id>[],
     onChoose: (id: Id) => void,
     back: () => void,
     initial?: Id,
   ) => (
-    <Menu
-      key={place.at}
-      name={`members/${place.at}`}
-      {...{ title, items, onChoose, onMessage, initial }}
-      onBack={back}
-    />
+    <Menu key={at} name={`members/${at}`} {...{ title, items, onChoose, onMessage, initial }} onBack={back} />
   )
 
   /** 持ち物を開く。BISHOP が呪いを見分けたら知らせる（REQ-118） */
@@ -87,222 +77,236 @@ export function Members(
     onMessage(names.length === 0 ? '' : `司教が呪いを見抜きました: ${names.join('、')}`)
   }
 
-  if (place.at === 'Who') {
-    return menu(
-      '誰を見ますか？',
-      peopleOf(game, tables, game.party.members),
-      (id) => {
-        inspect(Number(id))
-      },
-      onClose,
-    )
-  }
-
-  const { target } = place
-  const person = game.roster.find((c) => c.id === target)
-  if (!person) throw new Error(`${target} が名簿にいない`)
-  const sheet = { at: 'Sheet', target } as const
-  if (place.at === 'Rename') {
-    return (
-      <Rename
-        name="members/Rename"
-        {...{ target, game, session, onMessage }}
-        onClose={() => {
-          setPlace(sheet)
-        }}
-      />
-    )
-  }
-  if (place.at === 'Sheet') {
-    return (
-      <>
-        <Sheet person={person} tables={tables} />
-        {menu(
-          person.inventory.length === 0 ? '持ち物はありません' : '持ち物（E は装備中）',
-          [
-            ...person.inventory.map((entry, index) => ({
-              id: String(entry.item.id),
-              key: listKey(index),
-              label: itemLabel(entry, tables),
-            })),
-            ...(inCamp ? [] : VIEWER_ITEMS),
-          ],
-          (id) => {
-            go(id === RENAME ? { at: 'Rename', target } : { at: 'Item', target, item: Number(id) })
-          },
-          () => {
-            go({ at: 'Who' })
-          },
-        )}
-      </>
-    )
-  }
-
-  const { item } = place
-  const entry = person.inventory.find((e) => e.item.id === item)
-  if (!entry) throw new Error(`${target} が ${item} を持っていない`)
-  const name = itemName(entry.item, tables)
-  /** 操作して、できたら持ち物の一覧に戻る */
-  const perform = (command: Command, done: string) => {
-    const result = session.dispatch(command)
-    if (result.type === 'Accepted') {
-      const after = session.getState().game?.roster.find((c) => c.id === target)
-      // 品がなくなったら、最後の「戻る」に置く。Enter の連打で、次の品を装備したり捨てたりするのを防ぐ
-      if (!after?.inventory.some((e) => e.item.id === item))
-        trail.point('members/Sheet', person.inventory.length)
-      setPlace(sheet)
+  const render = (place: MembersPlace) => {
+    if (place.at === 'Who') {
+      return menuAt(
+        place.at,
+        '誰を見ますか？',
+        partyItems(game, tables, game.party.members),
+        (id) => {
+          inspect(Number(id))
+        },
+        onClose,
+      )
     }
-    const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
-    if (result.type === 'Rejected') onMessage(messageOf(result))
-    else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
-  }
-  const usage = (aim: { ally?: number; destination?: WarpTarget }): Command => ({
-    ...{ type: 'UseItem', character: target, item },
-    ...aim,
-  })
-  /** 使う。結果を知らせて、持ち物の一覧に戻る */
-  const use = (aim: Parameters<typeof usage>[0] = {}) => {
-    const result = session.dispatch(usage(aim))
-    const { events, game: after } = session.getState()
-    if (result.type === 'Rejected') onMessage(messageOf(result))
-    else if (after && inCamp && after.mode !== 'Camp') onDepart?.(events, after)
-    else if (after) {
-      setPlace(sheet)
-      onMessage(newsOf(events, after, tables).join('。'))
+
+    const { target } = place
+    const person = game.roster.find((c) => c.id === target)
+    if (!person) throw new Error(`${target} が名簿にいない`)
+    const sheet = { at: 'Sheet', target } as const
+    if (place.at === 'Rename') {
+      return (
+        <Rename
+          name="members/Rename"
+          {...{ target, game, session, onMessage }}
+          onClose={() => {
+            setPlace(sheet)
+          }}
+        />
+      )
     }
-  }
-  if (place.at === 'UseOn') {
-    const patients = patientItems(game)
-    return menu(
-      `${name}を誰に使いますか？`,
-      patients,
-      (ally) => {
-        use({ ally: Number(ally) })
-      },
-      () => {
-        go({ at: 'Item', target, item })
-      },
-      patients.find(({ disabled }) => disabled === undefined)?.id,
-    )
-  }
-  if (place.at === 'UseTo') {
-    return (
-      <DestinationPicker
-        title={`${name}でどこへ飛びますか？`}
-        problemOf={(destination) => session.check(usage({ destination }))}
-        onPick={(destination) => {
-          use({ destination })
-        }}
-        onBack={() => {
+    if (place.at === 'Sheet') {
+      return (
+        <>
+          <Sheet person={person} tables={tables} />
+          {menuAt(
+            place.at,
+            person.inventory.length === 0 ? '持ち物はありません' : '持ち物（E は装備中）',
+            [
+              ...person.inventory.map((entry, index) => ({
+                id: String(entry.item.id),
+                key: listKey(index),
+                label: itemLabel(entry, tables),
+              })),
+              ...(inCamp ? [] : VIEWER_ITEMS),
+            ],
+            (id) => {
+              go(id === RENAME ? { at: 'Rename', target } : { at: 'Item', target, item: Number(id) })
+            },
+            () => {
+              go({ at: 'Who' })
+            },
+          )}
+        </>
+      )
+    }
+
+    const { item } = place
+    const entry = person.inventory.find((e) => e.item.id === item)
+    if (!entry) throw new Error(`${target} が ${item} を持っていない`)
+    const name = itemName(entry.item, tables)
+    /** 操作して、できたら持ち物の一覧に戻る */
+    const perform = (command: Command, done: string) => {
+      const result = session.dispatch(command)
+      if (result.type === 'Accepted') {
+        const after = session.getState().game?.roster.find((c) => c.id === target)
+        // 品がなくなったら、最後の「戻る」に置く。Enter の連打で、次の品を装備したり捨てたりするのを防ぐ
+        if (!after?.inventory.some((e) => e.item.id === item))
+          trail.point('members/Sheet', person.inventory.length)
+        setPlace(sheet)
+      }
+      const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
+      if (result.type === 'Rejected') onMessage(messageOf(result))
+      else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
+    }
+    const usage = (aim: { ally?: number; destination?: WarpTarget }): Command => ({
+      ...{ type: 'UseItem', character: target, item },
+      ...aim,
+    })
+    /** 使う。結果を知らせて、持ち物の一覧に戻る */
+    const use = (aim: Parameters<typeof usage>[0] = {}) => {
+      const result = session.dispatch(usage(aim))
+      const { events, game: after } = session.getState()
+      if (result.type === 'Rejected') onMessage(messageOf(result))
+      else if (after && inCamp && after.mode !== 'Camp') onDepart?.(events, after)
+      else if (after) {
+        setPlace(sheet)
+        onMessage(newsOf(events, after, tables).join('。'))
+      }
+    }
+    if (place.at === 'UseOn') {
+      const patients = patientItems(game)
+      return menuAt(
+        place.at,
+        `${name}を誰に使いますか？`,
+        patients,
+        (ally) => {
+          use({ ally: Number(ally) })
+        },
+        () => {
           go({ at: 'Item', target, item })
-        }}
-        {...{ game, tables, onMessage }}
-      />
-    )
-  }
-  if (place.at === 'ConfirmUse') {
-    return menu(
-      confirmUse(name, definitionOf(entry.item.definitionId, tables), game, person, tables),
-      CONFIRM_ITEMS,
-      (answer) => {
-        if (answer === 'yes') use()
-        else go(sheet)
-      },
-      () => {
-        go({ at: 'Item', target, item })
-      },
-    )
-  }
-  const discard = (confirmed: boolean): Command => ({
-    ...{ type: 'DiscardItem', character: target },
-    ...{ item, confirmed },
-  })
-  if (place.at === 'ConfirmDiscard') {
-    const count = entry.item.quantity > 1 ? ` ${entry.item.quantity} 個` : ''
-    return menu(
-      `${name}${count}を捨てます。元に戻せません。よろしいですか？`,
-      CONFIRM_ITEMS,
-      (answer) => {
-        if (answer === 'yes') perform(discard(true), `${name}を捨てました`)
-        // 品のメニューに戻ると、Enter の2度押しで先頭の「装備する」まで選んでしまう
-        else go(sheet)
-      },
-      () => {
-        go({ at: 'Item', target, item })
-      },
-    )
-  }
-  if (place.at === 'Item') {
-    const equip: Command = { type: 'EquipItem', character: target, item }
-    const unequip: Command = { type: 'UnequipItem', character: target, item }
-    const others = game.party.members.filter((id) => id !== target)
-    const cannotGive = () => {
-      const reasons = others.map((to) => session.check({ type: 'GiveItem', from: target, to, item }))
-      if (reasons.length === 0) return '渡せる仲間がいません'
-      return reasons.includes(null) ? undefined : disabledBy(reasons[0] ?? null)
+        },
+        patients.find(({ disabled }) => disabled === undefined)?.id,
+      )
     }
-    const definition = definitionOf(entry.item.definitionId, tables)
-    const range = rangeLabel(definition, tables)
-    const spell = spellIn(person, item, tables)
-    const isMarker = definition.kind === 'Marker'
-    const summary = isMarker ? 'キャンプで、今いるマスに置く' : spell?.summary
-    const placing: Command = { type: 'PlaceMarker', character: target, item }
-    const cannotUse = isMarker
-      ? inCamp
-        ? check(placing)
-        : disabledBy('ItemNotUsableHere')
-      : disabledBy(
-          person.status === 'Ok' ? itemProblem(person, item, inCamp ? 'Camp' : 'Town', { tables }) : 'NotOk',
-        )
-    const { ammo } = definition
-    const lacksAmmo = ammo !== null && !person.inventory.some((e) => e.item.definitionId === ammo)
-    const warning = lacksAmmo ? `。${definitionOf(ammo, tables).name}を持っていないので、まだ使えません` : ''
-    return menu(
-      `${person.name}の${name}${range ? `（${range}）` : ''}`,
-      [
-        { id: 'equip', key: 'e', label: '装備する', disabled: check(equip) },
-        { id: 'unequip', key: 'r', label: '外す', disabled: check(unequip) },
-        { id: 'use', key: 'u', label: summary ? `使う（${summary}）` : '使う', disabled: cannotUse },
-        { id: 'give', key: 'g', label: '仲間に渡す', disabled: cannotGive() },
-        { id: 'discard', key: 'd', label: '捨てる', disabled: check(discard(true)) },
-      ],
+    if (place.at === 'UseTo') {
+      return (
+        <DestinationPicker
+          title={`${name}でどこへ飛びますか？`}
+          problemOf={(destination) => session.check(usage({ destination }))}
+          onPick={(destination) => {
+            use({ destination })
+          }}
+          onBack={() => {
+            go({ at: 'Item', target, item })
+          }}
+          {...{ game, tables, onMessage }}
+        />
+      )
+    }
+    if (place.at === 'ConfirmUse') {
+      return menuAt(
+        place.at,
+        confirmUse(name, definitionOf(entry.item.definitionId, tables), game, person, tables),
+        CONFIRM_ITEMS,
+        (answer) => {
+          if (answer === 'yes') use()
+          else go(sheet)
+        },
+        () => {
+          go({ at: 'Item', target, item })
+        },
+      )
+    }
+    const discard = (confirmed: boolean): Command => ({
+      ...{ type: 'DiscardItem', character: target },
+      ...{ item, confirmed },
+    })
+    if (place.at === 'ConfirmDiscard') {
+      const count = entry.item.quantity > 1 ? ` ${entry.item.quantity} 個` : ''
+      return menuAt(
+        place.at,
+        `${name}${count}を捨てます。元に戻せません。よろしいですか？`,
+        CONFIRM_ITEMS,
+        (answer) => {
+          if (answer === 'yes') perform(discard(true), `${name}を捨てました`)
+          // 品のメニューに戻ると、Enter の2度押しで先頭の「装備する」まで選んでしまう
+          else go(sheet)
+        },
+        () => {
+          go({ at: 'Item', target, item })
+        },
+      )
+    }
+    if (place.at === 'Item') {
+      const equip: Command = { type: 'EquipItem', character: target, item }
+      const unequip: Command = { type: 'UnequipItem', character: target, item }
+      const others = game.party.members.filter((id) => id !== target)
+      const cannotGive = () => {
+        const reasons = others.map((to) => session.check({ type: 'GiveItem', from: target, to, item }))
+        if (reasons.length === 0) return '渡せる仲間がいません'
+        return reasons.includes(null) ? undefined : disabledBy(reasons[0] ?? null)
+      }
+      const definition = definitionOf(entry.item.definitionId, tables)
+      const range = rangeLabel(definition, tables)
+      const spell = spellIn(person, item, tables)
+      const isMarker = definition.kind === 'Marker'
+      const summary = isMarker ? 'キャンプで、今いるマスに置く' : spell?.summary
+      const placing: Command = { type: 'PlaceMarker', character: target, item }
+      const cannotUse = isMarker
+        ? inCamp
+          ? check(placing)
+          : disabledBy('ItemNotUsableHere')
+        : disabledBy(
+            person.status === 'Ok'
+              ? itemProblem(person, item, inCamp ? 'Camp' : 'Town', { tables })
+              : 'NotOk',
+          )
+      const { ammo } = definition
+      const lacksAmmo = ammo !== null && !person.inventory.some((e) => e.item.definitionId === ammo)
+      const warning = lacksAmmo
+        ? `。${definitionOf(ammo, tables).name}を持っていないので、まだ使えません`
+        : ''
+      return menuAt(
+        place.at,
+        `${person.name}の${name}${range ? `（${range}）` : ''}`,
+        [
+          { id: 'equip', key: 'e', label: '装備する', disabled: check(equip) },
+          { id: 'unequip', key: 'r', label: '外す', disabled: check(unequip) },
+          { id: 'use', key: 'u', label: summary ? `使う（${summary}）` : '使う', disabled: cannotUse },
+          { id: 'give', key: 'g', label: '仲間に渡す', disabled: cannotGive() },
+          { id: 'discard', key: 'd', label: '捨てる', disabled: check(discard(true)) },
+        ],
+        (id) => {
+          if (id === 'equip') perform(equip, `${name}を装備しました${warning}`)
+          else if (id === 'unequip') perform(unequip, `${name}を外しました`)
+          else if (id === 'use') {
+            if (isMarker) perform(placing, `${name}を置きました`)
+            else if (definition.invoke !== null) go({ at: 'ConfirmUse', target, item })
+            else if (spell?.target === 'Ally') go({ at: 'UseOn', target, item })
+            else if (spell && choosesWarp(spell.effect) && warpTargets(game).length > 0)
+              go({ at: 'UseTo', target, item })
+            else use()
+          } else if (id === 'give') go({ at: 'GiveTo', target, item })
+          // 足元に落ちるだけで拾い直せるので、確かめない（REQ-184）
+          else if (inCamp) perform(discard(true), `${name}を足元に捨てました`)
+          else go({ at: 'ConfirmDiscard', target, item })
+        },
+        () => {
+          go(sheet)
+        },
+      )
+    }
+    const give = (to: number): Command => ({ type: 'GiveItem', from: target, to, item })
+    return menuAt(
+      place.at,
+      `${name}を誰に渡しますか？`,
+      partyItems(
+        game,
+        tables,
+        game.party.members.filter((id) => id !== target),
+        (id) => check(give(id)),
+      ),
       (id) => {
-        if (id === 'equip') perform(equip, `${name}を装備しました${warning}`)
-        else if (id === 'unequip') perform(unequip, `${name}を外しました`)
-        else if (id === 'use') {
-          if (isMarker) perform(placing, `${name}を置きました`)
-          else if (definition.invoke !== null) go({ at: 'ConfirmUse', target, item })
-          else if (spell?.target === 'Ally') go({ at: 'UseOn', target, item })
-          else if (spell && choosesWarp(spell.effect) && warpTargets(game).length > 0)
-            go({ at: 'UseTo', target, item })
-          else use()
-        } else if (id === 'give') go({ at: 'GiveTo', target, item })
-        // 足元に落ちるだけで拾い直せるので、確かめない（REQ-184）
-        else if (inCamp) perform(discard(true), `${name}を足元に捨てました`)
-        else go({ at: 'ConfirmDiscard', target, item })
+        const to = game.roster.find((c) => String(c.id) === id)
+        perform(give(Number(id)), `${to?.name ?? ''}に${name}を渡しました`)
       },
       () => {
-        go(sheet)
+        go({ at: 'Item', target, item })
       },
     )
   }
-  const give = (to: number): Command => ({ type: 'GiveItem', from: target, to, item })
-  return menu(
-    `${name}を誰に渡しますか？`,
-    peopleOf(
-      game,
-      tables,
-      game.party.members.filter((id) => id !== target),
-      (id) => check(give(id)),
-    ),
-    (id) => {
-      const to = game.roster.find((c) => String(c.id) === id)
-      perform(give(Number(id)), `${to?.name ?? ''}に${name}を渡しました`)
-    },
-    () => {
-      go({ at: 'Item', target, item })
-    },
-  )
+  return <Windows path={membersPath(place)} render={render} />
 }
 
 type Definition = Tables['items']['items'][number]
@@ -329,73 +333,77 @@ function confirmUse(
 
 const RENAME = 'rename'
 
+type RosterPlace = Exclude<MembersPlace, { readonly item: number }>
+const isRosterPlace = (place: MembersPlace): place is RosterPlace => !('item' in place)
+
 /** 訓練所の「キャラクターを見る」。名簿の誰でも選べる。持ち物は見るだけで、呪いも見分けない（REQ-188, 189） */
 export function RosterViewer(props: TownProps & { readonly onClose: () => void }) {
   const { game, session, tables, onMessage, onClose } = props
-  const [place, setPlace] = useState<
-    { readonly at: 'Who' } | { readonly at: 'Sheet' | 'Rename'; readonly target: number }
-  >({ at: 'Who' })
-  const go = (next: typeof place) => {
+  const [place, setPlace] = useState<RosterPlace>({ at: 'Who' })
+  const go = (next: RosterPlace) => {
     onMessage('')
     setPlace(next)
   }
-  if (place.at === 'Who') {
+  const render = (place: RosterPlace) => {
+    if (place.at === 'Who') {
+      return (
+        <Menu
+          key="Who"
+          name="viewer/Who"
+          title="誰を見ますか？"
+          items={peopleOf(
+            game,
+            tables,
+            game.roster.map(({ id }) => id),
+          )}
+          onChoose={(id) => {
+            go({ at: 'Sheet', target: Number(id) })
+          }}
+          onBack={onClose}
+          onMessage={onMessage}
+        />
+      )
+    }
+    const { target } = place
+    if (place.at === 'Rename') {
+      return (
+        <Rename
+          name="viewer/Rename"
+          {...{ target, game, session, onMessage }}
+          onClose={() => {
+            setPlace({ at: 'Sheet', target })
+          }}
+        />
+      )
+    }
+    const person = game.roster.find((c) => c.id === target)
+    if (!person) throw new Error(`${target} が名簿にいない`)
     return (
-      <Menu
-        key="Who"
-        name="viewer/Who"
-        title="誰を見ますか？"
-        items={peopleOf(
-          game,
-          tables,
-          game.roster.map(({ id }) => id),
-        )}
-        onChoose={(id) => {
-          go({ at: 'Sheet', target: Number(id) })
-        }}
-        onBack={onClose}
-        onMessage={onMessage}
-      />
+      <>
+        <Sheet person={person} tables={tables} />
+        <p>
+          持ち物:{' '}
+          {person.inventory.length === 0
+            ? 'なし'
+            : person.inventory.map((entry) => itemLabel(entry, tables).trim()).join('、')}
+        </p>
+        <Menu
+          key="Sheet"
+          name="viewer/Sheet"
+          title="どうしますか？"
+          items={VIEWER_ITEMS}
+          onChoose={() => {
+            go({ at: 'Rename', target })
+          }}
+          onBack={() => {
+            go({ at: 'Who' })
+          }}
+          onMessage={onMessage}
+        />
+      </>
     )
   }
-  const { target } = place
-  if (place.at === 'Rename') {
-    return (
-      <Rename
-        name="viewer/Rename"
-        {...{ target, game, session, onMessage }}
-        onClose={() => {
-          setPlace({ at: 'Sheet', target })
-        }}
-      />
-    )
-  }
-  const person = game.roster.find((c) => c.id === target)
-  if (!person) throw new Error(`${target} が名簿にいない`)
-  return (
-    <>
-      <Sheet person={person} tables={tables} />
-      <p>
-        持ち物:{' '}
-        {person.inventory.length === 0
-          ? 'なし'
-          : person.inventory.map((entry) => itemLabel(entry, tables).trim()).join('、')}
-      </p>
-      <Menu
-        key="Sheet"
-        name="viewer/Sheet"
-        title="どうしますか？"
-        items={VIEWER_ITEMS}
-        onChoose={() => {
-          go({ at: 'Rename', target })
-        }}
-        onBack={() => {
-          go({ at: 'Who' })
-        }}
-        onMessage={onMessage}
-      />
-    </>
-  )
+  return <Windows path={membersPath(place).filter(isRosterPlace)} render={render} />
 }
 const VIEWER_ITEMS = [{ id: RENAME, key: 'n', label: '名前を変える' }]
 
@@ -407,11 +415,16 @@ function Sheet({ person, tables }: { readonly person: Game['roster'][number]; re
     person.mp[school].map((left, level) => `${left}/${person.maxMp[school][level] ?? 0}`).join(' ')
   return (
     <section>
-      <h2>{summaryOf(person, tables)}</h2>
-      <p>{ATTRIBUTES.map((key) => `${ATTRIBUTE_NAMES[key]} ${person.attributes[key]}`).join('  ')}</p>
+      <h2>{person.name}</h2>
       <p>
-        AC {armorClass(person, tables)} / {person.gold} G / 経験値 {person.xp} / {years} 歳
+        {rowOf(tables.races.races, person.race).name} {ALIGNMENTS[person.alignment]}{' '}
+        {classNameOf(person.class, tables)} Lv{person.level} {conditionOf(person)}
       </p>
+      <p>
+        AC {armorClass(person, tables)} / HP {person.hp}/{person.maxHp} / {person.gold} G / 経験値 {person.xp}{' '}
+        / {years} 歳
+      </p>
+      <p>{ATTRIBUTES.map((key) => `${ATTRIBUTE_NAMES[key]} ${person.attributes[key]}`).join('  ')}</p>
       <p>魔術師の MP {points('Mage')}</p>
       <p>僧侶の MP {points('Priest')}</p>
       <p>呪文: {known.length === 0 ? 'なし' : known.map((spell) => spell.name).join('、')}</p>
