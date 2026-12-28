@@ -243,9 +243,17 @@
     },
     "placement": {
       "type": "object",
-      "description": "シナリオ、床の罠、宝箱、モンスターの配置",
+      "description": "シナリオ、床の罠、宝箱、床の品、モンスターの配置",
       "additionalProperties": false,
-      "required": ["townWarpPercent", "maxTraps", "depthPerTrap", "maxChests", "minMonsters", "maxMonsters"],
+      "required": [
+        "townWarpPercent",
+        "maxTraps",
+        "depthPerTrap",
+        "maxChests",
+        "maxFloorItems",
+        "minMonsters",
+        "maxMonsters"
+      ],
       "properties": {
         "townWarpPercent": {
           "type": "number",
@@ -269,6 +277,12 @@
           "minimum": 0,
           "maximum": 100,
           "description": "1つの階に置く宝箱の最多。0 からこの数までのどれかになる"
+        },
+        "maxFloorItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "1つの階の床に置く消耗品の最多。0 からこの数までのどれかになる"
         },
         "minMonsters": {
           "type": "integer",

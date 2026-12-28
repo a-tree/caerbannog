@@ -432,6 +432,52 @@ test('T-13: 段階ごとの、お金・罠の区分・品の確率が、原典�
   ])
 })
 
+test('REQ-258: 床の品は消耗品だけで、宝箱のどの段階にも1つの区分が対応し、割合の合計が 100 になる', () => {
+  const { chests, floorItems } = treasures
+  // 宝箱の段階と同じ順に、漏れも重なりもなく並ぶ
+  expect(floorItems.flatMap(({ tiers }) => tiers)).toEqual(chests.map(({ id }) => id))
+  expect(floorItems.map(({ id }) => id)).toEqual(['shallow', 'middle', 'deep'])
+  const byId = new Map(items.items.map((i) => [i.id, i]))
+  for (const { id, kinds } of floorItems) {
+    expect(
+      kinds.reduce((sum, { percent }) => sum + percent, 0),
+      id,
+    ).toBe(100)
+    for (const { items: group, quantity } of kinds) {
+      expect(quantity.min).toBeLessThanOrEqual(quantity.max)
+      for (const itemId of group) {
+        const item = byId.get(itemId)
+        expect(['Ammo', 'Potion', 'Scroll'], itemId).toContain(item?.kind)
+        expect(item?.cursed, itemId).toBe(false)
+        // 高い品は、宝箱と戦闘の報酬に限る
+        expect(item?.price, itemId).toBeLessThan(5000)
+        expect(quantity.max, itemId).toBeLessThanOrEqual(item?.maxStack ?? 0)
+      }
+    }
+  }
+})
+
+test('REQ-102: Issue #129 の巻物の、呪文・価格・在庫・宝箱の区分', () => {
+  const groupOf = (id: string) => treasures.itemGroups.filter((g) => g.items.includes(id)).map((g) => g.id)
+  const ids = ['kalki', 'manifo', 'basopic', 'morlis', 'kantios', 'litofeit', 'loktofeit', 'socordi']
+  const rows = ids.map((spell) => {
+    const item = items.items.find(({ id }) => id === `${spell}-scroll`)
+    expect(item).toMatchObject({ kind: 'Scroll', spell, breaks: { chance: 100, becomes: 'broken-item' } })
+    expect(item?.classes.toSorted()).toEqual(CLASSES.toSorted())
+    return [item?.name, item?.price, item?.stock, ...groupOf(`${spell}-scroll`)]
+  })
+  expect(rows).toEqual([
+    ['祝福の巻物', 500, 5, 'fine'],
+    ['麻痺の巻物', 1500, 0, 'fine'],
+    ['透明看破の巻物', 1500, 1, 'fine'],
+    ['萎縮の巻物', 2500, 0, 'superior'],
+    ['混乱の巻物', 2500, 0, 'superior'],
+    ['浮遊の巻物', 5000, 0, 'superior'],
+    ['緊急避難の巻物', 5000, 1, 'superior'],
+    ['召喚の巻物', 8000, 0, 'rare'],
+  ])
+})
+
 test('T-05, T-13: 壊れたアイテムのほかは、どの品も店か宝箱で手に入る', () => {
   const found = new Set(treasures.itemGroups.flatMap((group) => group.items))
   const missing = items.items.filter(({ id, stock }) => stock === 0 && !found.has(id)).map(({ id }) => id)

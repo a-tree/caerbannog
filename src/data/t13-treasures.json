@@ -460,7 +460,10 @@
         "dragon-slayer",
         "morningstar",
         "halberd",
-        "light-crossbow"
+        "light-crossbow",
+        "kalki-scroll",
+        "manifo-scroll",
+        "basopic-scroll"
       ],
       "sources": [
         {
@@ -468,7 +471,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
-          "note": "原典の番号 19〜33。原典の不具合で範囲がずれているが、そのままにした。範囲のずれで宝箱から出なくなっていた良い短剣（18番）を加えた。V の武器を加えた（Issue #71）"
+          "note": "原典の番号 19〜33。原典の不具合で範囲がずれているが、そのままにした。範囲のずれで宝箱から出なくなっていた良い短剣（18番）を加えた。V の武器を加えた（Issue #71）。本作独自の巻物を加えた（Issue #129）"
         }
       ]
     },
@@ -497,7 +500,11 @@
         "dial-potion",
         "sacred-basher",
         "heavy-crossbow",
-        "mages-yew-bow"
+        "mages-yew-bow",
+        "morlis-scroll",
+        "kantios-scroll",
+        "litofeit-scroll",
+        "loktofeit-scroll"
       ],
       "sources": [
         {
@@ -505,7 +512,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
-          "note": "原典の番号 35〜52。原典の不具合で範囲がずれているが、そのままにした。範囲のずれで宝箱から出なくなっていた忍耐の兜（34番）と回復の薬（53番）を加えた。V の武器を加えた（Issue #71）"
+          "note": "原典の番号 35〜52。原典の不具合で範囲がずれているが、そのままにした。範囲のずれで宝箱から出なくなっていた忍耐の兜（34番）と回復の薬（53番）を加えた。V の武器を加えた（Issue #71）。本作独自の巻物を加えた（Issue #129）"
         }
       ]
     },
@@ -540,7 +547,8 @@
         "breast-plate-plus-2",
         "silver-gloves",
         "faust-halberd",
-        "silver-hammer"
+        "silver-hammer",
+        "socordi-scroll"
       ],
       "sources": [
         {
@@ -548,7 +556,7 @@
           "kind": "adjusted",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
-          "note": "原典の番号 54〜80。原典の不具合で範囲がずれているが、そのままにした。V の武器を加えた（Issue #71）"
+          "note": "原典の番号 54〜80。原典の不具合で範囲がずれているが、そのままにした。V の武器を加えた（Issue #71）。本作独自の巻物を加えた（Issue #129）"
         }
       ]
     },
@@ -605,6 +613,183 @@
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
           "note": "原典の番号 80〜92。原典の不具合で範囲がずれているが、そのままにした。V の武器を加えた（Issue #71）"
+        }
+      ]
+    }
+  ],
+  "floorItems": [
+    {
+      "id": "shallow",
+      "tiers": ["reward-10", "reward-11", "reward-12", "reward-13"],
+      "kinds": [
+        {
+          "percent": 50,
+          "items": ["arrow"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 10,
+          "items": ["bolt"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 15,
+          "items": ["dios-potion"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 15,
+          "items": ["latumofis-potion"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 10,
+          "items": ["katino-scroll", "halito-scroll", "badios-scroll", "kalki-scroll"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["tiers", "kinds"],
+          "kind": "new",
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
+        }
+      ]
+    },
+    {
+      "id": "middle",
+      "tiers": ["reward-14", "reward-15", "reward-16"],
+      "kinds": [
+        {
+          "percent": 30,
+          "items": ["arrow"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 10,
+          "items": ["bolt"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 15,
+          "items": ["dios-potion"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 10,
+          "items": ["latumofis-potion"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 20,
+          "items": ["katino-scroll", "halito-scroll", "badios-scroll", "kalki-scroll"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 15,
+          "items": ["manifo-scroll", "basopic-scroll", "sopic-potion"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["tiers", "kinds"],
+          "kind": "new",
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
+        }
+      ]
+    },
+    {
+      "id": "deep",
+      "tiers": ["reward-17", "reward-18", "reward-19"],
+      "kinds": [
+        {
+          "percent": 20,
+          "items": ["arrow"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 10,
+          "items": ["bolt"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 10,
+          "items": ["dios-potion"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 20,
+          "items": ["katino-scroll", "halito-scroll", "badios-scroll", "kalki-scroll"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 25,
+          "items": ["manifo-scroll", "basopic-scroll", "sopic-potion"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 15,
+          "items": ["morlis-scroll", "kantios-scroll", "lomilwa-scroll"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "fields": ["tiers", "kinds"],
+          "kind": "new",
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
         }
       ]
     }

@@ -43,6 +43,7 @@
     "maxTraps": 1,
     "depthPerTrap": 2,
     "maxChests": 2,
+    "maxFloorItems": 3,
     "minMonsters": 3,
     "maxMonsters": 6
   },

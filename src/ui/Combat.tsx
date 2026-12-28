@@ -15,6 +15,7 @@ import {
   barrierLines,
   summonedLabel,
   wishItems,
+  combatItems,
   combatSpellItems,
   commanders,
   foeGroups,
@@ -27,7 +28,6 @@ import { actionNotices } from './combatActions.ts'
 import { combatNewsOf, type Notice } from './combatNews.ts'
 import { Log } from './Log.tsx'
 import { MapView } from './MapView.tsx'
-import { usableItems } from './itemMenu.ts'
 import { Menu } from './Menu.tsx'
 import { messageOf } from './messages.ts'
 import { addLines, addOnce, tellHomecoming } from './news.ts'
@@ -190,7 +190,7 @@ export function Combat(props: Props) {
         order({ type: 'Use', item, ...chosen })
       })
     }
-    const items = usableItems(user, 'Combat', tables)
+    const items = combatItems(game, user, tables)
     return (
       <Menu
         key={`item/${round}`}

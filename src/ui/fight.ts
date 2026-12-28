@@ -3,6 +3,7 @@ import { backstabProblem, strikeProblem, type CombatAction, type CombatCommand }
 import { frontRow, groupsOf, type Target } from '../domain/engagement.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
+import { spellIn } from '../domain/itemUse.ts'
 import { attackOf } from '../domain/melee.ts'
 import { isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
@@ -79,6 +80,15 @@ export const combatSpellItems = (game: Game, caster: Member, page: string, table
     if (item.disabled !== undefined) return item
     const problem = row.effect.type === 'Summon' ? summonProblem(game) : levelProblem(caster, item.id, tables)
     return { ...item, disabled: disabledBy(problem) }
+  })
+
+/** 戦闘で使う品の選択肢。前に呼び出した組が残っていれば、召喚の品を選べなくする（REQ-216） */
+export const combatItems = (game: Game, user: Member, tables: Tables): MenuItem[] =>
+  usableItems(user, 'Combat', tables).map((item) => {
+    const isSummon = spellIn(user, Number(item.id), tables)?.effect.type === 'Summon'
+    return isSummon && item.disabled === undefined
+      ? { ...item, disabled: disabledBy(summonProblem(game)) }
+      : item
   })
 
 const hintOf = (game: Game, wish: WishName): string =>

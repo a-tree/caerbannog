@@ -49,15 +49,13 @@ describe('INV-08〜10、INV-24、REQ-27、29、33、123、124、155〜157: ど�
     )
   })
 
-  test('REQ-26, 122: 作り直すと形状が変わり、踏破の記録・床のアイテム・目印は空になる', async () => {
+  // 前の床のアイテムが残らないことは、番号が全て新しいことで確かめる（treasure.test.ts）
+  test('REQ-26, 122: 作り直すと形状が変わり、踏破の記録・目印は空になる', async () => {
     const shapes = spread.slice(0, 30).map((seed) => JSON.stringify(create(chain, seed)))
     expect(new Set(shapes).size).toBe(30)
     await always(({ floors, markers }) => {
       expect(markers).toEqual([])
-      for (const { explored, items } of floors) {
-        expect(explored.join('')).toMatch(/^0+$/)
-        expect(items).toEqual([])
-      }
+      for (const { explored } of floors) expect(explored.join('')).toMatch(/^0+$/)
     })
   })
 
