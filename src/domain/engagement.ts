@@ -186,6 +186,8 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       effects: [],
       acChanges: [],
       hasted: [],
+      quickened: [],
+      sharpened: [],
       risen: [],
       decrees: [],
       barriers: { partyScreen: 0, partyFizzle: 0, foeScreen: 0 },

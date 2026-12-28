@@ -21,7 +21,7 @@
 
 | 項目 | 式 |
 | --- | --- |
-| 味方の順番 | 0〜9 の乱数 ＋ 素早さの修正（T-12）。1〜10 に収める |
+| 味方の順番 | 0〜9 の乱数 ＋ 素早さの修正（T-12）。1〜10 に収める。迅速の薬を飲んだ者は、薬の分（T-08 の `Quicken`）も足し、0〜10（`quickenedMin`）に収める |
 | 敵の順番 | 2〜9 の乱数 |
 | 味方の命中 | 0〜19 の乱数が、21 − 敵の AC − 命中 ＋ 3 ×（何番目のグループか）− 6 以上なら当たる。必要な値は 1〜19 に収める |
 | 命中 | クラスの `hitBase` ＋ レベル ÷ `hitLevelDivisor` ＋ 力の修正 ＋ 装備の `hit` ＋ 弓か石弓ならクラスの `bowHit`（本作独自。REQ-128）。属性の合わない装備は、どれも −1 |
@@ -95,6 +95,7 @@
 - ダメージは1体ごとに、無効化（T-09 の `spellImmunity`）→ ダイス → 属性に強い敵（`resists`）なら半分、の順に決める
 - 奇襲したラウンドには、唱えられない
 - 品を使うときも、MP を使わないほかは、これと同じ（[itemUse.ts](../../src/domain/itemUse.ts)）。ただし、奇襲したラウンドにも、沈黙していても使える（REQ-210, 212）
+- 迅速の薬は `combat.quickened` に、武器強化の巻物は `combat.sharpened` に持ち、[memberEffects.ts](../../src/domain/memberEffects.ts) の `initiativeOf`・`currentAgility`・`currentAttack` で足す（REQ-261, 262）。上がった素早さは、隠れる確率にも効く。順番はラウンドの初めに決まるので、薬は次のラウンドから効く。効果の行は T-08 にあるが、唱えられないので T-07 にはない
 - PONTI で増えた打撃の回数は `combat.hasted` に持つ。「戦う」にもバックスタブにも効き、T-03 の `maxAttacks` を超えない
 - 状態、石化、即死は、敵が REQ-238 の確率で防ぐ。分類は T-08 の `foeResist`（`null` なら防げず、判定もしない）、値は [rules.json](../../src/data/rules.json) の `foeResist`。能力値は、唱えたときだけ渡し、品と召喚したモンスターでは `null`
 - 光線の呪文（VASKYRE、MAWXIWTZ）は、1体ごとに、光線を選ぶ → その効果を起こす、を光線の数だけ繰り返す。無効化や防ぐ判定は、光線の1本ごとに行う。敵の壁は、呪文の1回につき1度だけ判定する
@@ -215,4 +216,4 @@ Wizardry V に合わせた。値は T-05 の `range` で、素手は T-12 の `r
 
 ## まだ作っていないもの
 
-薬と巻物の残り（[Issue #130](https://github.com/a-tree/caerbannog/issues/130)）と、敵の毒（[Issue #131](https://github.com/a-tree/caerbannog/issues/131)）。
+敵の毒（[Issue #131](https://github.com/a-tree/caerbannog/issues/131)）。

@@ -34,7 +34,7 @@ export function boonProblem(
     case 'Youth':
       return member.age >= youth.minYears * tables.races.aging.weeksPerYear ? null : 'TooYoung'
     case 'Unbind':
-      return member.inventory.some((e) => e.item.id === boon.item && isStuck(e)) ? null : 'NotStuck'
+      return unbindProblem(member, boon.item)
   }
 }
 
@@ -60,19 +60,26 @@ export function bestow(
       const age = member.age - years * tables.races.aging.weeksPerYear
       return accept(withCharacters(game, { ...member, age }), [{ type: 'GrewYounger', character, years }])
     }
-    case 'Unbind': {
-      // 元から呪われた品は、呪われたまま残る。属性が合わずに呪われた品は、外せば元に戻る
-      const inventory = member.inventory.map((e) =>
-        e.item.id === boon.item
-          ? {
-              item: { ...e.item, curseKnown: definitionOf(e.item.definitionId, tables).cursed },
-              equipped: false,
-            }
-          : e,
-      )
-      return accept(withCharacters(game, { ...member, inventory }), [
-        { type: 'Unbound', character, item: boon.item },
-      ])
-    }
+    case 'Unbind':
+      return unbind(game, member, boon.item, tables)
   }
+}
+
+/** その品を、呪いから外せない理由 */
+export const unbindProblem = ({ inventory }: Member, item: number | undefined): 'NotStuck' | null =>
+  inventory.some((e) => e.item.id === item && isStuck(e)) ? null : 'NotStuck'
+
+/** 呪いで外せない装備を外す。元から呪われた品は、呪われたまま残る。属性が合わずに呪われた品は、外せば元に戻る。呪いを解く巻物（REQ-263）でも使う */
+export function unbind(game: Game, member: Member, item: number, tables: Tables): Accepted {
+  const inventory = member.inventory.map((e) =>
+    e.item.id === item
+      ? {
+          item: { ...e.item, curseKnown: definitionOf(e.item.definitionId, tables).cursed },
+          equipped: false,
+        }
+      : e,
+  )
+  return accept(withCharacters(game, { ...member, inventory }), [
+    { type: 'Unbound', character: member.id, item },
+  ])
 }

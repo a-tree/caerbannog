@@ -8,7 +8,7 @@ import { attackOf } from '../domain/melee.ts'
 import { isDown, membersInOrder } from '../domain/party.ts'
 import type { Foe, Reason } from '../domain/result.ts'
 import { coverProblem, dispelProblem, guardProblem, isHidden } from '../domain/skills.ts'
-import { levelProblem, spellsFor, voiceProblem } from '../domain/spells.ts'
+import { allyProblem, levelProblem, spellsFor, voiceProblem } from '../domain/spells.ts'
 import { summonedGroup, summonProblem } from '../domain/summoning.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { hasPatient, type WishName } from '../domain/wishes.ts'
@@ -17,7 +17,7 @@ import { usableItems } from './itemMenu.ts'
 import { listKey } from './labels.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
-import { spellItems } from './spellMenu.ts'
+import { patientItems, spellItems } from './spellMenu.ts'
 
 // 戦闘画面の、敵の一覧と選択肢（docs/design/ui.md の「戦闘画面」）
 
@@ -90,6 +90,16 @@ export const combatItems = (game: Game, user: Member, tables: Tables): MenuItem[
       ? { ...item, disabled: disabledBy(summonProblem(game)) }
       : item
   })
+
+/** 品か呪文をかける仲間の選択肢。もう打撃を強めた者に、重ねて使えないことも示す（REQ-262） */
+export const recipientItems = (
+  game: Game,
+  effect: Tables['spells']['spells'][number]['effect'],
+): MenuItem[] =>
+  patientItems(game).map((item) => ({
+    ...item,
+    disabled: item.disabled ?? disabledBy(allyProblem(game, Number(item.id), effect)),
+  }))
 
 const hintOf = (game: Game, wish: WishName): string =>
   (wish === 'HealAll' || wish === 'CureAll' || wish === 'RaiseAll') && !hasPatient(game, wish)

@@ -96,6 +96,12 @@ export function confirmRevival(patient: Member, spell: string, tables: Tables): 
   return `${patient.name}に ${name} を唱えます。${cost}よろしいですか？`
 }
 
+/** 呪いで外せない装備。item はアイテムの番号 */
+export const stuckItems = (patient: Member, tables: Tables): { item: number; label: string }[] =>
+  patient.inventory
+    .filter(isStuck)
+    .map(({ item }) => ({ item: item.id, label: `${itemName(item, tables)}を外す` }))
+
 interface BoonItem extends MenuItem {
   readonly boon: Boon
 }
@@ -108,8 +114,8 @@ export function boonItems(
   const choices: { boon: Boon; label: string }[] = [
     { boon: { type: 'Attribute' }, label: '能力値を1つ上げる（どれが上がるかは選べない）' },
     { boon: { type: 'Youth' }, label: '若返る' },
-    ...patient.inventory.filter(isStuck).map(({ item }) => ({
-      ...{ boon: { type: 'Unbind', item: item.id } as const, label: `${itemName(item, tables)}を外す` },
+    ...stuckItems(patient, tables).map(({ item, label }) => ({
+      ...{ boon: { type: 'Unbind', item } as const, label },
     })),
   ]
   return choices.map(({ boon, label }, i) => ({

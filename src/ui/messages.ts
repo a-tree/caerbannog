@@ -74,6 +74,7 @@ const REASONS: Record<Reason, string> = {
   Silenced: '沈黙していて、呪文を唱えられません',
   TooSudden: '不意を突いたラウンドには、呪文を唱えられません',
   AlreadySummoned: '前に呼び出したモンスターが、まだ戦っています',
+  AlreadySharpened: '打撃は、もう強まっています。重ねられません',
   NotUsableHere: 'その呪文は、ここでは唱えられません',
   NotUsable: '使う品ではありません',
   ItemNotUsableHere: 'その品は、ここでは使えません',

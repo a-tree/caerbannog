@@ -597,6 +597,23 @@ describe('REQ-248〜250: ボスの素早さ、届き方、かわす確率', () =
     expect(typesOf(events)).toEqual(['MonsterAttacked', 'MemberAttacked'])
     expect(askedFor(asked, 'MonsterInitiative')).toEqual([])
   })
+  test.each([
+    [2, 9, ['MonsterAttacked', 'MemberAttacked']],
+    [2, 8, ['MemberAttacked', 'MonsterAttacked']],
+    [3, 9, ['MemberAttacked', 'MonsterAttacked']],
+  ])('REQ-261: 迅速の薬を %i 本飲み、%i が出たら、素早さ 30 のボスとの順は %j', (count, rolled, order) => {
+    const quickened = Array.from({ length: count }, () => ({ character: 1, initiative: -4, agility: 1 }))
+    const { events } = perform(
+      facing([boss()], { state: { quickened } }),
+      round(FIGHT),
+      {
+        ...{ MemberInitiative: [rolled], MemberHits: [false], MonsterTarget: [0], MonsterHits: [false] },
+        ...seen(1),
+      },
+      like({ ...silent, agility: 30 }),
+    )
+    expect(typesOf(events)).toEqual(order)
+  })
   test('後列に届くボスは、6人の誰でも狙う。届かないボスは、前列だけを狙う', () => {
     for (const [reachesBack, count] of [
       [true, 6],

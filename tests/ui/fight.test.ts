@@ -12,6 +12,7 @@ import {
   foeGroups,
   friendlyItems,
   orderLines,
+  recipientItems,
   wishItems,
 } from '../../src/ui/fight.ts'
 import { CURSOR_KEYS } from '../../src/ui/menu.ts'
@@ -285,4 +286,18 @@ test('REQ-233, 234: MAHAMAN だけが願いを選ばせる。レベル1なら、
   const action = { type: 'Cast', spell: 'mahaman', wish: 'SlayGroup', target } as const
   const [line] = orderLines(game, [{ character: first.id, action }], tables)
   expect(line).toContain('MAHAMAN（敵の1グループを滅ぼす） → 2')
+})
+
+test('REQ-262: もう打撃の強まっている仲間は、武器強化の巻物の相手に選べない', () => {
+  const game = fighting([orcs(true, 'Ok')], 2)
+  if (!game.combat) throw new Error('戦闘になっていない')
+  const sharpened = [{ character: 1, hit: 2, damage: 4 }]
+  const strong = { ...game, combat: { ...game.combat, sharpened } }
+  const disabledFor = (type: 'Sharpen' | 'Heal') => {
+    const effect = tables.spells.spells.find((row) => row.effect.type === type)?.effect
+    if (!effect) throw new Error(`${type} がない`)
+    return recipientItems(strong, effect).map(({ disabled }) => disabled !== undefined)
+  }
+  expect(disabledFor('Sharpen')).toEqual([true, false])
+  expect(disabledFor('Heal')).toEqual([false, false])
 })

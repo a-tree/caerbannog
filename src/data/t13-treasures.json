@@ -463,7 +463,8 @@
         "light-crossbow",
         "kalki-scroll",
         "manifo-scroll",
-        "basopic-scroll"
+        "basopic-scroll",
+        "quicken-potion"
       ],
       "sources": [
         {
@@ -504,7 +505,9 @@
         "morlis-scroll",
         "kantios-scroll",
         "litofeit-scroll",
-        "loktofeit-scroll"
+        "loktofeit-scroll",
+        "sharpen-scroll",
+        "unbind-scroll"
       ],
       "sources": [
         {
@@ -733,7 +736,7 @@
         },
         {
           "percent": 15,
-          "items": ["manifo-scroll", "basopic-scroll", "sopic-potion"],
+          "items": ["manifo-scroll", "basopic-scroll", "sopic-potion", "quicken-potion"],
           "quantity": {
             "min": 1,
             "max": 1
@@ -744,7 +747,7 @@
         {
           "fields": ["tiers", "kinds"],
           "kind": "new",
-          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る。迅速の薬と武器強化の巻物は、2026-12-29 に同じ区分へ足した（Issue #130）"
         }
       ]
     },
@@ -794,7 +797,7 @@
         },
         {
           "percent": 25,
-          "items": ["manifo-scroll", "basopic-scroll", "sopic-potion"],
+          "items": ["manifo-scroll", "basopic-scroll", "sopic-potion", "quicken-potion"],
           "quantity": {
             "min": 1,
             "max": 1
@@ -802,7 +805,7 @@
         },
         {
           "percent": 15,
-          "items": ["morlis-scroll", "kantios-scroll", "lomilwa-scroll"],
+          "items": ["morlis-scroll", "kantios-scroll", "lomilwa-scroll", "sharpen-scroll"],
           "quantity": {
             "min": 1,
             "max": 1
@@ -813,7 +816,7 @@
         {
           "fields": ["tiers", "kinds"],
           "kind": "new",
-          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る。迅速の薬と武器強化の巻物は、2026-12-29 に同じ区分へ足した（Issue #130）"
         }
       ]
     }

@@ -390,6 +390,8 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             drained: [],
             acChanges: [],
             hasted: [],
+            quickened: [],
+            sharpened: [],
             risen: [],
             decrees: [],
             bossWishes: 0,
