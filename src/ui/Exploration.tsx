@@ -52,7 +52,7 @@ interface Props {
   /** 直近のメッセージ。キャンプやシステムメニューから戻っても残す */
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
-  /** 戦闘を抜けたか、キャンプの呪文か品で着いたところか。今いるマスのメニュー（REQ-176）を出す */
+  /** 街から入ったか、戦闘を抜けたか、キャンプの呪文か品で着いたところか。今いるマスのメニュー（REQ-176）を出す */
   readonly landed: boolean
   readonly onResume: () => void
   /** ダンジョンを出るときのメッセージ */
@@ -78,7 +78,7 @@ export function Exploration(props: Props) {
   /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで。ほかの画面から着いたところなら Landed */
   const [arrival, setArrival] = useState<'Walked' | 'Landed' | null>(landed ? 'Landed' : null)
   const arrived = arrival !== null
-  // 戦闘や呪文の続きの Enter で、エレベーターに乗らないようにする。宝箱は、先頭の「調べる」のままでよい
+  // 街のメニューや戦闘、呪文の続きの Enter で、エレベーターに乗らないようにする。宝箱は、先頭の「調べる」のままでよい
   const initial = arrival === 'Landed' ? ('leave' as const) : undefined
   /** 施錠ドアを通ろうとした場所と方向。その場のメニュー（REQ-177）を閉じるまで */
   const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)

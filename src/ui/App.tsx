@@ -218,15 +218,22 @@ interface GameScreenProps {
 
 /** 今の GameMode の画面 */
 function GameScreen(props: GameScreenProps) {
-  const { game, session, tables, onScenario, onSystem, onMessage } = props
-  /** 戦闘かキャンプの呪文か品で、移動画面に出たところか */
+  const { game } = props
+  /** 街、戦闘、キャンプの呪文か品から、移動画面に出たところか */
   const [landed, setLanded] = useState(false)
   const resume = useCallback(() => {
     setLanded(false)
   }, [])
   switch (game.mode) {
     case 'Town':
-      return <Town {...{ game, session, tables, onScenario, onSystem, onMessage }} />
+      return (
+        <Town
+          {...props}
+          onLand={() => {
+            setLanded(true)
+          }}
+        />
+      )
     case 'Camp':
       return (
         <Camp

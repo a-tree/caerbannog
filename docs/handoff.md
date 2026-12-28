@@ -8,9 +8,8 @@
 
 ## 次にやること
 
-- Rogue の薬・巻物・杖をどこまで入れるかと、床に直接置くアイテムを、人間と決める（別チャットで話すことになっている）: [Issue #4](https://github.com/a-tree/caerbannog/issues/4)
-- 投擲: [Issue #9](https://github.com/a-tree/caerbannog/issues/9)。投擲物の表（T-06）と、#4 の薬の範囲が決まってから
-- クリアしたパーティに付く「>」の称号（人間の要望、2026-12-23）を仕様に加える。付く者と表示する場所を人間に確かめる: [Issue #12](https://github.com/a-tree/caerbannog/issues/12)。キャンプ中に敵が襲ってくるアイデア（人間の要望、2026-12-26）を、人間と検討する: [Issue #89](https://github.com/a-tree/caerbannog/issues/89)
+- 次の順に作る。人間と決めた内容は各 Issue にある（2026-12-28）: 称号「>」（[#12](https://github.com/a-tree/caerbannog/issues/12)）→ 呪文の効果を持つ巻物と、床に置く品（[#129](https://github.com/a-tree/caerbannog/issues/129)）→ 投擲（[#9](https://github.com/a-tree/caerbannog/issues/9)）→ 迅速の薬、武器強化の巻物、呪いを解く巻物（[#130](https://github.com/a-tree/caerbannog/issues/130)）→ 敵の毒と、武器に塗る毒の瓶（[#131](https://github.com/a-tree/caerbannog/issues/131)。決めることが残っている）
+- キャンプ中に敵が襲ってくるアイデア（人間の要望、2026-12-26）を、人間と検討する: [#89](https://github.com/a-tree/caerbannog/issues/89)
 
 ## 注意点
 

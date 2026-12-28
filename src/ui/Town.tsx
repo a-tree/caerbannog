@@ -12,6 +12,7 @@ import { Members, RosterViewer } from './Members.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
+import { newsOf } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { Reorder, reorderItem } from './Reorder.tsx'
 import { Shop } from './Shop.tsx'
@@ -25,6 +26,9 @@ export interface TownProps {
 }
 
 interface Props extends TownProps {
+  readonly onLog: (log: readonly string[]) => void
+  /** ダンジョンに入った。着いたマスのメニュー（REQ-176）を出せるようにする */
+  readonly onLand: () => void
   readonly onScenario: () => void
   readonly onSystem: () => void
 }
@@ -53,7 +57,8 @@ type Place =
   | { readonly at: 'Gold'; readonly action: 'GatherGold' | 'ShareGold'; readonly from: 'Tavern' | 'Inn' }
   | { readonly at: 'ChangeClass' | 'ConfirmDelete'; readonly target: number }
 
-export function Town({ game, session, tables, onMessage, onScenario, onSystem }: Props) {
+export function Town(props: Props) {
+  const { game, session, tables, onMessage, onScenario, onSystem, onLog, onLand } = props
   const [place, setPlace] = useState<Place>({ at: 'Town' })
   const go = (next: Place) => {
     onMessage('')
@@ -64,6 +69,15 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
     const result = session.dispatch(command)
     if (result.type === 'Accepted') setPlace(next)
     onMessage(result.type === 'Accepted' ? done : messageOf(result))
+  }
+  /** 入口がふさがっていると、階段・エレベーター・宝箱のマスに着くことがある（REQ-158, 167） */
+  const enter = () => {
+    const result = session.dispatch({ type: 'EnterDungeon' })
+    onMessage(messageOf(result))
+    const { game: after, events } = session.getState()
+    if (result.type === 'Rejected' || !after) return
+    onLog(newsOf(events, after, tables))
+    onLand()
   }
   const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
   const check = (command: Command) => disabledBy(session.check(command))
@@ -220,7 +234,7 @@ export function Town({ game, session, tables, onMessage, onScenario, onSystem }:
           ],
           (id) => {
             if (id === 'training') go({ at: 'Training' })
-            else onMessage(messageOf(session.dispatch({ type: 'EnterDungeon' })))
+            else enter()
           },
           { at: 'Town' },
         )
