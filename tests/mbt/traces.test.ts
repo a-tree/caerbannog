@@ -208,6 +208,15 @@ const ACTIONS: Record<string, Run> = {
     const result = advance(withWalls(toGame(game)), context)
     return { result, game: result.game }
   },
+  // トレースに、罠か、床の弾か、キーアイテムのマスへ歩く場合はない。罠と、拾うこと、m で拾わないことは、tests/domain で確かめる
+  move: ({ game }, after) => {
+    const { dir } = after.picks
+    // 拾うかを定数で渡す分岐では、picks に残らない
+    const pickUp = after.lastAction !== 'MoveNoPickUp'
+    const [direction] = only(Object.entries(STEPS).filter(([, { dx, dy }]) => dx === dir[0] && dy === dir[1]))
+    const using = { ...context, createDungeon: homecomingShape(after) }
+    return run(toGame(game), { type: 'Move', direction: direction as Direction, pickUp }, using)
+  },
   pickUpItem: ({ game }) => run(toGame(game), { type: 'PickUp' }),
   rejectPickUp: ({ game }) => run(toGame(game), { type: 'PickUp' }),
   // モデルは、HP が必ず 1 回復する
@@ -492,6 +501,9 @@ const woundOf = (before: ModelState['game'], after: ModelState, id: number) => {
 
 const shapeOf = (after: ModelState) => () => structuredClone(toGame(after.game).dungeon) as Dungeon
 
+/** 街に戻るときだけ、形状を作り直せる。ほかで作り直したら、誤りとして見つける */
+const homecomingShape = (after: ModelState) => (after.game.mode.tag === 'Town' ? shapeOf(after) : noDungeon)
+
 /** モデルの結果に合わせる抽選。当たるのは、味方の1打と敵の1打だけで、ダメージは最小 */
 function roundDice(game: ModelState['game'], after: ModelState): Dice {
   const victim = game.party.find((id) => woundOf(game, after, id) > 0)
@@ -513,8 +525,41 @@ function roundDice(game: ModelState['game'], after: ModelState): Dice {
   }
 }
 
+/**
+ * モデルの KATINO は組の全体に、実装の戦闘中の KATINO は1つのグループに効くので、1グループの組だけを比べる。
+ * トレースには、効いた場合しかない。効かない場合は tests/domain で確かめる
+ */
+function castKatinoInRound(game: ModelState['game'], after: ModelState): Step {
+  const { c: character, target, works } = after.picks
+  if (hpOf(game, target) > 1) throw new Error('KATINO の相手が2グループ以上で、モデルと実装の決まりが違う')
+  const before = toGame(game)
+  const start = { ...before, roster: before.roster.map((c) => ({ ...c, knownSpells: ['katino'] })) }
+  const dice = roundDice(game, after)
+  const using = {
+    ...firstLevel,
+    tables: { ...firstLevel.tables, monsters: sleepy.monsters },
+    createDungeon: homecomingShape(after),
+    dice: {
+      ...dice,
+      chance: (q: Question, p: number) => (q.kind === 'FoeWithstands' ? !works : dice.chance(q, p)),
+    },
+  }
+  const actions = ableMembers(start).map(({ id }) => ({
+    character: id,
+    action:
+      id === character
+        ? { type: 'Cast' as const, spell: 'katino', target: { monsterParty: 100 + target, group: 0 } }
+        : { type: 'Defend' as const },
+  }))
+  const step = run(start, { type: 'ResolveRound', actions }, using)
+  return { ...step, game: { ...step.game, roster: step.game.roster.map(forgetSpells(before)) } }
+}
+
 /** モデルの1ラウンドは、味方1人の1打と、敵の1打だけ。ほかの者は防御する */
 function fight({ game }: ModelState, after: ModelState): Step {
+  const { tactic } = after.picks
+  if (tactic === 'CastKatino') return castKatinoInRound(game, after)
+  if (tactic?.startsWith('Cast')) throw new Error(`比べ方を決めていない呪文: ${tactic}`)
   const start = toGame(game)
   const [target] = struckIn(game, after)
   const actions = ableMembers(start).map(({ id }) => ({
@@ -529,7 +574,7 @@ function fight({ game }: ModelState, after: ModelState): Step {
 }
 
 /**
- * 比べられないラウンドか。呪文（Issue #11）は、まだ作っていない。
+ * 比べられないラウンドか。
  * 隠れることは、モデルでは見つからず、隠れていても狙われるので、tests/domain で確かめる。
  * 毒・麻痺・石化は、モデルではダメージなしで起きるが、実装ではダメージを受けたときだけなので、tests/domain で確かめる
  */
@@ -542,7 +587,7 @@ function isIncomparableRound({ game }: ModelState, { game: next }: ModelState): 
       if (!old || !now) return true
       const isStricken = ['Asleep', 'Paralyzed', 'Petrified'].includes(now.status.tag)
       const changed = old.status.tag !== now.status.tag
-      return (changed && isStricken) || old.mp !== now.mp || (!old.poisoned && now.poisoned)
+      return (changed && isStricken) || (!old.poisoned && now.poisoned)
     })
   )
 }
@@ -681,9 +726,7 @@ function isIncomparable({ game }: ModelState, { picks }: ModelState): boolean {
 }
 
 /** まだ実装していない操作と、それを作る Issue */
-const PLANNED: Record<number, string[]> = {
-  8: ['move'],
-}
+const PLANNED: Record<number, string[]> = {}
 
 const without = (all: readonly number[], removed: readonly number[]) =>
   all.filter((id) => !removed.includes(id))
@@ -826,12 +869,14 @@ describe('モデルと同じ結果になる', () => {
       victories: count((_, { game }) => game.mode.tag === 'Exploration'),
       wipes: count((_, { game }) => game.mode.tag === 'Town'),
       crowds: count(({ combat }) => combat.participants.length > 1),
+      katinos: count((_, { picks }) => picks.tactic === 'CastKatino'),
     }).toEqual({
       strikes: expect.toSatisfy((n: number) => n >= 20) as number,
       wounds: expect.toSatisfy((n: number) => n >= 10) as number,
       victories: expect.toSatisfy((n: number) => n >= 5) as number,
       wipes: expect.toSatisfy((n: number) => n >= 5) as number,
       crowds: expect.toSatisfy((n: number) => n >= 5) as number,
+      katinos: expect.toSatisfy((n: number) => n >= 1) as number,
     })
   })
   test('monsterTurn を、十分な回数だけ比べている', () => {
@@ -877,7 +922,7 @@ describe('モデルと同じ結果になる', () => {
       const comparable = (g: Game) => countItems(simplifyCombat(forgetUnmodeled(g), old, isWon))
       expect(forgetItemIds(comparable(game))).toEqual(forgetItemIds(comparable(toGame(after.game))))
       if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
-    } else if (['pickUpItem', 'passFriendly'].includes(after.action)) {
+    } else if (['move', 'pickUpItem', 'passFriendly'].includes(after.action)) {
       const old = toGame(before.game)
       const gained = (g: Game) => (hasNewEvent(before, after) ? ignoreGains(g, old) : g)
       const comparable = (g: Game) => forgetItemIds(countItems(gained(forgetUnmodeled(g))))
