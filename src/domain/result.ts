@@ -177,6 +177,8 @@ export type GameEvent =
   | { readonly type: 'ShotMissed'; readonly character: number; readonly seen: boolean }
   // 戦闘。1ラウンドの中では、起きた順に並ぶ
   | { readonly type: 'CombatStarted'; readonly surprised: boolean }
+  /** 全員の行動が終わった。続けて、毒や、時間で解けた効果など、ラウンドの終わりに起きたことが並ぶ */
+  | { readonly type: 'RoundEnded' }
   /** damage は、当たった分の合計。1回も当たらなければ hits が 0 */
   | {
       readonly type: 'MemberAttacked'

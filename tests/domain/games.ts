@@ -1,3 +1,4 @@
+import type { GameEvent } from '../../src/domain/turn.ts'
 import rulesJson from '../../src/data/rules.json' with { type: 'json' }
 import races from '../../src/data/t01-races.json' with { type: 'json' }
 import classRequirements from '../../src/data/t02-class-requirements.json' with { type: 'json' }
@@ -180,4 +181,10 @@ export function queuedDice(answers: Partial<Record<Question['kind'], (boolean | 
   /** 使わなかった答えの数 */
   const unused = () => [...queues.values()].flat().length
   return { dice, asked, unused }
+}
+
+/** 起きたことだけを比べられるように、ラウンドの境目の知らせを除く。境目も含む並びは told に残す */
+export function withoutBoundary<R extends { readonly events: readonly GameEvent[] }>(result: R) {
+  const events = result.events.filter(({ type }) => type !== 'RoundEnded')
+  return { ...result, events, told: result.events }
 }

@@ -8,7 +8,7 @@ import { execute, type Command } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty } from '../../src/generated/save-data.ts'
 import type { Monsters } from '../../src/generated/t09-monsters.ts'
 import { character } from '../schema/sample.ts'
-import { freeze, noDungeon, queuedDice, rules, tables, withParticipants } from './games.ts'
+import { freeze, noDungeon, queuedDice, rules, tables, withParticipants, withoutBoundary } from './games.ts'
 import { floorOf, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 export type Answers = Parameters<typeof queuedDice>[0]
@@ -50,6 +50,7 @@ export const holding = (definitionId: string, id = 1700): Partial<Character> => 
 })
 export const seen = (count = 1): Answers => ({ Identifies: Array.from({ length: count }, () => false) })
 
+/** events は、起きたことを比べやすいように、ラウンドの境目を除いたもの。境目も含む並びは told */
 export function perform(game: Game, command: Command, answers: Answers, using: Tables) {
   const { dice, asked, unused } = queuedDice(answers)
   const data = { rules, tables: using }
@@ -58,7 +59,7 @@ export function perform(game: Game, command: Command, answers: Answers, using: T
   if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
   if (result.game.mode !== 'Town') expect(findViolations(result.game, data)).toEqual([])
   expect(unused()).toBe(0)
-  return { ...result, asked }
+  return { ...withoutBoundary(result), asked }
 }
 
 export interface Setting {

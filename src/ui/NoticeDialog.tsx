@@ -1,30 +1,57 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import type { Notice } from './combatNews.ts'
 import { isModified } from './keys.ts'
+import type { MessageSeconds } from './messageTime.ts'
 
-/** 何も押されなくても消えるまでの時間 */
-const NOTICE_MS = 1000
 /** 再読み込みなど、ブラウザが使うキー */
 const FUNCTION_KEY = /^F\d+$/
 
-/** メッセージ表示ダイアログ（REQ-252）。時間がたつか、何か押されたら閉じる。出すたびに key を変える */
-export function NoticeDialog({ notice, onClose }: { readonly notice: Notice; readonly onClose: () => void }) {
-  const close = useEffectEvent(onClose)
+interface Props {
+  readonly notice: Notice
+  /** 何も押されなくても消えるまでの時間。null なら、押されるまで消えない（REQ-254） */
+  readonly seconds: MessageSeconds
+  readonly onClose: () => void
+  /** Esc が押された。省くと、ほかのキーと同じ */
+  readonly onSkip?: () => void
+}
+
+/** メッセージ表示ダイアログ（REQ-252, 253）。時間がたつか、何か押されたら閉じる。出すたびに key を変える */
+export function NoticeDialog({ notice, seconds, onClose, onSkip = onClose }: Props) {
+  /** 時間切れとキーやクリックが重なっても、1回しか閉じない（REQ-07） */
+  const isClosed = useRef(false)
+  const closeOnce = (then: () => void) => {
+    if (isClosed.current) return
+    isClosed.current = true
+    then()
+  }
+  const close = useEffectEvent(() => {
+    closeOnce(onClose)
+  })
+  const skip = useEffectEvent(() => {
+    closeOnce(onSkip)
+  })
   useEffect(() => {
+    if (seconds === null) return
     const timer = setTimeout(() => {
       close()
-    }, NOTICE_MS)
+    }, seconds * 1000)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [seconds])
+  useEffect(() => {
     // 閉じるためのキーを、下の画面に渡さない（REQ-07）
     const onKeyDown = (event: KeyboardEvent) => {
       if (isModified(event) || FUNCTION_KEY.test(event.key)) return
       event.preventDefault()
       event.stopImmediatePropagation()
       // 歩くキーを押し続けて戦闘に入っても、読む前に閉じない
-      if (!event.repeat) close()
+      if (event.repeat) return
+      if (event.key === 'Escape') skip()
+      else close()
     }
     window.addEventListener('keydown', onKeyDown, { capture: true })
     return () => {
-      clearTimeout(timer)
       window.removeEventListener('keydown', onKeyDown, { capture: true })
     }
   }, [])
@@ -35,10 +62,12 @@ export function NoticeDialog({ notice, onClose }: { readonly notice: Notice; rea
       onMouseDown={(event) => {
         event.preventDefault()
       }}
-      onClick={onClose}
+      onClick={() => {
+        closeOnce(onClose)
+      }}
     >
       <div>
-        <h2>{notice.title}</h2>
+        {notice.title !== undefined && <h2>{notice.title}</h2>}
         {notice.lines.map((line, i) => (
           <p key={i}>{line}</p>
         ))}

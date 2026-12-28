@@ -7,10 +7,10 @@ import type { Direction } from '../domain/cells.ts'
 import { createDungeon } from '../domain/generation.ts'
 import { facesMonster, stopsRun } from '../domain/movement.ts'
 import { restock } from '../domain/shop.ts'
-import { fromSaveData, toSaveData } from '../domain/save.ts'
+import { DEFAULT_SETTINGS, fromSaveData, toSaveData } from '../domain/save.ts'
 import { advance, canAdvance, execute } from '../domain/turn.ts'
 import type { Accepted, Command, Context, GameEvent, Reason, Rejected } from '../domain/turn.ts'
-import type { SaveData } from '../generated/save-data.ts'
+import type { SaveData, Settings } from '../generated/save-data.ts'
 
 /** 読み込むファイル。ブラウザの File がそのまま合う */
 export interface SaveSource {
@@ -50,6 +50,8 @@ export interface SessionState {
   readonly game: Game | null
   /** 直前の操作で起きたこと */
   readonly events: readonly GameEvent[]
+  /** 新しいゲームを始めても引き継ぎ、読み込むとファイルの設定になる（REQ-254） */
+  readonly settings: DeepReadonly<Settings>
 }
 
 /** そのまま渡せるように、メソッドではなく関数の項目にする */
@@ -67,6 +69,8 @@ export interface Session {
   /** 続く効果が、もうすぐ切れるか（REQ-94） */
   readonly isFading: (effect: { readonly remainingTurns: number | null }) => boolean
   readonly newGame: (options: { readonly confirmed: boolean }) => SessionResult
+  /** 設定を変える。ゲームの状態は変わらない */
+  readonly configure: (settings: DeepReadonly<Settings>) => SessionResult
   /** 受理は「ダウンロードを始めた」の意味。その後の取り消しは、ブラウザから分からない（REQ-115） */
   readonly save: () => SessionResult
   readonly load: (source: SaveSource, options: { readonly confirmed: boolean }) => Promise<SessionResult>
@@ -77,13 +81,13 @@ export type GameData = Pick<Context, 'rules' | 'tables'>
 
 /** game を渡すと、その状態から始める（テスト用） */
 export function createSession(ports: Ports, data: GameData, game: Game | null = null): Session {
-  let state: SessionState = { game, events: [] }
+  let state: SessionState = { game, events: [], settings: DEFAULT_SETTINGS }
   /** ファイルを読んでいる間は、ほかの操作を受け付けない（REQ-07） */
   let loading = false
   const listeners = new Set<() => void>()
 
-  const update = (next: SessionState): SessionResult => {
-    state = next
+  const update = (next: Partial<SessionState>): SessionResult => {
+    state = { ...state, ...next }
     for (const listener of [...listeners]) listener()
     return { type: 'Accepted' }
   }
@@ -102,7 +106,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       if (loading) return reject('Busy')
       if (!state.game) return reject('WrongMode')
       const result = perform(state.game, data, command)
-      return result.type === 'Rejected' ? result : update(result)
+      return result.type === 'Rejected' ? result : update({ game: result.game, events: result.events })
     },
     run: (direction) => {
       if (loading) return reject('Busy')
@@ -137,10 +141,11 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
     },
     newGame: ({ confirmed }) =>
       refusal(confirmed) ?? update({ game: newGame(ports.newRngState(), data.tables), events: [] }),
+    configure: (settings) => (loading ? reject('Busy') : update({ settings })),
     save: () => {
       if (loading) return reject('Busy')
       if (!state.game) return reject('WrongMode')
-      const save = toSaveData(state.game)
+      const save = toSaveData(state.game, state.settings)
       if ('type' in save) return save
       try {
         ports.download(save)
@@ -169,7 +174,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       if (violations.length > 0) {
         return { ...reject('BrokenFile'), problem: 'RuleViolation', violations }
       }
-      return update({ game: restock(loaded, data.tables), events: [] })
+      return update({ game: restock(loaded, data.tables), events: [], settings: parsed.save.settings })
     },
   }
 }

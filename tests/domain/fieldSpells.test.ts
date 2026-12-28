@@ -3,7 +3,7 @@ import type { Direction } from '../../src/domain/cells.ts'
 import type { Dice } from '../../src/domain/dice.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
-import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
+import { DEFAULT_SETTINGS, fromSaveData, toSaveData } from '../../src/domain/save.ts'
 import type { Tables } from '../../src/domain/tables.ts'
 import { advance, execute, type Command } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty, SaveData } from '../../src/generated/save-data.ts'
@@ -466,7 +466,7 @@ describe('REQ-209: 移動画面でかけた弱体化', () => {
   test('REQ-111: 保存して読み込んでも残る', () => {
     const { game } = perform(frozen(), cast('morlis'), {}, using)
     const camp: Game = { ...game, mode: 'Camp', phase: { kind: 'Input' } }
-    const save = JSON.parse(JSON.stringify(toSaveData(camp))) as SaveData
+    const save = JSON.parse(JSON.stringify(toSaveData(camp, DEFAULT_SETTINGS))) as SaveData
     expect(validate(save), JSON.stringify(validate.errors)).toBe(true)
     expect(weakened(fromSaveData(save))).toEqual(weakened(game))
   })

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { newGame } from '../../src/domain/game.ts'
-import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
+import { DEFAULT_SETTINGS, fromSaveData, toSaveData } from '../../src/domain/save.ts'
 import type { SaveData } from '../../src/generated/save-data.ts'
 import validate from '../../src/generated/validate-save-data.js'
 import { sampleSave } from '../schema/sample.ts'
@@ -13,23 +13,23 @@ describe('REQ-111, REQ-112, INV-21: 保存して読み込むと同じ状態に�
     ['始めたばかり', () => newGame([1, 2, 3, 4], tables)],
   ])('%s', (_name, create) => {
     const game = create()
-    const json = JSON.stringify(toSaveData(freeze(game)))
+    const json = JSON.stringify(toSaveData(freeze(game), DEFAULT_SETTINGS))
     const save = JSON.parse(json) as SaveData
     expect(validate(save), JSON.stringify(validate.errors)).toBe(true)
     expect(fromSaveData(save)).toEqual(game)
   })
 
-  test('保存するのは、形式の版とゲームの項目だけ', () => {
-    expect(toSaveData(gameIn('Camp'))).toEqual(sampleSave())
+  test('保存するのは、形式の版と設定とゲームの項目だけ', () => {
+    expect(toSaveData(gameIn('Camp'), DEFAULT_SETTINGS)).toEqual(sampleSave())
   })
 })
 
 describe('REQ-113, INV-21: Town と Camp の入力待ちのほかでは保存できない', () => {
   test.each(['Exploration', 'Combat'] as const)('%s', (mode) => {
-    expect(toSaveData(gameIn(mode))).toEqual({ type: 'Rejected', reason: 'WrongMode' })
+    expect(toSaveData(gameIn(mode), DEFAULT_SETTINGS)).toEqual({ type: 'Rejected', reason: 'WrongMode' })
   })
   test('処理の途中', () => {
-    expect(toSaveData(withPhase(gameIn('Camp'), { kind: 'MonsterPhase' }))).toEqual({
+    expect(toSaveData(withPhase(gameIn('Camp'), { kind: 'MonsterPhase' }), DEFAULT_SETTINGS)).toEqual({
       type: 'Rejected',
       reason: 'Busy',
     })

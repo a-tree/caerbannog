@@ -7,7 +7,7 @@ import { execute, type Command } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty } from '../../src/generated/save-data.ts'
 import type { Monsters } from '../../src/generated/t09-monsters.ts'
 import { character } from '../schema/sample.ts'
-import { freeze, noDungeon, queuedDice, rules, tables } from './games.ts'
+import { freeze, noDungeon, queuedDice, rules, tables, withoutBoundary } from './games.ts'
 import { floorOf, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 // クラスごとの戦闘の行動: 隠れる、バックスタブ、かばう、解呪（REQ-133〜135, 148, 151〜153, 160）
@@ -52,7 +52,7 @@ function perform(game: Game, command: Command, answers: Answers, using = PLAIN, 
   if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
   if (result.game.mode !== 'Town') expect(findViolations(result.game, data)).toEqual([])
   expect(unused()).toBe(0)
-  return { ...result, asked }
+  return { ...withoutBoundary(result), asked }
 }
 /** 並び順に 1, 2, … の者と、右隣の敵との戦闘 */
 function fighting(

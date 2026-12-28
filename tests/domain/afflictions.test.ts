@@ -7,7 +7,7 @@ import { advance, execute, type Command } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty } from '../../src/generated/save-data.ts'
 import type { Monsters } from '../../src/generated/t09-monsters.ts'
 import { character } from '../schema/sample.ts'
-import { freeze, noDungeon, queuedDice, rules, tables } from './games.ts'
+import { freeze, noDungeon, queuedDice, rules, tables, withoutBoundary } from './games.ts'
 import { floorOf, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 // 打撃が当たった後に起きること（毒、麻痺、石化、レベルの低下、首切り）と、持っているだけで働く品（Issue #76）
@@ -50,7 +50,7 @@ function perform(game: Game, command: Command, answers: Answers, using: Tables) 
   // 街に戻るときの形状は、戦闘中のものを使い回しているので、確かめない
   if (result.game.mode !== 'Town') expect(findViolations(result.game, data)).toEqual([])
   expect(unused()).toBe(0)
-  return { ...result, asked }
+  return { ...withoutBoundary(result), asked }
 }
 /** 右隣の敵との戦闘。1人目は change、2人目は後ろで無事 */
 function fighting(using: Tables, change: Partial<Character> = {}, foe = party(8)): Game {

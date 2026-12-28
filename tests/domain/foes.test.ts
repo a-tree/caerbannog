@@ -29,7 +29,7 @@ import {
   type Status,
   type Setting,
 } from './fights.ts'
-import { freeze, noDungeon, queuedDice, rules } from './games.ts'
+import { freeze, noDungeon, queuedDice, rules, withoutBoundary } from './games.ts'
 import { floorOf } from './walks.ts'
 
 // 打撃のほかの、敵の行動: ブレス、仲間を呼ぶ、逃げ出す、グループの前進（REQ-203〜206）
@@ -288,7 +288,7 @@ describe('REQ-205: 逃げ出す', () => {
     }
     const result = execute(freeze(game), actions, context)
     if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
-    return result
+    return withoutBoundary(result)
   }
   test('1体でも倒していれば、残りに逃げられても、報酬が残る。経験値は倒した分だけ', () => {
     const game = fighting([{ level: 3 }], { groups: [group(1, ['Ok', 'Ok'])], using: COWARD })

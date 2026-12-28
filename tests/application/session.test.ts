@@ -187,6 +187,31 @@ describe('REQ-111, REQ-113, REQ-115: セーブ', () => {
   })
 })
 
+describe('REQ-254: 設定', () => {
+  const chosen = { messageSeconds: null }
+  test('初めは1秒。変えてもゲームの状態は変わらず、操作と新しいゲームの後にも残る', async () => {
+    const { session } = await startInCamp()
+    const { game, settings } = session.getState()
+    expect(settings).toEqual({ messageSeconds: 1 })
+    expect(session.configure(chosen)).toEqual(ACCEPTED)
+    expect(session.getState().game).toBe(game)
+    session.dispatch({ type: 'LeaveCamp' })
+    expect(session.getState().settings).toEqual(chosen)
+    session.newGame({ confirmed: true })
+    expect(session.getState().settings).toEqual(chosen)
+  })
+  test('セーブデータに入り、読み込むとその設定になる', async () => {
+    const file = { ...sampleSave(), settings: { messageSeconds: 5 } }
+    const { session, downloaded } = await startInCamp({}, file)
+    expect(session.getState().settings).toEqual({ messageSeconds: 5 })
+    session.configure(chosen)
+    session.save()
+    expect(downloaded).toEqual([{ ...sampleSave(), settings: chosen }])
+    await session.load(SOURCE, { confirmed: true })
+    expect(session.getState().settings).toEqual({ messageSeconds: 5 })
+  })
+})
+
 test('REQ-112: 読み込めない内容になっていたら、ファイルは渡したうえで知らせる', () => {
   const broken = gameIn('Camp', (g) => (g.party.members = [99]))
   const { session, downloaded } = start({}, broken)
@@ -253,6 +278,7 @@ describe('REQ-112, REQ-114: 読み込み', () => {
     expect(session.dispatch({ type: 'LeaveCamp' })).toEqual(busy)
     expect(session.newGame({ confirmed: true })).toEqual(busy)
     expect(session.save()).toEqual(busy)
+    expect(session.configure({ messageSeconds: 5 })).toEqual(busy)
     expect(await session.load(SOURCE, { confirmed: true })).toEqual(busy)
     expect(session.getState()).toBe(before)
     expect(downloaded).toEqual([])

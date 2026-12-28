@@ -106,7 +106,8 @@ export function character(id: number, name: string): Character {
 /** キャンプ中の、形式も不変条件も正しいセーブデータ。値そのものに意味はない */
 export function sampleSave(): SaveData {
   return {
-    formatVersion: 2,
+    formatVersion: 3,
+    settings: { messageSeconds: 1 },
     game: {
       mode: 'Camp',
       turn: 12,
