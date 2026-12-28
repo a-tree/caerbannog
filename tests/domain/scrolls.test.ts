@@ -78,6 +78,56 @@ describe('戦闘で使う', () => {
     expect(events).toContainEqual(expect.objectContaining({ type: 'Summoned' }))
     expect(heldBy(game)).toEqual(['broken-item'])
   })
+  test('REQ-216: 同じラウンドに2人が使ったら、後の者は使わず、巻物も壊れない', () => {
+    const scroll = holding('socordi-scroll')
+    const other = scroll.inventory?.map((e) => ({ ...e, item: { ...e.item, id: ITEM + 1 } })) ?? []
+    const before = fighting([scroll, { inventory: other }], { groups: [group(9)], using })
+    const { game, events } = perform(
+      before,
+      round(use, { type: 'Use', item: ITEM + 1 }),
+      {
+        ...{ MemberInitiative: [0, 0], ...miss, ...seen(2) },
+        ...{ ItemBreaks: [true], SummonedKind: [0], GroupSize: Array<number>(9).fill(1) },
+        MonsterHp: Array<number>(9).fill(1),
+      },
+      using,
+    )
+    expect(events).toContainEqual({ type: 'GateClosed', character: 2 })
+    expect(heldBy(game)).toEqual(['broken-item'])
+    expect(find(game, 2).inventory.map(({ item }) => item.definitionId)).toEqual(['socordi-scroll'])
+  })
+  test('REQ-216: 順番の前に敵がいなくなったら、召喚の巻物を使わず、壊れない', () => {
+    const scroll = holding('socordi-scroll')
+    const other = scroll.inventory?.map((e) => ({ ...e, item: { ...e.item, id: ITEM + 1 } })) ?? []
+    const before = fighting([holding('halito-scroll'), { inventory: other }], { groups: [group(1)], using })
+    const { game, events } = perform(
+      before,
+      round(
+        { type: 'Use', item: ITEM, target: { monsterParty: FOE, group: 0 } },
+        { type: 'Use', item: ITEM + 1 },
+      ),
+      {
+        ...{ MemberInitiative: [0, 1], MonsterInitiative: [9], MonsterTarget: [0] },
+        ...{ ItemBreaks: [true], SpellAmount: [8] },
+        ...{ ChestTrapKind: [0], ChestGold: [1, 1], ChestGoldMultiplier: [1], ChestHasItem: [false] },
+      },
+      using,
+    )
+    expect(events).toContainEqual({ type: 'CombatWon' })
+    expect(find(game, 2).inventory.map(({ item }) => item.definitionId)).toEqual(['socordi-scroll'])
+  })
+  test('緊急避難の巻物で、戦闘を抜けて上り階段へ移る', () => {
+    const before = fighting([holding('loktofeit-scroll')], { groups: [group(9)], using })
+    const { game, events } = perform(
+      before,
+      round(use),
+      { MemberInitiative: [0], MonsterInitiative: [9], MonsterTarget: [0], ItemBreaks: [true] },
+      using,
+    )
+    expect(events).toContainEqual({ type: 'Relocated', to: 'ReturnPoint' })
+    expect(game).toMatchObject({ mode: 'Exploration', combat: null })
+    expect(heldBy(game)).toEqual(['broken-item'])
+  })
   test('REQ-216: 前に呼び出した組が残っていれば、召喚の巻物を使えない', () => {
     const before = fighting([holding('socordi-scroll')], {
       ...{ groups: [group(9)], using },

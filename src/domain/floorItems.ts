@@ -42,11 +42,13 @@ export function supplyFor(depth: number, floorCount: number, tables: Tables): Su
 
 function rollItem({ id, kinds }: Supply, dice: Dice): { definitionId: string; quantity: number } {
   let left = dice.roll({ kind: 'FloorItemKind' }, 1, 100)
-  const kind = kinds.find(({ percent }) => (left -= percent) <= 0)
-  if (!kind) throw new Error(`${id} の割合の合計が 100 でない`)
-  const { min, max } = kind.quantity
-  return {
-    definitionId: dice.pick({ kind: 'FloorItem' }, kind.items),
-    quantity: dice.roll({ kind: 'FloorItemQuantity' }, min, max),
+  for (const { percent, items, quantity } of kinds) {
+    left -= percent
+    if (left > 0) continue
+    return {
+      definitionId: dice.pick({ kind: 'FloorItem' }, items),
+      quantity: dice.roll({ kind: 'FloorItemQuantity' }, quantity.min, quantity.max),
+    }
   }
+  throw new Error(`${id} の割合の合計が 100 でない`)
 }

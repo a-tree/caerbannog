@@ -457,6 +457,23 @@ test('REQ-258: 床の品は消耗品だけで、宝箱のどの段階にも1つ�
   }
 })
 
+test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #129）', () => {
+  const rows = treasures.floorItems.map(({ id, kinds }) => {
+    const shares = kinds.map(({ percent, items: group, quantity: { min, max } }) => {
+      return `${percent}% ${min === max ? '' : `${min}-${max} `}${group.join('/')}`
+    })
+    return `${id}: ${shares.join(', ')}`
+  })
+  const cheap = 'katino-scroll/halito-scroll/badios-scroll/kalki-scroll'
+  const fair = 'manifo-scroll/basopic-scroll/sopic-potion'
+  const dear = 'morlis-scroll/kantios-scroll/lomilwa-scroll'
+  expect(rows).toEqual([
+    `shallow: 50% 5-10 arrow, 10% 5-10 bolt, 15% dios-potion, 15% latumofis-potion, 10% ${cheap}`,
+    `middle: 30% 5-10 arrow, 10% 5-10 bolt, 15% dios-potion, 10% latumofis-potion, 20% ${cheap}, 15% ${fair}`,
+    `deep: 20% 5-10 arrow, 10% 5-10 bolt, 10% dios-potion, 20% ${cheap}, 25% ${fair}, 15% ${dear}`,
+  ])
+})
+
 test('REQ-102: Issue #129 の巻物の、呪文・価格・在庫・宝箱の区分', () => {
   const groupOf = (id: string) => treasures.itemGroups.filter((g) => g.items.includes(id)).map((g) => g.id)
   const ids = ['kalki', 'manifo', 'basopic', 'morlis', 'kantios', 'litofeit', 'loktofeit', 'socordi']
