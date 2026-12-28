@@ -20,7 +20,8 @@
 | `Turn` | ターン | 移動画面の時間の単位 | - | Quint: `game.turn` |
 | `Round` | ラウンド | 戦闘の時間の単位。1ラウンド = 1ターン | - | Quint: `game.combat.round` |
 | `Expedition` | 冒険 | ダンジョンに入ってから街に戻るまで | - | - |
-| `SaveData` | セーブデータ | JSON。formatVersion と Game 全体 | - | Quint: `SaveData` |
+| `SaveData` | セーブデータ | JSON。formatVersion、settings、Game 全体 | - | Quint: `SaveData`（設定は扱わない） |
+| `Settings` | 設定 | messageSeconds（メッセージ表示時間）。遊ぶ人が選び、規則には影響しない | - | - |
 
 ## キャラクター
 

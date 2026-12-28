@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Game, Phase } from '../../src/domain/game.ts'
-import { toSaveData } from '../../src/domain/save.ts'
+import { DEFAULT_SETTINGS, toSaveData } from '../../src/domain/save.ts'
 import type { Tables } from '../../src/domain/tables.ts'
 import type { Command, Reason } from '../../src/domain/turn.ts'
 import type { Attributes, Character } from '../../src/generated/save-data.ts'
@@ -57,7 +57,7 @@ describe('REQ-18: 作成の始まり。名前・種族・属性を決めると�
   test('REQ-07: 配分を決めるまで、ほかの操作とセーブはできない', () => {
     const game = allocating('Human', 'Good', 9)
     for (const command of COMMANDS) expectRejected(game, command, 'Busy')
-    expect(toSaveData(game)).toEqual({ type: 'Rejected', reason: 'Busy' })
+    expect(toSaveData(game, DEFAULT_SETTINGS)).toEqual({ type: 'Rejected', reason: 'Busy' })
   })
 
   test('始めていない作成は、決めることもやめることもできない', () => {

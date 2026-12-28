@@ -5,7 +5,7 @@ import { createDice, type Dice, type Question } from '../../src/domain/dice.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { calm } from '../../src/domain/pursuit.ts'
-import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
+import { DEFAULT_SETTINGS, fromSaveData, toSaveData } from '../../src/domain/save.ts'
 import {
   advance,
   execute,
@@ -111,7 +111,8 @@ async function withSession(
   return { result, game }
 }
 const fileOf = (text: string) => new File([text], 'save.json')
-const savedFile = (state: ModelState) => fileOf(JSON.stringify(toSaveData(toGame(state.saved))))
+const savedFile = (state: ModelState) =>
+  fileOf(JSON.stringify(toSaveData(toGame(state.saved), DEFAULT_SETTINGS)))
 
 /** モデルの、パーティの人数の上限（spec.qnt の MAX_PARTY） */
 const MAX_PARTY = 2

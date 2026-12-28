@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { CombatAction } from '../../src/domain/combat.ts'
-import { fromSaveData, toSaveData } from '../../src/domain/save.ts'
+import { DEFAULT_SETTINGS, fromSaveData, toSaveData } from '../../src/domain/save.ts'
 import { currentArmorClass } from '../../src/domain/memberEffects.ts'
 import type { Tables } from '../../src/domain/tables.ts'
 import { advance } from '../../src/domain/turn.ts'
@@ -171,7 +171,9 @@ describe('REQ-208: ROKDO', () => {
       },
       { scenario: scenarioWithMonsters() },
     )
-    const saved = JSON.parse(JSON.stringify(toSaveData(freeze({ ...game, mode: 'Camp' })))) as SaveData
+    const saved = JSON.parse(
+      JSON.stringify(toSaveData(freeze({ ...game, mode: 'Camp' }), DEFAULT_SETTINGS)),
+    ) as SaveData
     expect(validate(saved)).toBe(true)
     expect(floorOf(fromSaveData(saved)).monsters).toEqual(floorOf(game).monsters)
     const waited = perform(game, { type: 'Rest' }, {}, using).game

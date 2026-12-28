@@ -1,3 +1,5 @@
+import { DEFAULT_SETTINGS } from '../domain/save.ts'
+
 // 古い版のセーブデータを、今の形に直す（docs/design/architecture.md の「セーブと読み込み」）。
 // 中身はまだ調べていないので、形が違う所はそのまま残し、後のスキーマの検査に任せる
 
@@ -5,10 +7,18 @@ type Fields = Readonly<Record<string, unknown>>
 const isFields = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** 版1なら版2に直す。ほかの版と、版のない値は変えない */
+/** 1つずつ新しい版に直す。知らない版と、版のない値は変えない */
 export function upgradeSave(data: unknown): unknown {
-  if (!isFields(data) || data.formatVersion !== 1) return data
-  return { ...data, formatVersion: 2, game: upgradeGame(data.game) }
+  if (!isFields(data)) return data
+  switch (data.formatVersion) {
+    case 1:
+      return upgradeSave({ ...data, formatVersion: 2, game: upgradeGame(data.game) })
+    // 版3で、設定を足した（Issue #135）
+    case 2:
+      return { ...data, formatVersion: 3, settings: DEFAULT_SETTINGS }
+    default:
+      return data
+  }
 }
 
 /**

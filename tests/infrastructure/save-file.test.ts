@@ -24,15 +24,16 @@ test('REQ-114: 大きすぎるファイルは、中身を読まずに拒否す�
 test.each([
   ['空', '', 'NotJson'],
   ['途中で切れた JSON', JSON.stringify(sampleSave()).slice(0, -10), 'NotJson'],
-  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 3 }), 'UnsupportedVersion'],
+  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 4 }), 'UnsupportedVersion'],
   // 版が違えば中身の形も違うはずなので、版の違いとして伝える
-  ['中身の形も違う新しい版', '{"formatVersion":3}', 'UnsupportedVersion'],
+  ['中身の形も違う新しい版', '{"formatVersion":4}', 'UnsupportedVersion'],
   ['版がない', '{}', 'WrongFormat'],
   ['古すぎる版', '{"formatVersion":0}', 'UnsupportedVersion'],
   ['版が数でない', '{"formatVersion":"1"}', 'WrongFormat'],
   ['null', 'null', 'WrongFormat'],
   ['配列', '[]', 'WrongFormat'],
-  ['項目の不足', '{"formatVersion":2}', 'WrongFormat'],
+  ['項目の不足', '{"formatVersion":3}', 'WrongFormat'],
+  ['版2の、項目の不足', '{"formatVersion":2}', 'WrongFormat'],
   ['版1の、項目の不足', '{"formatVersion":1}', 'WrongFormat'],
   ['版1の、形の違う中身', '{"formatVersion":1,"game":{"scenario":{"letterMap":[null,1]}}}', 'WrongFormat'],
 ])('REQ-114: %s を拒否する', async (_name, text, problem) => {
@@ -71,6 +72,15 @@ test('REQ-112: シナリオのない版1のファイルも読む', async () => {
   Object.assign(save.game, { scenario: null, dungeon: null })
   const file = new File([JSON.stringify(firstVersion(save))], 'save.json')
   expect(await parseSaveFile(file)).toEqual({ type: 'Parsed', save })
+})
+
+test('REQ-254: 設定のない版2のファイルは、表示時間を1秒として読む', async () => {
+  const save = sampleSave()
+  const file = new File([JSON.stringify({ formatVersion: 2, game: save.game })], 'save.json')
+  expect(await parseSaveFile(file)).toEqual({
+    type: 'Parsed',
+    save: { ...save, settings: { messageSeconds: 1 } },
+  })
 })
 
 test('REQ-111: ファイル名に日時を入れ、名前の順が古い順になる', () => {

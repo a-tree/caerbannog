@@ -3,9 +3,10 @@ import type { Tables } from '../domain/tables.ts'
 import type { GameEvent } from '../domain/turn.ts'
 import { newsOf } from './news.ts'
 
-/** 画面の真ん中に出す、今起きたこと（REQ-252） */
+/** 画面の真ん中に出す、今起きたこと（REQ-252, 253） */
 export interface Notice {
-  readonly title: string
+  /** 行動には付けない */
+  readonly title?: string
   readonly lines: readonly string[]
 }
 export interface CombatNews {
@@ -30,6 +31,7 @@ const RESULTS: ReadonlySet<GameEvent['type']> = new Set([
   'GoldFound',
   'ChestLeft',
 ])
+export const isResult = ({ type }: GameEvent): boolean => RESULTS.has(type)
 
 /**
  * 1回の操作で起きたことを、戦闘の境目を付けて知らせる。before は操作の前、after は後の状態。
@@ -55,7 +57,6 @@ export function combatNewsOf(
 }
 
 function endOf(events: readonly GameEvent[], say: (part: readonly GameEvent[]) => string[]): CombatNews {
-  const isResult = ({ type }: GameEvent) => RESULTS.has(type)
   const start = events.findIndex(isResult)
   if (start < 0) throw new Error('戦闘の結果の知らせがない')
   const others = events.slice(start).findIndex((event) => !isResult(event))

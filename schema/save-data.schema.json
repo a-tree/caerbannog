@@ -4,17 +4,41 @@
   "description": "セーブデータ（REQ-111〜114）。名前は docs/requirements/glossary.md に合わせる。複数の項目にまたがる規則（不変条件）は、読み込み時に src/domain で調べる",
   "type": "object",
   "additionalProperties": false,
-  "required": ["formatVersion", "game"],
+  "required": ["formatVersion", "settings", "game"],
   "properties": {
     "formatVersion": {
-      "const": 2,
+      "const": 3,
       "description": "形式の版。互換性のない変更で増やす"
+    },
+    "settings": {
+      "$ref": "#/$defs/Settings"
     },
     "game": {
       "$ref": "#/$defs/SavedGame"
     }
   },
   "$defs": {
+    "Settings": {
+      "type": "object",
+      "description": "遊ぶ人が選ぶ設定。ゲームの規則には影響しない（REQ-254）",
+      "additionalProperties": false,
+      "required": ["messageSeconds"],
+      "properties": {
+        "messageSeconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "メッセージ表示ダイアログが消えるまでの秒数。0 なら出さず、null なら何か押されるまで消えない"
+        }
+      }
+    },
     "Position": {
       "type": "object",
       "description": "ダンジョン内のマス",

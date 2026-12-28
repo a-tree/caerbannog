@@ -2,7 +2,7 @@ import { expect } from 'vitest'
 import type { Dice } from '../../src/domain/dice.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
-import { toSaveData } from '../../src/domain/save.ts'
+import { DEFAULT_SETTINGS, toSaveData } from '../../src/domain/save.ts'
 import { execute, type Command, type Context, type GameEvent, type Reason } from '../../src/domain/turn.ts'
 import validate from '../../src/generated/validate-save-data.js'
 import { freeze, noDice, noDungeon, rules, tables } from './games.ts'
@@ -24,7 +24,7 @@ export function accepted(
   if (after.phase.kind === 'Input' || after.mode === 'Exploration') {
     // 移動中は保存できないので、キャンプに入ったものとして形式を調べる
     const mode = after.mode === 'Exploration' ? 'Camp' : after.mode
-    const save = toSaveData({ ...after, mode, phase: { kind: 'Input' } })
+    const save = toSaveData({ ...after, mode, phase: { kind: 'Input' } }, DEFAULT_SETTINGS)
     expect(validate(save), JSON.stringify(validate.errors)).toBe(true)
   }
   return result.game

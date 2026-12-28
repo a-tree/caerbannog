@@ -4,7 +4,17 @@ import { findViolations } from '../../src/domain/invariants.ts'
 import { advance, canAdvance, execute, type Command, type GameEvent } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty } from '../../src/generated/save-data.ts'
 import { character } from '../schema/sample.ts'
-import { data, freeze, noDungeon, queuedDice, rules, tables, withParticipants, withPhase } from './games.ts'
+import {
+  data,
+  freeze,
+  noDungeon,
+  queuedDice,
+  rules,
+  tables,
+  withParticipants,
+  withPhase,
+  withoutBoundary,
+} from './games.ts'
 import { floorOf, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 // 戦闘に入る・戦う・抜ける（REQ-82〜91, 130, 131, 159, 160, 170〜174）。計算の式は melee.test.ts と flee.test.ts
@@ -74,7 +84,7 @@ function perform(game: Game, command: Command, answers: Answers = {}) {
   if (result.type === 'Rejected') throw new Error(`拒否された: ${result.reason}`)
   check(result.game)
   expect(unused()).toBe(0)
-  return { ...result, asked }
+  return { ...withoutBoundary(result), asked }
 }
 function step(game: Game, answers: Answers = {}) {
   const { dice, asked, unused } = queuedDice(answers)

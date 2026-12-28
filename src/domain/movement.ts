@@ -192,6 +192,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   EffectEnded: true,
   WokeUp: false,
   VoiceReturned: false,
+  RoundEnded: false,
   CombatStarted: true,
   // 移動中には起きない
   MemberAttacked: false,

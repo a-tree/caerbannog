@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react'
 import type { Session, SessionResult } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import { Camp } from './Camp.tsx'
 import { Combat } from './Combat.tsx'
 import type { Notice } from './combatNews.ts'
+import { nextSeconds, secondsLabel, shiftSeconds, type MessageSeconds } from './messageTime.ts'
+import { addLines } from './news.ts'
 import { Exploration } from './Exploration.tsx'
 import { Help } from './Help.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
@@ -20,7 +22,7 @@ type Overlay = 'None' | 'Scenario' | 'System' | 'ConfirmNew' | 'ConfirmLoad' | '
 
 /** アプリ全体。どの画面を出すかだけを決め、操作の可否は session に聞く */
 export function App({ session, tables }: { readonly session: Session; readonly tables: Tables }) {
-  const { game } = useSyncExternalStore(session.subscribe, session.getState)
+  const { game, settings } = useSyncExternalStore(session.subscribe, session.getState)
   const [overlay, setOverlay] = useState<Overlay>('None')
   const [message, setMessage] = useState('')
   /** 移動画面のメッセージ */
@@ -73,6 +75,10 @@ export function App({ session, tables }: { readonly session: Session; readonly t
     setMessage(saveMessageOf(session.save()))
   }
 
+  const setMessageSeconds = (messageSeconds: MessageSeconds) => {
+    setMessage(messageOf(session.configure({ messageSeconds })))
+  }
+
   const onBack = () => {
     setMessage('')
     setOverlay(overlay === 'System' ? 'None' : 'System')
@@ -105,12 +111,16 @@ export function App({ session, tables }: { readonly session: Session; readonly t
             key="system"
             name="system"
             title="システム"
-            items={systemItems(game)}
+            items={systemItems(game, settings.messageSeconds)}
             onBack={onBack}
             onChoose={(id) => {
               if (id === 'save') save()
+              else if (id === 'seconds') setMessageSeconds(nextSeconds(settings.messageSeconds))
               else if (id === 'help') open('SystemHelp')
               else open(id === 'new' ? 'ConfirmNew' : 'ConfirmLoad')
+            }}
+            onAdjust={(id, delta) => {
+              if (id === 'seconds') setMessageSeconds(shiftSeconds(settings.messageSeconds, delta))
             }}
             onMessage={setMessage}
           />
@@ -158,6 +168,7 @@ export function App({ session, tables }: { readonly session: Session; readonly t
             session={session}
             tables={tables}
             log={log}
+            messageSeconds={settings.messageSeconds}
             onLog={setLog}
             onMessage={setMessage}
             onScenario={() => {
@@ -195,13 +206,14 @@ const START_ITEMS: readonly MenuItem[] = [
   { id: 'load', key: 'o', label: '読み込み' },
 ]
 
-function systemItems({ mode }: Game): MenuItem[] {
+function systemItems({ mode }: Game, messageSeconds: MessageSeconds): MenuItem[] {
   const saving: MenuItem = { id: 'save', key: 's', label: 'セーブ' }
   const canSave = mode === 'Town' || mode === 'Camp'
   return [
     canSave ? saving : { ...saving, disabled: 'セーブは街かキャンプでできます' },
     { id: 'load', key: 'o', label: '読み込み' },
     { id: 'new', key: 'n', label: '新しいゲーム' },
+    { id: 'seconds', key: 't', label: `メッセージ表示時間: ${secondsLabel(messageSeconds)}（← → で増減）` },
     { id: 'help', key: '?', label: 'ヘルプ' },
   ]
 }
@@ -211,6 +223,7 @@ interface GameScreenProps {
   readonly session: Session
   readonly tables: Tables
   readonly log: readonly string[]
+  readonly messageSeconds: MessageSeconds
   readonly onLog: (log: readonly string[]) => void
   readonly onScenario: () => void
   readonly onSystem: () => void
@@ -218,23 +231,65 @@ interface GameScreenProps {
   readonly onMessage: (text: string) => void
 }
 
-/** 今の GameMode の画面 */
+/** 戦闘の行動を、1つずつ見せている途中（REQ-253） */
+interface Playback {
+  /** ラウンドの前の状態。先に結果が見えないように、見せ終えるまで、この状態の画面を出す */
+  readonly before: Game
+  readonly actions: readonly Notice[]
+  /** 今見せている行動の番号 */
+  readonly current: number
+  /** 見せ終えたら呼ぶ */
+  readonly finish: () => void
+}
+
+/** 今の GameMode の画面と、それに重ねるメッセージ表示ダイアログ */
 function GameScreen(props: GameScreenProps) {
+  const { messageSeconds: seconds } = props
+  const [playback, setPlayback] = useState<Playback | null>(null)
   /** まだ示していないこと。先頭から1つずつ出す */
   const [notices, setNotices] = useState<readonly Notice[]>([])
+  const callbacks = {
+    onNotice: (added: readonly Notice[]) => {
+      if (seconds !== 0) setNotices((rest) => [...rest, ...added])
+    },
+    onPlay: (before: Game, actions: readonly Notice[], finish: () => void) => {
+      if (seconds === 0 || actions.length === 0) finish()
+      else setPlayback({ before, actions, current: 0, finish })
+    },
+  }
+  const action = playback?.actions[playback.current]
+  if (playback && action) {
+    const { before, actions, current, finish } = playback
+    const end = () => {
+      setPlayback(null)
+      finish()
+    }
+    const shown = actions.slice(0, current + 1).flatMap(({ lines }) => lines)
+    return (
+      <>
+        <ModeScreen {...props} {...callbacks} game={before} log={addLines(props.log, shown)} isPlaying />
+        <NoticeDialog
+          key={`action/${current}`}
+          notice={action}
+          seconds={seconds}
+          onClose={() => {
+            if (current + 1 < actions.length) setPlayback({ ...playback, current: current + 1 })
+            else end()
+          }}
+          onSkip={end}
+        />
+      </>
+    )
+  }
   const [notice] = notices
   return (
     <>
-      <ModeScreen
-        {...props}
-        onNotice={(added) => {
-          setNotices([...notices, ...added])
-        }}
-      />
+      <ModeScreen {...props} {...callbacks} isPlaying={false} />
       {notice && (
         <NoticeDialog
-          key={notices.length}
+          key={`notice/${notices.length}`}
           notice={notice}
+          seconds={seconds}
           onClose={() => {
             setNotices(notices.slice(1))
           }}
@@ -244,7 +299,10 @@ function GameScreen(props: GameScreenProps) {
   )
 }
 
-function ModeScreen(props: GameScreenProps & { readonly onNotice: (notices: readonly Notice[]) => void }) {
+type ModeScreenProps = GameScreenProps &
+  Pick<ComponentProps<typeof Combat>, 'onNotice' | 'onPlay' | 'isPlaying'>
+
+function ModeScreen(props: ModeScreenProps) {
   const { game } = props
   /** 街、戦闘、キャンプの呪文か品から、移動画面に出たところか */
   const [landed, setLanded] = useState(false)

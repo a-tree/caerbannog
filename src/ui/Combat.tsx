@@ -23,6 +23,7 @@ import {
   type ActionId,
   type Orders,
 } from './fight.ts'
+import { actionNotices } from './combatActions.ts'
 import { combatNewsOf, type Notice } from './combatNews.ts'
 import { Log } from './Log.tsx'
 import { MapView } from './MapView.tsx'
@@ -42,6 +43,10 @@ interface Props {
   readonly onLog: (log: readonly string[]) => void
   /** メッセージ表示ダイアログを出す（REQ-252） */
   readonly onNotice: (notices: readonly Notice[]) => void
+  /** 行動を1つずつ見せ終えてから、finish を呼ぶ。それまでは、before の画面のままにする（REQ-253） */
+  readonly onPlay: (before: Game, actions: readonly Notice[], finish: () => void) => void
+  /** 行動を見せている間か。選ぶメニューを出さない */
+  readonly isPlaying: boolean
   /** ダンジョンを出るときのメッセージ */
   readonly onMessage: (text: string) => void
   readonly onSystem: () => void
@@ -72,7 +77,7 @@ type SpellScope = Tables['spells']['spells'][number]['target']
 
 /** 戦闘画面（docs/design/ui.md）。並び順に1人ずつ行動を選び、最後に確認する */
 export function Combat(props: Props) {
-  const { game, session, tables, log, onLog, onNotice, onMessage, onSystem, onLeave } = props
+  const { game, session, tables, log, onLog, onNotice, onPlay, onMessage, onSystem, onLeave } = props
   const [orders, setOrders] = useState<Orders>([])
   /** 行動を選び、その相手を選んでいる途中か */
   const [aim, setAim] = useState<Aim>()
@@ -115,14 +120,16 @@ export function Combat(props: Props) {
     choosing()
     const { game: after, events } = session.getState()
     if (!after) return
-    if (after.mode === 'Town') {
-      tellHomecoming(events, after, tables, { onLog, onMessage })
-      return
-    }
-    const { lines, notices } = combatNewsOf(events, game, after, tables)
-    say(...lines)
-    onNotice(notices)
-    if (after.mode === 'Exploration') onLeave()
+    onPlay(game, actionNotices(events, game, tables), () => {
+      if (after.mode === 'Town') {
+        tellHomecoming(events, after, tables, { onLog, onMessage })
+        return
+      }
+      const { lines, notices } = combatNewsOf(events, game, after, tables)
+      say(...lines)
+      onNotice(notices)
+      if (after.mode === 'Exploration') onLeave()
+    })
   }
 
   const groups = foeGroups(game, tables)
@@ -403,7 +410,7 @@ export function Combat(props: Props) {
       </div>
       <PartyStatus {...{ game, session, tables }} />
       <div className="orders">
-        {menu()}
+        {!props.isPlaying && menu()}
         <ul>
           {orderLines(game, orders, tables).map((line, i) => (
             <li key={i}>{line}</li>

@@ -19,7 +19,7 @@ export function newsOf(events: readonly GameEvent[], game: Game, tables: Tables)
 }
 
 /** 誰も傷つけないブレスが、同じ種類の敵から続いたか。弱い敵の群れで、ほかの知らせが流れないように、1行にする */
-const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent): boolean => {
+export const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent): boolean => {
   if (event.type === 'SummonedBreathed' && before?.type === 'SummonedBreathed')
     return isHarmless([...event.amounts, ...before.amounts])
   return (
@@ -34,6 +34,7 @@ const isHarmless = (amounts: readonly number[]): boolean => amounts.every((amoun
 
 /** 街に戻った知らせは1つの文につなげて出すので、省くもの。最後のラウンドの、一打や呪文ずつ */
 const IS_BLOW: Record<GameEvent['type'], boolean> = {
+  RoundEnded: true,
   VoiceReturned: true,
   MemberAttacked: true,
   ShotHit: true,
@@ -338,6 +339,9 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `お金を ${event.amount} 手に入れ、分け合った`
     case 'ChestEmpty':
       return '宝箱は空だった'
+    // 画面で行動を区切るための境目
+    case 'RoundEnded':
+      return undefined
     case 'CombatStarted':
       return event.surprised ? 'モンスターの不意を突いた！' : 'モンスターとの戦闘になった！'
     case 'MemberAttacked': {

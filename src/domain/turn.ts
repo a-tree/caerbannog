@@ -18,7 +18,7 @@ import { canSee } from './pursuit.ts'
 import { followThrough } from './relocation.ts'
 import { isRepelled } from './repel.ts'
 import { rest } from './rest.ts'
-import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
+import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
 import { executeScenario, type ScenarioCommand } from './scenario.ts'
 import { search } from './search.ts'
@@ -228,7 +228,7 @@ function answerFriendly(
 /** ラウンドの終わり。before は、ラウンドの初めの状態。毒と品による HP の増減を、勝敗の判定より先に行う。相打ちなら全滅になる（REQ-174） */
 function endRound(before: Game, { game, events }: Accepted, context: Context): Accepted {
   const ended = endTurn(game, combatOf(game).deadAtStart, context)
-  const told = [...events, ...ended.events]
+  const told: GameEvent[] = [...events, { type: 'RoundEnded' }, ...ended.events]
   if (ended.game.mode !== 'Combat') return accept(ended.game, told)
   const closed = closeRound(ended.game, before, context)
   return accept(closed.game, [...told, ...closed.events])
