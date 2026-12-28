@@ -208,11 +208,13 @@ const ACTIONS: Record<string, Run> = {
     const result = advance(withWalls(toGame(game)), context)
     return { result, game: result.game }
   },
-  // トレースに、罠か、床の弾か、キーアイテムのマスへ歩く場合はない。罠と、m で拾わないことは、tests/domain で確かめる
+  // トレースに、罠か、床の弾か、キーアイテムのマスへ歩く場合はない。罠と、拾うこと、m で拾わないことは、tests/domain で確かめる
   move: ({ game }, after) => {
-    const { dir, pickUp } = after.picks
+    const { dir } = after.picks
+    // 拾うかを定数で渡す分岐では、picks に残らない
+    const pickUp = after.lastAction !== 'MoveNoPickUp'
     const [direction] = only(Object.entries(STEPS).filter(([, { dx, dy }]) => dx === dir[0] && dy === dir[1]))
-    const using = { ...context, createDungeon: shapeOf(after) }
+    const using = { ...context, createDungeon: homecomingShape(after) }
     return run(toGame(game), { type: 'Move', direction: direction as Direction, pickUp }, using)
   },
   pickUpItem: ({ game }) => run(toGame(game), { type: 'PickUp' }),
@@ -499,6 +501,9 @@ const woundOf = (before: ModelState['game'], after: ModelState, id: number) => {
 
 const shapeOf = (after: ModelState) => () => structuredClone(toGame(after.game).dungeon) as Dungeon
 
+/** 街に戻るときだけ、形状を作り直せる。ほかで作り直したら、誤りとして見つける */
+const homecomingShape = (after: ModelState) => (after.game.mode.tag === 'Town' ? shapeOf(after) : noDungeon)
+
 /** モデルの結果に合わせる抽選。当たるのは、味方の1打と敵の1打だけで、ダメージは最小 */
 function roundDice(game: ModelState['game'], after: ModelState): Dice {
   const victim = game.party.find((id) => woundOf(game, after, id) > 0)
@@ -520,16 +525,20 @@ function roundDice(game: ModelState['game'], after: ModelState): Dice {
   }
 }
 
-/** モデルの KATINO は、1組を眠らせるか、効かないか。敵の打撃は、ほかのラウンドと同じ */
+/**
+ * モデルの KATINO は組の全体に、実装の戦闘中の KATINO は1つのグループに効くので、1グループの組だけを比べる。
+ * トレースには、効いた場合しかない。効かない場合は tests/domain で確かめる
+ */
 function castKatinoInRound(game: ModelState['game'], after: ModelState): Step {
   const { c: character, target, works } = after.picks
+  if (hpOf(game, target) > 1) throw new Error('KATINO の相手が2グループ以上で、モデルと実装の決まりが違う')
   const before = toGame(game)
   const start = { ...before, roster: before.roster.map((c) => ({ ...c, knownSpells: ['katino'] })) }
   const dice = roundDice(game, after)
   const using = {
     ...firstLevel,
     tables: { ...firstLevel.tables, monsters: sleepy.monsters },
-    createDungeon: shapeOf(after),
+    createDungeon: homecomingShape(after),
     dice: {
       ...dice,
       chance: (q: Question, p: number) => (q.kind === 'FoeWithstands' ? !works : dice.chance(q, p)),
@@ -860,12 +869,14 @@ describe('モデルと同じ結果になる', () => {
       victories: count((_, { game }) => game.mode.tag === 'Exploration'),
       wipes: count((_, { game }) => game.mode.tag === 'Town'),
       crowds: count(({ combat }) => combat.participants.length > 1),
+      katinos: count((_, { picks }) => picks.tactic === 'CastKatino'),
     }).toEqual({
       strikes: expect.toSatisfy((n: number) => n >= 20) as number,
       wounds: expect.toSatisfy((n: number) => n >= 10) as number,
       victories: expect.toSatisfy((n: number) => n >= 5) as number,
       wipes: expect.toSatisfy((n: number) => n >= 5) as number,
       crowds: expect.toSatisfy((n: number) => n >= 5) as number,
+      katinos: expect.toSatisfy((n: number) => n >= 1) as number,
     })
   })
   test('monsterTurn を、十分な回数だけ比べている', () => {

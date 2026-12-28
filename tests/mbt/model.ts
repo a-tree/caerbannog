@@ -71,6 +71,8 @@ interface ModelMonsters {
 }
 export interface ModelState {
   action: string
+  /** モデルが記録した操作の名前。引数を定数で渡した操作も、これで見分けられる */
+  lastAction: string
   result: Tagged<'Accepted' | 'Rejected'>
   game: ModelGame
   /** 手元のセーブファイル。Game と同じ項目のうち、phase と combat がない */
@@ -84,7 +86,7 @@ export interface ModelState {
     pickUp: boolean
     /** move の方向 */
     dir: [number, number]
-    /** 戦闘での味方の行動。打撃だけを試すトレースでは undefined */
+    /** 戦闘での味方の行動。定数で渡す分岐（打撃か防御）では undefined */
     tactic: string | undefined
     /** 戦闘で選ばれたもの。c は行動する味方、m は加わる組 */
     c: number | undefined
@@ -136,6 +138,7 @@ export function readTraces(): { file: string; states: ModelState[] }[] {
       file: file.replace('docs/models/quint/', ''),
       states: states.map((state) => ({
         action: state['mbt::actionTaken'] as string,
+        lastAction: state.lastAction as string,
         result: decode(state.lastResult) as ModelState['result'],
         game: decode(state.game) as ModelGame,
         saved: decode(state.saved) as ModelState['saved'],
