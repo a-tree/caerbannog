@@ -196,7 +196,7 @@ describe('REQ-15: レベルが上がるとき', () => {
       ],
     )
     expect(person).toMatchObject({
-      ...{ level: 2, xp: 1100, status: 'Ok', hp: 3, maxHp: 21, age: 26 * YEAR },
+      ...{ level: 2, xp: 1100, status: 'Ok', hp: 4, maxHp: 21, age: 26 * YEAR },
       knownSpells: ['katino', 'halito', 'mogref'],
       attributes: { strength: 9, iq: 11, piety: 10, vitality: 9, agility: 9, luck: 5 },
       // 式では 2 だが、覚えている呪文が3つある
@@ -231,8 +231,8 @@ describe('REQ-15: レベルが上がるとき', () => {
     const before = guest({ ...fighter, hp: 3, maxHp: 4, age: 27 * YEAR - 1 })
     const result = execute(before, stay('royal', 1), { ...data, dice })
     if (result.type === 'Rejected') throw new Error(result.reason)
-    // HP は、上がる前の上限 4 まで。27 歳になってから判定する
-    expect(find(result.game, 1)).toMatchObject({ hp: 4, maxHp: 20, gold: 500, age: 27 * YEAR })
+    // HP は、上がる前の上限 4 まで回復してから、上限と同じだけ増える。27 歳になってから判定する
+    expect(find(result.game, 1)).toMatchObject({ hp: 20, maxHp: 20, gold: 500, age: 27 * YEAR })
     expect(asked[1]).toEqual(['AttributeLost', 27 / 130])
   })
 
@@ -374,7 +374,15 @@ describe('REQ-15: レベルが上がるとき', () => {
         { ...fighter, maxHp, hp: maxHp, ...withAttributes({ vitality }) },
         { LevelHp: rolls },
       )
-      expect(person).toMatchObject({ maxHp: to, hp: maxHp })
+      expect(person).toMatchObject({ maxHp: to, hp: to })
+    })
+    test.each([
+      { hp: 6, to: 10 },
+      { hp: 8, to: 12 },
+      { hp: 1, to: 5 },
+    ])('上限が 8 から 12 になると、HP は $hp から $to', ({ hp, to }) => {
+      const { person } = levelUp({ ...fighter, maxHp: 8, hp }, { LevelHp: [6, 6] })
+      expect(person).toMatchObject({ maxHp: 12, hp: to })
     })
     test('変わった後の生命力で計算する', () => {
       const { person } = levelUp(
@@ -422,7 +430,9 @@ test('どのクラスで何度泊まっても、不変条件を満たし、レ�
           expect(findViolations(game, data)).toEqual([])
           expect(after.level).toBe(before.level + 1)
           expect(after.maxHp).toBeGreaterThanOrEqual(before.maxHp)
-          if (after.status === 'Ok') expect(after.mp).toEqual(maxPoints(after, tables))
+          if (after.status !== 'Ok') continue
+          expect(after.mp).toEqual(maxPoints(after, tables))
+          expect(after.maxHp - after.hp).toBe(before.maxHp - before.hp)
         }
       },
     ),

@@ -33,8 +33,7 @@ export function gainLevel(before: Member, context: Context): Step {
   const changed = changeAttributes(learned.character, context)
   const { character } = changed
   return {
-    character:
-      character.status === 'Lost' ? character : { ...character, maxHp: rollMaxHp(character, context) },
+    character: character.status === 'Lost' ? character : withMaxHp(character, rollMaxHp(character, context)),
     events: [
       { type: 'LeveledUp', character: before.id, level: before.level + 1 },
       ...learned.events,
@@ -101,6 +100,13 @@ function changeAttributes(character: Member, { dice, tables }: Context): Step {
   }
   return { character: { ...character, attributes }, events }
 }
+
+/** 上限を変え、今の HP も同じだけ増やす。減っていた分は、そのまま残る（REQ-15） */
+const withMaxHp = (character: Member, maxHp: number): Member => ({
+  ...character,
+  maxHp,
+  hp: character.hp + maxHp - character.maxHp,
+})
 
 /** レベルの数だけ HP のダイスを振り直す（T-03）。今の上限以下なら、上限を1だけ増やす */
 function rollMaxHp(
