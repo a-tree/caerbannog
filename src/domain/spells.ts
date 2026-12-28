@@ -199,7 +199,10 @@ export type Released = Accepted | Relocating
 
 /** 敵がいなくなっていれば、起こさない効果 */
 const NEEDS_FOES: ReadonlySet<SpellRow['effect']['type']> = new Set([
-  ...(['Relocate', 'Summon', 'Quicken', 'Sharpen'] as const),
+  'Relocate',
+  'Summon',
+  'Quicken',
+  'Sharpen',
 ])
 
 /** 戦闘で、呪文の効果を及ぼす。品を使ったとき（itemUse.ts）と共通。相手がいなくなっていれば、行動せず、MP も品も使わない（REQ-91） */

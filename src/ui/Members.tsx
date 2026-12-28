@@ -26,7 +26,7 @@ import { disabledBy, messageOf } from './messages.ts'
 import { Rename } from './Name.tsx'
 import { newsOf } from './news.ts'
 import { membersPath, type MembersPlace } from './paths.ts'
-import { patientItems, stuckItems } from './spellMenu.ts'
+import { patientItems, stuckItems, wearerItems } from './spellMenu.ts'
 import type { TownProps } from './Town.tsx'
 import { TrailContext } from './trail.ts'
 import { DestinationPicker } from './WarpMenus.tsx'
@@ -173,11 +173,7 @@ export function Members(
     }
     if (place.at === 'UseOn') {
       const isUnbinding = spellIn(person, item, tables)?.effect.type === 'Unbind'
-      const patients = patientItems(game).map((patient) => {
-        const wearer = game.roster.find(({ id }) => String(id) === patient.id)
-        const isFree = isUnbinding && wearer && stuckItems(wearer, tables).length === 0
-        return { ...patient, disabled: patient.disabled ?? (isFree ? NOTHING_STUCK : undefined) }
-      })
+      const patients = isUnbinding ? wearerItems(game, tables) : patientItems(game)
       return menuAt(
         place.at,
         `${name}を誰に使いますか？`,
@@ -363,7 +359,6 @@ function confirmUse(
 }
 
 const RENAME = 'rename'
-const NOTHING_STUCK = '呪いで外せない装備がありません'
 
 type RosterPlace = Exclude<MembersPlace, { readonly item: number }>
 const isRosterPlace = (place: MembersPlace): place is RosterPlace => !('item' in place)

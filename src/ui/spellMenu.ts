@@ -102,6 +102,14 @@ export const stuckItems = (patient: Member, tables: Tables): { item: number; lab
     .filter(isStuck)
     .map(({ item }) => ({ item: item.id, label: `${itemName(item, tables)}を外す` }))
 
+/** 呪いを解く巻物を使う仲間の選択肢。外せる装備のない者は選べない（REQ-263） */
+export const wearerItems = (game: Game, tables: Tables): MenuItem[] =>
+  patientItems(game).map((item) => {
+    const wearer = game.roster.find(({ id }) => String(id) === item.id)
+    const isFree = !wearer || stuckItems(wearer, tables).length === 0
+    return { ...item, disabled: item.disabled ?? (isFree ? '呪いで外せない装備がありません' : undefined) }
+  })
+
 interface BoonItem extends MenuItem {
   readonly boon: Boon
 }

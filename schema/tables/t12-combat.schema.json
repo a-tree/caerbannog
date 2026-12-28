@@ -95,7 +95,7 @@
         "swiftFrom": {
           "type": "integer",
           "minimum": 19,
-          "description": "素早さがこれ以上のボスは、誰よりも先に動く（REQ-248）"
+          "description": "素早さがこれ以上のボスは、行動を早めた者（quickenedMin）のほかの誰よりも先に動く（REQ-248）"
         },
         "quickenedMin": {
           "type": "integer",

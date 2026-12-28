@@ -81,6 +81,12 @@ describe('REQ-261: 迅速の薬', () => {
     }
     expect(chanceOf(2) - chanceOf(0)).toBeCloseTo(0.06)
   })
+  test('重ねて飲むと、前の分に足される', () => {
+    const potion = holding('quicken-potion')
+    const before = fighting([potion], { groups: [group(9)], using, state: quickened(1) })
+    const answers = { ...miss, ...seen(), MemberInitiative: [0], ItemBreaks: [true] }
+    expect(perform(before, round(drink), answers, using).game.combat?.quickened).toHaveLength(2)
+  })
   test('敵がもういなければ、飲まない', () => {
     const potion = holding('quicken-potion', ITEM + 1)
     const before = fighting([holding('halito-scroll'), potion], { groups: [group(1)], using })
@@ -147,8 +153,10 @@ describe('REQ-262: 武器強化の巻物', () => {
     const thrower: Partial<Character> = { ...dart, class: 'Thief' }
     const plain = strikeWith(thrower, {}, FIGHT, true)
     const strong = strikeWith(thrower, { sharpened: [{ character: 4, hit: 2, damage: 4 }] }, FIGHT, true)
-    expect(strong.chance).toBeGreaterThan(plain.chance)
-    expect(strong.damage).toBeGreaterThanOrEqual(plain.damage + 4)
+    const percent = tables.classAbilities.classes.find(({ id }) => id === 'Thief')?.throwDamagePercent ?? NaN
+    expect(strong.chance - plain.chance).toBeCloseTo(0.1)
+    expect(plain.damage).toBe(Math.round(percent / 100))
+    expect(strong.damage).toBe(Math.round((5 * percent) / 100))
   })
   test('ほかの者の打撃は変わらない', () => {
     const others = strikeWith({}, { sharpened: [{ character: 2, hit: 2, damage: 4 }] })
@@ -166,6 +174,70 @@ describe('REQ-262: 武器強化の巻物', () => {
     const { game, events } = perform(before, round(use(1), use(1, ITEM + 1)), answers, using)
     expect(events).toContainEqual({ type: 'SharpenedBefore', character: 2, ally: 1 })
     expect(game.combat?.sharpened).toHaveLength(1)
+    expect(heldBy(game, 2)).toEqual(['sharpen-scroll'])
+  })
+  test('別の仲間に使っても、前の者の効果は残る', () => {
+    const before = fighting([holding('sharpen-scroll'), {}], {
+      groups: [group(9)],
+      using,
+      state: { sharpened },
+    })
+    const answers = { ...miss, ...seen(2), MemberInitiative: [0], ItemBreaks: [true] }
+    const { game } = perform(before, round(use(2), DEFEND), answers, using)
+    expect(game.combat?.sharpened.map(({ character }) => character)).toEqual([1, 2])
+  })
+  test('使ったラウンドのうちに、強まった仲間の打撃に効く', () => {
+    const before = fighting([holding('sharpen-scroll'), {}], { groups: [group(99)], using })
+    const { events } = perform(
+      before,
+      round(use(2), FIGHT),
+      {
+        ...{ ...miss, ...seen(2), MemberInitiative: [0, 5], ItemBreaks: [true] },
+        ...{ MemberHits: [true], MemberDamage: [1, 1] },
+      },
+      using,
+    )
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'MemberAttacked', character: 2, damage: 6 }),
+    )
+  })
+  test('弓の打撃にも効く', () => {
+    const [bow] = holding('long-bow').inventory ?? []
+    const [arrow] = holding('arrow', ITEM + 1).inventory ?? []
+    if (!bow || !arrow) throw new Error('品がない')
+    const archer = { inventory: [{ ...bow, equipped: true }, arrow] }
+    const [plain, strong] = [strikeWith(archer, {}), strikeWith(archer, { sharpened })]
+    expect(strong.chance - plain.chance).toBeCloseTo(0.1)
+    expect(strong.damage - plain.damage).toBe(4)
+  })
+  test('バックスタブでは、倍率を掛ける前に足す', () => {
+    const stab: CombatAction = { type: 'Backstab', target: { monsterParty: FOE, group: 0 } }
+    const damageOf = (state: Partial<CombatState>) => {
+      const game = fighting([{ class: 'Thief' }], {
+        ...{ groups: [group(99)], using, state: { hiddenCharacters: [1], ...state } },
+      })
+      const answers = { ...seen(), MemberInitiative: [0], MemberHits: [true], MemberDamage: [1, 1] }
+      const { events } = perform(game, round(stab), answers, using)
+      return events.find((event) => event.type === 'MemberAttacked')?.damage ?? NaN
+    }
+    const { damageMultiplier } = tables.combat.backstab.classes.find(({ id }) => id === 'Thief') ?? {}
+    expect(damageOf({ sharpened })).toBe(Math.round(6 * (damageMultiplier ?? NaN)))
+    expect(damageOf({})).toBe(Math.round(2 * (damageMultiplier ?? NaN)))
+  })
+  test('敵がもういなければ使わず、巻物も減らない', () => {
+    const scroll = holding('sharpen-scroll', ITEM + 1)
+    const before = fighting([holding('halito-scroll'), scroll], { groups: [group(1)], using })
+    const burn: CombatAction = { type: 'Use', item: ITEM, target: { monsterParty: FOE, group: 0 } }
+    const { game } = perform(
+      before,
+      round(burn, use(1, ITEM + 1)),
+      {
+        ...{ MemberInitiative: [0, 1], MonsterInitiative: [9], MonsterTarget: [0] },
+        ...{ ItemBreaks: [true], SpellAmount: [8] },
+        ...{ ChestTrapKind: [0], ChestGold: [1, 1], ChestGoldMultiplier: [1], ChestHasItem: [false] },
+      },
+      using,
+    )
     expect(heldBy(game, 2)).toEqual(['sharpen-scroll'])
   })
   test('死亡した仲間には使えない', () => {

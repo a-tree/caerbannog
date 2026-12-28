@@ -9,6 +9,7 @@ import {
   noBoonReason,
   spellItems,
   spellLevelItems,
+  wearerItems,
 } from '../../src/ui/spellMenu.ts'
 import { createTrail } from '../../src/ui/trail.ts'
 import { addMember, gameIn, tables } from '../domain/games.ts'
@@ -128,4 +129,19 @@ test('REQ-231: 恩恵の選択肢は、呪われた装備を1つずつ並べる'
   expect(noBoonReason(boonItems(patient, tables, () => 'NoPoints'))).toContain('MP')
   const none = boonItems(patient, tables, ({ type }) => (type === 'Youth' ? 'TooYoung' : 'AttributesAtMax'))
   expect(noBoonReason(none)).toContain('恩恵がありません')
+})
+
+test('REQ-263: 呪いを解く巻物は、外せる装備のある、死亡していない仲間にだけ使える', () => {
+  const item = { id: 1800, definitionId: 'long-sword-minus-1', quantity: 1, curseKnown: true }
+  const inventory = [{ item, equipped: true }]
+  const game = gameIn('Camp', (save) => {
+    Object.assign(save.roster[0] ?? {}, { inventory })
+    addMember(save, { inventory: [{ item, equipped: false }] })
+  })
+  expect(wearerItems(game, tables).map(({ disabled }) => disabled)).toEqual([
+    undefined,
+    '呪いで外せない装備がありません',
+  ])
+  const fallen = { ...game, roster: game.roster.map((c) => ({ ...c, status: 'Dead' as const, hp: 0 })) }
+  expect(wearerItems(fallen, tables)[0]?.disabled).toContain('死亡')
 })
