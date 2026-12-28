@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { BACK, menuAction, withBack, type MenuItem } from './menu.ts'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
+import { ActiveContext } from './Windows.tsx'
 
 interface Props<Id extends string> {
   /** 戻ったときに前の位置から始めるための、画面ごとに違う名前。省くと、いつも先頭から始める */
@@ -24,6 +25,7 @@ export function Menu<Id extends string>(props: Props<Id>) {
   const { name, initial, title, onChoose, onAdjust, onBack, onMessage } = props
   const items = withBack(props.items, onBack !== undefined)
   const trail = useContext(TrailContext)
+  const isActive = useContext(ActiveContext)
   const [start] = useState(() => {
     const first = Math.max(
       0,
@@ -33,8 +35,9 @@ export function Menu<Id extends string>(props: Props<Id>) {
   })
   const [selected, setCursor] = useState(start)
   useEffect(() => {
-    if (name !== undefined) trail.enter(name, start)
-  }, [trail, name, start])
+    // 奥のウィンドウは、位置を示すだけ
+    if (isActive && name !== undefined) trail.enter(name, start)
+  }, [trail, name, start, isActive])
   const remember = (index: number) => {
     if (name !== undefined) trail.point(name, index)
   }
@@ -46,8 +49,8 @@ export function Menu<Id extends string>(props: Props<Id>) {
   const clicked = useRef(false)
   // 上下キーで選んだ項目が画面の外なら、見えるところまで動かす
   useEffect(() => {
-    list.current?.children[cursor]?.scrollIntoView({ block: 'nearest' })
-  }, [cursor])
+    if (isActive) list.current?.children[cursor]?.scrollIntoView({ block: 'nearest' })
+  }, [cursor, isActive])
   const choose = (item: (typeof items)[number]) => {
     // 項目のキーで選んでも、今のカーソルは動かさない。+ で増やした後の Enter が「増やす」になるのを防ぐ
     remember(items.indexOf(item))
@@ -77,6 +80,7 @@ export function Menu<Id extends string>(props: Props<Id>) {
     () => {
       onMessage(IME_MESSAGE)
     },
+    isActive,
   )
   return (
     <section className="menu">
