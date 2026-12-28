@@ -31,6 +31,7 @@
           "attacks",
           "range",
           "ammo",
+          "throwing",
           "spell",
           "invoke",
           "breaks",
@@ -179,6 +180,18 @@
               }
             ],
             "description": "使うのに要る弾。あれば弓か石弓で、命中に T-03 の bowHit を足す（REQ-128）。戦闘では減らない"
+          },
+          "throwing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["Spent", "Returns"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "移動画面で投げられる武器か（REQ-63）。Spent は、当たれば消え、外れれば床に落ちる。Returns は、投げても手元に戻る（REQ-260）"
           },
           "spell": {
             "anyOf": [

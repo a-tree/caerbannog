@@ -15,6 +15,7 @@ const ROLES: Record<GameEvent['type'], Role> = {
   MemberAttacked: 'Own',
   ShotHit: 'Own',
   ShotMissed: 'Own',
+  WeaponSpent: 'Own',
   MonsterAttacked: 'Own',
   TargetGone: 'Own',
   Breathed: 'Own',

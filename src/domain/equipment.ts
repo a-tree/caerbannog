@@ -67,7 +67,7 @@ export function armorClass(wearer: Member, tables: Tables): number {
   return ac
 }
 
-/** 品を加えた持ち物。同じ品の束の空きから先に使い、残りを新しい枠に入れる。入りきらなければ null */
+/** 品を加えた持ち物。同じ品の束の空きから、装備中の束を優先して使い、残りを新しい枠に入れる。入りきらなければ null */
 export function addItem(
   inventory: Inventory,
   item: DeepReadonly<Item>,
@@ -75,12 +75,15 @@ export function addItem(
 ): Inventory | null {
   const { maxStack } = definitionOf(item.definitionId, tables)
   let left = item.quantity
-  const filled = inventory.map((entry) => {
+  const fill = (entry: Entry): Entry => {
     if (entry.item.definitionId !== item.definitionId) return entry
     const added = Math.min(left, maxStack - entry.item.quantity)
     left -= added
     return added === 0 ? entry : { ...entry, item: { ...entry.item, quantity: entry.item.quantity + added } }
-  })
+  }
+  const filled = inventory
+    .map((entry) => (entry.equipped ? fill(entry) : entry))
+    .map((entry) => (entry.equipped ? entry : fill(entry)))
   if (left === 0) return filled
   if (filled.length >= rules.limits.inventory) return null
   return [...filled, { item: { ...item, quantity: left }, equipped: false }]

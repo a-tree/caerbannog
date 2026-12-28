@@ -10,7 +10,7 @@ import { addMember, freeze, gameIn, MODES, noDungeon, queuedDice, rules, withPha
 import { expectRejected, find } from './operate.ts'
 import { floorOf, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
-// REQ-63, 65, 68〜70, 72, 73, 76, 128, 130: 移動画面での射撃
+// REQ-63, 65, 68〜70, 72, 73, 76, 128, 130, 259, 260: 移動画面での射撃と投擲
 
 const shoot = (direction: Direction = 'Right', character = 1): Command => ({
   type: 'Shoot',
@@ -68,7 +68,7 @@ describe('REQ-63, 69: 命中', () => {
     // 長弓は 1d6 + 1
     expect(events).toEqual([
       {
-        ...{ type: 'ShotHit', character: 1, damage: 3, killed: false },
+        ...{ type: 'ShotHit', character: 1, thrown: null, damage: 3, killed: false },
         foe: { monsterId: 'm1', identified: true },
       },
       { type: 'Noticed' },
@@ -147,7 +147,7 @@ describe('飛ぶ道筋', () => {
     const hit = perform(aiming({}, { rows: LONG, distance: shooting }), shoot(), HIT, using)
     expect(typesOf(hit.events)).toContain('ShotHit')
     const { game, events } = perform(aiming({}, { rows: LONG, distance: shooting + 1 }), shoot(), {}, using)
-    expect(events).toEqual([{ type: 'ShotMissed', character: 1, seen: false }])
+    expect(events).toEqual([{ type: 'ShotMissed', character: 1, thrown: null, seen: false }])
     expect(itemsOn(game)).toEqual([{ x: 1 + shooting, y: 2, definitionId: 'arrow', quantity: 1 }])
   })
   test('最初に当たる組だけを狙う', () => {
@@ -203,7 +203,7 @@ describe('REQ-70: 外れ', () => {
   test('弾は相手のマスに落ち、相手は気づかない', () => {
     const game = aiming()
     const { game: after, events } = perform(game, shoot(), MISS, using)
-    expect(events).toEqual([{ type: 'ShotMissed', character: 1, seen: true }])
+    expect(events).toEqual([{ type: 'ShotMissed', character: 1, thrown: null, seen: true }])
     expect(itemsOn(after)).toEqual([{ x: 5, y: 2, definitionId: 'arrow', quantity: 1 }])
     expect(quantityOf(after)).toEqual([2])
     expect(floorOf(after).monsters).toEqual(floorOf(game).monsters)
@@ -265,8 +265,10 @@ describe('REQ-81: 見えない相手のことは、教えない', () => {
     return perform(aiming({}, { edit }), shoot(), answers, using).events
   }
   test('当たっても名前を伏せ、外れたら、誰もいないのと同じに知らせる', () => {
-    expect(dark(HIT)).toEqual([{ type: 'ShotHit', character: 1, foe: null, damage: 6, killed: false }])
-    expect(dark(MISS)).toEqual([{ type: 'ShotMissed', character: 1, seen: false }])
+    expect(dark(HIT)).toEqual([
+      { type: 'ShotHit', character: 1, thrown: null, foe: null, damage: 6, killed: false },
+    ])
+    expect(dark(MISS)).toEqual([{ type: 'ShotMissed', character: 1, thrown: null, seen: false }])
   })
 })
 
@@ -341,6 +343,100 @@ describe('REQ-73, 89: 倒す', () => {
     const { game, events } = finish(aiming(boss, { edit }))
     expect(game.scenario).toMatchObject({ status: 'GoalMet', goal: { boss: { defeated: true } } })
     expect(typesOf(events)).toContain('GoalFulfilled')
+  })
+})
+
+describe('REQ-63, 69, 70, 259, 260: 投擲', () => {
+  const holdingOne = (id: string, change: Partial<Character> = {}, quantity = 1) => ({
+    edit: ({ first }: Parts) =>
+      Object.assign(first, HERO, { inventory: [item(1700, id, quantity, true)] }, change),
+  })
+  const throwing = (id: string, change: Partial<Character> = {}, quantity = 1) =>
+    aiming({}, holdingOne(id, change, quantity))
+  const inventoryOf = (game: Game) => find(game, 1).inventory
+
+  test('短刀は、当たると消える。戦闘には入らず、turn が 1 進む', () => {
+    const game = throwing('dagger')
+    const { game: after, events } = perform(game, shoot(), HIT, using)
+    expect(events[0]).toMatchObject({ type: 'ShotHit', thrown: 'dagger' })
+    expect(inventoryOf(after)).toEqual([])
+    expect(itemsOn(after)).toEqual([])
+    expect(after).toMatchObject({ mode: 'Exploration', combat: null, turn: game.turn + 1 })
+  })
+  test('短刀は、外れると相手のマスに落ちる', () => {
+    const { game, events } = perform(throwing('dagger'), shoot(), MISS, using)
+    expect(events).toEqual([
+      { type: 'ShotMissed', character: 1, thrown: 'dagger', seen: true },
+      { type: 'WeaponSpent', character: 1, definitionId: 'dagger' },
+    ])
+    expect(inventoryOf(game)).toEqual([])
+    expect(itemsOn(game)).toEqual([{ x: 5, y: 2, definitionId: 'dagger', quantity: 1 }])
+  })
+  test('ダーツは、束から1本だけ減り、残りは装備したまま', () => {
+    const { game, events } = perform(throwing('dart', {}, 3), shoot(), MISS, using)
+    expect(typesOf(events)).toEqual(['ShotMissed'])
+    expect(inventoryOf(game)).toMatchObject([{ item: { definitionId: 'dart', quantity: 2 }, equipped: true }])
+    expect(itemsOn(game)).toEqual([{ x: 5, y: 2, definitionId: 'dart', quantity: 1 }])
+  })
+  test('投げるのは装備しているダーツで、装備していない束は減らない', () => {
+    const inventory = [item(1701, 'dart', 20), item(1700, 'dart', 1, true)]
+    const { game } = perform(throwing('dart', { inventory }), shoot(), HIT, using)
+    expect(inventoryOf(game)).toEqual([item(1701, 'dart', 20)])
+    // 残った束は、装備し直すまで投げられない
+    expectRejected(throwing('dart', { inventory: inventory.slice(0, 1) }), shoot(), 'NoLauncher')
+  })
+  test.each<[string, Partial<Character>]>([
+    ['shuriken', { class: 'Ninja', alignment: 'Evil' }],
+    ['dagger-plus-2', {}],
+    ['dagger-of-speed', { class: 'Mage' }],
+    ['thieves-dagger', { class: 'Thief' }],
+  ])('%s は、当たっても外れても手元に戻る。打つのは1回だけ', (id, change) => {
+    const game = throwing(id, change)
+    for (const answers of [HIT, MISS]) {
+      const result = perform(game, shoot(), answers, using)
+      expect(inventoryOf(result.game)).toEqual(inventoryOf(game))
+      expect(itemsOn(result.game)).toEqual([])
+      expect(result.asked.filter(([kind]) => kind === 'MemberHits')).toHaveLength(1)
+    }
+  })
+  test('射程は投擲のもので、弓より短い', () => {
+    const { throwing: reach } = rules.range
+    const at = (distance: number) => aiming({}, { distance, ...holdingOne('dagger') })
+    expect(typesOf(perform(at(reach), shoot(), HIT, using).events)).toContain('ShotHit')
+    const { game, events } = perform(at(reach + 1), shoot(), {}, using)
+    expect(events).toEqual([
+      { type: 'ShotMissed', character: 1, thrown: 'dagger', seen: false },
+      { type: 'WeaponSpent', character: 1, definitionId: 'dagger' },
+    ])
+    expect(itemsOn(game)).toEqual([{ x: 1 + reach, y: 2, definitionId: 'dagger', quantity: 1 }])
+  })
+  test.each<[Character['class'], number]>([
+    // 1d4 の 4 が、眠っている相手に2倍で 8。それに 120%、100%、80%、50% を掛け、四捨五入する
+    ['Ninja', 10],
+    ['Thief', 8],
+    ['Fighter', 6],
+    ['Mage', 4],
+  ])('%s のダメージは %i', (job, damage) => {
+    const change = { class: job, attributes: { ...HERO.attributes, strength: 10 } } as Partial<Character>
+    const game = aiming({ groups: [group(30, ['Asleep'])] }, holdingOne('dagger', change))
+    const answers = { ...HIT, MemberDamage: [4], ...(job === 'Ninja' && { MemberBeheads: [false] }) }
+    expect(perform(game, shoot(), answers, using).events[0]).toMatchObject({ damage })
+  })
+  test('装備していない短刀、属性の合わない手裏剣、投げられない武器は投げられない', () => {
+    expectRejected(throwing('dagger', { inventory: [item(1700, 'dagger')] }), shoot(), 'NoLauncher')
+    expectRejected(throwing('shuriken', { class: 'Ninja', alignment: 'Good' }), shoot(), 'NoLauncher')
+    expectRejected(throwing('long-sword'), shoot(), 'NoLauncher')
+  })
+  test('MASOPIC の効果は、投げると消える', () => {
+    const base = holdingOne('dagger-plus-2')
+    const edit = (parts: Parts) => {
+      base.edit(parts)
+      parts.save.party.activeEffects = [
+        { spell: 'masopic', duration: 'WholeExpedition', remainingTurns: null },
+      ]
+    }
+    const { game } = perform(aiming({}, { edit }), shoot(), MISS, using)
+    expect(game.party.activeEffects).toEqual([])
   })
 })
 

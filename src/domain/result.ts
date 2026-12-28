@@ -165,16 +165,24 @@ export type GameEvent =
   | { readonly type: 'InspectFailed'; readonly character: number }
   | { readonly type: 'GoldFound'; readonly amount: number }
   | { readonly type: 'ChestEmpty' }
-  // 射撃（REQ-63）。見えない相手なら foe は null
+  // 射撃と投擲（REQ-63）。thrown は投げた武器で、弾を撃ったなら null。見えない相手なら foe は null
   | {
       readonly type: 'ShotHit'
       readonly character: number
+      readonly thrown: string | null
       readonly foe: Foe | null
       readonly damage: number
       readonly killed: boolean
     }
   /** seen は、見えている相手を狙って外したか。何を狙ったかは、当たるまで分からない */
-  | { readonly type: 'ShotMissed'; readonly character: number; readonly seen: boolean }
+  | {
+      readonly type: 'ShotMissed'
+      readonly character: number
+      readonly thrown: string | null
+      readonly seen: boolean
+    }
+  /** 投げた武器が最後の1つで、素手になった */
+  | { readonly type: 'WeaponSpent'; readonly character: number; readonly definitionId: string }
   // 戦闘。1ラウンドの中では、起きた順に並ぶ
   | { readonly type: 'CombatStarted'; readonly surprised: boolean }
   /** 全員の行動が終わった。続けて、毒や、時間で解けた効果など、ラウンドの終わりに起きたことが並ぶ */

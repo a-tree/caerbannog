@@ -623,7 +623,7 @@
       "tiers": ["reward-10", "reward-11", "reward-12", "reward-13"],
       "kinds": [
         {
-          "percent": 50,
+          "percent": 35,
           "items": ["arrow"],
           "quantity": {
             "min": 5,
@@ -633,6 +633,14 @@
         {
           "percent": 10,
           "items": ["bolt"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 15,
+          "items": ["dart"],
           "quantity": {
             "min": 5,
             "max": 10
@@ -667,7 +675,7 @@
         {
           "fields": ["tiers", "kinds"],
           "kind": "new",
-          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
         }
       ]
     },
@@ -676,7 +684,7 @@
       "tiers": ["reward-14", "reward-15", "reward-16"],
       "kinds": [
         {
-          "percent": 30,
+          "percent": 20,
           "items": ["arrow"],
           "quantity": {
             "min": 5,
@@ -686,6 +694,14 @@
         {
           "percent": 10,
           "items": ["bolt"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 10,
+          "items": ["dart"],
           "quantity": {
             "min": 5,
             "max": 10
@@ -728,7 +744,7 @@
         {
           "fields": ["tiers", "kinds"],
           "kind": "new",
-          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
         }
       ]
     },
@@ -737,7 +753,7 @@
       "tiers": ["reward-17", "reward-18", "reward-19"],
       "kinds": [
         {
-          "percent": 20,
+          "percent": 15,
           "items": ["arrow"],
           "quantity": {
             "min": 5,
@@ -747,6 +763,14 @@
         {
           "percent": 10,
           "items": ["bolt"],
+          "quantity": {
+            "min": 5,
+            "max": 10
+          }
+        },
+        {
+          "percent": 5,
+          "items": ["dart"],
           "quantity": {
             "min": 5,
             "max": 10
@@ -789,7 +813,7 @@
         {
           "fields": ["tiers", "kinds"],
           "kind": "new",
-          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
         }
       ]
     }

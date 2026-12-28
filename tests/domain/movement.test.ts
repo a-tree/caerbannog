@@ -209,6 +209,20 @@ describe('REQ-37, 38, 39, 41: 拾う', () => {
     expect(find(after, 2).inventory.at(-1)).toEqual({ item: item(1501, 'marker'), equipped: false })
     expect(floorOf(after).items).toEqual([])
   })
+  test('ダーツは、装備中の束に空きのある者が、その束に拾う。いなければ、並び順で最初の者が拾う', () => {
+    const game = itemsAt(RIGHT, [item(1500, 'dart')], 1, 1)
+    const holding = (quantity: number): Game => {
+      const spare = { item: { ...item(1601, 'dart'), quantity: 5 }, equipped: false }
+      const worn = { item: { ...item(1602, 'dart'), quantity }, equipped: true }
+      const roster = game.roster.map((c) =>
+        c.id === 2 ? { ...c, class: 'Thief' as const, inventory: [spare, worn] } : c,
+      )
+      return { ...game, roster }
+    }
+    const after = accepted(holding(3), move('Right'), noDice, {}, [picked(2, 'dart')])
+    expect(find(after, 2).inventory.map(({ item }) => item.quantity)).toEqual([5, 4])
+    accepted(holding(20), move('Right'), noDice, {}, [picked(1, 'dart')])
+  })
   test('REQ-38: m の移動では拾わない', () => {
     const game = itemsAt(RIGHT, [item(1500, 'dagger')])
     const after = accepted(game, move('Right', false))

@@ -4,6 +4,7 @@ import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
 import { chestHere, isTrapKnown } from '../domain/chest.ts'
 import { trapToward, type TrapTarget } from '../domain/disarm.ts'
 import { itemName } from '../domain/equipment.ts'
+import { missileLabel } from './labels.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
@@ -66,7 +67,7 @@ interface Props {
 
 const PROMPTS: Record<NonNullable<Pending>, string> = {
   m: '拾わずに動く方向は？（Enter で動かない、Esc でやめる）',
-  t: 'どの方向を撃ちますか？（Enter で撃たずに時間だけ進める、Esc で撃つ者を選び直す）',
+  t: 'どの方向を狙いますか？（Enter で何もせずに時間だけ進める、Esc で使う者を選び直す）',
   z: 'どの方向に唱えますか？（Enter で唱えずに時間だけ進める、Esc で呪文を選び直す）',
   a: 'どの方向に使いますか？（Enter で使わずに時間だけ進める、Esc で品を選び直す）',
   '^': 'どの方向の罠を解除しますか？（. で足元、Esc でやめる）',
@@ -87,9 +88,9 @@ export function Exploration(props: Props) {
   const [doorAttempt, setDoorAttempt] = useState<DoorAttempt | null>(null)
   /** 解除しようとした場所と罠。担当者を選ぶメニューを閉じるまで */
   const [trapAttempt, setTrapAttempt] = useState<TrapAttempt | null>(null)
-  /** 撃つ者を選ぶメニューを開いているか */
+  /** 撃つか投げる者を選ぶメニューを開いているか */
   const [isChoosingShooter, setChoosingShooter] = useState(false)
-  /** 最後に選んだ、撃つ者。続けて撃てるように、次もこの者から選び始める */
+  /** 最後に選んだ、撃つか投げる者。続けて使えるように、次もこの者から選び始める */
   const [shooter, setShooter] = useState<number | null>(null)
   /** 呪文を選ぶメニューの、今の段階。開いていなければ null */
   const [spellStep, setSpellStep] = useState<SpellStep | null>(null)
@@ -181,7 +182,7 @@ export function Exploration(props: Props) {
       const action = fieldAction(pending, key, held)
       if (action.type === 'Ignored') return true
       setPending(action.type === 'Pending' ? action.pending : null)
-      // Esc で、撃つ者の選択に戻る
+      // Esc で、撃つか投げる者の選択に戻る
       if (pending === 't' && action.type === 'Pending') setChoosingShooter(true)
       // 同じく、呪文の選択に戻る
       if (pending === 'z' && action.type === 'Pending' && spellChoice) {
@@ -250,6 +251,8 @@ export function Exploration(props: Props) {
 
   const caster = game.roster.find(({ id }) => id === spellChoice?.caster)
   const user = game.roster.find(({ id }) => id === itemChoice?.user)
+  const archer = game.roster.find(({ id }) => id === shooter)
+  const missile = archer && session.missileOf(archer)
   const held = user?.inventory.find(({ item }) => item.id === itemChoice?.item)?.item
   const underfoot = thingsAt(game, tables, position).flatMap((symbol) => symbolText(symbol) ?? [])
   return (
@@ -287,7 +290,7 @@ export function Exploration(props: Props) {
               />
             ) : isChoosingShooter ? (
               <ShooterMenu
-                {...{ game, session, say: sayOnce }}
+                {...{ game, session, tables, say: sayOnce }}
                 last={shooter}
                 onChoose={(character) => {
                   setChoosingShooter(false)
@@ -356,7 +359,9 @@ export function Exploration(props: Props) {
       <PartyStatus {...{ game, session, tables }} />
       <Log lines={log} />
       <p className="prompt" aria-live="polite">
-        {pending === 't' && `${game.roster.find(({ id }) => id === shooter)?.name ?? ''}: `}
+        {pending === 't' && archer
+          ? `${archer.name}（${missile ? missileLabel(missile, tables) : ''}）: `
+          : ''}
         {pending === 'z' && caster && spellChoice
           ? `${caster.name}の ${rowOf(tables.spellLearning.spells, spellChoice.spell).name}（射程 ${session.spellRange(caster)} マス）: `
           : ''}
@@ -531,15 +536,17 @@ function DisarmMenu({
   )
 }
 
-/** 撃つ者（REQ-63）。選んだら、続けて方向を待つ */
+/** 撃つか投げる者（REQ-63）。選んだら、続けて方向を待つ */
 function ShooterMenu({
   game,
+  tables,
   session,
   say,
   last,
   onChoose,
   onLeave,
 }: Omit<MenuProps, 'onCommand'> & {
+  readonly tables: Tables
   /** 初めに合わせておく者 */
   readonly last: number | null
   readonly onChoose: (character: number) => void
@@ -548,8 +555,8 @@ function ShooterMenu({
   return (
     <Menu
       initial={last === null ? undefined : String(last)}
-      title="誰が撃ちますか？"
-      items={shooterItems(game, session.check)}
+      title="誰が撃つか、投げますか？"
+      items={shooterItems(game, session.check, session.missileOf, tables)}
       onChoose={(id) => {
         onChoose(Number(id))
       }}

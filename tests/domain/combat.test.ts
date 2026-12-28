@@ -254,6 +254,8 @@ describe('REQ-83, 195: 武器の射程', () => {
     ['パイク', ['pike'], ['OK', 'OK', 'OK', FAR], ['OK', 'OK', FAR, FAR]],
     ['盗賊の弓', ['thieves-bow', 'arrow'], ['OK', 'OK', 'OK', 'OK'], ['OK', 'OK', 'OK', FAR]],
     ['長弓', ['long-bow', 'arrow'], ['OK', 'OK', 'OK', 'OK'], ['OK', 'OK', 'OK', 'OK']],
+    ['短刀', ['dagger'], ['OK', 'OK', 'OK', 'OK'], ['OK', 'OK', 'OK', 'OK']],
+    ['ダーツ', ['dart'], ['OK', 'OK', 'OK', 'OK'], ['OK', 'OK', 'OK', 'OK']],
     ['石弓', ['light-crossbow', 'bolt'], ['OK', 'OK', 'OK', 'OK'], ['OK', 'OK', 'OK', 'OK']],
   ])('%s', (_name, ids, front, back) => {
     const game = facing(...ids)
@@ -278,6 +280,56 @@ describe('REQ-83, 195: 武器の射程', () => {
       2,
     )
     expect(reasonOf(shared, round(strike(1), defend(2)))).toBe('NoAmmo')
+  })
+  test('REQ-259, 260: 投げられる武器は、後列から打つときだけ投擲の命中とダメージになり、減らない', () => {
+    const game = facing('dart')
+    const mages: Game = { ...game, roster: game.roster.map((c) => ({ ...c, class: 'Mage' })) }
+    const hitting = (id: number) => {
+      const {
+        asked,
+        events,
+        game: after,
+      } = perform(mages, round(strike(id, FOE, 0), ...others(id)), {
+        ...{ MemberInitiative: [0], MemberHits: [true], MemberDamage: [2] },
+        ...unseen(4),
+      })
+      expect(after.roster.map(({ inventory }) => inventory)).toEqual(
+        mages.roster.map(({ inventory }) => inventory),
+      )
+      const chance = asked.find(([kind]) => kind === 'MemberHits')?.[1] ?? 0
+      const damage = events.flatMap((e) => (e.type === 'MemberAttacked' ? [e.damage] : []))
+      return { chance, damage }
+    }
+    const [front, back] = [hitting(1), hitting(4)]
+    // MAGE の命中は、近接の 0 に対して、投擲は −2。ダメージは 50%
+    expect(front.chance - back.chance).toBeCloseTo(2 / 20)
+    expect([front.damage, back.damage]).toEqual([[2], [1]])
+  })
+  test('REQ-259: 列は、ラウンドの初めの並びで決まる。途中で前列に繰り上がっても、投げたことになる', () => {
+    const start = fighting(
+      { groups: [group(30, 'Ok')] },
+      (parts) => {
+        Object.assign(parts.first, { hp: 1 })
+        addMember(parts, 2)
+        addMember(parts, 3)
+        addMember(parts, 4, { class: 'Mage', ...carrying('dart') })
+      },
+      [],
+      4,
+    )
+    const { events } = perform(start, round(strike(4), ...others(4)), {
+      ...{ MemberInitiative: [9], MemberHits: [true], MemberDamage: [2] },
+      ...{
+        MonsterTarget: [0],
+        MonsterInitiative: [2],
+        MonsterHits: [true],
+        MonsterDamage: [4],
+        ...unseen(3),
+      },
+    })
+    expect(typesOf(events)).toEqual(['MonsterAttacked', 'Died', 'MemberAttacked'])
+    // 2 の 50%
+    expect(events.at(-1)).toMatchObject({ character: 4, damage: 1 })
   })
   /** 1つ目の組は groups、2つ目の組は1グループ。どちらも参加していて、最初のラウンドは動かない */
   const twoParties = (...groups: MonsterParty['groups']) => {

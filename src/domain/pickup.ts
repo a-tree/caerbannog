@@ -3,6 +3,7 @@ import { isSameCell, placeOf, withFloor, type Cell } from './cells.ts'
 import { achieveHere } from './conditions.ts'
 import { addItem, definitionOf, hasCurseSense, withCharacters } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
+import { membersInOrder } from './party.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 
 // 床の物を拾う
@@ -67,16 +68,20 @@ export function giveItems(
   return { ...accept(current, events), left }
 }
 
-/** 並び順で、空きのある最初の者に持たせる。誰も持てなければ null。BISHOP がいれば、呪いが判明する（REQ-118） */
+/** 並び順で、空きのある最初の者に持たせる。同じ品を装備していて、その束に空きのある者がいれば、先に選ぶ。誰も持てなければ null。BISHOP がいれば、呪いが判明する（REQ-118） */
 function giveToFirst(game: Game, item: DeepReadonly<Item>, context: Context): Accepted | null {
   const detected =
     hasCurseSense(game) && !item.curseKnown && definitionOf(item.definitionId, context.tables).cursed
   const received = detected ? { ...item, curseKnown: true } : item
-  for (const id of game.party.members) {
-    const member = game.roster.find((c) => c.id === id)
-    const inventory = member && addItem(member.inventory, received, context)
+  const { definitionId, quantity } = item
+  const { maxStack } = definitionOf(definitionId, context.tables)
+  const members = membersInOrder(game)
+  const isRefilling = ({ inventory }: (typeof members)[number]) =>
+    inventory.some((e) => e.equipped && e.item.definitionId === definitionId && e.item.quantity < maxStack)
+  for (const member of [...members.filter(isRefilling), ...members.filter((c) => !isRefilling(c))]) {
+    const { id } = member
+    const inventory = addItem(member.inventory, received, context)
     if (!inventory) continue
-    const { definitionId, quantity } = item
     return accept(withCharacters(game, { ...member, inventory }), [
       { type: 'ItemPickedUp', character: id, definitionId, quantity },
       ...(detected ? [{ type: 'CurseDetected' as const, character: id, item: item.id }] : []),

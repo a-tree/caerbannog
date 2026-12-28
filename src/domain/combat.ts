@@ -250,6 +250,7 @@ function rollOrder(question: Question, agility: number, { dice, tables }: Contex
 
 function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
   const groups = groupsOf(game)
+  const front = frontRow(game, context).map(({ id }) => id)
   return membersInOrder(game).flatMap(({ id, attributes }, place) => {
     const action = actions.find(({ character }) => character === id)?.action
     // かばうことは、順番によらず、ラウンドの初めから効く（REQ-152）
@@ -268,7 +269,8 @@ function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
       }
       const { type, target } = action
       if (type === 'Dispel') return dispel(now, id, target, context)
-      return strike(now, id, place, target, numberOf(groups, target), type === 'Backstab', context)
+      const style = type === 'Backstab' ? 'Backstab' : front.includes(id) ? 'Front' : 'Back'
+      return strike(now, id, place, target, numberOf(groups, target), style, context)
     }
     return [{ order, act }]
   })
@@ -291,14 +293,17 @@ function summonedTurns(game: Game, context: Context): Turn[] {
 const numberOf = (groups: readonly Target[], { monsterParty, group }: Target): number =>
   1 + groups.findIndex((g) => g.monsterParty === monsterParty && g.group === group)
 
-/** 味方の打撃。stabs はバックスタブか（REQ-134）。狙うのは、グループの生きている者のうち、並び順の番号で決まる1体 */
+/** 打撃の仕方。バックスタブか（REQ-134）、ラウンドの初めの列。投げられる武器は、後列からなら投げる（REQ-259） */
+type StrikeStyle = 'Front' | 'Back' | 'Backstab'
+
+/** 味方の打撃。狙うのは、グループの生きている者のうち、並び順の番号で決まる1体 */
 function strike(
   game: Game,
   id: number,
   place: number,
   { monsterParty, group }: Target,
   groupNumber: number,
-  stabs: boolean,
+  style: StrikeStyle,
   { dice, rules, tables }: Context,
 ): Accepted {
   const member = memberOf(game, id)
@@ -311,15 +316,17 @@ function strike(
 
   const row = rowOf(tables.monsters.monsters, found.monsterId)
   const attack = attackOf(member, tables)
+  const stabs = style === 'Backstab'
   const backstab = stabs ? backstabOf(member, tables) : { hit: 0, damageMultiplier: 1 }
+  const { hit, multiplier } = (style === 'Back' ? attack.thrown : null) ?? { hit: attack.hit, multiplier: 1 }
   const lined = groupsOf(game).find((g) => g.monsterParty === monsterParty && g.group === group)
   const acChange = (lined?.entry.acChange ?? 0) + charmedAc(target, rules)
-  const chance = memberHitChance(attack.hit + backstab.hit, row.ac + acChange, groupNumber, tables)
+  const chance = memberHitChance(hit + backstab.hit, row.ac + acChange, groupNumber, tables)
   const times = currentAttacks(game, member, tables)
   const { hits, damage, beheaded, hp } = landBlows(
     member,
     attack,
-    { times, chance, multiplier: backstab.damageMultiplier },
+    { times, chance, multiplier: multiplier * backstab.damageMultiplier },
     target,
     found.monsterId,
     { dice, tables },

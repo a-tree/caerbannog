@@ -22,20 +22,27 @@ test('REQ-41: 持てずに残した品を知らせる', () => {
 test('REQ-63, 81: 射撃の結果を知らせる。見えない相手の名前は伏せる', () => {
   const foe = { monsterId: 'orc', identified: true }
   const name = tables.monsters.monsters.find(({ id }) => id === 'orc')?.name ?? '?'
-  const hit = { type: 'ShotHit', character: 1, damage: 3 } as const
+  const hit = { type: 'ShotHit', character: 1, thrown: null, damage: 3 } as const
   const lines = news(
     { ...hit, foe, killed: false },
     { ...hit, foe: null, killed: true },
-    { type: 'ShotMissed', character: 1, seen: true },
-    { type: 'ShotMissed', character: 1, seen: false },
+    { ...hit, thrown: 'dagger', foe, killed: false },
+    { type: 'ShotMissed', character: 1, thrown: null, seen: true },
+    { type: 'ShotMissed', character: 1, thrown: 'shuriken', seen: false },
     { type: 'FoeBeheaded', character: 1, foe: null },
   )
   expect(lines).toEqual([
     `${NAME}の撃った弾が${name}に当たり、3 のダメージ`,
     `${NAME}の撃った弾が見えない何かに当たり、3 のダメージ。倒した！`,
-    `${NAME}はモンスターを撃ったが、当たらなかった`,
-    `${NAME}の撃った弾は、何にも当たらなかった`,
+    `${NAME}の投げた短刀が${name}に当たり、3 のダメージ`,
+    `${NAME}の撃った弾は、モンスターに当たらなかった`,
+    `${NAME}の投げた手裏剣は、何にも当たらなかった`,
     `${NAME}は見えない何かの首をはねた！`,
+  ])
+})
+test('REQ-69, 70: 投げる武器がなくなったら、素手になったと知らせる', () => {
+  expect(news({ type: 'WeaponSpent', character: 1, definitionId: 'dagger' })).toEqual([
+    `${NAME}は短刀を投げ終え、素手になった`,
   ])
 })
 test('REQ-64, 81: 移動画面の呪文。見えない相手は、名前を伏せる', () => {

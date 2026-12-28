@@ -11,7 +11,8 @@ import {
   unlockerItems,
   warpItems,
 } from '../../src/ui/onSpot.ts'
-import { addMember, gameIn, tables } from '../domain/games.ts'
+import { missileOf } from '../../src/domain/shooting.ts'
+import { addMember, gameIn, rules, tables } from '../domain/games.ts'
 import { walkIn } from '../domain/walks.ts'
 
 const standing = (depth: number, x: number, y: number) =>
@@ -110,14 +111,21 @@ test('REQ-57: 解除する者を並び順に並べ、行動可能でない者に
 
 test('REQ-63: 撃つ者を並び順に出し、撃てない者は理由を示す', () => {
   const game = gameIn('Exploration', (save) => {
-    addMember(save, {})
+    const dart = { id: 900, definitionId: 'dart', quantity: 3, curseKnown: false }
+    addMember(save, { inventory: [{ item: dart, equipped: true }] })
   })
-  const items = shooterItems(game, (command) =>
-    command.type === 'Shoot' && command.character === 2 ? null : 'NoLauncher',
+  const items = shooterItems(
+    game,
+    (command) => (command.type === 'Shoot' && command.character === 2 ? null : 'NoLauncher'),
+    (member) => {
+      const missile = missileOf(member, { rules, tables })
+      return typeof missile === 'string' ? undefined : missile
+    },
+    tables,
   )
   expect(items).toMatchObject([
-    { id: '1', key: '1', disabled: expect.stringContaining('弓') as string },
-    { id: '2', key: '2', label: '2人目' },
+    { id: '1', key: '1', disabled: expect.stringMatching(/弓.*投げられる武器/) as string },
+    { id: '2', key: '2', label: '2人目（ダーツ × 3 を投げる。手元を離れる。射程 5 マス）' },
   ])
   expect(items[1]?.disabled).toBeUndefined()
 })

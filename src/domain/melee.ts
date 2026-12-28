@@ -29,12 +29,24 @@ export interface MemberAttack {
   readonly range: { readonly front: number; readonly back: number }
   /** 使うのに要る弾。戦闘では減らない */
   readonly ammo: string | null
+  /** 投げたときの違い。投げられる武器でなければ null */
+  readonly thrown: Throw | null
+}
+
+export interface Throw {
+  /** 命中。クラスの基本値が、近接と違う（REQ-259） */
+  readonly hit: number
+  /** ダメージの倍率（REQ-259） */
+  readonly multiplier: number
+  /** 投げても手元に戻るか（REQ-260） */
+  readonly returns: boolean
 }
 
 export function attackOf(member: Member, tables: Tables): MemberAttack {
   const { classes, limits, misaligned } = tables.classAbilities
   const { damage, reach } = tables.combat
-  const { hitBase, hitLevelDivisor, attacksBase, attacksLevelDivisor, bowHit } = rowOf(classes, member.class)
+  const job = rowOf(classes, member.class)
+  const { attacksBase, attacksLevelDivisor } = job
   const { strength } = member.attributes
   const above = Math.max(0, strength - damage.strengthAbove)
   const below = Math.max(0, damage.strengthBelow - strength)
@@ -46,14 +58,13 @@ export function attackOf(member: Member, tables: Tables): MemberAttack {
   const fitting = worn.filter((definition) => !isMisaligned(definition, member))
   const weapon = fitting.find(({ slot }) => slot === 'Weapon')
   const ammo = weapon?.ammo ?? null
-  const hit =
-    hitBase +
-    Math.floor(member.level / hitLevelDivisor) +
+  const modifiers =
     above -
     below +
-    (ammo === null ? 0 : bowHit) +
+    (ammo === null ? 0 : job.bowHit) +
     fitting.reduce((sum, definition) => sum + definition.hit, 0) -
     (worn.length - fitting.length) * misaligned.hitPenalty
+  const throwing = weapon?.throwing ?? null
   const byClass =
     attacksBase + (attacksLevelDivisor === null ? 0 : Math.floor(member.level / attacksLevelDivisor))
   const attacks = Math.min(limits.maxAttacks, Math.max(byClass, ...fitting.map((item) => item.attacks)))
@@ -61,7 +72,7 @@ export function attackOf(member: Member, tables: Tables): MemberAttack {
   const unarmed = member.class === 'Ninja' ? damage.unarmedNinja : damage.unarmed
   const dice = weapon?.damage ?? unarmed
   return {
-    hit,
+    hit: job.hitBase + Math.floor(member.level / job.hitLevelDivisor) + modifiers,
     attacks,
     dice: { ...dice, bonus: dice.bonus + above },
     slays: fitting.flatMap(({ doubleDamageTo }) => doubleDamageTo),
@@ -71,6 +82,11 @@ export function attackOf(member: Member, tables: Tables): MemberAttack {
       (member.class === 'Ninja' || fitting.some(({ criticalHit }) => criticalHit)),
     range: weapon?.range ?? reach.unarmed,
     ammo,
+    thrown: throwing && {
+      hit: job.throwHitBase + Math.floor(member.level / job.throwHitLevelDivisor) + modifiers,
+      multiplier: job.throwDamagePercent / 100,
+      returns: throwing === 'Returns',
+    },
   }
 }
 

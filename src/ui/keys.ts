@@ -64,7 +64,7 @@ export type FieldAction =
   | { readonly type: 'Run'; readonly direction: Direction }
   /** 解除する罠を選んだ。続けて、担当者を選ぶ（REQ-57） */
   | { readonly type: 'ChooseTrap'; readonly target: TrapTarget }
-  /** 撃つ者を選ぶ。続けて、方向を待つ（REQ-63） */
+  /** 撃つか投げる者を選ぶ。続けて、方向を待つ（REQ-63） */
   | { readonly type: 'ChooseShooter' }
   | { readonly type: 'Shoot'; readonly direction: Direction }
   /** 唱える者と呪文を選ぶ。続けて、方向を待つ（REQ-64） */

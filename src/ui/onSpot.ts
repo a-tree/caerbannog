@@ -5,6 +5,8 @@ import { trapToward, type TrapTarget } from '../domain/disarm.ts'
 import { lockedDoorToward } from '../domain/unlock.ts'
 import type { Position } from '../generated/save-data.ts'
 import type { Command, Reason } from '../domain/turn.ts'
+import type { Missile } from '../domain/shooting.ts'
+import { missileLabel } from './labels.ts'
 import type { MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 import type { Tables } from '../domain/tables.ts'
@@ -84,9 +86,18 @@ export const disarmerItems = (
   check: (command: Command) => Reason | null,
 ): CommandItem[] => memberItems(game, check, (character) => ({ type: 'DisarmTrap', character, target }))
 
-/** 撃つ者の選択肢（REQ-63, 72）。撃てるかどうかは、方向によらない */
-export const shooterItems = (game: Game, check: (command: Command) => Reason | null): CommandItem[] =>
-  memberItems(game, check, (character) => ({ type: 'Shoot', character, direction: 'Up' }))
+/** 撃つか投げる者の選択肢（REQ-63, 72）。名前に、撃つか投げる物を添える。できるかどうかは、方向によらない */
+export const shooterItems = (
+  game: Game,
+  check: (command: Command) => Reason | null,
+  missileOf: (member: Game['roster'][number]) => Missile | undefined,
+  tables: Tables,
+): CommandItem[] =>
+  memberItems(game, check, (character) => ({ type: 'Shoot', character, direction: 'Up' })).map((item) => {
+    const member = game.roster.find(({ id }) => String(id) === item.id)
+    const missile = member && missileOf(member)
+    return missile ? { ...item, label: `${item.label}（${missileLabel(missile, tables)}）` } : item
+  })
 
 /** 宝箱にすること（REQ-176）と、担当者への聞き方 */
 export const CHEST_ACTIONS = [

@@ -39,6 +39,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   MemberAttacked: true,
   ShotHit: true,
   ShotMissed: true,
+  WeaponSpent: true,
   MonsterAttacked: true,
   TargetGone: true,
   Breathed: true,
@@ -252,6 +253,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
   const targetName = (foe: Foe | null) => (foe ? foeName(foe, game, tables) : '見えない何か')
   const summonedName = (monsterId: string) => `味方の${rowOf(tables.monsters.monsters, monsterId).name}`
   const itemOf = (definitionId: string) => definitionOf(definitionId, tables).name
+  const missileName = (thrown: string | null) => (thrown === null ? '撃った弾' : `投げた${itemOf(thrown)}`)
   switch (event.type) {
     case 'ItemPickedUp': {
       const count = event.quantity > 1 ? ` × ${event.quantity} ` : ''
@@ -351,12 +353,19 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     }
     case 'ShotHit': {
       const damage = `${event.damage} のダメージ${event.killed ? '。倒した！' : ''}`
-      return `${nameOf(event.character)}の撃った弾が${targetName(event.foe)}に当たり、${damage}`
+      return `${nameOf(event.character)}の${missileName(event.thrown)}が${targetName(event.foe)}に当たり、${damage}`
     }
     case 'ShotMissed':
       return event.seen
-        ? `${nameOf(event.character)}はモンスターを撃ったが、当たらなかった`
-        : `${nameOf(event.character)}の撃った弾は、何にも当たらなかった`
+        ? `${nameOf(event.character)}の${missileName(event.thrown)}は、モンスターに当たらなかった`
+        : `${nameOf(event.character)}の${missileName(event.thrown)}は、何にも当たらなかった`
+    case 'WeaponSpent': {
+      const name = itemOf(event.definitionId)
+      const holder = game.roster.find(({ id }) => id === event.character)
+      const hasMore = holder?.inventory.some(({ item }) => item.definitionId === event.definitionId)
+      const hint = hasMore ? `。残りの${name}は、装備し直せば投げられる` : ''
+      return `${nameOf(event.character)}は${name}を投げ終え、素手になった${hint}`
+    }
     case 'MonsterAttacked': {
       const attack = `${foeName(event.foe, game, tables)}は${nameOf(event.character)}を攻撃した`
       return event.hits === 0

@@ -169,7 +169,7 @@ test('REQ-120: 呪われた品は、呪われていない同じ部位の品と�
     expect(item.looksLike !== null, item.id).toBe(item.cursed)
     if (!item.cursed) continue
     const normal = byId.get(item.looksLike ?? '')
-    const { name, slot, kind, price, classes, alignment, maxStack, range, ammo } = item
+    const { name, slot, kind, price, classes, alignment, maxStack, range, ammo, throwing } = item
     expect(normal, item.id).toMatchObject({
       name,
       slot,
@@ -180,6 +180,7 @@ test('REQ-120: 呪われた品は、呪われていない同じ部位の品と�
       maxStack,
       range,
       ammo,
+      throwing,
       cursed: false,
     })
     expect(item.stock, item.id).toBe(0)
@@ -242,6 +243,39 @@ test('REQ-128: 弓の命中は、同じレベルなら SAMURAI > FIGHTER = NINJA
     expect(ninja).toBe(fighter)
     expect(fighter - Math.max(...Object.values(others))).toBeGreaterThan(samurai - fighter)
   }
+})
+
+test('REQ-259: 投擲の命中は、同じレベルなら NINJA > THIEF > FIGHTER = LORD = SAMURAI >> その他', () => {
+  for (let level = 1; level <= 50; level++) {
+    const hit = Object.fromEntries(
+      abilities.classes.map((c) => [c.id, c.throwHitBase + Math.floor(level / c.throwHitLevelDivisor)]),
+    )
+    const { Ninja: ninja = 0, Thief: thief = 0, Fighter: fighter = 0, Lord, Samurai, ...others } = hit
+    expect(ninja).toBeGreaterThan(thief)
+    expect(thief).toBeGreaterThan(fighter)
+    expect([Lord, Samurai]).toEqual([fighter, fighter])
+    expect(fighter - Math.max(...Object.values(others))).toBeGreaterThan(thief - fighter)
+  }
+  const percents = abilities.classes.map((c) => [c.id, c.throwDamagePercent])
+  expect(Object.fromEntries(percents)).toEqual({
+    ...{ Ninja: 120, Thief: 100, Fighter: 80, Lord: 80, Samurai: 80, Mage: 50, Priest: 50, Bishop: 50 },
+  })
+})
+
+test('REQ-63, 260: 投げられる武器は、呪われておらず、後列からも全てのグループに届く', () => {
+  const thrown = items.items.filter(({ throwing }) => throwing !== null)
+  for (const item of thrown)
+    expect(item, item.id).toMatchObject({
+      ...{ slot: 'Weapon', cursed: false, ammo: null, range: { front: 4, back: 4 } },
+    })
+  const idsOf = (mode: string) => thrown.filter(({ throwing }) => throwing === mode).map(({ id }) => id)
+  expect(idsOf('Spent')).toEqual(['dagger', 'dart'])
+  expect(idsOf('Returns').toSorted()).toEqual([
+    ...['dagger-of-speed', 'dagger-plus-2', 'shuriken', 'thieves-dagger'],
+  ])
+  const dart = items.items.find(({ id }) => id === 'dart')
+  expect(dart).toMatchObject({ price: 2, stock: null, maxStack: 20, hit: 2, damage: { count: 1, sides: 3 } })
+  expect(dart?.classes.toSorted()).toEqual(CLASSES.toSorted())
 })
 
 test('REQ-13〜15, 136: 街の値と目印', () => {
@@ -447,7 +481,7 @@ test('REQ-258: 床の品は消耗品だけで、宝箱のどの段階にも1つ�
       expect(quantity.min).toBeLessThanOrEqual(quantity.max)
       for (const itemId of group) {
         const item = byId.get(itemId)
-        expect(['Ammo', 'Potion', 'Scroll'], itemId).toContain(item?.kind)
+        if (item?.throwing !== 'Spent') expect(['Ammo', 'Potion', 'Scroll'], itemId).toContain(item?.kind)
         expect(item?.cursed, itemId).toBe(false)
         // 高い品は、宝箱と戦闘の報酬に限る
         expect(item?.price, itemId).toBeLessThan(5000)
@@ -457,7 +491,7 @@ test('REQ-258: 床の品は消耗品だけで、宝箱のどの段階にも1つ�
   }
 })
 
-test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #129）', () => {
+test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #129, #9）', () => {
   const rows = treasures.floorItems.map(({ id, kinds }) => {
     const shares = kinds.map(({ percent, items: group, quantity: { min, max } }) => {
       return `${percent}% ${min === max ? '' : `${min}-${max} `}${group.join('/')}`
@@ -468,9 +502,9 @@ test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #1
   const fair = 'manifo-scroll/basopic-scroll/sopic-potion'
   const dear = 'morlis-scroll/kantios-scroll/lomilwa-scroll'
   expect(rows).toEqual([
-    `shallow: 50% 5-10 arrow, 10% 5-10 bolt, 15% dios-potion, 15% latumofis-potion, 10% ${cheap}`,
-    `middle: 30% 5-10 arrow, 10% 5-10 bolt, 15% dios-potion, 10% latumofis-potion, 20% ${cheap}, 15% ${fair}`,
-    `deep: 20% 5-10 arrow, 10% 5-10 bolt, 10% dios-potion, 20% ${cheap}, 25% ${fair}, 15% ${dear}`,
+    `shallow: 35% 5-10 arrow, 10% 5-10 bolt, 15% 5-10 dart, 15% dios-potion, 15% latumofis-potion, 10% ${cheap}`,
+    `middle: 20% 5-10 arrow, 10% 5-10 bolt, 10% 5-10 dart, 15% dios-potion, 10% latumofis-potion, 20% ${cheap}, 15% ${fair}`,
+    `deep: 15% 5-10 arrow, 10% 5-10 bolt, 5% 5-10 dart, 10% dios-potion, 20% ${cheap}, 25% ${fair}, 15% ${dear}`,
   ])
 })
 
