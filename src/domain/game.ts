@@ -78,6 +78,19 @@ export interface CombatState {
   readonly acChanges: readonly { readonly character: number; readonly change: number }[]
   /** PONTI で、打撃の回数が増えた者。1回分ごとに1つ並ぶ */
   readonly hasted: readonly number[]
+  /** 迅速の薬で、行動が早まった者。使うたびに1つ並ぶ（REQ-261） */
+  readonly quickened: readonly {
+    readonly character: number
+    /** 順番に足す値。負なら早い */
+    readonly initiative: number
+    readonly agility: number
+  }[]
+  /** 武器強化の巻物で、打撃が強まった者。1人に1つまで（REQ-262） */
+  readonly sharpened: readonly {
+    readonly character: number
+    readonly hit: number
+    readonly damage: number
+  }[]
   readonly barriers: Barriers
   /** 敵の全体にかけた願い。戦闘が終わるまで続き、後から加わる敵にも効く（REQ-236） */
   readonly decrees: readonly Decree[]

@@ -18,6 +18,9 @@ test('仲間を見る: 通ってきた画面を、選んだ者と品を保って
       { at, target, item },
     ])
   }
+  // 呪いを解く巻物は、相手の後に、外す装備を選ぶ（REQ-263）
+  const unbind = { at: 'Unbind', target, item, ally: 1 } as const
+  expect(membersPath(unbind).map(({ at }) => at)).toEqual(['Who', 'Sheet', 'Item', 'UseOn', 'Unbind'])
 })
 
 test('呪文を唱える: 通ってきた画面を、選んだ者と呪文を保って並べる', () => {

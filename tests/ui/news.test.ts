@@ -480,3 +480,11 @@ test('REQ-219〜229: 妨害の呪文の結果を知らせる', () => {
     '見えない何かに当たった',
   ])
 })
+
+test('REQ-261, 262: 迅速の薬と武器強化の巻物の結果を知らせる', () => {
+  expect(news({ type: 'Quickened', character: 1 })).toEqual([`${NAME}の動きが速くなった`])
+  expect(news({ type: 'Sharpened', character: 1, hit: 2, damage: 4 })).toEqual([
+    `${NAME}の打撃が強まった（命中 +2、ダメージ +4）`,
+  ])
+  expect(news({ type: 'SharpenedBefore', character: 1, ally: 1 })[0]).toContain('巻物は減らない')
+})

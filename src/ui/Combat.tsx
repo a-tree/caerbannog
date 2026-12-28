@@ -20,6 +20,7 @@ import {
   commanders,
   foeGroups,
   groupItems,
+  recipientItems,
   orderLines,
   type ActionId,
   type Orders,
@@ -29,6 +30,7 @@ import { combatNewsOf, type Notice } from './combatNews.ts'
 import { Log } from './Log.tsx'
 import { MapView } from './MapView.tsx'
 import { Menu } from './Menu.tsx'
+import type { MenuItem } from './menu.ts'
 import { messageOf } from './messages.ts'
 import { addLines, addOnce, tellHomecoming } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
@@ -160,9 +162,15 @@ export function Combat(props: Props) {
     return only && others.length === 0 ? { target: only.target } : undefined
   }
   /** 呪文か品の相手を選ぶ */
-  const aimMenu = (name: string, title: string, scope: SpellScope, onAim: (chosen: SpellAim) => void) => {
+  const aimMenu = (
+    name: string,
+    title: string,
+    scope: SpellScope,
+    onAim: (chosen: SpellAim) => void,
+    allies: readonly MenuItem[] = patientItems(game),
+  ) => {
     const onAlly = scope === 'Ally'
-    const targets = onAlly ? patientItems(game) : groupItems(game, tables)
+    const targets = onAlly ? allies : groupItems(game, tables)
     return (
       <Menu
         key={`${name}/${round}`}
@@ -186,9 +194,10 @@ export function Combat(props: Props) {
     const row = item === undefined ? undefined : spellIn(user, item, tables)
     if (item !== undefined && row) {
       const title = `${user.name}: ${row.target === 'Ally' ? '誰に' : 'どの敵に'}使いますか？`
-      return aimMenu(`item-target/${item}`, title, row.target, (chosen) => {
+      const onAim = (chosen: SpellAim) => {
         order({ type: 'Use', item, ...chosen })
-      })
+      }
+      return aimMenu(`item-target/${item}`, title, row.target, onAim, recipientItems(game, row.effect))
     }
     const items = combatItems(game, user, tables)
     return (

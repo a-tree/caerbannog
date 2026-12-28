@@ -71,9 +71,15 @@
         "fields": ["swiftFrom"],
         "kind": "new",
         "note": "キャラクターの素早さの上限 18 を超えるボスのため（Issue #127）"
+      },
+      {
+        "fields": ["quickenedMin"],
+        "kind": "new",
+        "note": "必ず先に動くボス（順番 0）に追いつけるようにするため。2026-12-29 に人間が決めた（Issue #130）"
       }
     ],
-    "swiftFrom": 19
+    "swiftFrom": 19,
+    "quickenedMin": 0
   },
   "hit": {
     "die": 20,

@@ -69,6 +69,8 @@ const combat: CombatState = {
   effects: [],
   acChanges: [],
   hasted: [],
+  quickened: [],
+  sharpened: [],
   risen: [],
   decrees: [],
   barriers: { partyScreen: 0, partyFizzle: 0, foeScreen: 0 },

@@ -87,6 +87,7 @@ export type Reason =
   | 'NotUsableHere'
   | 'TooSudden'
   | 'AlreadySummoned'
+  | 'AlreadySharpened'
   | 'NotUsable'
   | 'ItemNotUsableHere'
   | 'OnDoor'
@@ -287,6 +288,17 @@ export type GameEvent =
     }
   /** 打撃の回数が、attacks だけ増えた */
   | { readonly type: 'Hastened'; readonly characters: readonly number[]; readonly attacks: number }
+  /** 行動が早まった（REQ-261） */
+  | { readonly type: 'Quickened'; readonly character: number }
+  /** 打撃が強まった（REQ-262） */
+  | {
+      readonly type: 'Sharpened'
+      readonly character: number
+      readonly hit: number
+      readonly damage: number
+    }
+  /** character が ally の打撃を強めようとしたが、同じラウンドに先の者が強めていた。品は減らない */
+  | { readonly type: 'SharpenedBefore'; readonly character: number; readonly ally: number }
   | { readonly type: 'Healed'; readonly character: number; readonly amount: number }
   | { readonly type: 'Cured'; readonly character: number }
   /** 呪文で生き返った。続けて、生命力の AttributeChanged が並ぶ */
@@ -295,7 +307,7 @@ export type GameEvent =
   | { readonly type: 'RevivalFailed'; readonly character: number; readonly status: 'Ashes' | 'Lost' }
   // IHALON の恩恵（REQ-231）。能力値は AttributeChanged で知らせる
   | { readonly type: 'GrewYounger'; readonly character: number; readonly years: number }
-  /** 呪われた装備 item が外れた */
+  /** 呪われた装備 item が外れた。呪いを解く巻物でも起きる（REQ-263） */
   | { readonly type: 'Unbound'; readonly character: number; readonly item: number }
   // 願いの呪文（REQ-232〜235）
   /** 願いの代償に、レベルが下がった */

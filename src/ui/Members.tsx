@@ -26,7 +26,7 @@ import { disabledBy, messageOf } from './messages.ts'
 import { Rename } from './Name.tsx'
 import { newsOf } from './news.ts'
 import { membersPath, type MembersPlace } from './paths.ts'
-import { patientItems } from './spellMenu.ts'
+import { patientItems, stuckItems, wearerItems } from './spellMenu.ts'
 import type { TownProps } from './Town.tsx'
 import { TrailContext } from './trail.ts'
 import { DestinationPicker } from './WarpMenus.tsx'
@@ -154,7 +154,7 @@ export function Members(
       if (result.type === 'Rejected') onMessage(messageOf(result))
       else onMessage(cursed ? `${name}は呪われていました！ 外せません` : done)
     }
-    const usage = (aim: { ally?: number; destination?: WarpTarget }): Command => ({
+    const usage = (aim: { ally?: number; bound?: number; destination?: WarpTarget }): Command => ({
       ...{ type: 'UseItem', character: target, item },
       ...aim,
     })
@@ -172,18 +172,38 @@ export function Members(
       }
     }
     if (place.at === 'UseOn') {
-      const patients = patientItems(game)
+      const isUnbinding = spellIn(person, item, tables)?.effect.type === 'Unbind'
+      const patients = isUnbinding ? wearerItems(game, tables) : patientItems(game)
       return menuAt(
         place.at,
         `${name}を誰に使いますか？`,
         patients,
         (ally) => {
-          use({ ally: Number(ally) })
+          if (isUnbinding) go({ at: 'Unbind', target, item, ally: Number(ally) })
+          else use({ ally: Number(ally) })
         },
         () => {
           go({ at: 'Item', target, item })
         },
         patients.find(({ disabled }) => disabled === undefined)?.id,
+      )
+    }
+    if (place.at === 'Unbind') {
+      const { ally } = place
+      const wearer = game.roster.find((c) => c.id === ally)
+      if (!wearer) throw new Error(`${ally} が名簿にいない`)
+      return menuAt(
+        place.at,
+        `${wearer.name}のどの装備を外しますか？`,
+        stuckItems(wearer, tables).map(({ item: bound, label }, i) => ({
+          ...{ id: String(bound), key: listKey(i), label },
+        })),
+        (bound) => {
+          use({ ally, bound: Number(bound) })
+        },
+        () => {
+          go({ at: 'UseOn', target, item })
+        },
       )
     }
     if (place.at === 'UseTo') {

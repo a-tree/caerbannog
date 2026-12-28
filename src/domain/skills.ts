@@ -9,6 +9,7 @@ import {
   type Target,
 } from './engagement.ts'
 import { memberOf } from './equipment.ts'
+import { currentAgility } from './memberEffects.ts'
 import type { Game } from './game.ts'
 import { isDead, isDown, membersInOrder } from './party.ts'
 import { accept, type Accepted, type Context, type Foe } from './result.ts'
@@ -35,7 +36,8 @@ export function hideProblem(
 }
 
 /** 隠れるのに成功する確率（%）。敵のレベルは、参加している敵の最大 */
-function hidePercent(game: Game, { class: chosen, level, attributes }: Member, tables: Tables): number {
+function hidePercent(game: Game, member: Member, tables: Tables): number {
+  const { class: chosen, level } = member
   const { hiding } = tables.combat
   const foeLevel = Math.max(
     0,
@@ -48,7 +50,7 @@ function hidePercent(game: Game, { class: chosen, level, attributes }: Member, t
   const percent =
     hiding.basePercent +
     hiding.percentPerLevel * level +
-    hiding.percentPerAgility * (attributes.agility - hiding.agilityBase) -
+    hiding.percentPerAgility * (currentAgility(game, member, tables) - hiding.agilityBase) -
     hiding.percentPerFoeLevel * foeLevel +
     (hiding.classes.find(({ id }) => id === chosen)?.bonusPercent ?? 0)
   return Math.min(hiding.maxPercent, Math.max(hiding.minPercent, percent))

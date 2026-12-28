@@ -35,7 +35,7 @@ import {
   monsterHitChance,
   reachChance,
 } from './melee.ts'
-import { currentArmorClass, currentAttacks } from './memberEffects.ts'
+import { currentArmorClass, currentAttack, currentAttacks, initiativeOf } from './memberEffects.ts'
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
@@ -240,22 +240,34 @@ interface Stances {
 /** このラウンドに一度死亡し、生き返った者か。選んであった行動も、向けられていた行動も、無効になる（REQ-91） */
 const hasRisen = (game: Game, id: number): boolean => combatOf(game).risen.includes(id)
 
-/** 素早さで決まる行動の順番。キャラクターとボスに使う（REQ-248） */
-function rollOrder(question: Question, agility: number, { dice, tables }: Context): number {
-  const { swiftFrom, memberSides, memberMin, memberMax } = tables.combat.initiative
-  if (agility >= swiftFrom) return 0
+/** 行動の順番。delay は、振った値に足す値 */
+function rollOrder(
+  question: Question,
+  { delay, min }: ReturnType<typeof initiativeOf>,
+  { dice, tables }: Context,
+): number {
+  const { memberSides, memberMax } = tables.combat.initiative
   const rolled = dice.roll(question, 0, memberSides - 1)
-  return Math.min(memberMax, Math.max(memberMin, rolled + delayOf(agility, tables)))
+  return Math.min(memberMax, Math.max(min, rolled + delay))
+}
+
+/** ボスの行動の順番。素早さから、キャラクターと同じ式で決める（REQ-248） */
+function rollBossOrder(question: Question, agility: number, context: Context): number {
+  const { swiftFrom, memberMin } = context.tables.combat.initiative
+  if (agility >= swiftFrom) return 0
+  return rollOrder(question, { delay: delayOf(agility, context.tables), min: memberMin }, context)
 }
 
 function memberTurns(game: Game, actions: Actions, context: Context): Turn[] {
   const groups = groupsOf(game)
   const front = frontRow(game, context).map(({ id }) => id)
-  return membersInOrder(game).flatMap(({ id, attributes }, place) => {
+  return membersInOrder(game).flatMap((member, place) => {
+    const { id } = member
     const action = actions.find(({ character }) => character === id)?.action
     // かばうことは、順番によらず、ラウンドの初めから効く（REQ-152）
     if (!action || action.type === 'Defend' || action.type === 'Cover') return []
-    const order = rollOrder({ kind: 'MemberInitiative', character: id }, attributes.agility, context)
+    const question = { kind: 'MemberInitiative', character: id } as const
+    const order = rollOrder(question, initiativeOf(game, member, context.tables), context)
     const act = (now: Game): Accepted | Arrival => {
       // 順番が来る前に、行動できなくなった（REQ-91）
       if (memberOf(now, id)?.status !== 'Ok' || hasRisen(now, id)) return accept(now)
@@ -315,7 +327,7 @@ function strike(
   if (!party || !found || !target) return accept(game, [{ type: 'TargetGone', character: id }])
 
   const row = rowOf(tables.monsters.monsters, found.monsterId)
-  const attack = attackOf(member, tables)
+  const attack = currentAttack(game, member, tables)
   const stabs = style === 'Backstab'
   const backstab = stabs ? backstabOf(member, tables) : { hit: 0, damageMultiplier: 1 }
   const { hit, multiplier } = (style === 'Back' ? attack.thrown : null) ?? { hit: attack.hit, multiplier: 1 }
@@ -368,7 +380,7 @@ function monsterTurns(game: Game, stances: Stances, context: Context): Turn[] {
     const targets = boss?.reachesBack ? targetsOf(true) : nearTargets
     const question = { kind: 'MonsterInitiative', monsterParty } as const
     const orderOf = () =>
-      boss ? rollOrder(question, boss.agility, context) : dice.roll(question, monsterMin, monsterMax)
+      boss ? rollBossOrder(question, boss.agility, context) : dice.roll(question, monsterMin, monsterMax)
     return found.members.flatMap(({ status }, index) => {
       if (status !== 'Ok') return []
       const action = chooseFoeAction(game, entry, index, outmatched, context)

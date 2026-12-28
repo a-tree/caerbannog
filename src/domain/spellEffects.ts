@@ -197,6 +197,9 @@ function affectFoe(
     case 'Unlock':
     case 'XRay':
     case 'Haste':
+    case 'Quicken':
+    case 'Sharpen':
+    case 'Unbind':
     case 'Revive':
     case 'Boon':
     case 'Summon':

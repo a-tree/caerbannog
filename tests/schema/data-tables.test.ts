@@ -155,7 +155,8 @@ test('REQ-15: 最初に覚えている呪文と ABRIEL の扱い', () => {
 test('アイテムの ID が重複せず、参照先がある', () => {
   const ids = items.items.map((i) => i.id)
   expect(new Set(ids).size).toBe(ids.length)
-  const spellIds = spells.spells.map((s) => s.id)
+  // 品だけの効果（REQ-261〜263）は、T-07 になく、T-08 にだけある
+  const spellIds = [...spells.spells, ...effects.spells].map((s) => s.id)
   for (const { id, spell, breaks, looksLike } of items.items) {
     if (spell) expect(spellIds, id).toContain(spell)
     if (breaks) expect(ids, id).toContain(breaks.becomes)
@@ -491,7 +492,7 @@ test('REQ-258: 床の品は消耗品だけで、宝箱のどの段階にも1つ�
   }
 })
 
-test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #129, #9）', () => {
+test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #129, #9, #130）', () => {
   const rows = treasures.floorItems.map(({ id, kinds }) => {
     const shares = kinds.map(({ percent, items: group, quantity: { min, max } }) => {
       return `${percent}% ${min === max ? '' : `${min}-${max} `}${group.join('/')}`
@@ -499,8 +500,8 @@ test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #1
     return `${id}: ${shares.join(', ')}`
   })
   const cheap = 'katino-scroll/halito-scroll/badios-scroll/kalki-scroll'
-  const fair = 'manifo-scroll/basopic-scroll/sopic-potion'
-  const dear = 'morlis-scroll/kantios-scroll/lomilwa-scroll'
+  const fair = 'manifo-scroll/basopic-scroll/sopic-potion/quicken-potion'
+  const dear = 'morlis-scroll/kantios-scroll/lomilwa-scroll/sharpen-scroll'
   expect(rows).toEqual([
     `shallow: 35% 5-10 arrow, 10% 5-10 bolt, 15% 5-10 dart, 15% dios-potion, 15% latumofis-potion, 10% ${cheap}`,
     `middle: 20% 5-10 arrow, 10% 5-10 bolt, 10% 5-10 dart, 15% dios-potion, 10% latumofis-potion, 20% ${cheap}, 15% ${fair}`,
@@ -526,6 +527,22 @@ test('REQ-102: Issue #129 の巻物の、呪文・価格・在庫・宝箱の区
     ['浮遊の巻物', 5000, 0, 'superior'],
     ['緊急避難の巻物', 5000, 1, 'superior'],
     ['召喚の巻物', 8000, 0, 'rare'],
+  ])
+})
+
+test('REQ-261〜263: Issue #130 の品の、効果・価格・在庫・宝箱の区分は、人間が決めた値と同じ', () => {
+  const groupOf = (id: string) => treasures.itemGroups.filter((g) => g.items.includes(id)).map((g) => g.id)
+  const rows = ['quicken-potion', 'sharpen-scroll', 'unbind-scroll'].map((id) => {
+    const item = items.items.find((other) => other.id === id)
+    expect(item?.breaks).toEqual({ chance: 100, becomes: 'broken-item' })
+    expect(item?.classes.toSorted()).toEqual(CLASSES.toSorted())
+    const effect = effects.spells.find((other) => other.id === item?.spell)?.effect
+    return [item?.name, item?.price, item?.stock, ...groupOf(id), effect]
+  })
+  expect(rows).toEqual([
+    ['迅速の薬', 1500, 1, 'fine', { type: 'Quicken', initiative: -4, agility: 1 }],
+    ['武器強化の巻物', 2500, 0, 'superior', { type: 'Sharpen', hit: 2, damage: 4 }],
+    ['呪いを解く巻物', 5000, 1, 'superior', { type: 'Unbind' }],
   ])
 })
 
@@ -679,16 +696,18 @@ test('REQ-81: 透明なのは、正体の分からない霊の7体（Issue #65 �
   )
 })
 
-test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対応する', () => {
+test('T-08: ID が重複せず、T-07 にあるか品だけの効果で、対象と効果と長さが対応する', () => {
   const ids = effects.spells.map(({ id }) => id)
   expect(new Set(ids).size).toBe(ids.length)
-  expect(spells.spells.map(({ id }) => id)).toEqual(expect.arrayContaining(ids))
+  const learnable = spells.spells.map(({ id }) => id)
+  // T-07 にないものは、品だけの効果（REQ-261〜263）
+  expect(ids.filter((id) => !learnable.includes(id))).toEqual(['quicken', 'sharpen', 'unbind'])
   for (const { id, target, duration, effect, usableIn } of effects.spells) {
     if (effect.type === 'Lasting')
       expect(['ShortTurns', 'LongTurns', 'WholeExpedition'], id).toContain(duration)
     else
       expect(duration, id).toBe(
-        ['ArmorClass', 'Haste', 'Summon', 'Screen', 'Fizzle'].includes(effect.type)
+        ['ArmorClass', 'Haste', 'Quicken', 'Sharpen', 'Summon', 'Screen', 'Fizzle'].includes(effect.type)
           ? 'CombatOnly'
           : 'Instant',
       )
@@ -737,8 +756,14 @@ test('T-08: ID が重複せず、T-07 にあり、対象と効果と長さが対
       expect({ target, usableIn }, id).toEqual({ target: 'Party', usableIn: ['Combat'] })
       continue
     }
+    // 呪いを解くのは、キャンプで1人に（REQ-263）
+    if (effect.type === 'Unbind') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Ally', usableIn: ['Camp'] })
+      continue
+    }
     const isAid = ['Caster', 'Ally', 'Party'].includes(target)
-    if (['Heal', 'Lasting', 'Haste', 'Screen', 'Dissolve'].includes(effect.type)) expect(isAid, id).toBe(true)
+    if (['Heal', 'Lasting', 'Haste', 'Quicken', 'Sharpen', 'Screen', 'Dissolve'].includes(effect.type))
+      expect(isAid, id).toBe(true)
     else if (effect.type === 'ArmorClass') expect((effect.change ?? 0) < 0, id).toBe(isAid)
     else expect(isAid, id).toBe(false)
     // 敵にかける呪文は、キャンプでは使えない

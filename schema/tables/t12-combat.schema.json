@@ -30,6 +30,7 @@
         "memberSides",
         "agility",
         "swiftFrom",
+        "quickenedMin",
         "memberMin",
         "memberMax",
         "monsterMin",
@@ -94,7 +95,12 @@
         "swiftFrom": {
           "type": "integer",
           "minimum": 19,
-          "description": "素早さがこれ以上のボスは、誰よりも先に動く（REQ-248）"
+          "description": "素早さがこれ以上のボスは、行動を早めた者（quickenedMin）のほかの誰よりも先に動く（REQ-248）"
+        },
+        "quickenedMin": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "行動を早めた者の順番の最小（REQ-261）。memberMin の代わりに使う"
         }
       }
     },

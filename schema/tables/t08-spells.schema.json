@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Spells",
-  "description": "T-08 呪文の効果（REQ-92〜102）。系統とレベルは T-07。効果を作っていない呪文の行はない",
+  "description": "T-08 呪文の効果（REQ-92〜102）。系統とレベルは T-07。効果を作っていない呪文の行はない。T-07 にない行は、品（T-05）だけが起こす効果（REQ-261〜263）",
   "type": "object",
   "additionalProperties": false,
   "required": ["spells"],
@@ -239,6 +239,59 @@
                   "armorClass": {
                     "type": "integer",
                     "description": "AC の増減"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "この戦闘の間、行動の順番を早め、素早さを上げる。重ねると足し合わせる（REQ-261）",
+                "additionalProperties": false,
+                "required": ["type", "initiative", "agility"],
+                "properties": {
+                  "type": {
+                    "const": "Quicken"
+                  },
+                  "initiative": {
+                    "type": "integer",
+                    "maximum": -1,
+                    "description": "順番に足す値。小さいほど早い"
+                  },
+                  "agility": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "素早さの増分。T-01 の attributeMax は超えない"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "この戦闘の間、打撃を強める。重ねられない（REQ-262）",
+                "additionalProperties": false,
+                "required": ["type", "hit", "damage"],
+                "properties": {
+                  "type": {
+                    "const": "Sharpen"
+                  },
+                  "hit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "命中の増分"
+                  },
+                  "damage": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "1回当たるごとのダメージの増分"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "呪いで外せない装備を、選んで1つ外す（REQ-263）",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "Unbind"
                   }
                 }
               },

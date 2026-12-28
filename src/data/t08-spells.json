@@ -2823,6 +2823,79 @@
           "note": "表示する文"
         }
       ]
+    },
+    {
+      "id": "quicken",
+      "usableIn": ["Combat"],
+      "target": "Caster",
+      "field": null,
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "Quicken",
+        "initiative": -4,
+        "agility": 1
+      },
+      "summary": "戦闘の間、次のラウンドから、使った者の行動を早くする（重ねられる）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration", "effect"],
+          "kind": "new",
+          "note": "品だけの効果。2026-12-29 に人間が決めた（Issue #130）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "sharpen",
+      "usableIn": ["Combat"],
+      "target": "Ally",
+      "field": null,
+      "duration": "CombatOnly",
+      "effect": {
+        "type": "Sharpen",
+        "hit": 2,
+        "damage": 4
+      },
+      "summary": "戦闘の間、味方1人の打撃の命中を 2、ダメージを 4 増やす（重ねられない）",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration", "effect"],
+          "kind": "new",
+          "note": "品だけの効果。2026-12-29 に人間が決めた（Issue #130）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
+      "id": "unbind",
+      "usableIn": ["Camp"],
+      "target": "Ally",
+      "field": null,
+      "duration": "Instant",
+      "effect": {
+        "type": "Unbind"
+      },
+      "summary": "味方1人の、呪いで外せない装備を1つ外す",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration", "effect"],
+          "kind": "new",
+          "note": "品だけの効果。2026-12-28 に人間が決めた（Issue #130）。外し方は IHALON と同じ"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
     }
   ]
 }

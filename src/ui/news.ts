@@ -88,6 +88,9 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   MonstersClashed: true,
   MembersAcChanged: true,
   Hastened: true,
+  Quickened: true,
+  Sharpened: true,
+  SharpenedBefore: true,
   Healed: true,
   Cured: true,
   Revived: false,
@@ -520,6 +523,12 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     }
     case 'Hastened':
       return `${event.characters.map(nameOf).join('、')}の打撃が ${event.attacks} 回増えた`
+    case 'Quickened':
+      return `${nameOf(event.character)}の動きが速くなった`
+    case 'Sharpened':
+      return `${nameOf(event.character)}の打撃が強まった（命中 +${event.hit}、ダメージ +${event.damage}）`
+    case 'SharpenedBefore':
+      return `${nameOf(event.character)}は巻物を使うのをやめた。${nameOf(event.ally)}の打撃は、もう強まっている（巻物は減らない）`
     case 'Healed':
       return `${nameOf(event.character)}の HP が ${event.amount} 回復した`
     case 'Cured':

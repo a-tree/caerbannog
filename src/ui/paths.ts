@@ -12,6 +12,8 @@ export type MembersPlace =
       readonly target: number
       readonly item: number
     }
+  /** 呪いを解く巻物で、ally のどの装備を外すか */
+  | { readonly at: 'Unbind'; readonly target: number; readonly item: number; readonly ally: number }
 
 /** place までの画面。最後が place */
 export function membersPath(place: MembersPlace): readonly MembersPlace[] {
@@ -29,6 +31,8 @@ export function membersPath(place: MembersPlace): readonly MembersPlace[] {
     case 'UseTo':
     case 'ConfirmUse':
       return [...membersPath({ at: 'Item', target: place.target, item: place.item }), place]
+    case 'Unbind':
+      return [...membersPath({ at: 'UseOn', target: place.target, item: place.item }), place]
   }
 }
 

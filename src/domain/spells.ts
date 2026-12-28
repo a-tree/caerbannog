@@ -30,7 +30,7 @@ import {
 import { memberOf, withCharacters } from './equipment.ts'
 import type { Game, LinedGroup } from './game.ts'
 import { knownBy } from './magic.ts'
-import { changeMembersAc, hasten, withEffect } from './memberEffects.ts'
+import { changeMembersAc, hasten, isSharpened, quicken, sharpen, withEffect } from './memberEffects.ts'
 import { isDead, membersInOrder } from './party.ts'
 import { resistChance, spellResistChance } from './resistance.ts'
 import {
@@ -140,13 +140,18 @@ export function aimProblem(
   return scope === 'Ally' ? allyProblem(game, ally, effect) : null
 }
 
-type AllyProblem = 'NotInParty' | 'AllyDead' | 'NotRevivable'
+type AllyProblem = 'NotInParty' | 'AllyDead' | 'NotRevivable' | 'AlreadySharpened'
 /** 呪文をかける仲間に選べない理由。蘇生は、効く状態の者だけを選べる */
-function allyProblem(game: Game, ally: number | undefined, effect: SpellRow['effect']): AllyProblem | null {
+export function allyProblem(
+  game: Game,
+  ally: number | undefined,
+  effect: SpellRow['effect'],
+): AllyProblem | null {
   const chosen = ally === undefined ? undefined : memberOf(game, ally)
   if (!chosen) return 'NotInParty'
   if (effect.type === 'Revive') return canRevive(chosen, effect) ? null : 'NotRevivable'
-  return isDead(chosen) ? 'AllyDead' : null
+  if (isDead(chosen)) return 'AllyDead'
+  return effect.type === 'Sharpen' && isSharpened(game, chosen.id) ? 'AlreadySharpened' : null
 }
 
 const groupAt = (game: Game, { monsterParty, group }: Target): FoeGroupView | undefined =>
@@ -192,6 +197,14 @@ export interface Relocating {
 /** 呪文を唱えたか、品を使った結果 */
 export type Released = Accepted | Relocating
 
+/** 敵がいなくなっていれば、起こさない効果 */
+const NEEDS_FOES: ReadonlySet<SpellRow['effect']['type']> = new Set([
+  'Relocate',
+  'Summon',
+  'Quicken',
+  'Sharpen',
+])
+
 /** 戦闘で、呪文の効果を及ぼす。品を使ったとき（itemUse.ts）と共通。相手がいなくなっていれば、行動せず、MP も品も使わない（REQ-91） */
 export function release(
   game: Game,
@@ -202,11 +215,16 @@ export function release(
   pay: () => Payment,
   context: Context,
 ): Released {
-  // もう勝っているので、抜けずに報酬を得る。召喚もしない
+  // もう勝っているので、抜けずに報酬を得る。召喚もせず、この戦闘だけの品も使わない
   const isOver = engaged(game).length === 0
-  if (isOver && (row.effect.type === 'Relocate' || row.effect.type === 'Summon')) return accept(game)
-  if (row.target === 'Ally' && allyProblem(game, aim.ally, row.effect))
-    return accept(game, [{ type: 'AllyGone', character: id }])
+  if (isOver && NEEDS_FOES.has(row.effect.type)) return accept(game)
+  if (row.target === 'Ally') {
+    const problem = allyProblem(game, aim.ally, row.effect)
+    // 同じラウンドに、先の者が強めた
+    if (problem === 'AlreadySharpened' && aim.ally !== undefined)
+      return accept(game, [{ type: 'SharpenedBefore', character: id, ally: aim.ally }])
+    if (problem) return accept(game, [{ type: 'AllyGone', character: id }])
+  }
   // 同じラウンドに、先に呼び出された
   if (row.effect.type === 'Summon' && summonProblem(game))
     return accept(game, [{ type: 'GateClosed', character: id }])
@@ -292,6 +310,8 @@ export function aidMembers(
   const members = membersInOrder(game).filter(({ id }) => target === 'Party' || id === chosen)
   if (effect.type === 'ArmorClass') return changeMembersAc(game, members, spell, effect.change)
   if (effect.type === 'Haste') return hasten(game, members, spell, effect, context.tables)
+  if (effect.type === 'Quicken') return quicken(game, members, spell, effect)
+  if (effect.type === 'Sharpen') return sharpen(game, members, spell, effect)
   if (effect.type === 'Lasting') {
     if (duration === 'Instant' || duration === 'CombatOnly') throw new Error(`${spell} の長さが合わない`)
     const { shortTurns, longTurns } = rules.duration

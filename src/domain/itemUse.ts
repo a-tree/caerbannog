@@ -1,3 +1,4 @@
+import { unbind, unbindProblem } from './boons.ts'
 import type { Direction } from './cells.ts'
 import { campDestination } from './destination.ts'
 import { definitionOf, fitsClass, isCursedFor, memberOf, withCharacters } from './equipment.ts'
@@ -38,6 +39,8 @@ export interface UseItemCommand {
   readonly character: number
   readonly item: number
   readonly ally?: number
+  /** 呪いを解く巻物でだけ要る。ally の、外す品の番号（REQ-263） */
+  readonly bound?: number
   /** 行き先を選ぶ品でだけ要る。街では使えない */
   readonly destination?: WarpTarget
 }
@@ -110,7 +113,7 @@ export function useItem(
   place: 'Camp' | 'Town',
   context: Context,
 ): Released | Rejected {
-  const { character, item, ally } = command
+  const { character, item, ally, bound } = command
   const { tables } = context
   const member = memberOf(game, character)
   if (!member) return reject('NotInParty')
@@ -120,10 +123,20 @@ export function useItem(
   const row = spellIn(member, item, tables)
   const unfit = row ? aimProblem(game, row, command) : null
   if (unfit) return reject(unfit)
+  const isUnbinding = row?.effect.type === 'Unbind'
+  const wearer = ally === undefined ? undefined : memberOf(game, ally)
+  const useless = isUnbinding && wearer ? unbindProblem(wearer, bound) : null
+  if (useless) return reject(useless)
   const { invoke } = heldBy(member, item, tables).definition
   const worn = wearOut(game, member, item, context)
   if (row?.effect.type === 'Relocate')
     return { type: 'Relocating', paid: worn, to: campDestination(row.effect, command.destination) }
+  // 使った者自身の品を外すこともあるので、巻物が壊れた後の値を使う
+  const freed = isUnbinding && ally !== undefined ? memberOf(worn.game, ally) : undefined
+  if (freed && bound !== undefined) {
+    const loosened = unbind(worn.game, freed, bound, tables)
+    return accept(loosened.game, [...worn.events, ...loosened.events])
+  }
   const result = row
     ? aidMembers(worn.game, row, { chosen: ally, casterLevel: member.level }, context)
     : invoke
