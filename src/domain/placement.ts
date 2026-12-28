@@ -3,7 +3,7 @@ import type { Dungeon, Elevator, Floor, Position, Scenario } from '../generated/
 import { itemAt } from './arrays.ts'
 import { placesOf, positionIn, type Board, type Place } from './board.ts'
 import { MARK } from './cells.ts'
-import type { Connections } from './connection.ts'
+import { trapChance, type Connections } from './connection.ts'
 import type { Dice } from './dice.ts'
 import { missingElements } from './elements.ts'
 import type { DeepReadonly } from './game.ts'
@@ -189,6 +189,7 @@ function setTraps(floors: readonly Floor[], { layouts, board, rules, tables, dic
   const { maxTraps, depthPerTrap } = rules.placement
   const kinds = tables.traps.floorTraps.filter(({ effect }) => effect !== 'Fall')
   for (const { depth, traps } of floors) {
+    if (!dice.chance({ kind: 'FloorHasTraps' }, trapChance(depth, rules))) continue
     const places = placesOf(layouts).filter((place) => place.depth === depth)
     const count = dice.roll({ kind: 'TrapCount' }, 0, maxTraps + Math.floor(depth / depthPerTrap))
     for (let i = 0; i < count; i++) {

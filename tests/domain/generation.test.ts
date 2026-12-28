@@ -27,6 +27,7 @@ describe('INV-08〜10、INV-24、REQ-27、29、33、123、124、155〜157: ど�
         layout: { splitPercent: 100 },
         connection: { pitfallPercent: 100, maxElevators: 2 },
         placement: { townWarpPercent: 100 },
+        trap: { percentPerDepth: 100 },
       },
     ],
   ])('合否判定に合格し、不変条件の違反がない（%s）', async (_, changes) => {

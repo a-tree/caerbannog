@@ -58,7 +58,7 @@ export function connectFloors(
   // 狭いまとまりにも必ず置けるよう、置く場所の決まっている階段を先に置く
   const { entrance, stairs } = placeStairs(layouts, rules.connection, board, dice)
   const elevators = placeElevators(layouts.length, rules.connection, board, dice)
-  const pitfalls = digPitfalls(layouts.length, rules.connection, board, dice)
+  const pitfalls = digPitfalls(layouts.length, rules, board, dice)
   return {
     entrance,
     floors: layouts.map((_, i) => ({ stairs: itemAt(stairs, i), pitfalls: itemAt(pitfalls, i) })),
@@ -113,12 +113,17 @@ function placeElevators(floorCount: number, rules: ConnectionRules, board: Board
   })
 }
 
+/** 浅い階では、床の罠を減らす。この確率で外れた階には置かない。落とし穴と、そのほかの罠（placement.ts）を、別々に抽選する */
+export const trapChance = (depth: number, { trap }: DeepReadonly<Rules>): number =>
+  Math.min(1, (depth * trap.percentPerDepth) / 100)
+
 /** 階ごとの落とし穴 */
-function digPitfalls(floorCount: number, rules: ConnectionRules, board: Board, dice: Dice): Pitfall[][] {
+function digPitfalls(floorCount: number, rules: DeepReadonly<Rules>, board: Board, dice: Dice): Pitfall[][] {
   const depths = Array.from({ length: floorCount }, (_, i) => i + 1)
   // 落ちる先が別の落とし穴にならないよう、先に全ての穴の位置を決める
   const pits = depths.map((depth) =>
-    depth < floorCount && dice.chance({ kind: 'Pitfall' }, rules.pitfallPercent / 100)
+    depth < floorCount &&
+    dice.chance({ kind: 'Pitfall' }, trapChance(depth, rules) * (rules.connection.pitfallPercent / 100))
       ? board.tryBlock('Pitfall', depth)
       : undefined,
   )

@@ -237,7 +237,7 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100,
-          "description": "最下階を除く各階に、落とし穴を1つ置く確率"
+          "description": "最下階を除く各階に、落とし穴を1つ置く確率。浅い階では、trap.percentPerDepth の分だけ下がる"
         }
       }
     },
@@ -265,7 +265,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100,
-          "description": "地下1階の、落とし穴のほかの床の罠の最多。0 からこの数までのどれかになる"
+          "description": "地下1階の、落とし穴のほかの床の罠の最多。0 からこの数までのどれかになる。浅い階では、trap.percentPerDepth の確率で外れると置かない"
         },
         "depthPerTrap": {
           "type": "integer",
@@ -442,8 +442,14 @@
       "type": "object",
       "description": "罠（T-10）",
       "additionalProperties": false,
-      "required": ["depthPerDie", "alarmDistance"],
+      "required": ["percentPerDepth", "depthPerDie", "alarmDistance"],
       "properties": {
+        "percentPerDepth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "床の罠を置くかの確率。階の深さに掛け、100% を上限とする。落とし穴と、そのほかの罠の、それぞれに効く"
+        },
         "depthPerDie": {
           "type": "integer",
           "minimum": 1,

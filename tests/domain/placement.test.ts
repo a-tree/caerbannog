@@ -12,6 +12,7 @@ import {
   placesOf,
   simple,
   townWarpsOf,
+  trapsEverywhere,
   walkable,
   type Changes,
 } from './generated.ts'
@@ -234,6 +235,23 @@ describe('落とし穴のほかの床の罠', () => {
     }
     expect(count).toBeGreaterThan(50)
   })
+  test('浅い階ほど、置かない階が多い。4階からは減らさない（Issue #139）', () => {
+    const always = { placement: { maxTraps: 1, depthPerTrap: 100 } }
+    const rateIn = (changes: Changes) => {
+      const all = trapsOf(passed(chain, { ...always, ...changes }))
+      return (depth: number) => {
+        const floors = all.filter((floor) => floor.depth === depth)
+        return floors.filter(({ traps }) => traps.length > 0).length / floors.length
+      }
+    }
+    // 0個か1個を等しく選ぶので、減らさなければ半分の階に置く
+    const reduced = rateIn({ trap: { percentPerDepth: 25 } })
+    expect(reduced(1)).toBeCloseTo(0.125, 1)
+    expect(reduced(2)).toBeCloseTo(0.25, 1)
+    expect(reduced(4)).toBeCloseTo(0.5, 1)
+    expect(rateIn(trapsEverywhere)(1)).toBeCloseTo(0.5, 1)
+    expect(rateIn({ trap: { percentPerDepth: 0 } })(4)).toBe(0)
+  })
   test('最多を 0 にすれば、置かない', () => {
     const none = passed(chain, { placement: { maxTraps: 0, depthPerTrap: 100 } }, 20)
     expect(trapsOf(none).flatMap(({ traps }) => traps)).toEqual([])
@@ -242,7 +260,7 @@ describe('落とし穴のほかの床の罠', () => {
 
 describe('落とし穴', () => {
   const pitsIn = (scenario: Scenario) => {
-    const all = passed(scenario, { connection: { pitfallPercent: 100 } }, 100)
+    const all = passed(scenario, { connection: { pitfallPercent: 100 }, ...trapsEverywhere }, 100)
     const between = all.flatMap(({ floors }) =>
       floors.slice(0, -1).map(({ traps }) => traps.filter(({ dropsTo }) => dropsTo).length),
     )
