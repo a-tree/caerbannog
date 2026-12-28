@@ -6,6 +6,7 @@ import {
   aimItems,
   allyItems,
   summonedLabel,
+  combatItems,
   combatSpellItems,
   commanders,
   foeGroups,
@@ -240,6 +241,14 @@ test('REQ-100, 216: 召喚したモンスターを示し、残っているうち
     combatSpellItems(state, caster, 'Mage/5', tables).map(({ id, disabled }) => [id, disabled === undefined])
   expect(Object.fromEntries(choices(game))).toEqual({ madalto: true, socordi: true })
   expect(Object.fromEntries(choices(allied))).toEqual({ madalto: true, socordi: false })
+  const item = (id: number, definitionId: string) => ({
+    ...{ item: { id, definitionId, quantity: 1, curseKnown: false }, equipped: false },
+  })
+  const user = { ...caster, inventory: [item(2001, 'socordi-scroll'), item(2002, 'kalki-scroll')] }
+  const usable = (state: Game) =>
+    combatItems(state, user, tables).map(({ disabled }) => disabled === undefined)
+  expect(usable(game)).toEqual([true, true])
+  expect(usable(allied)).toEqual([false, true])
 })
 
 test('REQ-233, 234: MAHAMAN だけが願いを選ばせる。レベル1なら、願いの呪文を選べない', () => {

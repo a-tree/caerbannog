@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Treasures",
-  "description": "T-13 宝箱の中身と罠（REQ-61, 121）",
+  "description": "T-13 宝箱の中身と罠、床の品（REQ-61, 121, 258）",
   "type": "object",
   "additionalProperties": false,
-  "required": ["chests", "trapKinds", "itemGroups"],
+  "required": ["chests", "trapKinds", "itemGroups", "floorItems"],
   "properties": {
     "chests": {
       "type": "array",
@@ -28,6 +28,14 @@
       "description": "品の抽選の区分",
       "items": {
         "$ref": "#/$defs/ItemGroup"
+      }
+    },
+    "floorItems": {
+      "type": "array",
+      "minItems": 1,
+      "description": "階の床に置く品。浅い階で使うものから順に並べる",
+      "items": {
+        "$ref": "#/$defs/FloorItems"
       }
     }
   },
@@ -158,6 +166,79 @@
         },
         "sources": {
           "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "FloorItems": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tiers", "kinds", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "maxLength": 64
+        },
+        "tiers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "この行を使う、宝箱の段階（chests）の ID。どの段階も、ちょうど1つの行に入れる",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 64
+          }
+        },
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "description": "この中から、percent の割合で1つ選ぶ。合計は 100",
+          "items": {
+            "$ref": "#/$defs/FloorItemKind"
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
+    "FloorItemKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["percent", "items", "quantity"],
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "T-05 の ID。同じ確率で1つ選ぶ。消耗品だけ",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 64
+          }
+        },
+        "quantity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "description": "1つの束の数。この範囲から同じ確率で選ぶ",
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         }
       }
     },

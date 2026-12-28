@@ -753,6 +753,13 @@ describe('REQ-89: 報酬（Issue #74 の決定）', () => {
       '別の宝箱',
       ({ floor }) => floor.chests.push({ x: 4, y: 2, trap: null, opened: true, gold: 0, items: [] }),
     ],
+    [
+      '床の品',
+      ({ floor }) => {
+        const item = { id: 1900, definitionId: 'arrow', quantity: 5, curseKnown: false }
+        floor.items.push({ x: 4, y: 2, item })
+      },
+    ],
     ['目印', ({ dungeon }) => dungeon.markers.push({ depth: 1, x: 4, y: 2 })],
     ['目的の場所', ({ dungeon }) => (dungeon.goalAt = { depth: 1, x: 4, y: 2 })],
   ])('REQ-176: %sのあるマスなら、歩いて最も近い、何もないマスに置く', (_, edit) => {

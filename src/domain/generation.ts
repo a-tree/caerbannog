@@ -2,6 +2,7 @@ import type { Rules } from '../generated/rules.ts'
 import type { Dungeon, Scenario } from '../generated/save-data.ts'
 import { createBoard } from './board.ts'
 import { connectFloors } from './connection.ts'
+import { placeFloorItems } from './floorItems.ts'
 import type { DeepReadonly } from './game.ts'
 import { judgeDungeon } from './judgement.ts'
 import { layFloor } from './layout.ts'
@@ -15,10 +16,14 @@ import { placeChests } from './treasure.ts'
 
 type Context = Omit<DungeonContext, 'nextId'>
 
-/** シナリオの今の状態に合う形状を作る（REQ-26, 27, 33）。宝箱とモンスターは、合格した形状に最後に置く */
+/** シナリオの今の状態に合う形状を作る（REQ-26, 27, 33）。宝箱、モンスター、床の品は、合格した形状に最後に置く */
 export function createDungeon(scenario: DeepReadonly<Scenario>, context: DungeonContext): Dungeon {
   const furnished = placeChests(createShape(scenario, context), context)
-  return placeMonsters(furnished, scenario, { ...context, nextId: nextIdAfter(furnished, context.nextId) })
+  const inhabited = placeMonsters(furnished, scenario, {
+    ...context,
+    nextId: nextIdAfter(furnished, context.nextId),
+  })
+  return placeFloorItems(inhabited, { ...context, nextId: nextIdAfter(inhabited, context.nextId) })
 }
 
 function createShape(scenario: DeepReadonly<Scenario>, context: Context): Dungeon {

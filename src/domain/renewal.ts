@@ -15,8 +15,9 @@ export function renewDungeon(
 
 /** 作った形状の中の品とモンスターが使った番号の、次の番号 */
 export function nextIdAfter({ floors }: DungeonView, nextId: number): number {
-  const used = floors.flatMap(({ chests, monsters }) => [
-    ...chests.flatMap(({ items }) => items.map(({ id }) => id)),
+  const used = floors.flatMap(({ chests, items, monsters }) => [
+    ...chests.flatMap((chest) => chest.items.map(({ id }) => id)),
+    ...items.map(({ item }) => item.id),
     ...monsters.map(({ id }) => id),
   ])
   return Math.max(nextId, ...used.map((id) => id + 1))

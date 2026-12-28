@@ -393,7 +393,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'Summoned':
       return `${event.count}体の${rowOf(tables.monsters.monsters, event.monsterId).name}が現れ、味方についた！ 次のラウンドから戦う`
     case 'GateClosed':
-      return `${nameOf(event.character)}は呼び出すのをやめた。もう味方のモンスターが来ている（MP は減らない）`
+      return `${nameOf(event.character)}は呼び出すのをやめた。もう味方のモンスターが来ている（MP も品も減らない）`
     case 'SummonedFell':
       return `${summonedName(event.monsterId)}は全滅した`
     case 'SummonedLeft':

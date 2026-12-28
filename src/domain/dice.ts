@@ -81,6 +81,10 @@ export type Question =
         | 'ChestHasItem'
         | 'ChestItem'
     }
+  // 床の品の配置。FloorItemKind は品の種類（割合の合計 100）、FloorItem はその中の品
+  | {
+      readonly kind: 'FloorItemCount' | 'FloorItemCell' | 'FloorItemKind' | 'FloorItem' | 'FloorItemQuantity'
+    }
   // 文字ごとの編成（T-09）。EncounterTier は、先頭の選び方の行を上から順に、選ぶかどうか
   | { readonly kind: 'EncounterTier' | 'EncounterLead' | 'Companion' | 'StrongOrder' | 'LetterOrder' }
   // モンスターの配置。StrongWanderer は、強い徘徊者を置くか。MonsterHp はダイス1個ごと

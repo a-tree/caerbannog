@@ -1514,7 +1514,7 @@ module spec {
   // [INV-11][REQ-26] 街に戻る直前と、作り直した後の比較。進行状態だけは GoalMet → Completed がある
   invariant inv11 = cameToTown implies
     { ...hist.before.scenario, status: game.scenario.status } == game.scenario
-  // [REQ-121][REQ-122][REQ-155] 作り直した形状
+  // [REQ-121][REQ-122][REQ-155] 作り直した形状。itemOnFloor は撃って落ちた弾だけを表し、形状と一緒に置く床の品（REQ-258）は扱わない
   invariant req155 = cameToTown implies and {
     game.dungeon.hasKeyItem == (keyItemsOwned(game.scenario) == Set()),
     game.dungeon.hasEventA == (game.scenario.occurredEvents == Set()),

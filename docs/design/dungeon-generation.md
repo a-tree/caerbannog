@@ -119,6 +119,17 @@ flowchart TD
 - 宝箱は通り抜けられるので、通り道をふさがず、合否に影響しない
 - 品の番号は `nextId` から採る。形状を作った後、モンスターの分と合わせて、使った分だけ進める（[renewal.ts](../../src/domain/renewal.ts)）
 
+### 床の品の配置
+
+実装は [floorItems.ts](../../src/domain/floorItems.ts)、種類の割合は [T-13](../../src/data/t13-treasures.json) の `floorItems`、個数は `rules.json` の `placement.maxFloorItems`。モンスターまで置いた形状に、最後に1回だけ行う（REQ-258）。
+
+1. 階ごとに、0 から最多までの一様な抽選で個数を決める
+2. 宝箱と同じ、ほかに何もない部屋の床から、同じ確率でマスを選ぶ。モンスターのいるマスも避ける。なければ置かない
+3. 階の宝箱の段階（T-13 の `chests`）が入る行を選び、割合で種類を、その中から同じ確率で品を選ぶ
+4. 弾は、束の本数を決める。ほかの品は1つ
+
+- 番号の付け方は、宝箱の品と同じ
+
 ### 編成と文字
 
 実装は [encounters.ts](../../src/domain/encounters.ts)、表は [T-09](../../src/data/t09-monsters.json)、種類の数は `rules.json` の `monster.formations` と `strongWanderer.formations`。シナリオを作るときに1回だけ行い、形状を作り直しても変えない（INV-11, 13）。

@@ -161,7 +161,7 @@ describe('T-13: 罠と中身の抽選', () => {
   })
 })
 
-test('INV-04, REQ-26, 121: シナリオを始めても街に戻っても、宝箱の品とモンスターに新しい番号を付け、その分だけ番号を進める', async () => {
+test('INV-04, REQ-26, 121, 122, 258: シナリオを始めても街に戻っても、宝箱と床の品とモンスターに新しい番号を付け、その分だけ番号を進める', async () => {
   let count = 0
   const check = (after: Game, firstId: number) => {
     expect(findViolations(after, { rules, tables })).toEqual([])
@@ -169,6 +169,7 @@ test('INV-04, REQ-26, 121: シナリオを始めても街に戻っても、宝�
     const ids = [
       ...floors.flatMap(({ chests }) => chests.flatMap(({ items }) => items.map(({ id }) => id))),
       ...floors.flatMap(({ monsters }) => monsters.map(({ id }) => id)),
+      ...floors.flatMap(({ items }) => items.map(({ item }) => item.id)),
     ]
     expect(ids).toEqual(ids.map((_, i) => firstId + i))
     expect(after.nextId).toBe(firstId + ids.length)
