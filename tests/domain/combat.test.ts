@@ -305,6 +305,32 @@ describe('REQ-83, 195: 武器の射程', () => {
     expect(front.chance - back.chance).toBeCloseTo(2 / 20)
     expect([front.damage, back.damage]).toEqual([[2], [1]])
   })
+  test('REQ-259: 列は、ラウンドの初めの並びで決まる。途中で前列に繰り上がっても、投げたことになる', () => {
+    const start = fighting(
+      { groups: [group(30, 'Ok')] },
+      (parts) => {
+        Object.assign(parts.first, { hp: 1 })
+        addMember(parts, 2)
+        addMember(parts, 3)
+        addMember(parts, 4, { class: 'Mage', ...carrying('dart') })
+      },
+      [],
+      4,
+    )
+    const { events } = perform(start, round(strike(4), ...others(4)), {
+      ...{ MemberInitiative: [9], MemberHits: [true], MemberDamage: [2] },
+      ...{
+        MonsterTarget: [0],
+        MonsterInitiative: [2],
+        MonsterHits: [true],
+        MonsterDamage: [4],
+        ...unseen(3),
+      },
+    })
+    expect(typesOf(events)).toEqual(['MonsterAttacked', 'Died', 'MemberAttacked'])
+    // 2 の 50%
+    expect(events.at(-1)).toMatchObject({ character: 4, damage: 1 })
+  })
   /** 1つ目の組は groups、2つ目の組は1グループ。どちらも参加していて、最初のラウンドは動かない */
   const twoParties = (...groups: MonsterParty['groups']) => {
     const met = fighting(

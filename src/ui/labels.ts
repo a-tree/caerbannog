@@ -1,3 +1,4 @@
+import type { Missile } from '../domain/shooting.ts'
 import { armorClass, itemName, definitionOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
@@ -63,7 +64,14 @@ export function summaryOf(c: Member, tables: Tables): string {
   return `${titledName(c)}  ${race} ${ALIGNMENTS[c.alignment]} ${className}  Lv${c.level}  AC ${armorClass(c, tables)}  HP ${c.hp}/${c.maxHp}  ${STATUSES[c.status]}`
 }
 
-const THROWING = { Spent: ' 投げられる', Returns: ' 投げても戻る' }
+/** 撃つ弾か投げる武器の、名前と数、射程、投げるとどうなるか（REQ-63, 260） */
+export function missileLabel({ item, range, thrown, returns }: Missile, tables: Tables): string {
+  const count = item.quantity > 1 ? ` × ${item.quantity}` : ''
+  const fate = !thrown ? '撃つ' : returns ? '投げる。手元に戻る' : '投げる。手元を離れる'
+  return `${itemName(item, tables)}${count} を${fate}。射程 ${range} マス`
+}
+
+const THROWING = { Spent: ' 投げられる（投げると手元を離れる）', Returns: ' 投げても戻る' }
 /** 武器の射程（前から数えて、いくつ目のグループまで届くか）と、要る弾（REQ-195）と、投げられるか（REQ-63, 260）。武器でなければ undefined */
 export function rangeLabel(
   { range, ammo, throwing }: Tables['items']['items'][number],

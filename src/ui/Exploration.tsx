@@ -4,6 +4,7 @@ import { elevatorsAt, placeOf, type Direction } from '../domain/cells.ts'
 import { chestHere, isTrapKnown } from '../domain/chest.ts'
 import { trapToward, type TrapTarget } from '../domain/disarm.ts'
 import { itemName } from '../domain/equipment.ts'
+import { missileLabel } from './labels.ts'
 import type { Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
@@ -250,6 +251,8 @@ export function Exploration(props: Props) {
 
   const caster = game.roster.find(({ id }) => id === spellChoice?.caster)
   const user = game.roster.find(({ id }) => id === itemChoice?.user)
+  const archer = game.roster.find(({ id }) => id === shooter)
+  const missile = archer && session.missileOf(archer)
   const held = user?.inventory.find(({ item }) => item.id === itemChoice?.item)?.item
   const underfoot = thingsAt(game, tables, position).flatMap((symbol) => symbolText(symbol) ?? [])
   return (
@@ -287,7 +290,7 @@ export function Exploration(props: Props) {
               />
             ) : isChoosingShooter ? (
               <ShooterMenu
-                {...{ game, session, say: sayOnce }}
+                {...{ game, session, tables, say: sayOnce }}
                 last={shooter}
                 onChoose={(character) => {
                   setChoosingShooter(false)
@@ -356,7 +359,9 @@ export function Exploration(props: Props) {
       <PartyStatus {...{ game, session, tables }} />
       <Log lines={log} />
       <p className="prompt" aria-live="polite">
-        {pending === 't' && `${game.roster.find(({ id }) => id === shooter)?.name ?? ''}: `}
+        {pending === 't' && archer
+          ? `${archer.name}（${missile ? missileLabel(missile, tables) : ''}）: `
+          : ''}
         {pending === 'z' && caster && spellChoice
           ? `${caster.name}の ${rowOf(tables.spellLearning.spells, spellChoice.spell).name}（射程 ${session.spellRange(caster)} マス）: `
           : ''}
@@ -534,12 +539,14 @@ function DisarmMenu({
 /** 撃つか投げる者（REQ-63）。選んだら、続けて方向を待つ */
 function ShooterMenu({
   game,
+  tables,
   session,
   say,
   last,
   onChoose,
   onLeave,
 }: Omit<MenuProps, 'onCommand'> & {
+  readonly tables: Tables
   /** 初めに合わせておく者 */
   readonly last: number | null
   readonly onChoose: (character: number) => void
@@ -549,7 +556,7 @@ function ShooterMenu({
     <Menu
       initial={last === null ? undefined : String(last)}
       title="誰が撃つか、投げますか？"
-      items={shooterItems(game, session.check)}
+      items={shooterItems(game, session.check, session.missileOf, tables)}
       onChoose={(id) => {
         onChoose(Number(id))
       }}

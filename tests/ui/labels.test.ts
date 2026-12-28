@@ -47,7 +47,7 @@ test('REQ-195: 武器の射程を、前列と後列に分けて示す', () => {
   expect(textOf('long-sword')).toBe('射程 前列2 後列×')
   expect(textOf('pike')).toBe('射程 前列3 後列2')
   expect(textOf('heavy-crossbow')).toBe('射程 前列4 後列4 要 太矢')
-  expect(textOf('dagger')).toBe('射程 前列4 後列4 投げられる')
+  expect(textOf('dagger')).toBe('射程 前列4 後列4 投げられる（投げると手元を離れる）')
   expect(textOf('shuriken')).toBe('射程 前列4 後列4 投げても戻る')
   expect(textOf('robes')).toBeUndefined()
 })

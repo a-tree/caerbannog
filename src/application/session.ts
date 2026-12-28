@@ -1,4 +1,5 @@
 import { spellRange } from '../domain/fieldSpells.ts'
+import { missileOf, type Missile } from '../domain/shooting.ts'
 import { isFading } from '../domain/spells.ts'
 import { createDice } from '../domain/dice.ts'
 import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
@@ -66,6 +67,8 @@ export interface Session {
   readonly check: (command: Command) => Reason | null
   /** 移動画面で唱える呪文と、使う品の、届くマスの数（REQ-71） */
   readonly spellRange: (caster: { readonly level: number }) => number
+  /** 装備している武器で、撃つか投げるもの。なければ undefined（REQ-63） */
+  readonly missileOf: (member: Game['roster'][number]) => Missile | undefined
   /** 続く効果が、もうすぐ切れるか（REQ-94） */
   readonly isFading: (effect: { readonly remainingTurns: number | null }) => boolean
   readonly newGame: (options: { readonly confirmed: boolean }) => SessionResult
@@ -128,6 +131,10 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       }
     },
     spellRange: (caster) => spellRange(caster, data.rules),
+    missileOf: (member) => {
+      const missile = missileOf(member, data)
+      return typeof missile === 'string' ? undefined : missile
+    },
     isFading: (effect) => isFading(effect, data.rules),
     check: (command) => {
       if (loading) return 'Busy'

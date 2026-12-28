@@ -181,6 +181,8 @@ export type GameEvent =
       readonly thrown: string | null
       readonly seen: boolean
     }
+  /** 投げた武器が最後の1つで、素手になった */
+  | { readonly type: 'WeaponSpent'; readonly character: number; readonly definitionId: string }
   // 戦闘。1ラウンドの中では、起きた順に並ぶ
   | { readonly type: 'CombatStarted'; readonly surprised: boolean }
   /** 全員の行動が終わった。続けて、毒や、時間で解けた効果など、ラウンドの終わりに起きたことが並ぶ */

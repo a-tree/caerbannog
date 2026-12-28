@@ -3,11 +3,19 @@ import { landBlows } from './blows.ts'
 import { isSameCell, placeOf, withFloor, type Cell, type Direction } from './cells.ts'
 import { changeParties, dropMasopic, shareXp, withHp } from './engagement.ts'
 import { definitionOf, memberOf, spendOne, withCharacters } from './equipment.ts'
-import type { Game } from './game.ts'
-import { attackOf, memberHitChance } from './melee.ts'
+import type { DeepReadonly, Game } from './game.ts'
+import { attackOf, memberHitChance, type MemberAttack } from './melee.ts'
 import { changeMonsters, wake } from './pursuit.ts'
 import { chase, fly, hasNoticed, settleParties, survivorsOf } from './ranged.ts'
-import { accept, reject, type Accepted, type Context, type Foe, type Rejected } from './result.ts'
+import {
+  accept,
+  reject,
+  type Accepted,
+  type Context,
+  type Foe,
+  type GameEvent,
+  type Rejected,
+} from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
 import { seesInvisible, visibleMonsters } from './vision.ts'
 
@@ -20,40 +28,69 @@ export interface ShootCommand {
   readonly direction: Direction
 }
 
+/** 撃つ弾か、投げる武器 */
+export interface Missile {
+  /** 減る品。投げるなら、装備している武器 */
+  readonly item: DeepReadonly<Item>
+  readonly thrown: boolean
+  /** 投げても手元に戻るか（REQ-260） */
+  readonly returns: boolean
+  /** 届くマスの数 */
+  readonly range: number
+  readonly hit: number
+  readonly multiplier: number
+  readonly attack: MemberAttack
+}
+
+/** 装備している武器で、撃つか投げるもの。なければ、その理由 */
+export function missileOf(
+  member: Game['roster'][number],
+  { rules, tables }: Pick<Context, 'rules' | 'tables'>,
+): Missile | 'NoLauncher' | 'NoAmmo' {
+  const attack = attackOf(member, tables)
+  const { ammo, hit, thrown } = attack
+  if (ammo !== null) {
+    const loaded = member.inventory.find(({ item }) => item.definitionId === ammo)
+    if (!loaded) return 'NoAmmo'
+    const { shooting: range } = rules.range
+    return { item: loaded.item, thrown: false, returns: false, range, hit, multiplier: 1, attack }
+  }
+  const held = member.inventory.find(
+    ({ item, equipped }) => equipped && definitionOf(item.definitionId, tables).slot === 'Weapon',
+  )
+  if (!thrown || !held) return 'NoLauncher'
+  return { item: held.item, thrown: true, range: rules.range.throwing, ...thrown, attack }
+}
+
 /** 弾を1つ撃つか、武器を1つ投げる（REQ-63, 69, 70, 72, 259, 260）。turn は呼ぶ側が進める */
 export function shoot(
   game: Game,
   { character, direction }: ShootCommand,
   context: Context,
 ): Accepted | Rejected {
-  const { dice, rules, tables } = context
+  const { dice, tables } = context
   const member = memberOf(game, character)
   if (!member) return reject('NotInParty')
   if (member.status !== 'Ok') return reject('NotOk')
-  const attack = attackOf(member, tables)
-  const { ammo, thrown } = attack
-  if (ammo === null && !thrown) return reject('NoLauncher')
-  const loaded = member.inventory.find(({ item, equipped }) =>
-    ammo === null
-      ? equipped && definitionOf(item.definitionId, tables).slot === 'Weapon'
-      : item.definitionId === ammo,
-  )
-  if (!loaded) return reject('NoAmmo')
-  const { definitionId } = loaded.item
-  const returns = thrown?.returns ?? false
-  const drop = (after: Game, cell: Cell) => (returns ? after : dropOne(after, cell, definitionId, tables))
-  const missile = thrown ? definitionId : null
+  const missile = missileOf(member, context)
+  if (typeof missile === 'string') return reject(missile)
+  const { definitionId } = missile.item
+  const drop = (after: Game, cell: Cell) =>
+    missile.returns ? after : dropOne(after, cell, definitionId, tables)
+  const thrown = missile.thrown ? definitionId : null
+  // 投げる武器がなくなると、素手になる
+  const spent: GameEvent[] =
+    missile.thrown && !missile.returns && missile.item.quantity === 1
+      ? [{ type: 'WeaponSpent', character, definitionId }]
+      : []
 
   const { position, floor } = placeOf(game)
-  const { landsAt, target } = fly(
-    floor,
-    position,
-    direction,
-    thrown ? rules.range.throwing : rules.range.shooting,
-  )
+  const { landsAt, target } = fly(floor, position, direction, missile.range)
   // 見えない相手のことは、教えない（REQ-81）。MASOPIC の効果は、撃つか投げると消える（REQ-130）
   const isSeen = target !== undefined && visibleMonsters(game, tables).includes(target.id)
-  const revealed = dropMasopic(returns ? game : withCharacters(game, spendOne(member, loaded.item.id)))
+  const revealed = dropMasopic(
+    missile.returns ? game : withCharacters(game, spendOne(member, missile.item.id)),
+  )
   const fired = revealed.game
   // 戦闘と同じく、先頭のグループの、並び順の番号で決まる1体を狙う
   const group = target?.groups[0]
@@ -61,7 +98,8 @@ export function shoot(
   const aimed = group?.members[index]
   if (!target || !group || !aimed) {
     return accept(drop(fired, landsAt), [
-      { type: 'ShotMissed', character, thrown: missile, seen: false },
+      { type: 'ShotMissed', character, thrown, seen: false },
+      ...spent,
       ...revealed.events,
     ])
   }
@@ -70,17 +108,17 @@ export function shoot(
   // 見える組でも、当たった1体が透明なら、名前は伏せる
   const isNamed = isSeen && (seesInvisible(game) || !row.invisible)
   const foe: Foe | null = isNamed ? { monsterId: group.monsterId, identified: group.identified } : null
-  const { hit, multiplier } = thrown ?? { hit: attack.hit, multiplier: 1 }
-  const chance = memberHitChance(hit, row.ac + (group.weakened?.change ?? 0), 1, tables)
-  const blow = { times: 1, chance, multiplier }
-  const { hits, damage, beheaded, hp } = landBlows(member, attack, blow, aimed, group.monsterId, {
+  const chance = memberHitChance(missile.hit, row.ac + (group.weakened?.change ?? 0), 1, tables)
+  const blow = { times: 1, chance, multiplier: missile.multiplier }
+  const { hits, damage, beheaded, hp } = landBlows(member, missile.attack, blow, aimed, group.monsterId, {
     dice,
     tables,
   })
   // 外れたら、相手は気づかない
   if (hits === 0) {
     return accept(drop(fired, landsAt), [
-      { type: 'ShotMissed', character, thrown: missile, seen: isSeen },
+      { type: 'ShotMissed', character, thrown, seen: isSeen },
+      ...spent,
       ...revealed.events,
     ])
   }
@@ -92,8 +130,9 @@ export function shoot(
   const fallen = settleParties(killed.game, chasing ? [] : [target], context)
   const isNoticed = isSeen && hasNoticed(target, chasing)
   return accept(fallen.game, [
-    { type: 'ShotHit', character, thrown: missile, foe, damage, killed: hp === 0 && !beheaded },
+    { type: 'ShotHit', character, thrown, foe, damage, killed: hp === 0 && !beheaded },
     ...(beheaded ? [{ type: 'FoeBeheaded' as const, character, foe }] : []),
+    ...spent,
     ...killed.events,
     ...fallen.events,
     ...(isNoticed ? [{ type: 'Noticed' as const }] : []),

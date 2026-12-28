@@ -40,6 +40,11 @@ test('REQ-63, 81: 射撃の結果を知らせる。見えない相手の名前�
     `${NAME}は見えない何かの首をはねた！`,
   ])
 })
+test('REQ-69, 70: 投げる武器がなくなったら、素手になったと知らせる', () => {
+  expect(news({ type: 'WeaponSpent', character: 1, definitionId: 'dagger' })).toEqual([
+    `${NAME}は短刀を投げ終え、素手になった`,
+  ])
+})
 test('REQ-64, 81: 移動画面の呪文。見えない相手は、名前を伏せる', () => {
   const lines = news(
     { type: 'SpellMissed' },

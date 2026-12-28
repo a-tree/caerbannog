@@ -365,12 +365,16 @@ describe('REQ-63, 69, 70, 259, 260: 投擲', () => {
   })
   test('短刀は、外れると相手のマスに落ちる', () => {
     const { game, events } = perform(throwing('dagger'), shoot(), MISS, using)
-    expect(events).toEqual([{ type: 'ShotMissed', character: 1, thrown: 'dagger', seen: true }])
+    expect(events).toEqual([
+      { type: 'ShotMissed', character: 1, thrown: 'dagger', seen: true },
+      { type: 'WeaponSpent', character: 1, definitionId: 'dagger' },
+    ])
     expect(inventoryOf(game)).toEqual([])
     expect(itemsOn(game)).toEqual([{ x: 5, y: 2, definitionId: 'dagger', quantity: 1 }])
   })
   test('ダーツは、束から1本だけ減り、残りは装備したまま', () => {
-    const { game } = perform(throwing('dart', {}, 3), shoot(), MISS, using)
+    const { game, events } = perform(throwing('dart', {}, 3), shoot(), MISS, using)
+    expect(typesOf(events)).toEqual(['ShotMissed'])
     expect(inventoryOf(game)).toMatchObject([{ item: { definitionId: 'dart', quantity: 2 }, equipped: true }])
     expect(itemsOn(game)).toEqual([{ x: 5, y: 2, definitionId: 'dart', quantity: 1 }])
   })
@@ -400,7 +404,10 @@ describe('REQ-63, 69, 70, 259, 260: 投擲', () => {
     const at = (distance: number) => aiming({}, { distance, ...holdingOne('dagger') })
     expect(typesOf(perform(at(reach), shoot(), HIT, using).events)).toContain('ShotHit')
     const { game, events } = perform(at(reach + 1), shoot(), {}, using)
-    expect(events).toEqual([{ type: 'ShotMissed', character: 1, thrown: 'dagger', seen: false }])
+    expect(events).toEqual([
+      { type: 'ShotMissed', character: 1, thrown: 'dagger', seen: false },
+      { type: 'WeaponSpent', character: 1, definitionId: 'dagger' },
+    ])
     expect(itemsOn(game)).toEqual([{ x: 1 + reach, y: 2, definitionId: 'dagger', quantity: 1 }])
   })
   test.each<[Character['class'], number]>([

@@ -39,6 +39,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   MemberAttacked: true,
   ShotHit: true,
   ShotMissed: true,
+  WeaponSpent: true,
   MonsterAttacked: true,
   TargetGone: true,
   Breathed: true,
@@ -358,6 +359,13 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return event.seen
         ? `${nameOf(event.character)}の${missileName(event.thrown)}は、モンスターに当たらなかった`
         : `${nameOf(event.character)}の${missileName(event.thrown)}は、何にも当たらなかった`
+    case 'WeaponSpent': {
+      const name = itemOf(event.definitionId)
+      const holder = game.roster.find(({ id }) => id === event.character)
+      const hasMore = holder?.inventory.some(({ item }) => item.definitionId === event.definitionId)
+      const hint = hasMore ? `。残りの${name}は、装備し直せば投げられる` : ''
+      return `${nameOf(event.character)}は${name}を投げ終え、素手になった${hint}`
+    }
     case 'MonsterAttacked': {
       const attack = `${foeName(event.foe, game, tables)}は${nameOf(event.character)}を攻撃した`
       return event.hits === 0

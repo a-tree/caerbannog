@@ -5,9 +5,9 @@ import { accept, type Accepted, type Context } from './result.ts'
 import { giveRewards } from './reward.ts'
 import { settleBoss } from './scenario.ts'
 
-// 遠隔攻撃（REQ-63〜76）に共通の、道筋と、受けた相手の反応と、全滅。射撃は shooting.ts、呪文は fieldSpells.ts
+// 遠隔攻撃（REQ-63〜76）に共通の、道筋と、受けた相手の反応と、全滅。射撃と投擲は shooting.ts、呪文は fieldSpells.ts
 
-/** 弾か呪文が飛んだ先。最初に当たるモンスターパーティか、いなければ射程の端か、壁やドアの手前 */
+/** 弾か、投げた武器か、呪文が飛んだ先。最初に当たるモンスターパーティか、いなければ射程の端か、壁やドアの手前 */
 export interface Flight {
   readonly landsAt: Cell
   readonly target: MonstersView | undefined
