@@ -70,7 +70,7 @@ export function Town(props: Props) {
     if (result.type === 'Accepted') setPlace(next)
     onMessage(result.type === 'Accepted' ? done : messageOf(result))
   }
-  /** 入口がふさがっていると、エレベーターや宝箱のマスに着くことがある（REQ-158, 167） */
+  /** 入口がふさがっていると、階段・エレベーター・宝箱のマスに着くことがある（REQ-158, 167） */
   const enter = () => {
     const result = session.dispatch({ type: 'EnterDungeon' })
     onMessage(messageOf(result))
