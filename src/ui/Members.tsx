@@ -48,6 +48,12 @@ export function Members(
     setPlace(next)
   }
   const check = (command: Command) => disabledBy(session.check(command))
+  /** 持ち物の一覧で、品の後に並べる項目 */
+  const extras = inCamp ? [] : VIEWER_ITEMS
+  /** 持ち物の一覧の「戻る」に合わせる。Enter の連打で、品を装備したり捨てたりするのを防ぐ */
+  const pointBack = (inventory: Game['roster'][number]['inventory']) => {
+    trail.point('members/Sheet', inventory.length + extras.length)
+  }
   const menuAt = <Id extends string>(
     at: MembersPlace['at'],
     title: string,
@@ -118,7 +124,7 @@ export function Members(
                 key: listKey(index),
                 label: itemLabel(entry, tables),
               })),
-              ...(inCamp ? [] : VIEWER_ITEMS),
+              ...extras,
             ],
             (id) => {
               go(id === RENAME ? { at: 'Rename', target } : { at: 'Item', target, item: Number(id) })
@@ -139,10 +145,8 @@ export function Members(
     const perform = (command: Command, done: string) => {
       const result = session.dispatch(command)
       if (result.type === 'Accepted') {
-        const after = session.getState().game?.roster.find((c) => c.id === target)
-        // 品がなくなったら、最後の「戻る」に置く。Enter の連打で、次の品を装備したり捨てたりするのを防ぐ
-        if (!after?.inventory.some((e) => e.item.id === item))
-          trail.point('members/Sheet', person.inventory.length)
+        const inventory = session.getState().game?.roster.find((c) => c.id === target)?.inventory ?? []
+        if (!inventory.some((e) => e.item.id === item)) pointBack(inventory)
         setPlace(sheet)
       }
       const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
@@ -160,6 +164,8 @@ export function Members(
       if (result.type === 'Rejected') onMessage(messageOf(result))
       else if (after && inCamp && after.mode !== 'Camp') onDepart?.(events, after)
       else if (after) {
+        // 使った品は、壊れても別の品として残るので、持ち物の数は変わらない
+        if (definitionOf(entry.item.definitionId, tables).invoke !== null) pointBack(person.inventory)
         setPlace(sheet)
         onMessage(newsOf(events, after, tables).join('。'))
       }
