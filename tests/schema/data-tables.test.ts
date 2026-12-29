@@ -468,6 +468,26 @@ test('T-13: 段階ごとの、お金と品の確率は原典の報酬 10〜19 �
   ])
 })
 
+test('T-13: 罠の区分の中身が、決めたとおりで、抜けがない（Issue #153）', () => {
+  const light = ['crossbow-bolt', 'splinters']
+  const middle = ['crossbow-bolt', 'exploding-box', 'splinters', 'stunner']
+  expect(
+    Object.fromEntries(treasures.trapKinds.map(({ id, traps: listed }) => [id, [...listed].sort()])),
+  ).toEqual({
+    none: [],
+    'poison-needle': ['poison-needle'],
+    'gas-bomb': ['gas-bomb'],
+    bolt: ['crossbow-bolt'],
+    'mechanical-light': light,
+    'mechanical-middle': middle,
+    mechanical: ['blades', ...middle],
+    teleporter: ['teleporting-chest'],
+    'anti-mage': ['anti-mage'],
+    'anti-priest': ['anti-priest'],
+    alarm: ['alarm'],
+  })
+})
+
 test('T-13: 重い罠は、決まった段階より浅い宝箱から出ない（Issue #153）', () => {
   const kindOf = new Map(treasures.trapKinds.map(({ id, traps: listed }) => [id, listed]))
   const trapsAt = treasures.chests.map(
