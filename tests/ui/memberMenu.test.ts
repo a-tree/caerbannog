@@ -80,8 +80,17 @@ describe('できる品のない行動は、選べない理由を示す', () => {
   test('街で使える品がない、渡せる仲間がいない', () => {
     expect(scene('Town', {}, true).reasons()).toEqual({
       ...{ equip: undefined, unequip: undefined, discard: undefined },
-      ...{ use: 'ここで使える品がありません', give: '今渡せる品がありません' },
+      ...{ use: 'ここで使える品がありません', give: '渡せる仲間がいません' },
     })
+  })
+  test('品のせいでなければ、本当の理由を示す', () => {
+    const stoned = scene('Camp', {
+      ...{ status: 'Petrified', inventory: [entry(2, 'staff'), entry(3, 'dios-potion')] },
+    }).reasons()
+    expect([stoned.equip, stoned.use]).toEqual(Array(2).fill('行動できない者にはできません'))
+    const cursed = { item: { id: 9, definitionId: 'long-sword-minus-1', quantity: 1, curseKnown: true } }
+    const inventory = [{ ...cursed, equipped: true }, entry(3, 'dios-potion')]
+    expect(scene('Camp', { inventory }).reasons().unequip).toContain('呪われて')
   })
   test('持ち物がない', () => {
     expect(new Set(Object.values(scene('Camp', { inventory: [] }).reasons()))).toEqual(

@@ -140,6 +140,7 @@ interface PageButtonProps {
   readonly before?: string
   readonly after?: string
 }
+/** 失うものはないので、速く続けてクリックしても、その回数だけめくる */
 function PageButton({ page, before = '', after = '' }: PageButtonProps) {
   return (
     <button

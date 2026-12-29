@@ -142,6 +142,7 @@ export function Members({ game, session, tables, onMessage, onClose, onDepart }:
                 return
               }
               const result = session.dispatch({ type: 'GatherGold', character: target })
+              setDone(done + 1)
               onMessage(result.type === 'Accepted' ? `${person.name}にお金を集めました` : messageOf(result))
             },
             () => {
@@ -227,6 +228,8 @@ export function Members({ game, session, tables, onMessage, onClose, onDepart }:
       if (action !== 'equip' && action !== 'unequip') {
         const after = session.getState().game?.roster.find((c) => c.id === target)
         trail.point('members/Pick', after?.inventory.length ?? 0)
+        // 行動の一覧でも「戻る」に合わせる。同じ行動のままだと、連打で次の品を選んでしまう
+        trail.point('members/Items', actionItems(context, person).length)
       }
       setDone(done + 1)
       setPlace({ at: 'Pick', target, action })
@@ -240,7 +243,7 @@ export function Members({ game, session, tables, onMessage, onClose, onDepart }:
       }
       finish(action)
       const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
-      onMessage(cursed ? `${nameOf(item)}は呪われていました！ 外せません` : news)
+      onMessage(cursed ? `${nameOf(item)}は呪われていました！ はずせません` : news)
     }
     const entryOf = (item: number) => {
       const entry = person.inventory.find((e) => e.item.id === item)

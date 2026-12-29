@@ -95,13 +95,31 @@ export const pickItems = (context: ItemContext, member: Member, action: ItemActi
     }
   })
 
+/** その行動の相手にならない品の理由。これだけなら、行動ごとの文で示す */
+const UNRELATED = new Set(
+  (
+    [
+      ...(['Equipped', 'AlreadyEquipped', 'NotEquipped'] as const),
+      ...(['NotEquippable', 'NotUsable', 'ItemNotUsableHere'] as const),
+    ] satisfies Reason[]
+  ).map((reason) => disabledBy(reason)),
+)
+/** できる品が1つもない理由。1つでもできるなら undefined */
+function actionProblem(context: ItemContext, member: Member, action: ItemAction): string | undefined {
+  if (member.inventory.length === 0) return '持ち物はありません'
+  const reasons = new Set(pickItems(context, member, action).map(({ disabled }) => disabled))
+  if (reasons.has(undefined)) return undefined
+  if (member.status !== 'Ok' && (action === 'equip' || action === 'use')) return disabledBy('NotOk')
+  const related = [...reasons].filter((reason) => !UNRELATED.has(reason))
+  // 仲間の持ち物が一杯、呪われているなど、どれも同じ理由なら、それを示す
+  return related.length === 1 ? related[0] : ACTIONS[action].nothing
+}
+
 /** 「アイテム」の行動の選択肢。できる品がなければ選べない */
 export const actionItems = (context: ItemContext, member: Member): MenuItem<ItemAction>[] =>
   ACTION_IDS.map((id) => {
-    const { key, label, nothing } = ACTIONS[id]
-    const isPossible = pickItems(context, member, id).some(({ disabled }) => disabled === undefined)
-    const reason = member.inventory.length === 0 ? '持ち物はありません' : nothing
-    return { id, key, label, disabled: isPossible ? undefined : reason }
+    const { key, label } = ACTIONS[id]
+    return { id, key, label, disabled: actionProblem(context, member, id) }
   })
 
 /** お金を集められない理由。ほかの者が誰も持っていなければ、集めても変わらない（REQ-182） */
