@@ -8,7 +8,7 @@
 
 ## 次にやること
 
-- 試遊の感想（2026-12-29）を、次の順に作る。決まったことと残りの決めることは、各 Issue にある: 仲間を見る・アイテム・呪文（[#156](https://github.com/a-tree/caerbannog/issues/156)）→ 武器の持ち替え `w`（[#157](https://github.com/a-tree/caerbannog/issues/157)）
+- 試遊の感想（2026-12-29）を、次の順に作る。決まったことと残りの決めることは、各 Issue にある: 移動画面の罠と呪文の結果をダイアログで示す（[#164](https://github.com/a-tree/caerbannog/issues/164)。気づかずに死亡させたので先に）→ 仲間を見る・アイテム・呪文（[#156](https://github.com/a-tree/caerbannog/issues/156)）→ 武器の持ち替え `w`（[#157](https://github.com/a-tree/caerbannog/issues/157)）→ モンスターの移動速度（[#165](https://github.com/a-tree/caerbannog/issues/165)）
 - 効いている効果の示し方（[#161](https://github.com/a-tree/caerbannog/issues/161)）を、人間と考える。今の形は、出ていることに気づきにくい
 - その後に、敵の毒と、武器に塗る毒の瓶（[#131](https://github.com/a-tree/caerbannog/issues/131)。決めることが残っている）。ミミック（[#140](https://github.com/a-tree/caerbannog/issues/140)）は、いつ作るかを人間と決める
 - 人間の要望のアイデアを、人間と検討する: キャンプ中に敵が襲ってくる（[#89](https://github.com/a-tree/caerbannog/issues/89)）、冒険者ギルドの依頼と、称号・ABRIEL の扱い（[#144](https://github.com/a-tree/caerbannog/issues/144)）
