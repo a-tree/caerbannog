@@ -56,6 +56,7 @@
 - 床の罠の解除に成功する: (レベル − 階 ＋ クラスの `disarm`) ÷ 70 の確率（Wizardry I。T-15。上限は `exploration.maxPercent`）。失敗したとき、0〜19 の乱数が担当者の素早さ以上なら作動する。式は [disarm.ts](../../src/domain/disarm.ts)
 - 宝箱の罠を見破る: 素早さ × クラスの `inspect` % の確率（Wizardry I。T-15。上限は `exploration.maxPercent`）。失敗したときに作動する判定と、罠を外す判定は、床の罠の解除と同じ（調べるときの原典は、乱数が素早さ「より大きい」とき）。原典の、レベル ÷ 1000 の確率で罠が作動せずに開く規則は入れない。式は [chest.ts](../../src/domain/chest.ts)、罠の効果は [chestTraps.ts](../../src/domain/chestTraps.ts)
 - 宝箱の罠のダメージのダイスの個数: 階と同じ（Wizardry I）
+- 宝箱の罠の種類: T-13 の段階ごとの区分から選ぶ。段階 1（reward-10）は、なし・毒針・石弓の矢だけ。段階 2 から破片とガス爆弾、4 から爆発・スタナー・転移、7 から刃・ANTI-MAGE・ANTI-PRIEST、8 から警報が加わる。段階 7〜10 は Wizardry I のまま（Issue #153。2026-12-29 に人間が決めた）
 - 床の罠のダメージのダイスの個数: 1 ＋ (階 − 1) ÷ `trap.depthPerDie`
 - 床の罠の最多: `placement.maxTraps` ＋ 階 ÷ `placement.depthPerTrap`（落とし穴を除く）
 - 床の罠を置くかの確率: 階 × `trap.percentPerDepth` %（上限 100%）。落とし穴（`connection.pitfallPercent` に掛ける）と、そのほかの罠で、別々に抽選する。浅い階の罠を減らすため（Issue #139。Rogue も「階 × 10%」で、浅い階ほど少ない）

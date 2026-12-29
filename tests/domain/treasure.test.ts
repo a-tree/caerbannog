@@ -150,7 +150,7 @@ describe('T-13: 罠と中身の抽選', () => {
     )
     const traps = new Set(chests.flatMap(({ trapType }) => trapType ?? []))
     const listed = trapKinds.flatMap((kind) => kind.traps)
-    expect([...traps].sort()).toEqual([...listed].sort())
+    expect([...traps].sort()).toEqual([...new Set(listed)].sort())
     const items = new Set(chests.flatMap((chest) => chest.items))
     for (const { id, items: group } of itemGroups) {
       expect(
