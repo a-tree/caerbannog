@@ -108,17 +108,30 @@
     }
   ],
   "attributeChange": {
-    "chance": 75,
-    "ageLossDie": 130,
+    "ages": [
+      { "fromYears": 0, "gain": 64, "loss": 0, "maxLosses": 0 },
+      { "fromYears": 20, "gain": 64, "loss": 5, "maxLosses": 1 },
+      { "fromYears": 30, "gain": 64, "loss": 10, "maxLosses": 2 },
+      { "fromYears": 40, "gain": 50, "loss": 15, "maxLosses": 2 },
+      { "fromYears": 50, "gain": 35, "loss": 20, "maxLosses": 3 },
+      { "fromYears": 60, "gain": 20, "loss": 25, "maxLosses": 3 }
+    ],
     "loseMaxOneIn": 6,
     "deathVitality": 2,
     "sources": [
       {
-        "fields": ["chance", "ageLossDie", "loseMaxOneIn", "deathVitality"],
+        "fields": ["ages"],
+        "kind": "adjusted",
+        "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
+        "url": "https://github.com/snafaru/Wizardry.Code",
+        "note": "原典は、75% で変わり、変わるなら 年齢 ÷ 130 の確率で減る（20 歳なら 64% で増え、12% で減る）。若いうちは下がりにくくし、年代ごとの値に替えた（Issue #154。人間が決定、2026-12-29）"
+      },
+      {
+        "fields": ["loseMaxOneIn", "deathVitality"],
         "kind": "original",
         "work": "Wizardry I（Apple II 版の逆コンパイル、CASTLE2）",
         "url": "https://github.com/snafaru/Wizardry.Code",
-        "note": "能力値ごとに chance % で変わる。0〜ageLossDie-1 の乱数が年齢（年）未満なら1減り、そうでなければ上限まで1増える。18 のときに減るのは loseMaxOneIn 分の1だけ。生命力が deathVitality になると老衰で Lost"
+        "note": "18 のときに減るのは loseMaxOneIn 分の1だけ。生命力が deathVitality になると老衰で Lost"
       }
     ]
   }

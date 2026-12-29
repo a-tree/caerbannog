@@ -105,6 +105,21 @@ test('REQ-18, 20: どの種族も、最大のボーナス点なら LORD と NINJ
   }
 })
 
+test('REQ-15: 能力値の変化の年代は、0 歳から若い順に並び、確率の合計は 100% まで', () => {
+  const { ages } = experience.attributeChange
+  expect(ages.map((row) => row.fromYears)).toEqual([0, 20, 30, 40, 50, 60])
+  for (const { gain, loss } of ages) expect(gain + loss).toBeLessThanOrEqual(100)
+})
+
+test('REQ-18: 作成で選ぶ年代は、10代から40代で、ボーナス点は年上ほど多い', () => {
+  expect(races.generations.map(({ id, bonus }) => [id, bonus])).toEqual([
+    ['Teens', 0],
+    ['Twenties', 10],
+    ['Thirties', 20],
+    ['Forties', 30],
+  ])
+})
+
 test('REQ-15: 経験値は、1段ごとに一定の倍率（端数切り捨て）で増える', () => {
   for (const { id, totals, beyond } of experience.classes) {
     const divisor = ['Bishop', 'Samurai', 'Lord', 'Ninja'].includes(id) ? 57 : 58

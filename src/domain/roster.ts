@@ -1,10 +1,14 @@
 import type { Alignment, Attributes, Character, CharacterClass, Race } from '../generated/save-data.ts'
+import type { Races } from '../generated/t01-races.ts'
 import { rollDice, type Dice } from './dice.ts'
 import type { DeepReadonly, Game, Phase } from './game.ts'
 import { maxPoints, noPoints } from './magic.ts'
 import { isValidName, normalizeName } from './name.ts'
 import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
 import { rowOf, type Tables } from './tables.ts'
+
+/** 作成で選ぶ年代 */
+export type Generation = Races['generations'][number]['id']
 
 /** 訓練所と酒場の操作。規則は docs/design/town-rules.md の「作成と転職」 */
 export type RosterCommand =
@@ -13,6 +17,7 @@ export type RosterCommand =
       readonly name: string
       readonly race: Race
       readonly alignment: Alignment
+      readonly generation: Generation
     }
   | { readonly type: 'ChangeClass'; readonly character: number; readonly class: CharacterClass }
   | { readonly type: 'DeleteCharacter'; readonly character: number; readonly confirmed: boolean }
@@ -100,12 +105,14 @@ function startCreation(
   const name = normalizeName(command.name)
   const problem = nameProblem(name, game.roster)
   if (problem) return reject(problem)
-  const { race, alignment } = command
-  const bonus = rollBonus(dice, tables)
-  return accept({ ...game, phase: { kind: 'BonusAllocation', name, race, alignment, bonus } })
+  const { race, alignment, generation } = command
+  const bonus = rollBonus(race, generation, dice, tables)
+  return accept({ ...game, phase: { kind: 'BonusAllocation', name, race, alignment, generation, bonus } })
 }
 
-function rollBonus(dice: Dice, { races: { creation } }: Tables): number {
+/** 年代の分は、抽選が終わった後に足す。使い切れるように、配分できる分で止める */
+function rollBonus(race: Race, generation: Generation, dice: Dice, { races }: Tables): number {
+  const { creation, generations } = races
   let bonus = rollDice(dice, { kind: 'BonusPoints' }, creation.bonus)
   while (
     bonus < creation.extraBonusBelow &&
@@ -113,7 +120,9 @@ function rollBonus(dice: Dice, { races: { creation } }: Tables): number {
   ) {
     bonus += creation.extraBonus
   }
-  return bonus
+  const { attributes } = rowOf(races.races, race)
+  const room = ATTRIBUTES.reduce((total, key) => total + creation.attributeMax - attributes[key], 0)
+  return Math.min(room, bonus + rowOf(generations, generation).bonus)
 }
 
 /** 能力値と属性が、クラスの条件を満たすか（REQ-20） */
@@ -155,7 +164,7 @@ export function executeCreation(
 
   const allocated = allocate(creation, command.allocation, tables)
   if (allocated?.left !== 0) return reject('InvalidAllocation')
-  const { name, race, alignment } = creation
+  const { name, race, alignment, generation } = creation
   const { attributes } = allocated
   if (!meetsRequirements({ attributes, alignment }, command.class, tables)) return reject('ClassUnavailable')
 
@@ -175,7 +184,7 @@ export function executeCreation(
     alignment,
     attributes,
     ...learned,
-    age: rollDice(dice, { kind: 'StartingAge' }, tables.races.aging.startWeeks),
+    age: rollDice(dice, { kind: 'StartingAge' }, rowOf(tables.races.generations, generation).startWeeks),
     xp: 0,
     hp,
     maxHp: hp,

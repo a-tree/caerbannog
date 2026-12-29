@@ -187,7 +187,14 @@ describe('REQ-07: 処理の途中の状態には、次の操作が効かない',
     { kind: 'JoinPhase' },
     { kind: 'WarpChoice', warp: 'w1', monstersNext: true },
     { kind: 'FriendlyChoice', monsterParty: 101, pickUp: true },
-    { kind: 'BonusAllocation', name: '勇者', race: 'Human', alignment: 'Good', bonus: 9 },
+    {
+      kind: 'BonusAllocation',
+      name: '勇者',
+      race: 'Human',
+      alignment: 'Good',
+      generation: 'Teens',
+      bonus: 9,
+    },
   ]
   test.each(phases)('$kind', (phase) => {
     const game = freeze(withPhase(gameIn('Exploration'), phase))

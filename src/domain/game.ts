@@ -1,5 +1,6 @@
 import type { Alignment, MonsterGroup, Race, SavedGame } from '../generated/save-data.ts'
 import type { School } from '../generated/t07-spell-learning.ts'
+import type { Generation } from './roster.ts'
 import { initialStock } from './shop.ts'
 import type { Tables } from './tables.ts'
 
@@ -21,6 +22,7 @@ export type Phase =
       readonly name: string
       readonly race: Race
       readonly alignment: Alignment
+      readonly generation: Generation
       readonly bonus: number
     }
 

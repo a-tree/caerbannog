@@ -1,7 +1,8 @@
 import type { Missile } from '../domain/shooting.ts'
 import { armorClass, itemName, definitionOf } from '../domain/equipment.ts'
-import type { Game } from '../domain/game.ts'
+import type { DeepReadonly, Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
+import type { Races } from '../generated/t01-races.ts'
 import type { Alignment, Attributes, CharacterClass, LifeStatus } from '../generated/save-data.ts'
 import type { Items } from '../generated/t05-items.ts'
 import type { MenuItem } from './menu.ts'
@@ -53,6 +54,16 @@ export function stealthOf({ combat }: Game, { id }: Member): readonly string[] {
 
 export const classNameOf = (chosen: CharacterClass, { classRequirements }: Tables): string =>
   rowOf(classRequirements.classes, chosen).name
+
+/** 作成で選ぶ年代。例: 「20代（20〜24 歳、ボーナス点 +10）」 */
+export function generationLabel(
+  { name, bonus, startWeeks: { count, sides, bonus: base } }: DeepReadonly<Races['generations'][number]>,
+  { races }: Tables,
+): string {
+  const yearsOf = (weeks: number) => Math.floor(weeks / races.aging.weeksPerYear)
+  const ages = `${yearsOf(count + base)}〜${yearsOf(count * sides + base)} 歳`
+  return `${name}（${ages}${bonus > 0 ? `、ボーナス点 +${bonus}` : ''}）`
+}
 
 /** 称号「>」を付けた名前（REQ-257）。メニューのカーソルも `>` なので、名前の後に置く */
 export const titledName = (c: Member): string => (c.honored ? `${c.name} >` : c.name)
