@@ -8,6 +8,8 @@ export interface Notice {
   /** 行動と、毒などでの死亡には付けない */
   readonly title?: string
   readonly lines: readonly string[]
+  /** 歩くキーの連打で、読む前に閉じないようにする（REQ-264） */
+  readonly ignoresDoublePress?: boolean
 }
 export interface CombatNews {
   /** ログに足す行。戦闘の境目を含む（REQ-251） */
@@ -58,7 +60,7 @@ function fieldNotices(
   hasActed: boolean,
   say: (part: readonly GameEvent[]) => string[],
 ): Notice[] {
-  const sheets: { readonly title?: string; readonly events: GameEvent[] }[] = []
+  const sheets: (Omit<Notice, 'lines'> & { readonly events: GameEvent[] })[] = []
   if (hasActed && events[0] && ACTIONS.has(events[0].type)) {
     for (const event of events.filter(({ type }) => !TURN_ENDS.has(type))) {
       const action = sheets.at(-1)
@@ -70,18 +72,18 @@ function fieldNotices(
   let open: (typeof sheets)[number] | undefined
   for (const event of events) {
     if (event.type === 'TrapSprung') {
-      open = { title: TRAP, events: [event] }
+      open = { title: TRAP, ignoresDoublePress: true, events: [event] }
       sheets.push(open)
     } else if (open && belongsTo(open.events, event)) {
       open.events.push(event)
     } else if (event.type === 'Died') {
-      open = { events: [event] }
+      open = { ignoresDoublePress: true, events: [event] }
       sheets.push(open)
     } else {
       open = undefined
     }
   }
-  return sheets.map(({ events: told, ...title }) => ({ ...title, lines: say(told) }))
+  return sheets.map(({ events: told, ...rest }) => ({ ...rest, lines: say(told) }))
 }
 
 /** 罠の結果か、続いた死亡か。罠に傷つけられていない者の死亡は、ターンの終わりの毒などによるので、罠とは分ける */
