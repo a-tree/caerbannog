@@ -34,6 +34,11 @@ test('状態は、語ごとに色を付ける', () => {
     { text: '毒', tone: 'poisoned' },
     { text: '沈黙', tone: 'silenced' },
   ])
+  // 毒で死亡した者は、「死亡」だけをグレーにする
+  expect(conditionWords(member({ hp: 0, status: 'Dead', poisoned: true }))).toEqual([
+    { text: '死亡', tone: 'dead' },
+    { text: '毒', tone: 'poisoned' },
+  ])
   const toneOf = (status: Character['status']) => conditionWords(member({ status }))[0]?.tone
   expect(toneOf('Asleep')).toBe('incapacitated')
   expect(toneOf('Paralyzed')).toBe('incapacitated')
