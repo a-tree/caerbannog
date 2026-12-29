@@ -106,7 +106,8 @@ export function StartCreation({ session, tables, onMessage, onClose }: Props & {
         }}
         onMessage={onMessage}
       />
-      <p>若いほど、レベルが上がったときに能力値が下がりにくい</p>
+      <p>ボーナス点は、どの年代でも 7 点以上。年上なら、その分が足され、初めから上級職になりやすい</p>
+      <p>若いほど、レベルが上がったときに能力値が下がりにくい。40代からは上がりにくくもなる</p>
     </>
   )
 }

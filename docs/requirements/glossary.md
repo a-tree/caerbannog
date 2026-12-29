@@ -33,6 +33,7 @@
 | `Race` | 種族 | `Human` / `Elf` / `Dwarf` / `Gnome` / `Halfling` | - | - |
 | `CharacterClass` | クラス | `Fighter` / `Mage` / `Priest` / `Thief` / `Bishop` / `Samurai` / `Lord` / `Ninja` | - | `CharacterClass`。Quint: `CharacterClass`（3つだけ） |
 | `Alignment` | 属性 | `Good` / `Neutral` / `Evil` | - | - |
+| `Generation` | 年代 | Teens, Twenties, Thirties, Forties。作成で選ぶもの。レベルの上昇では、選んだ年代ではなく、そのときの年齢の年代（10代まで〜60代から）を使う | - | - |
 | `Attributes` | 能力値 | strength, iq, piety, vitality, agility, luck | - | - |
 | `Hidden` | 隠れている | THIEF / NINJA が戦闘中になれる状態。敵に狙われず、バックスタブができる | 隠れている / いない | `Game.hiddenCharacters`。Quint: `combat.hiddenCharacters` |
 | `Backstab` | バックスタブ | 隠れた状態から行う、威力の高い攻撃 | - | - |

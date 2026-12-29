@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Races",
-  "description": "T-01 種族ごとの能力値の初期値、ボーナス点の決め方、年齢（REQ-18, 117）",
+  "description": "T-01 種族ごとの能力値の初期値、作成で選ぶ年代、ボーナス点の決め方、年齢（REQ-18, 117）",
   "type": "object",
   "additionalProperties": false,
   "required": ["races", "generations", "creation", "aging"],
