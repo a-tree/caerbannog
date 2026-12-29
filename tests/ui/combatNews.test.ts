@@ -183,6 +183,26 @@ test('REQ-264, 265: ターンの終わりの、目覚めは含めず、毒での
   const { notices } = news('Exploration', 'Exploration', CAST, BURNT, DIED, { type: 'WokeUp', character: 2 })
   expect(notices).toEqual([{ lines: [expect.any(String), expect.any(String)] }, { lines: [DEATH] }])
 })
+test('REQ-265: 複数のグループへのダメージは、画面に収まるように、グループごとに分ける', () => {
+  const vain: GameEvent = { type: 'FoesHurt', foe, damages: [{ amount: 0, killed: false }] }
+  const { lines, notices } = news('Exploration', 'Exploration', CAST, BURNT, vain, BURNT, XP)
+  expect(notices.map((notice) => notice.lines.length)).toEqual([3, 2])
+  expect(notices.flatMap((notice) => notice.lines)).toEqual(lines)
+})
+test('REQ-265: 誰かが目覚めても、気づかれたことを省かない', () => {
+  const woke: GameEvent = { type: 'WokeUp', character: 2 }
+  const { lines, notices } = news('Exploration', 'Exploration', MISSED, woke, { type: 'Noticed' })
+  expect(notices).toEqual([{ lines: [lines[0], lines[2]] }])
+})
+test('REQ-264: 罠に傷つけられていない者が毒で死亡したら、罠とは別に示す', () => {
+  const poisoned: GameEvent = { type: 'Died', character: 3 }
+  expect(news('Exploration', 'Exploration', SPRUNG, poisoned).notices).toEqual([
+    { title: TRAP, lines: [floorTrap.text] },
+    { lines: [DEATH] },
+  ])
+  const { notices } = news('Exploration', 'Exploration', SPRUNG, HURT, DIED, poisoned)
+  expect(notices.map((notice) => notice.lines.length)).toEqual([4, 1])
+})
 test('REQ-252, 265: 呪文の後に戦闘になったら、呪文、開始の順に示す', () => {
   const { notices } = news('Exploration', 'Combat', CAST, BURNT, MET)
   expect(notices.map(({ title }) => title)).toEqual([undefined, '戦闘開始'])

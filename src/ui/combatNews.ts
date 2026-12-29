@@ -1,7 +1,7 @@
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { GameEvent } from '../domain/turn.ts'
-import { newsOf } from './news.ts'
+import { isHarmless, newsOf } from './news.ts'
 
 /** 画面の真ん中に出す、今起きたこと（REQ-252, 253, 264, 265） */
 export interface Notice {
@@ -39,16 +39,18 @@ type EventTypes = ReadonlySet<GameEvent['type']>
 const ACTIONS: EventTypes = new Set(['SpellCast', 'ItemUsed', 'ShotHit', 'ShotMissed'])
 /** ターンの終わりに起きる、行動の結果ではないこと */
 const TURN_ENDS: EventTypes = new Set(['Died', 'WokeUp', 'VoiceReturned'])
-/** 罠の作動に続く、罠の結果 */
-const HARMS: EventTypes = new Set([
-  'Hurt',
-  'ArrowMissed',
-  'Poisoned',
-  'FellAsleep',
-  'Paralyzed',
-  'Petrified',
-  'Died',
-])
+/** 罠の作動に続く、罠の結果。死亡は belongsTo で決める */
+const HARMS: EventTypes = new Set(['Hurt', 'ArrowMissed', 'Poisoned', 'FellAsleep', 'Paralyzed', 'Petrified'])
+
+/**
+ * 1つの行動 action を、event の前で分けるか。全グループに届く呪文は、1体1行だと1枚に収まらないので、グループごとに分ける。
+ * 効かなかったグループは1行なので分けない。damages が空なら、状態だけが起きたグループの始まり
+ */
+export function startsNextGroup(action: readonly GameEvent[], event: GameEvent): boolean {
+  if (event.type !== 'FoesHurt') return false
+  const isVain = event.damages.length > 0 && isHarmless(event.damages)
+  return !isVain && action.some(({ type }) => type === 'FoesHurt')
+}
 
 /** 戦闘の外で起きたことのうち、ダイアログで示すもの。行動（REQ-265）、罠と、毒などでの死亡（REQ-264） */
 function fieldNotices(
@@ -56,30 +58,39 @@ function fieldNotices(
   hasActed: boolean,
   say: (part: readonly GameEvent[]) => string[],
 ): Notice[] {
-  const notices: Notice[] = []
-  /** start から、続く間の終わりまで */
-  const endFrom = (start: number, goesOn: (event: GameEvent) => boolean) => {
-    const length = events.slice(start).findIndex((event) => !goesOn(event))
-    return length < 0 ? events.length : start + length
-  }
-  let at = 0
+  const sheets: { readonly title?: string; readonly events: GameEvent[] }[] = []
   if (hasActed && events[0] && ACTIONS.has(events[0].type)) {
-    at = endFrom(0, ({ type }) => !TURN_ENDS.has(type))
-    notices.push({ lines: say(events.slice(0, at)) })
-  }
-  while (at < events.length) {
-    const type = events[at]?.type
-    const start = at
-    at += 1
-    if (type === 'TrapSprung') {
-      at = endFrom(at, (event) => HARMS.has(event.type))
-      notices.push({ title: TRAP, lines: say(events.slice(start, at)) })
-    } else if (type === 'Died') {
-      at = endFrom(at, (event) => event.type === 'Died')
-      notices.push({ lines: say(events.slice(start, at)) })
+    for (const event of events.filter(({ type }) => !TURN_ENDS.has(type))) {
+      const action = sheets.at(-1)
+      if (action && !startsNextGroup(action.events, event)) action.events.push(event)
+      else sheets.push({ events: [event] })
     }
   }
-  return notices
+  /** 直前の知らせから続いている、罠か死亡の1枚 */
+  let open: (typeof sheets)[number] | undefined
+  for (const event of events) {
+    if (event.type === 'TrapSprung') {
+      open = { title: TRAP, events: [event] }
+      sheets.push(open)
+    } else if (open && belongsTo(open.events, event)) {
+      open.events.push(event)
+    } else if (event.type === 'Died') {
+      open = { events: [event] }
+      sheets.push(open)
+    } else {
+      open = undefined
+    }
+  }
+  return sheets.map(({ events: told, ...title }) => ({ ...title, lines: say(told) }))
+}
+
+/** 罠の結果か、続いた死亡か。罠に傷つけられていない者の死亡は、ターンの終わりの毒などによるので、罠とは分ける */
+function belongsTo(sheet: readonly GameEvent[], event: GameEvent): boolean {
+  if (sheet[0]?.type === 'Died') return event.type === 'Died'
+  if (event.type !== 'Died') return HARMS.has(event.type)
+  return sheet.some(
+    (e) => e.type === 'Hurt' && e.damages.some(({ character }) => character === event.character),
+  )
 }
 
 /**
