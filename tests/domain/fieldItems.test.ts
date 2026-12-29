@@ -63,7 +63,11 @@ describe('REQ-102, 213: 離れた敵に使う', () => {
     expect(events).toEqual([
       used('halito-scroll'),
       broke('halito-scroll'),
-      { type: 'FoesHurt', foe: { monsterId: 'm1', identified: true }, amounts: [3], killed: 0 },
+      {
+        type: 'FoesHurt',
+        foe: { monsterId: 'm1', identified: true },
+        damages: [{ amount: 3, killed: false }],
+      },
       { type: 'Noticed' },
     ])
     expect(hps(after)).toEqual([[5, 8]])

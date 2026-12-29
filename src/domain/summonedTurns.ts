@@ -103,7 +103,7 @@ function breatheAsSummoned(
   const wall = testBarrier(game, 'foeScreen', { level, wear: breathWearOf(level, context) }, context)
   const { monsterParty, found } = view
   const breath = { type: 'SummonedBreathed', monsterId, element, foe: nameOf(found) } as const
-  if (wall.held) return accept(wall.game, [{ ...breath, amounts: [], killed: 0 }, ...wall.events])
+  if (wall.held) return accept(wall.game, [{ ...breath, damages: [] }, ...wall.events])
   const { resists, xp } = rowOf(tables.monsters.monsters, found.monsterId)
   const full = Math.floor(hp / tables.combat.breath.hpDivisor)
   const damage = resists.some((other) => other === element) ? halve(full) : full
@@ -112,7 +112,7 @@ function breatheAsSummoned(
   const killed = alive.filter((m) => m.hp <= damage).length
   const burnt = withGroup(wall.game, view, { ...found, members })
   return accept(killed > 0 ? creditKill(burnt, monsterParty, killed * xp) : burnt, [
-    { ...breath, amounts: alive.map((m) => Math.min(m.hp, damage)), killed },
+    { ...breath, damages: alive.map((m) => ({ amount: Math.min(m.hp, damage), killed: m.hp <= damage })) },
     ...wall.events,
   ])
 }

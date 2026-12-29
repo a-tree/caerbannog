@@ -138,7 +138,7 @@ describe('REQ-230: 光線1本ごとの働き（VASKYRE）', () => {
     )
     expect(askedFor(asked, 'FoeWithstands')[0]).toBeCloseTo(chance)
     expect(membersOf(game)).toEqual([{ hp: 90, status: 'Asleep', silenced: false }])
-    expect(events).toContainEqual({ type: 'FoesHurt', foe, amounts: [0], killed: 0 })
+    expect(events).toContainEqual({ type: 'FoesHurt', foe, damages: [{ amount: 0, killed: false }] })
   })
   test('REQ-238: 光線にも、術者の知恵が効く', () => {
     const using = ofLevel(7)
@@ -170,7 +170,7 @@ describe('REQ-230: 光線1本ごとの働き（VASKYRE）', () => {
     expect(askedFor(asked, 'RayDrawn')).toEqual([6])
     expect(askedFor(asked, 'FoeWithstands')).toEqual([])
     expect(membersOf(game)?.[0]).toMatchObject(state)
-    expect(events).toContainEqual({ type: 'FoesHurt', foe, amounts: [0], killed: 0 })
+    expect(events).toContainEqual({ type: 'FoesHurt', foe, damages: [{ amount: 0, killed: false }] })
   })
   test('石化と即死は倒し、経験値になる', () => {
     const answers = { RayDrawn: [RAY.stone, RAY.death, RAY.fire], FoeWithstands: [false, false] }
@@ -205,7 +205,7 @@ describe('REQ-230: 光線1本ごとの働き（VASKYRE）', () => {
       FoeWithstands: [false, false, true],
     })
     expect(events.filter(({ type }) => type === 'FoesHurt' || type === 'FoesAfflicted')).toEqual([
-      { type: 'FoesHurt', foe, amounts: [5], killed: 1 },
+      { type: 'FoesHurt', foe, damages: [{ amount: 5, killed: true }] },
       { type: 'FoesAfflicted', foe, status: 'Silenced', count: 2 },
     ])
   })
@@ -251,7 +251,7 @@ describe('REQ-230: 光線を続けて浴びせる（MAWXIWTZ）', () => {
       SpellAmount: ones(12),
     })
     expect(askedFor(asked, 'RayDrawn')).toEqual([6, 6, 5])
-    expect(events).toContainEqual({ type: 'FoesHurt', foe, amounts: [12], killed: 1 })
+    expect(events).toContainEqual({ type: 'FoesHurt', foe, damages: [{ amount: 12, killed: true }] })
   })
   test('傷を負ってから石化した者は、ダメージと、倒したことを知らせる。経験値は1体分', () => {
     const { events, game } = castOnce(MAWXIWTZ, [still(90, 1), still(90, 1, 'm2')], {
@@ -259,7 +259,7 @@ describe('REQ-230: 光線を続けて浴びせる（MAWXIWTZ）', () => {
       SpellAmount: ones(12),
       FoeWithstands: [false],
     })
-    expect(events).toContainEqual({ type: 'FoesHurt', foe, amounts: [12], killed: 0 })
+    expect(events).toContainEqual({ type: 'FoesHurt', foe, damages: [{ amount: 12, killed: false }] })
     expect(events).toContainEqual({ type: 'FoesAfflicted', foe, status: 'Dead', count: 1 })
     expect(game.combat?.xp).toBe(90)
   })
@@ -281,7 +281,7 @@ test('黙らせてから炎で倒した者は、ダメージだけを知らせ�
     SpellAmount: ones(36),
   })
   const told = events.filter(({ type }) => type === 'FoesHurt' || type === 'FoesAfflicted')
-  expect(told[0]).toEqual({ type: 'FoesHurt', foe, amounts: [12], killed: 1 })
+  expect(told[0]).toEqual({ type: 'FoesHurt', foe, damages: [{ amount: 12, killed: true }] })
   expect(told.some(({ type }) => type === 'FoesAfflicted')).toBe(false)
 })
 

@@ -264,12 +264,11 @@ export type GameEvent =
   | { readonly type: 'BecameNinja' | 'MaxHpGained'; readonly character: number }
   /** 狙った仲間が、順番の来る前に死亡していた（REQ-91） */
   | { readonly type: 'AllyGone'; readonly character: number }
-  /** amounts は、グループの1体ごとのダメージ。効かなければ 0。光線の呪文では、ダメージを受けた者の分だけで、何も起きなければ [0] */
+  /** damages は、グループの1体ごと。効かなければ amount が 0。光線の呪文では、ダメージを受けた者の分だけで、何も起きなければ 0 を1つ */
   | {
       readonly type: 'FoesHurt'
       readonly foe: Foe | null
-      readonly amounts: readonly number[]
-      readonly killed: number
+      readonly damages: readonly FoeDamage[]
     }
   /** グループの count 体に状態を起こした。効かなければ 0 */
   | {
@@ -389,14 +388,13 @@ export type GameEvent =
   | { readonly type: 'SummonedLeft'; readonly monsterId: string }
   /** 続けて、敵に起きたことが並ぶ */
   | { readonly type: 'SummonedCast'; readonly monsterId: string; readonly spell: string }
-  /** amounts は、foe のグループの1体ごとのダメージ */
+  /** damages は、foe のグループの1体ごと */
   | {
       readonly type: 'SummonedBreathed'
       readonly monsterId: string
       readonly element: Element
       readonly foe: Foe
-      readonly amounts: readonly number[]
-      readonly killed: number
+      readonly damages: readonly FoeDamage[]
     }
   /** モンスターどうしの打撃。bySummoned は、打ったのが召喚した者か */
   | {
@@ -434,6 +432,13 @@ export type BarrierName = 'PartyScreen' | 'FoeScreen' | 'FoeImmunity' | 'PartyFi
 
 /** モンスターどうしの打撃で、相手に起きたこと */
 export type ClashOutcome = 'Killed' | 'Paralyzed' | 'Petrified' | 'Beheaded'
+
+/** 敵の1体が受けたダメージ */
+export interface FoeDamage {
+  readonly amount: number
+  /** このダメージで倒れたか */
+  readonly killed: boolean
+}
 
 /** 戦った敵。倒した後でも、そのときの名前（REQ-132）で知らせるために、正体が分かっていたかも残す */
 export interface Foe {

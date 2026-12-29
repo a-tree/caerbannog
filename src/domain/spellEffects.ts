@@ -65,8 +65,11 @@ export function affectGroup(
     const count = aimed.filter((index) => members[index] !== group.members[index]).length
     return { ...affected, events: [{ type: 'FoesAfflicted', foe, status, count }] }
   }
-  const amounts = aimed.map((index) => (group.members[index]?.hp ?? 0) - (members[index]?.hp ?? 0))
-  return { ...affected, events: [{ type: 'FoesHurt', foe, amounts, killed: affected.killed }] }
+  const damages = aimed.map((index) => {
+    const left = members[index]?.hp ?? 0
+    return { amount: (group.members[index]?.hp ?? 0) - left, killed: left === 0 }
+  })
+  return { ...affected, events: [{ type: 'FoesHurt', foe, damages }] }
 }
 
 /** 倒した数と経験値を添える */
@@ -100,9 +103,14 @@ function shower(
   })
   // 何も起きなければ、効かなかったと知らせる
   const isVain = burnt.length === 0 && afflicted.length === 0
-  const amounts = isVain ? [0] : burnt.map(({ damage }) => damage)
-  const killed = burnt.filter(({ member, statuses: own }) => member.hp === 0 && !own.includes('Dead')).length
-  const hurt: GameEvent[] = amounts.length > 0 ? [{ type: 'FoesHurt', foe, amounts, killed }] : []
+  // 石化か即死で倒れた者は、FoesAfflicted で数える
+  const damages = isVain
+    ? [{ amount: 0, killed: false }]
+    : burnt.map(({ member, damage, statuses: own }) => ({
+        amount: damage,
+        killed: member.hp === 0 && !own.includes('Dead'),
+      }))
+  const hurt: GameEvent[] = damages.length > 0 ? [{ type: 'FoesHurt', foe, damages }] : []
   return { ...tally(group, members, aimed, row), events: [...hurt, ...afflicted] }
 }
 

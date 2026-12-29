@@ -283,7 +283,13 @@ describe('REQ-217: 召喚したモンスターの行動', () => {
     )
     expect(foesOf(after)?.map(({ members }) => members.map(({ hp }) => hp))).toEqual([[45, 45], [50]])
     expect(events).toContainEqual(
-      expect.objectContaining({ type: 'SummonedBreathed', amounts: [5, 5], killed: 0 }),
+      expect.objectContaining({
+        type: 'SummonedBreathed',
+        damages: [
+          { amount: 5, killed: false },
+          { amount: 5, killed: false },
+        ],
+      }),
     )
   })
   test('呪文は、敵が唱えるものと同じ表から選び、敵に当てる。唱え続けると、使うレベルが下がる', () => {

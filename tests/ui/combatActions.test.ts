@@ -27,11 +27,17 @@ const sizes = (...events: GameEvent[]) =>
 const HIT: GameEvent = { type: 'MemberAttacked', character: 1, foe, hits: 1, damage: 3, killed: false }
 const BITTEN: GameEvent = { type: 'MonsterAttacked', foe, character: 1, hits: 1, damage: 3 }
 const CAST: GameEvent = { type: 'SpellCast', character: 1, spell: 'halito' }
-const BURNT: GameEvent = { type: 'FoesHurt', foe, amounts: [3], killed: 0 }
+const BURNT: GameEvent = { type: 'FoesHurt', foe, damages: [{ amount: 3, killed: false }] }
 const DIED: GameEvent = { type: 'Died', character: 1 }
 
 test('REQ-253: 打撃は1つずつ、呪文は結果と一緒に示す', () => {
   expect(sizes(HIT, CAST, BURNT, BITTEN, BITTEN)).toEqual([1, 2, 1, 1])
+})
+test('REQ-253: 全グループへのダメージは、グループごとに分けて示す。状態は、そのグループのダメージと一緒に示す', () => {
+  const damages = Array.from({ length: 9 }, () => ({ amount: 3, killed: false }))
+  const burnt: GameEvent = { type: 'FoesHurt', foe, damages }
+  const petrified: GameEvent = { type: 'FoesAfflicted', foe, status: 'Dead', count: 1 }
+  expect(sizes(CAST, burnt, petrified, burnt, BURNT, HIT)).toEqual([11, 9, 1, 1])
 })
 test('REQ-253: バックスタブとかばうことは、続く打撃と一緒に示す', () => {
   expect(
