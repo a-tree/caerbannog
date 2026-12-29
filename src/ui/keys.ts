@@ -73,6 +73,8 @@ export type FieldAction =
   /** 使う者と品を選ぶ。続けて、方向を待つ（REQ-213） */
   | { readonly type: 'ChooseItem' }
   | { readonly type: 'UseItem'; readonly direction: Direction }
+  /** 武器を持ち替える者を選ぶ。続けて、武器を選ぶ（REQ-266） */
+  | { readonly type: 'ChooseWielder' }
   | { readonly type: 'Pending'; readonly pending: Pending }
   /** key の意味を答える（REQ-50, 51） */
   | { readonly type: 'Describe'; readonly what: 'Command' | 'Symbol'; readonly key: string }
@@ -146,6 +148,7 @@ function operate(pending: Exclude<Pending, '?' | '/'>, key: string): FieldAction
   if (key === 't') return { type: 'ChooseShooter' }
   if (key === 'z') return { type: 'ChooseSpell' }
   if (key === 'a') return { type: 'ChooseItem' }
+  if (key === 'w') return { type: 'ChooseWielder' }
   if (key === 'm' || key === '^' || key === '?' || key === '/') return { type: 'Pending', pending: key }
   const command = COMMAND_KEYS.get(key)
   if (command) return { type: 'Command', command }

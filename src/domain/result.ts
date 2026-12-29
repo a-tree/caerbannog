@@ -51,6 +51,7 @@ export type Reason =
   | 'NotEquipped'
   | 'NotEquippable'
   | 'WrongClass'
+  | 'NotWeapon'
   | 'Equipped'
   | 'SameCharacter'
   | 'InvalidWeeks'
@@ -104,6 +105,8 @@ export type GameEvent =
   | { readonly type: 'Noticed' }
   /** 呪われて外せなくなった（REQ-119） */
   | { readonly type: 'CursedItemEquipped'; readonly character: number; readonly item: number }
+  /** 移動画面で武器を持ち替えた。素手になったなら definitionId は null（REQ-266） */
+  | { readonly type: 'WeaponWielded'; readonly character: number; readonly definitionId: string | null }
   /** BISHOP が、確認した者か拾った者（character）の品の呪いを見分けた（REQ-118） */
   | { readonly type: 'CurseDetected'; readonly character: number; readonly item: number }
   // 宿屋で起きた順に並ぶ

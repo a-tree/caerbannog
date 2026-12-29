@@ -138,6 +138,7 @@ const ROLES: Record<GameEvent['type'], Role> = {
   InspectFailed: 'Own',
   GoldFound: 'Own',
   ChestEmpty: 'Own',
+  WeaponWielded: 'Own',
   CursedItemEquipped: 'Own',
   LeveledUp: 'Own',
   SpellLearned: 'Own',

@@ -158,6 +158,11 @@ describe('移動画面のキー', () => {
     expect(fieldAction('a', 'Enter', { repeat: true })).toEqual({ type: 'Ignored' })
     expect(fieldAction(null, 'a', { repeat: true })).toEqual({ type: 'Ignored' })
   })
+  test('REQ-266: w で、武器を持ち替える者を選ぶ。押し続けても繰り返さない', () => {
+    expect(fieldAction(null, 'w')).toEqual({ type: 'ChooseWielder' })
+    expect(fieldAction(null, 'w', { repeat: true })).toEqual({ type: 'Ignored' })
+    expect(fieldAction('t', 'w')).toEqual({ type: 'Unknown' })
+  })
   test('REQ-06: 使わないキーは操作にしない。Enter だけでも turn は進まない', () => {
     expect(fieldAction(null, 'Enter')).toEqual({ type: 'Unknown' })
     expect(fieldAction(null, '€')).toEqual({ type: 'Unknown' })

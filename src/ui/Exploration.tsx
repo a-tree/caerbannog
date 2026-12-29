@@ -46,6 +46,7 @@ import { pageOf, type SpellStep } from './spellMenu.ts'
 import { SpellPicker, type SpellChoice } from './SpellPicker.tsx'
 import { TrailContext } from './trail.ts'
 import { useKeys } from './useKeys.ts'
+import { WeaponMenu } from './WeaponMenu.tsx'
 
 interface Props {
   readonly game: Game
@@ -100,6 +101,8 @@ export function Exploration(props: Props) {
   const [itemStep, setItemStep] = useState<ItemStep | null>(null)
   /** 最後に選んだ品。続けて使えるように、次もこれに合わせておく */
   const [itemChoice, setItemChoice] = useState<ItemChoice | null>(null)
+  /** 武器を持ち替える者か、武器を選ぶメニューを開いているか */
+  const [isWielding, setWielding] = useState(false)
   /** m や ^ などの続きに使ったキー。押し続けたまま、次の操作（歩くなど）になるのを防ぐ（REQ-07, 38） */
   const spentKey = useRef<string | null>(null)
   /** この画面で押し直されたか。前の画面やダイアログから続いた反復で、歩いたり休憩したりしない（REQ-07, 252） */
@@ -171,6 +174,7 @@ export function Exploration(props: Props) {
     isChoosingShooter ||
     spellStep !== null ||
     itemStep !== null ||
+    isWielding ||
     isAtChest
   const chooseTrap = (target: TrapTarget) => {
     if (trapToward(game, target)) setTrapAttempt({ position, target })
@@ -227,6 +231,9 @@ export function Exploration(props: Props) {
             const { user, item } = itemChoice
             perform({ type: 'UseItemInField', character: user, item, direction: action.direction })
           }
+          break
+        case 'ChooseWielder':
+          setWielding(true)
           break
         case 'ChooseTrap':
           chooseTrap(action.target)
@@ -331,6 +338,18 @@ export function Exploration(props: Props) {
                 }}
                 onLeave={() => {
                   setItemStep(null)
+                }}
+                onMessage={sayOnce}
+              />
+            ) : isWielding ? (
+              <WeaponMenu
+                {...{ game, session, tables }}
+                onCommand={(command) => {
+                  setWielding(false)
+                  perform(command)
+                }}
+                onLeave={() => {
+                  setWielding(false)
                 }}
                 onMessage={sayOnce}
               />

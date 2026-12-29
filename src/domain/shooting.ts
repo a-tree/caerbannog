@@ -2,7 +2,7 @@ import type { Item } from '../generated/save-data.ts'
 import { landBlows } from './blows.ts'
 import { isSameCell, placeOf, withFloor, type Cell, type Direction } from './cells.ts'
 import { changeParties, dropMasopic, shareXp, withHp } from './engagement.ts'
-import { definitionOf, memberOf, spendOne, withCharacters } from './equipment.ts'
+import { definitionOf, memberOf, spendOne, weaponOf, withCharacters } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { attackOf, memberHitChance, type MemberAttack } from './melee.ts'
 import { changeMonsters, wake } from './pursuit.ts'
@@ -55,9 +55,7 @@ export function missileOf(
     const { shooting: range } = rules.range
     return { item: loaded.item, thrown: false, returns: false, range, hit, multiplier: 1, attack }
   }
-  const held = member.inventory.find(
-    ({ item, equipped }) => equipped && definitionOf(item.definitionId, tables).slot === 'Weapon',
-  )
+  const held = weaponOf(member, tables)
   if (!thrown || !held) return 'NoLauncher'
   return { item: held.item, thrown: true, range: rules.range.throwing, ...thrown, attack }
 }

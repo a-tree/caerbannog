@@ -45,6 +45,25 @@ test('REQ-69, 70: 投げる武器がなくなったら、素手になったと�
     `${NAME}は短刀を投げ終え、素手になった`,
   ])
 })
+test('REQ-119, 266: 持ち替えた武器と、呪われて外せなくなったことを知らせる', () => {
+  const [first] = game.roster
+  if (!first) throw new Error('見本に人がいない')
+  const inventory = [
+    { item: { id: 11, definitionId: 'long-sword-minus-1', quantity: 1, curseKnown: true }, equipped: true },
+  ]
+  const after = { ...game, roster: [{ ...first, inventory }] }
+  const wielded = { type: 'WeaponWielded', character: 1 } as const
+  const events: GameEvent[] = [
+    { ...wielded, definitionId: 'long-sword-minus-1' },
+    { type: 'CursedItemEquipped', character: 1, item: 11 },
+  ]
+  const name = tables.items.items.find(({ id }) => id === 'long-sword-minus-1')?.name ?? '?'
+  expect(newsOf(events, after, tables)).toEqual([
+    `${NAME}は${name}に持ち替えた`,
+    `${name}は呪われていた！ はずせない`,
+  ])
+  expect(news({ ...wielded, definitionId: null })).toEqual([`${NAME}は武器をはずし、素手になった`])
+})
 test('REQ-64, 81: 移動画面の呪文。見えない相手は、名前を伏せる', () => {
   const lines = news(
     { type: 'SpellMissed' },

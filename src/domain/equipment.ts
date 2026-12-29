@@ -24,6 +24,13 @@ export type EquipmentCommand =
   /** 持ち物を見る。BISHOP がいれば、呪いが判明する */
   | { readonly type: 'InspectCharacter'; readonly character: number }
 
+/** 移動画面での武器の持ち替え（REQ-266）。item はアイテムの番号で、素手になるなら null */
+export interface WieldCommand {
+  readonly type: 'WieldWeapon'
+  readonly character: number
+  readonly item: number | null
+}
+
 type Member = Game['roster'][number]
 type Inventory = Member['inventory']
 type Entry = Inventory[number]
@@ -125,6 +132,35 @@ export function executeEquipment(
   if (command.type === 'EquipItem') return equip(game, wearer, entry, context)
   if (command.type === 'DiscardItem') return discard(game, wearer, entry, command.confirmed)
 
+  return unequip(game, wearer, entry)
+}
+
+/** 武器だけを替える。装備の規則は、キャンプと同じ（REQ-266, 267） */
+export function wieldWeapon(
+  game: Game,
+  { character, item }: WieldCommand,
+  context: Context,
+): Accepted | Rejected {
+  const wielder = memberOf(game, character)
+  if (!wielder) return reject('NotInParty')
+  if (wielder.status !== 'Ok') return reject('NotOk')
+  const entry =
+    item === null ? weaponOf(wielder, context.tables) : wielder.inventory.find((e) => e.item.id === item)
+  if (!entry) return reject(item === null ? 'NotEquipped' : 'NoItem')
+  if (!isWeapon(entry, context.tables)) return reject('NotWeapon')
+  const result = item === null ? unequip(game, wielder, entry) : equip(game, wielder, entry, context)
+  if (result.type === 'Rejected') return result
+  const definitionId = item === null ? null : entry.item.definitionId
+  return accept(result.game, [{ type: 'WeaponWielded', character, definitionId }, ...result.events])
+}
+
+export const isWeapon = ({ item }: Entry, tables: Tables): boolean =>
+  definitionOf(item.definitionId, tables).slot === 'Weapon'
+/** 装備している武器。素手なら undefined */
+export const weaponOf = ({ inventory }: Member, tables: Tables): Entry | undefined =>
+  inventory.find((e) => e.equipped && isWeapon(e, tables))
+
+function unequip(game: Game, wearer: Member, entry: Entry): Accepted | Rejected {
   if (!entry.equipped) return reject('NotEquipped')
   if (isStuck(entry)) return reject('Stuck')
   const inventory = wearer.inventory.map((e) => (e === entry ? { ...e, equipped: false } : e))
