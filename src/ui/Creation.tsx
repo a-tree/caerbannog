@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { Phase } from '../domain/game.ts'
 import { normalizeName } from '../domain/name.ts'
-import { allocate, ATTRIBUTES } from '../domain/roster.ts'
+import { allocate, ATTRIBUTES, type Generation } from '../domain/roster.ts'
 import type { Command } from '../domain/turn.ts'
 import type { Alignment, Attributes, CharacterClass, Race } from '../generated/save-data.ts'
-import { ALIGNMENTS, ATTRIBUTE_NAMES } from './labels.ts'
+import { ALIGNMENTS, ATTRIBUTE_NAMES, generationLabel } from './labels.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
@@ -13,18 +13,20 @@ import type { TownProps } from './Town.tsx'
 
 type Props = Omit<TownProps, 'game'>
 
-/** 名前だけを調べるときは、種族と属性を省く。どれでも結果は変わらない */
+/** 名前だけを調べるときは、種族・属性・年代を省く。どれでも結果は変わらない */
 export const startCreation = (
   name: string,
   race: Race = 'Human',
   alignment: Alignment = 'Neutral',
-): Command => ({ type: 'StartCreation', name, race, alignment })
+  generation: Generation = 'Teens',
+): Command => ({ type: 'StartCreation', name, race, alignment, generation })
 
-/** 名前 → 種族 → 属性。決めるとボーナス点が決まり、AllocateBonus に移る（REQ-18） */
+/** 名前 → 種族 → 属性 → 年代。決めるとボーナス点が決まり、AllocateBonus に移る（REQ-18） */
 export function StartCreation({ session, tables, onMessage, onClose }: Props & { onClose: () => void }) {
   const [name, setName] = useState('')
   const [named, setNamed] = useState(false)
   const [race, setRace] = useState<Race | null>(null)
+  const [alignment, setAlignment] = useState<Alignment | null>(null)
 
   if (!named) {
     return (
@@ -63,23 +65,50 @@ export function StartCreation({ session, tables, onMessage, onClose }: Props & {
       />
     )
   }
+  if (!alignment) {
+    return (
+      <Menu
+        key="alignment"
+        name="creation/alignment"
+        title={`${name}: 属性を選んでください`}
+        items={ALIGNMENT_ITEMS}
+        onChoose={(id) => {
+          onMessage('')
+          setAlignment(id)
+        }}
+        onBack={() => {
+          onMessage('')
+          setRace(null)
+        }}
+        onMessage={onMessage}
+      />
+    )
+  }
   return (
-    <Menu
-      key="alignment"
-      title={`${name}: 属性を選んでください`}
-      items={ALIGNMENT_ITEMS}
-      onChoose={(id) => {
-        const result = session.dispatch(startCreation(name, race, id))
-        onMessage(messageOf(result))
-        // 作り終えるかやめた後に、訓練所へ戻る
-        if (result.type === 'Accepted') onClose()
-      }}
-      onBack={() => {
-        onMessage('')
-        setRace(null)
-      }}
-      onMessage={onMessage}
-    />
+    <>
+      <Menu
+        key="generation"
+        title={`${name}: 年代を選んでください`}
+        items={tables.races.generations.map((row, i) => ({
+          id: row.id,
+          key: String(i + 1),
+          label: generationLabel(row, tables),
+        }))}
+        onChoose={(id) => {
+          const result = session.dispatch(startCreation(name, race, alignment, id))
+          onMessage(messageOf(result))
+          // 作り終えるかやめた後に、訓練所へ戻る
+          if (result.type === 'Accepted') onClose()
+        }}
+        onBack={() => {
+          onMessage('')
+          setAlignment(null)
+        }}
+        onMessage={onMessage}
+      />
+      <p>ボーナス点は、どの年代でも 7 点以上。年上なら、その分が足され、初めから上級職になりやすい</p>
+      <p>若いほど、レベルが上がったときに能力値が下がりにくい。40代からは上がりにくくもなる</p>
+    </>
   )
 }
 const ALIGNMENT_ITEMS = (['Good', 'Neutral', 'Evil'] as const).map((id, index) => ({

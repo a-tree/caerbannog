@@ -2,7 +2,7 @@ import type { Game } from './game.ts'
 import { maxPoints } from './magic.ts'
 import type { Context, GameEvent } from './result.ts'
 import { ATTRIBUTES, vitalityHp } from './roster.ts'
-import { rowOf } from './tables.ts'
+import { rowOf, type Tables } from './tables.ts'
 
 type Member = Game['roster'][number]
 interface Step {
@@ -72,19 +72,29 @@ function learnSpells(caster: Member, { dice, tables }: Context): Step {
   }
 }
 
-/** 能力値を1つずつ増減する（T-04）。生命力が老衰の値まで減ったら、そこで Lost になる */
+/** その年齢での、能力値の変わり方（T-04） */
+function changeAt(age: number, { experience, races }: Tables) {
+  const years = Math.floor(age / races.aging.weeksPerYear)
+  const row = experience.attributeChange.ages.findLast(({ fromYears }) => fromYears <= years)
+  if (!row) throw new Error(`能力値の変化の行がない: ${years} 歳`)
+  return row
+}
+
+/** 能力値を1つずつ増減する（T-04）。減った数が年代の上限に達したら、もう減らない。生命力が老衰の値まで減ったら、そこで Lost になる */
 function changeAttributes(character: Member, { dice, tables }: Context): Step {
-  const { chance, ageLossDie, loseMaxOneIn, deathVitality } = tables.experience.attributeChange
-  const { aging, creation } = tables.races
+  const { loseMaxOneIn, deathVitality } = tables.experience.attributeChange
+  const { gain, loss, maxLosses } = changeAt(character.age, tables)
+  const { creation } = tables.races
   const { id } = character
-  const loss = Math.min(1, Math.floor(character.age / aging.weeksPerYear) / ageLossDie)
   const attributes = { ...character.attributes }
   const events: GameEvent[] = []
+  let losses = 0
 
   const changeOf = (value: number): 1 | -1 | 0 => {
-    if (!dice.chance({ kind: 'AttributeChanged', character: id }, chance / 100)) return 0
+    if (!dice.chance({ kind: 'AttributeChanged', character: id }, (gain + loss) / 100)) return 0
     const atMax = value >= creation.attributeMax
-    if (!dice.chance({ kind: 'AttributeLost', character: id }, loss)) return atMax ? 0 : 1
+    if (!dice.chance({ kind: 'AttributeLost', character: id }, loss / (gain + loss))) return atMax ? 0 : 1
+    if (losses >= maxLosses) return 0
     if (atMax && !dice.chance({ kind: 'MaxAttributeLost', character: id }, 1 / loseMaxOneIn)) return 0
     return value > 0 ? -1 : 0
   }
@@ -92,6 +102,7 @@ function changeAttributes(character: Member, { dice, tables }: Context): Step {
     const change = changeOf(attributes[attribute])
     if (change === 0) continue
     attributes[attribute] += change
+    if (change < 0) losses++
     events.push({ type: 'AttributeChanged', character: id, attribute, change })
     if (attribute === 'vitality' && change < 0 && attributes.vitality <= deathVitality) {
       events.push({ type: 'DiedOfOldAge', character: id })

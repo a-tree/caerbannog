@@ -126,6 +126,76 @@
       ]
     }
   ],
+  "generations": [
+    {
+      "id": "Teens",
+      "name": "10代",
+      "bonus": 0,
+      "startWeeks": {
+        "count": 1,
+        "sides": 312,
+        "bonus": 727
+      },
+      "sources": [
+        {
+          "fields": ["name", "bonus", "startWeeks"],
+          "kind": "new",
+          "note": "始めるときの年齢は14〜19歳。原典には年代の選択がなく、18〜23歳で始まる（Issue #154。人間が決定、2026-12-29）"
+        }
+      ]
+    },
+    {
+      "id": "Twenties",
+      "name": "20代",
+      "bonus": 10,
+      "startWeeks": {
+        "count": 1,
+        "sides": 260,
+        "bonus": 1039
+      },
+      "sources": [
+        {
+          "fields": ["name", "bonus", "startWeeks"],
+          "kind": "new",
+          "note": "始めるときの年齢は20〜24歳。原典には年代の選択がなく、18〜23歳で始まる（Issue #154。人間が決定、2026-12-29）"
+        }
+      ]
+    },
+    {
+      "id": "Thirties",
+      "name": "30代",
+      "bonus": 20,
+      "startWeeks": {
+        "count": 1,
+        "sides": 260,
+        "bonus": 1559
+      },
+      "sources": [
+        {
+          "fields": ["name", "bonus", "startWeeks"],
+          "kind": "new",
+          "note": "始めるときの年齢は30〜34歳。原典には年代の選択がなく、18〜23歳で始まる（Issue #154。人間が決定、2026-12-29）"
+        }
+      ]
+    },
+    {
+      "id": "Forties",
+      "name": "40代",
+      "bonus": 30,
+      "startWeeks": {
+        "count": 1,
+        "sides": 260,
+        "bonus": 2079
+      },
+      "sources": [
+        {
+          "fields": ["name", "bonus", "startWeeks"],
+          "kind": "new",
+          "note": "始めるときの年齢は40〜44歳。原典には年代の選択がなく、18〜23歳で始まる（Issue #154。人間が決定、2026-12-29）"
+        }
+      ]
+    }
+  ],
   "creation": {
     "attributeMax": 18,
     "bonus": {
@@ -148,11 +218,6 @@
   },
   "aging": {
     "weeksPerYear": 52,
-    "startWeeks": {
-      "count": 1,
-      "sides": 300,
-      "bonus": 935
-    },
     "classChangeWeeks": 252,
     "classChangeYears": {
       "count": 1,
@@ -161,7 +226,7 @@
     },
     "sources": [
       {
-        "fields": ["weeksPerYear", "startWeeks", "classChangeWeeks", "classChangeYears"],
+        "fields": ["weeksPerYear", "classChangeWeeks", "classChangeYears"],
         "kind": "original",
         "work": "Wizardry I（Apple II 版の逆コンパイル、ROLLER）",
         "url": "https://github.com/snafaru/Wizardry.Code",

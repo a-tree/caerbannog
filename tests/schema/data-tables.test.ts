@@ -86,13 +86,13 @@ test('REQ-19: 5種族と8クラスがそろう', () => {
   }
 })
 
-test('REQ-18, 20: どの種族も、最大のボーナス点なら LORD と NINJA 以外のクラスになれる', () => {
+test('REQ-18, 20: どの種族も、10代でも、最大のボーナス点なら LORD と NINJA 以外のクラスになれる', () => {
   const { extraBonus, extraBonusBelow } = races.creation
   // 上限の1つ手前から、もう一度だけ足されたとき
   const most = extraBonusBelow - 1 + extraBonus
   for (const race of races.races) {
     for (const { id, minimum } of requirements.classes) {
-      // この2つは原典でも、作成したときには届かない
+      // この2つは、10代では届かない（原典と同じ）
       if (id === 'Lord' || id === 'Ninja') continue
       const needed = Object.entries(minimum).map(([key, value]) =>
         Math.max(0, value - race.attributes[key as keyof typeof race.attributes]),
@@ -103,6 +103,41 @@ test('REQ-18, 20: どの種族も、最大のボーナス点なら LORD と NINJ
       ).toBeLessThanOrEqual(most)
     }
   }
+})
+
+test('REQ-15: 能力値の変化の年代は、0 歳から若い順に並び、確率の合計は 100% まで', () => {
+  const { ages } = experience.attributeChange
+  expect(ages.map((row) => row.fromYears)).toEqual([0, 20, 30, 40, 50, 60])
+  for (const { gain, loss } of ages) expect(gain + loss).toBeLessThanOrEqual(100)
+})
+
+test('REQ-18, 20: 40代なら、どの種族も、最小のボーナス点で LORD に、最大で NINJA になれる', () => {
+  const { bonus, extraBonus, extraBonusBelow } = races.creation
+  const forties = races.generations.find(({ id }) => id === 'Forties')?.bonus ?? 0
+  const least = bonus.count + bonus.bonus + forties
+  const most = extraBonusBelow - 1 + extraBonus + forties
+  for (const race of races.races) {
+    const neededFor = (chosen: string) => {
+      const minimum = requirements.classes.find(({ id }) => id === chosen)?.minimum
+      return Object.entries(minimum ?? {}).reduce(
+        (total, [key, value]) =>
+          total + Math.max(0, value - race.attributes[key as keyof typeof race.attributes]),
+        0,
+      )
+    }
+    expect(neededFor('Lord'), race.id).toBeGreaterThan(0)
+    expect(neededFor('Lord'), race.id).toBeLessThanOrEqual(least)
+    expect(neededFor('Ninja'), race.id).toBeLessThanOrEqual(most)
+  }
+})
+
+test('REQ-18: 作成で選ぶ年代は、10代から40代で、ボーナス点は年上ほど多い', () => {
+  expect(races.generations.map(({ id, bonus }) => [id, bonus])).toEqual([
+    ['Teens', 0],
+    ['Twenties', 10],
+    ['Thirties', 20],
+    ['Forties', 30],
+  ])
 })
 
 test('REQ-15: 経験値は、1段ごとに一定の倍率（端数切り捨て）で増える', () => {

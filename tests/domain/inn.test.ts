@@ -178,7 +178,7 @@ describe('REQ-15: レベルが上がるとき', () => {
 
   test('呪文、能力値、HP の順に決まり、MP は新しい上限まで戻る', () => {
     const { person, asked } = levelUp(
-      { xp: 1100 },
+      { xp: 1100, age: 36 * YEAR },
       {
         SpellLearned: [true, false, true],
         AttributeChanged: [true, true, false, true, false, true],
@@ -196,26 +196,26 @@ describe('REQ-15: レベルが上がるとき', () => {
       ],
     )
     expect(person).toMatchObject({
-      ...{ level: 2, xp: 1100, status: 'Ok', hp: 4, maxHp: 21, age: 26 * YEAR },
+      ...{ level: 2, xp: 1100, status: 'Ok', hp: 4, maxHp: 21, age: 36 * YEAR },
       knownSpells: ['katino', 'halito', 'mogref'],
       attributes: { strength: 9, iq: 11, piety: 10, vitality: 9, agility: 9, luck: 5 },
       // 式では 2 だが、覚えている呪文が3つある
       ...{ mp: points([3]), maxMp: points([3]) },
     })
-    // 習得の確率は、変わる前の知恵 12 で決まる。減る確率は 26 歳なので 26/130
+    // 習得の確率は、変わる前の知恵 12 で決まる。30代は、増えるのが 64%、減るのが 10%
     expect(asked).toEqual([
       ...[1, 2, 3].map(() => ['SpellLearned', 12 / 30]),
       ...[
-        ['AttributeChanged', 0.75],
-        ['AttributeLost', 0.2],
-        ['AttributeChanged', 0.75],
-        ['AttributeLost', 0.2],
-        ['AttributeChanged', 0.75],
-        ['AttributeChanged', 0.75],
-        ['AttributeLost', 0.2],
-        ['AttributeChanged', 0.75],
-        ['AttributeChanged', 0.75],
-        ['AttributeLost', 0.2],
+        ['AttributeChanged', 0.74],
+        ['AttributeLost', 10 / 74],
+        ['AttributeChanged', 0.74],
+        ['AttributeLost', 10 / 74],
+        ['AttributeChanged', 0.74],
+        ['AttributeChanged', 0.74],
+        ['AttributeLost', 10 / 74],
+        ['AttributeChanged', 0.74],
+        ['AttributeChanged', 0.74],
+        ['AttributeLost', 10 / 74],
       ],
       ['LevelHp', 1, 4],
       ['LevelHp', 1, 4],
@@ -228,12 +228,12 @@ describe('REQ-15: レベルが上がるとき', () => {
       AttributeLost: [false],
       LevelHp: [10, 10],
     })
-    const before = guest({ ...fighter, hp: 3, maxHp: 4, age: 27 * YEAR - 1 })
+    const before = guest({ ...fighter, hp: 3, maxHp: 4, age: 30 * YEAR - 1 })
     const result = execute(before, stay('royal', 1), { ...data, dice })
     if (result.type === 'Rejected') throw new Error(result.reason)
-    // HP は、上がる前の上限 4 まで回復してから、上限と同じだけ増える。27 歳になってから判定する
-    expect(find(result.game, 1)).toMatchObject({ hp: 20, maxHp: 20, gold: 500, age: 27 * YEAR })
-    expect(asked[1]).toEqual(['AttributeLost', 27 / 130])
+    // HP は、上がる前の上限 4 まで回復してから、上限と同じだけ増える。30 歳になってから判定する
+    expect(find(result.game, 1)).toMatchObject({ hp: 20, maxHp: 20, gold: 500, age: 30 * YEAR })
+    expect(asked[1]).toEqual(['AttributeLost', 10 / 74])
   })
 
   describe('呪文の習得', () => {
@@ -285,6 +285,7 @@ describe('REQ-15: レベルが上がるとき', () => {
 
   describe('能力値の増減', () => {
     const changed = (index: number) => steady.map((_, i) => i === index)
+    const ALL_TEN = { strength: 10, iq: 10, piety: 10, vitality: 10, agility: 10, luck: 10 }
     test.each([
       { label: '18 からは増えない', from: 18, answers: { AttributeLost: [false] }, to: 18 },
       {
@@ -323,19 +324,57 @@ describe('REQ-15: レベルが上がるとき', () => {
       const oneIn6 = asked.filter(([kind]) => kind === 'MaxAttributeLost')
       expect(oneIn6).toEqual('MaxAttributeLost' in answers ? [['MaxAttributeLost', 1 / 6]] : [])
     })
-    test('年齢は、年の端数を切り捨てる', () => {
-      const { asked } = levelUp(
-        { ...fighter, age: 27 * YEAR - 1 },
-        { AttributeChanged: changed(0), AttributeLost: [true], LevelHp: [1, 1] },
-      )
-      expect(asked[1]).toEqual(['AttributeLost', 26 / 130])
+    test.each([
+      // 年代ごとの、増える確率、減る確率、減る数の上限（Issue #154）
+      { from: 14, to: 20, gain: 64, loss: 0, most: 0 },
+      { from: 20, to: 30, gain: 64, loss: 5, most: 1 },
+      { from: 30, to: 40, gain: 64, loss: 10, most: 2 },
+      { from: 40, to: 50, gain: 50, loss: 15, most: 2 },
+      { from: 50, to: 60, gain: 35, loss: 20, most: 3 },
+      { from: 60, to: 200, gain: 20, loss: 25, most: 3 },
+    ])('$from 歳から $to 歳になる前まで: 増える $gain%、減る $loss%、減るのは $most つまで', (row) => {
+      const { from, to, gain, loss, most } = row
+      for (const age of [from * YEAR, to * YEAR - 1]) {
+        const { person, asked } = levelUp(
+          { ...fighter, age, ...withAttributes(ALL_TEN) },
+          {
+            AttributeChanged: steady.map(() => true),
+            AttributeLost: steady.map(() => true),
+            LevelHp: [1, 1],
+          },
+        )
+        expect(asked.slice(0, 2)).toEqual([
+          ['AttributeChanged', (gain + loss) / 100],
+          ['AttributeLost', loss / (gain + loss)],
+        ])
+        // 上限に達した後は、減るはずだった能力値は変わらない
+        const lowered = Object.values(person.attributes).filter((value) => value === 9)
+        expect(lowered).toHaveLength(most)
+        expect(Object.values(person.attributes).filter((value) => value === 10)).toHaveLength(6 - most)
+      }
     })
-    test('130 歳を超えると、必ず減る側になる', () => {
-      const { asked } = levelUp(
-        { ...fighter, age: 200 * YEAR },
-        { AttributeChanged: changed(0), AttributeLost: [true], LevelHp: [1, 1] },
+    test('減る数の上限に達した後も、増えることはある', () => {
+      const { person } = levelUp(
+        { ...fighter, age: 20 * YEAR, ...withAttributes(ALL_TEN) },
+        {
+          AttributeChanged: steady.map(() => true),
+          AttributeLost: [true, true, false, true, false, false],
+          LevelHp: [1, 1],
+        },
       )
-      expect(asked[1]).toEqual(['AttributeLost', 1])
+      expect(Object.values(person.attributes)).toEqual([9, 10, 11, 10, 11, 11])
+    })
+    test('減るのを免れた能力値は、減る数に数えない', () => {
+      const { person } = levelUp(
+        { ...fighter, age: 20 * YEAR, ...withAttributes({ ...ALL_TEN, strength: 18 }) },
+        {
+          AttributeChanged: [true, true, false, false, false, false],
+          AttributeLost: [true, true],
+          MaxAttributeLost: [false],
+          LevelHp: [1, 1],
+        },
+      )
+      expect(Object.values(person.attributes)).toEqual([18, 9, 10, 10, 10, 10])
     })
     test('INV-03: 生命力が 2 になると老衰で消失し、宿泊はそこで終わる', () => {
       const before = { xp: 1100, ...withAttributes({ vitality: 3 }) }

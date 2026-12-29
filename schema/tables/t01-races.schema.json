@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Races",
-  "description": "T-01 種族ごとの能力値の初期値、ボーナス点の決め方、年齢（REQ-18, 117）",
+  "description": "T-01 種族ごとの能力値の初期値、作成で選ぶ年代、ボーナス点の決め方、年齢（REQ-18, 117）",
   "type": "object",
   "additionalProperties": false,
-  "required": ["races", "creation", "aging"],
+  "required": ["races", "generations", "creation", "aging"],
   "properties": {
     "races": {
       "type": "array",
@@ -24,6 +24,38 @@
           },
           "attributes": {
             "$ref": "#/$defs/Attributes"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "generations": {
+      "type": "array",
+      "description": "作成で選ぶ年代。若い順",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "年代",
+        "additionalProperties": false,
+        "required": ["id", "name", "bonus", "startWeeks", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["Teens", "Twenties", "Thirties", "Forties"]
+          },
+          "name": {
+            "type": "string",
+            "description": "表示名"
+          },
+          "bonus": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "抽選が終わった後に足すボーナス点。配分できる分を超えたら切り捨てる"
+          },
+          "startWeeks": {
+            "$ref": "#/$defs/Dice"
           },
           "sources": {
             "$ref": "#/$defs/Sources"
@@ -69,14 +101,11 @@
       "type": "object",
       "description": "年齢。単位は週。宿泊と寺院の分は T-11",
       "additionalProperties": false,
-      "required": ["weeksPerYear", "startWeeks", "classChangeWeeks", "classChangeYears", "sources"],
+      "required": ["weeksPerYear", "classChangeWeeks", "classChangeYears", "sources"],
       "properties": {
         "weeksPerYear": {
           "type": "integer",
           "minimum": 1
-        },
-        "startWeeks": {
-          "$ref": "#/$defs/Dice"
         },
         "classChangeWeeks": {
           "type": "integer",

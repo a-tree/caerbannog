@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { Game, Phase } from '../../src/domain/game.ts'
 import { DEFAULT_SETTINGS, toSaveData } from '../../src/domain/save.ts'
 import type { Tables } from '../../src/domain/tables.ts'
+import type { Generation } from '../../src/domain/roster.ts'
 import type { Command, Reason } from '../../src/domain/turn.ts'
 import type { Attributes, Character } from '../../src/generated/save-data.ts'
 import { character } from '../schema/sample.ts'
@@ -15,7 +16,7 @@ const withSecond = (change: Partial<Character> = {}): Game =>
   gameIn('Town', (g) => g.roster.push({ ...character(2, '2人目'), ...change }))
 
 const start = (change: Partial<Extract<Command, { type: 'StartCreation' }>> = {}): Command => ({
-  ...{ type: 'StartCreation', name: '勇者', race: 'Human', alignment: 'Good' },
+  ...{ type: 'StartCreation', name: '勇者', race: 'Human', alignment: 'Good', generation: 'Teens' },
   ...change,
 })
 const NONE: Attributes = { strength: 0, iq: 0, piety: 0, vitality: 0, agility: 0, luck: 0 }
@@ -30,9 +31,10 @@ const allocating = (
   alignment: Character['alignment'],
   bonus: number,
   game: Game = gameIn('Town'),
-): Game => withPhase(game, { kind: 'BonusAllocation', name: '勇者', race, alignment, bonus })
+  generation: Generation = 'Teens',
+): Game => withPhase(game, { kind: 'BonusAllocation', name: '勇者', race, alignment, generation, bonus })
 
-describe('REQ-18: 作成の始まり。名前・種族・属性を決めると、ボーナス点が決まる', () => {
+describe('REQ-18: 作成の始まり。名前・種族・属性・年代を決めると、ボーナス点が決まる', () => {
   test.each([
     // 1d4+6。20 未満の間、1/11 で 10 を足すことを繰り返す
     { rolled: 1, extra: [false], bonus: 7 },
@@ -47,6 +49,33 @@ describe('REQ-18: 作成の始まり。名前・種族・属性を決めると�
     expect(accepted(before, start(), dice)).toEqual(allocating('Human', 'Good', bonus, before))
     expect(asked).toEqual([['BonusPoints', 1, 4], ...extra.map(() => ['ExtraBonusPoints', 1 / 11])])
     expect(unused()).toBe(0)
+  })
+
+  test.each<{ generation: Generation; extra: boolean[]; bonus: number }>([
+    { generation: 'Teens', extra: [false], bonus: 9 },
+    { generation: 'Twenties', extra: [false], bonus: 19 },
+    // 年代の分を先に足すと、20 以上になって抽選が起きない
+    { generation: 'Thirties', extra: [false], bonus: 29 },
+    { generation: 'Forties', extra: [true, false], bonus: 49 },
+    { generation: 'Forties', extra: [true, true], bonus: 59 },
+  ])('$generation の分は、追加の抽選 $extra が終わった後に足して $bonus 点', (row) => {
+    const { generation, extra, bonus } = row
+    const before = gameIn('Town')
+    const { dice, unused } = queuedDice({ BonusPoints: [3], ExtraBonusPoints: extra })
+    const expected = allocating('Human', 'Good', bonus, before, generation)
+    expect(accepted(before, start({ generation }), dice)).toEqual(expected)
+    expect(unused()).toBe(0)
+  })
+
+  test('配分できる分を超えるボーナス点は切り捨て、使い切れるようにする', () => {
+    // ハーフリングの能力値の合計は 50 で、18 × 6 = 108 まで 58
+    const { dice } = queuedDice({ BonusPoints: [3], ExtraBonusPoints: [true, true] })
+    const game = accepted(gameIn('Town'), start({ race: 'Halfling', generation: 'Forties' }), dice)
+    expect(game.phase).toMatchObject({ bonus: 58 })
+    const all = { strength: 13, iq: 11, piety: 11, vitality: 12, agility: 8, luck: 3 }
+    const rolls = { StartingAge: [1], StartingHpReduced: [false, false], StartingGold: [1] }
+    const made = accepted(game, create('Fighter', all), queuedDice(rolls).dice)
+    expect(Object.values(find(made, made.nextId - 1).attributes)).toEqual([18, 18, 18, 18, 18, 18])
   })
 
   test('やめると、名簿は変わらず入力待ちに戻る', () => {
@@ -131,7 +160,7 @@ describe('REQ-18: 配分とクラスを決めると、名簿に加わる', () =>
   test('人間の戦士', () => {
     const before = gameIn('Town')
     const { dice, asked, unused } = queuedDice({
-      StartingAge: [65],
+      StartingAge: [273],
       StartingHpReduced: [false, false],
       StartingGold: [11],
     })
@@ -143,7 +172,7 @@ describe('REQ-18: 配分とクラスを決めると、名簿に加わる', () =>
     const made: Character = {
       ...{ id: before.nextId, name: '勇者', race: 'Human', alignment: 'Good', class: 'Fighter' },
       attributes: { strength: 11, iq: 8, piety: 5, vitality: 14, agility: 8, luck: 9 },
-      // 1d300+935 週、1d100+89 ゴールド
+      // 1d312+727 週、1d100+89 ゴールド
       ...{ age: 1000, gold: 100 },
       ...{ level: 1, xp: 0, hp: 10, maxHp: 10 },
       mp: { Mage: [0, 0, 0, 0, 0, 0, 0], Priest: [0, 0, 0, 0, 0, 0, 0] },
@@ -154,12 +183,30 @@ describe('REQ-18: 配分とクラスを決めると、名簿に加わる', () =>
     // パーティには入らない
     expect(after).toEqual({ ...before, nextId: before.nextId + 1, roster: [...before.roster, made] })
     expect([...asked].sort()).toEqual([
-      ['StartingAge', 1, 300],
+      ['StartingAge', 1, 312],
       ['StartingGold', 1, 100],
       ['StartingHpReduced', 0.5],
       ['StartingHpReduced', 0.5],
     ])
     expect(unused()).toBe(0)
+  })
+
+  test.each<[Generation, number, number]>([
+    ['Teens', 14, 19],
+    ['Twenties', 20, 24],
+    ['Thirties', 30, 34],
+    ['Forties', 40, 44],
+  ])('%s は、%i 歳の初めから %i 歳の終わりまでで始まる', (generation, from, to) => {
+    const ageOf = (roll: number) => {
+      const rolls = { StartingAge: [roll], StartingHpReduced: [false, false], StartingGold: [1] }
+      const { dice, asked } = queuedDice(rolls)
+      const before = allocating('Human', 'Good', 9, gameIn('Town'), generation)
+      const after = accepted(before, create('Fighter', { strength: 3, vitality: 6 }), dice)
+      expect(asked).toContainEqual(['StartingAge', 1, (to - from + 1) * 52])
+      return find(after, after.nextId - 1).age
+    }
+    expect(ageOf(1)).toBe(from * 52)
+    expect(ageOf((to - from + 1) * 52)).toBe((to + 1) * 52 - 1)
   })
 
   const fixed = (reduced: [boolean, boolean] = [false, false]) =>

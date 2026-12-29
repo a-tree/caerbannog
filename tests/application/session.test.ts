@@ -304,6 +304,7 @@ describe('REQ-06: check は、操作を試すだけで何も変えない', () =>
     name,
     race: 'Human',
     alignment: 'Good',
+    generation: 'Teens',
   })
 
   test('できるなら null、できなければ拒否の理由を返す', () => {

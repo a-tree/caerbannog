@@ -4,6 +4,7 @@ import { definitionOf } from '../../src/domain/equipment.ts'
 import {
   conditionOf,
   effectLabel,
+  generationLabel,
   partyItems,
   rangeLabel,
   shortClass,
@@ -35,6 +36,15 @@ test('短縮名は、全てのクラスで違う', () => {
 test('毒と沈黙は、状態に続けて示す', () => {
   expect(conditionOf(member({}))).toBe('OK')
   expect(conditionOf(member({ poisoned: true, silenced: true }))).toBe('OK 毒 沈黙')
+})
+
+test('REQ-18: 年代は、始めるときの年齢と、足されるボーナス点を示す', () => {
+  expect(tables.races.generations.map((row) => generationLabel(row, tables))).toEqual([
+    '10代（14〜19 歳）',
+    '20代（20〜24 歳、ボーナス点 +10）',
+    '30代（30〜34 歳、ボーナス点 +20）',
+    '40代（40〜44 歳、ボーナス点 +30）',
+  ])
 })
 
 test('REQ-94: 有効な効果は名前だけを示し、もうすぐ切れるなら、そう示す', () => {

@@ -42,18 +42,43 @@
       "type": "object",
       "description": "能力値の変化",
       "additionalProperties": false,
-      "required": ["chance", "ageLossDie", "loseMaxOneIn", "deathVitality", "sources"],
+      "required": ["ages", "loseMaxOneIn", "deathVitality", "sources"],
       "properties": {
-        "chance": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "変わる確率（%）",
-          "maximum": 100
-        },
-        "ageLossDie": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "増減を決めるダイスの面"
+        "ages": {
+          "type": "array",
+          "description": "年齢ごとの、能力値1つずつの確率。若い順で、最初は 0 歳から。最後の行は、それより上の全ての年齢に使う",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "description": "年代",
+            "additionalProperties": false,
+            "required": ["fromYears", "gain", "loss", "maxLosses"],
+            "properties": {
+              "fromYears": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "この年齢（年）から"
+              },
+              "gain": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "増える確率（%）"
+              },
+              "loss": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "減る確率（%）。gain との合計は 100 まで"
+              },
+              "maxLosses": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6,
+                "description": "1回のレベルの上昇で減る能力値の数の上限"
+              }
+            }
+          }
         },
         "loseMaxOneIn": {
           "type": "integer",
