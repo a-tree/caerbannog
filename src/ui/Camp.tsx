@@ -5,7 +5,8 @@ import { Members } from './Members.tsx'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf } from './messages.ts'
-import { addLines, newsOf, tellHomecoming } from './news.ts'
+import { combatNewsOf, type Notice } from './combatNews.ts'
+import { addLines, tellHomecoming } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { Reorder, reorderItem } from './Reorder.tsx'
 import { CampSpells, CancelEffects } from './CampSpells.tsx'
@@ -20,13 +21,15 @@ interface Props extends TownProps {
   /** 移動画面のメッセージ */
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
+  /** メッセージ表示ダイアログを出す。着いた先の罠など（REQ-264） */
+  readonly onNotice: (notices: readonly Notice[]) => void
   /** 呪文か品で、別のマスに着いた */
   readonly onLand: () => void
 }
 
 /** キャンプ（REQ-49） */
 export function Camp(props: Props) {
-  const { game, session, tables, onMessage, onScenario, onSystem, log, onLog, onLand } = props
+  const { game, session, tables, onMessage, onScenario, onSystem, log, onLog, onNotice, onLand } = props
   const trail = useContext(TrailContext)
   const [place, setPlace] = useState<'Camp' | keyof typeof SCREENS>('Camp')
   const go = (next: typeof place) => {
@@ -44,7 +47,9 @@ export function Camp(props: Props) {
       return
     }
     onMessage('')
-    onLog(addLines(log, newsOf(events, after, tables)))
+    const { lines, notices } = combatNewsOf(events, game, after, tables)
+    onLog(addLines(log, lines))
+    onNotice(notices)
     onLand()
   }
   const screen = () => {

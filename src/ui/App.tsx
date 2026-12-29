@@ -290,6 +290,7 @@ function GameScreen(props: GameScreenProps) {
           key={`notice/${notices.length}`}
           notice={notice}
           seconds={seconds}
+          ignoresDoublePress={notice.ignoresDoublePress === true}
           onClose={() => {
             setNotices(notices.slice(1))
           }}

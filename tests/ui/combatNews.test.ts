@@ -86,3 +86,126 @@ test('REQ-251, 252: 戦闘が続く間と、戦闘のない移動では、何も
   })
   expect(news('Exploration', 'Exploration', DOOR)).toMatchObject({ lines: [expect.any(String)], notices: [] })
 })
+
+const TRAP = '罠に引っかかった！'
+/** 連打で、読む前に閉じない。罠と死亡だけに付く */
+const GUARD = { ignoresDoublePress: true }
+const [floorTrap, otherTrap] = tables.traps.floorTraps
+const [chestTrap] = tables.traps.chestTraps
+if (!floorTrap || !otherTrap || !chestTrap) throw new Error('罠の表が足りない')
+const SPRUNG: GameEvent = { type: 'TrapSprung', trapType: floorTrap.id }
+const HURT: GameEvent = {
+  type: 'Hurt',
+  damages: [
+    { character: 1, amount: 3 },
+    { character: 2, amount: 5 },
+  ],
+}
+const DIED: GameEvent = { type: 'Died', character: 1 }
+const DEATH = expect.stringContaining('死亡した') as string
+const FOUND: GameEvent = { type: 'GoldFound', amount: 10 }
+
+test('REQ-264: 罠にかかったら、罠の文と、全員の結果を1つのダイアログに並べる', () => {
+  const { lines, notices } = news(
+    'Exploration',
+    'Exploration',
+    ...[DOOR, SPRUNG, HURT, DIED, { type: 'Poisoned', character: 2 } as const, DOOR],
+  )
+  expect(lines).toHaveLength(7)
+  // 前後の、罠と関わりのないことは含まない
+  expect(notices).toEqual([{ ...GUARD, title: TRAP, lines: lines.slice(1, 6) }])
+  expect(notices[0]?.lines[0]).toBe(floorTrap.text)
+})
+test.each([
+  ['矢が外れた', { type: 'ArrowMissed', character: 1 }],
+  ['眠った', { type: 'FellAsleep', characters: [1, 2] }],
+  ['麻痺した', { type: 'Paralyzed', characters: [1] }],
+  ['石化した', { type: 'Petrified', characters: [1] }],
+] as [string, GameEvent][])('REQ-264: 罠で%sことも並べる', (_, event) => {
+  const { lines, notices } = news('Exploration', 'Exploration', SPRUNG, event)
+  expect(notices).toEqual([{ ...GUARD, title: TRAP, lines }])
+  expect(lines).toHaveLength(2)
+})
+test('REQ-264: 宝箱の罠も示す。中身は含まない', () => {
+  const sprung: GameEvent = { type: 'TrapSprung', trapType: chestTrap.id }
+  const { notices } = news('Exploration', 'Exploration', sprung, FOUND)
+  expect(notices).toEqual([{ ...GUARD, title: TRAP, lines: [chestTrap.text] }])
+})
+test('REQ-264: 続けて罠にかかったら、罠ごとに分ける', () => {
+  const { notices } = news(
+    'Exploration',
+    'Exploration',
+    ...[SPRUNG, { type: 'TrapSprung', trapType: otherTrap.id } as const, HURT],
+  )
+  expect(notices.map(({ lines }) => lines.length)).toEqual([1, 3])
+})
+test('REQ-264: 歩いていて毒で死亡したら、続いた分を1つにまとめて示す', () => {
+  const { notices } = news('Exploration', 'Exploration', DOOR, DIED, { type: 'Died', character: 2 }, DOOR)
+  expect(notices).toEqual([{ ...GUARD, lines: [DEATH, DEATH] }])
+})
+test('REQ-252, 264: 罠にかかった後に戦闘になったら、罠、開始の順に示す', () => {
+  const { notices } = news('Exploration', 'Combat', SPRUNG, HURT, MET)
+  expect(notices.map(({ title }) => title)).toEqual([TRAP, '戦闘開始'])
+})
+test('REQ-252, 264: 戦闘を抜けた先で罠にかかるか死亡したら、終了の後に示す', () => {
+  const { notices } = news('Combat', 'Exploration', MOVED, SPRUNG, HURT, FOUND, DIED)
+  expect(notices.map(({ title }) => title)).toEqual(['戦闘終了', TRAP, undefined])
+})
+test('REQ-264: キャンプの MALOR で着いた先の罠も示す。唱えたことは含まない', () => {
+  const cast: GameEvent = { type: 'SpellCast', character: 1, spell: 'malor' }
+  const { notices } = combatNewsOf([cast, MOVED, SPRUNG], { mode: 'Camp' }, gameIn('Exploration'), tables)
+  expect(notices).toEqual([{ ...GUARD, title: TRAP, lines: [floorTrap.text] }])
+})
+test('REQ-253, 264: 戦闘での死亡は、行動として示すので、足さない', () => {
+  expect(news('Combat', 'Exploration', DIED, { type: 'CombatWon' }).notices).toHaveLength(1)
+})
+
+const foe = { monsterId: tables.monsters.monsters[0]?.id ?? '', identified: true }
+const CAST: GameEvent = { type: 'SpellCast', character: 1, spell: 'halito' }
+const BURNT: GameEvent = { type: 'FoesHurt', foe, damages: [{ amount: 3, killed: true }] }
+const HIT: GameEvent = { type: 'ShotHit', character: 1, thrown: null, foe, damage: 3, killed: true }
+const MISSED: GameEvent = { type: 'ShotMissed', character: 1, thrown: null, seen: false }
+const USED: GameEvent = {
+  ...{ type: 'ItemUsed', character: 1 },
+  definitionId: tables.items.items[0]?.id ?? '',
+}
+test.each([
+  ['呪文', [CAST, BURNT, XP, { type: 'Noticed' }]],
+  ['外れた呪文', [CAST, { type: 'SpellMissed' }]],
+  ['扉を開ける呪文', [CAST, { type: 'DoorUnlocked', character: 1 }]],
+  ['アイテム', [USED, BURNT]],
+  ['当たった射撃か投擲', [HIT, XP]],
+  ['外れた射撃か投擲', [MISSED]],
+] as [string, GameEvent[]][])('REQ-265: 移動画面の%sは、結果と一緒に1つで示す', (_, events) => {
+  const { lines, notices } = news('Exploration', 'Exploration', ...events)
+  expect(notices).toEqual([{ lines }])
+  expect(lines).toHaveLength(events.length)
+})
+test('REQ-264, 265: ターンの終わりの、目覚めは含めず、毒での死亡は別に示す', () => {
+  const { notices } = news('Exploration', 'Exploration', CAST, BURNT, DIED, { type: 'WokeUp', character: 2 })
+  expect(notices).toEqual([{ lines: [expect.any(String), expect.any(String)] }, { ...GUARD, lines: [DEATH] }])
+})
+test('REQ-265: 複数のグループへのダメージは、画面に収まるように、グループごとに分ける', () => {
+  const vain: GameEvent = { type: 'FoesHurt', foe, damages: [{ amount: 0, killed: false }] }
+  const { lines, notices } = news('Exploration', 'Exploration', CAST, BURNT, vain, BURNT, XP)
+  expect(notices.map((notice) => notice.lines.length)).toEqual([3, 2])
+  expect(notices.flatMap((notice) => notice.lines)).toEqual(lines)
+})
+test('REQ-265: 誰かが目覚めても、気づかれたことを省かない', () => {
+  const woke: GameEvent = { type: 'WokeUp', character: 2 }
+  const { lines, notices } = news('Exploration', 'Exploration', MISSED, woke, { type: 'Noticed' })
+  expect(notices).toEqual([{ lines: [lines[0], lines[2]] }])
+})
+test('REQ-264: 罠に傷つけられていない者が毒で死亡したら、罠とは別に示す', () => {
+  const poisoned: GameEvent = { type: 'Died', character: 3 }
+  expect(news('Exploration', 'Exploration', SPRUNG, poisoned).notices).toEqual([
+    { ...GUARD, title: TRAP, lines: [floorTrap.text] },
+    { ...GUARD, lines: [DEATH] },
+  ])
+  const { notices } = news('Exploration', 'Exploration', SPRUNG, HURT, DIED, poisoned)
+  expect(notices.map((notice) => notice.lines.length)).toEqual([4, 1])
+})
+test('REQ-252, 265: 呪文の後に戦闘になったら、呪文、開始の順に示す', () => {
+  const { notices } = news('Exploration', 'Combat', CAST, BURNT, MET)
+  expect(notices.map(({ title }) => title)).toEqual([undefined, '戦闘開始'])
+})
