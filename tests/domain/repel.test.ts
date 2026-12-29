@@ -92,6 +92,18 @@ describe('REQ-149: 近づけない動き', () => {
     const { foe } = act(waiting([undead()]))
     expect(foe).toEqual(undead({ lastSeen: { x: 1, y: 2 } }))
   })
+  test('REQ-268: 遅い組が動かないターンも、近づけないなら数える', () => {
+    const { game } = walkIn(
+      SPLIT,
+      ({ first, floor }) => {
+        Object.assign(first, PRIEST)
+        const groups = [group(8, ['Ok'], 'zombie')]
+        floor.monsters = [undead({ groups, lastSeen: { x: 4, y: 3 } }, 8, 1)]
+      },
+      { scenario: scenarioWithMonsters() },
+    )
+    for (const turn of [0, 1]) expect(act({ ...game, turn }).foe?.lostSightTurns).toBe(1)
+  })
   test('見失っても、最後に見た場所へ近づかず、あきらめるまで数える', () => {
     const { game } = walkIn(
       SPLIT,

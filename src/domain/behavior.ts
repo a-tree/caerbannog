@@ -102,8 +102,9 @@ function actOne(
   const home = before.boss && goalAt.depth === floor.depth ? goalAt : undefined
   const canMove = hasMember(before, ({ status }) => status === 'Ok')
   const steps = canMove ? stepsThisTurn(game, before, context) : 0
-  // 進まない turn も、向かっている途中なら、見失ったターンに数えない（REQ-78）
-  let moved: Moved = { party: ready, approaches: canMove && steps === 0 && ready.lastSeen !== undefined }
+  // 遅い者が進まない turn も、向かっている途中なら、見失ったターンに数えない（REQ-78）
+  const pauses = canMove && steps === 0 && !repelled && ready.lastSeen !== undefined
+  let moved: Moved = { party: ready, approaches: pauses }
   for (let step = 0; step < steps; step++) {
     const { party } = moved
     const here = withParty(floor, party)
