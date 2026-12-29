@@ -111,7 +111,7 @@ const SCREENS = { Members, Reorder, Spells: CampSpells, Effects: CancelEffects, 
 const MEMBERS: MenuItem<'Members'> = {
   id: 'Members',
   key: 'm',
-  label: '仲間を見る（装備・使う・受け渡し・捨てる）',
+  label: '仲間を見る（アイテム・呪文・お金）',
 }
 const SPELLS: MenuItem<'Spells'> = { id: 'Spells', key: 'z', label: '呪文を唱える' }
 const EFFECTS: MenuItem<'Effects'> = { id: 'Effects', key: 'e', label: '呪文の効果を消す' }

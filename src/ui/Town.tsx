@@ -8,13 +8,14 @@ import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
 import { InnRoom } from './InnRoom.tsx'
 import { peopleOf } from './labels.ts'
-import { Members, RosterViewer } from './Members.tsx'
+import { Members } from './Members.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
 import { newsOf } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { Reorder, reorderItem } from './Reorder.tsx'
+import { RosterViewer } from './RosterViewer.tsx'
 import { Shop } from './Shop.tsx'
 import { Temple } from './Temple.tsx'
 
@@ -147,7 +148,7 @@ export function Town(props: Props) {
               ...{
                 id: 'Members' as const,
                 key: 'm',
-                label: '仲間を見る（装備・使う・受け渡し・捨てる・名前）',
+                label: '仲間を見る（アイテム・呪文・お金・名前）',
               },
               disabled: emptyReason(members, 'パーティ'),
             },

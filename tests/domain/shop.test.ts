@@ -205,8 +205,8 @@ describe('REQ-180: 取引できるのは、パーティにいて行動可能な�
 })
 
 /** お金が 100, 7, 30 の3人のパーティと、パーティの外の1人（999） */
-const purses = (): Game =>
-  gameIn('Town', (g) => {
+const purses = (mode: 'Town' | 'Camp' = 'Town'): Game =>
+  gameIn(mode, (g) => {
     const [hero] = g.roster
     if (!hero) throw new Error('見本に名簿がない')
     const more = [7, 30, 999].map((gold, i) => ({
@@ -246,15 +246,21 @@ describe('REQ-182, REQ-183: お金を集める・分ける', () => {
   )
 })
 
-describe('REQ-06: 街のほかでは使えない', () => {
+test('REQ-49, REQ-182: キャンプでも、お金を1人に集められる', () => {
+  expect(golds(accepted(purses('Camp'), gather(2)))).toEqual([0, 137, 0, 999])
+})
+
+describe('REQ-06: 街のほかでは使えない（集めることだけは、キャンプでもできる）', () => {
   const commands = [buy('marker'), sell(1001), uncurse(1001), gather(1), share(1)]
-  const outside = MODES.filter((mode) => mode !== 'Town')
-  test.each(commands.flatMap((command) => outside.map((mode) => [command.type, mode, command] as const)))(
-    '%s は %s で使えない',
-    (_type, mode, command) => {
-      expectRejected(gameIn(mode), command, 'WrongMode')
-    },
-  )
+  const outside = (type: Command['type']) =>
+    MODES.filter((mode) => mode !== 'Town' && !(type === 'GatherGold' && mode === 'Camp'))
+  test.each(
+    commands.flatMap((command) =>
+      outside(command.type).map((mode) => [command.type, mode, command] as const),
+    ),
+  )('%s は %s で使えない', (_type, mode, command) => {
+    expectRejected(gameIn(mode), command, 'WrongMode')
+  })
 })
 
 test('持ち物の上限は rules.json に従う', () => {

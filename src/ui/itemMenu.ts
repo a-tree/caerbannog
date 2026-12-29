@@ -3,7 +3,7 @@ import type { Game } from '../domain/game.ts'
 import { itemProblem, spellIn, type UsePlace } from '../domain/itemUse.ts'
 import type { Tables } from '../domain/tables.ts'
 import { peopleOf } from './labels.ts'
-import { BACK, type MenuItem } from './menu.ts'
+import { BACK, firstEnabled, type MenuItem } from './menu.ts'
 import { disabledBy } from './messages.ts'
 
 // 使う品の選択肢。戦闘と移動画面で使う（docs/design/ui.md）
@@ -46,8 +46,6 @@ export const userItems = (game: Game, place: UsePlace, tables: Tables): MenuItem
     if (member.status !== 'Ok') return disabledBy('NotOk')
     return usableItems(member, place, tables).length === 0 ? 'ここで使える品を持っていません' : undefined
   })
-
-const firstEnabled = (items: readonly MenuItem[]) => items.find(({ disabled }) => disabled === undefined)?.id
 
 /** 使う者の一覧で、初めに合わせる者。前の者が、もう使えなければ、選べる先頭の者 */
 export function initialUser(items: readonly MenuItem[], last: ItemChoice | null): string | undefined {

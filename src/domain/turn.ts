@@ -167,9 +167,12 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'BuyItem':
     case 'SellItem':
     case 'UncurseItem':
-    case 'GatherGold':
     case 'ShareGold':
       return game.mode === 'Town' ? executeShop(game, command, context) : reject('WrongMode')
+    // 分けることと違い、キャンプの「仲間を見る」でもできる（REQ-182）
+    case 'GatherGold':
+      if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
+      return executeShop(game, command, context)
     case 'RestAtInn':
       return game.mode === 'Town' ? executeInn(game, command, context) : reject('WrongMode')
     case 'HealAtTemple':

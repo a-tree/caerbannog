@@ -319,3 +319,58 @@ main:has(.combat) > [role='status']:empty {
   border-top: 1px solid #555;
   padding-top: 0.5rem;
 }
+
+/* キャラクターの詳しい情報。能力値などを左、経験値などを右に並べ、持ち物の右にメニューを置く */
+.sheet table {
+  margin-top: 0.25rem;
+  border-spacing: 0;
+  text-align: left;
+}
+.sheet :is(th, td) {
+  padding-block: 0;
+}
+.sheet th {
+  padding-right: 2ch;
+  font-weight: normal;
+}
+.sheet td {
+  padding-right: 4ch;
+}
+.window section.belongings {
+  display: flex;
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  gap: 3ch;
+}
+.belongings > ul {
+  padding: 0;
+  list-style: none;
+  white-space: pre;
+}
+
+/* 呪文の前後のレベルに移るボタン */
+.pages {
+  display: flex;
+  justify-content: space-between;
+}
+/* 読む呪文。画面に収まる高さで、続きはスクロールして読む */
+.book .text {
+  max-height: max(12rem, 100vh - 24rem);
+  overflow-y: auto;
+  line-height: 1.5;
+}
+.book h3,
+.book dl,
+.book dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: normal;
+}
+.book dl div {
+  display: flex;
+  padding-left: 2ch;
+}
+.book dt {
+  flex: none;
+  width: 11ch;
+}

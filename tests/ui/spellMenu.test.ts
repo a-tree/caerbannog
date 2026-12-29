@@ -1,12 +1,17 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
 import {
   boonItems,
   casterItems,
+  castSchoolItems,
+  chaptersOf,
   confirmRevival,
   effectItems,
+  firstPage,
   menuName,
   noBoonReason,
+  pagesAround,
+  readSchoolItems,
   spellItems,
   spellLevelItems,
   wearerItems,
@@ -33,6 +38,53 @@ test('REQ-49, 101: キャンプで使える呪文だけを出し、MP がなけ�
   ])
   expect(spellItems(priest, 'Camp', 'Priest/1', tables).map(({ id }) => id)).toEqual(['dios', 'milwa'])
 })
+describe('「仲間を見る」の呪文', () => {
+  const personWith = (change: Partial<Character>) => {
+    const [person] = gameIn('Camp', (save) => {
+      Object.assign(save.roster[0] ?? {}, change)
+    }).roster
+    if (!person) throw new Error('見本に人がいない')
+    return person
+  }
+  const enabled = (items: readonly { id: string; disabled?: string | undefined }[]) =>
+    items.filter(({ disabled }) => disabled === undefined).map(({ id }) => id)
+
+  test('使えない系統は選べない。唱えるときは、キャンプで使える呪文だけで決める', () => {
+    const priest = personWith(PRIEST)
+    expect(enabled(readSchoolItems(priest, tables))).toEqual(['Mage', 'Priest'])
+    // KATINO は、キャンプでは唱えられない
+    expect(enabled(castSchoolItems(priest, tables))).toEqual(['Priest'])
+    expect(enabled(readSchoolItems(personWith({ knownSpells: [] }), tables))).toEqual([])
+  })
+  test('読む一覧は、覚えた呪文を説明と MP を付けてレベルごとに並べ、ほかのレベルは省く', () => {
+    const maxMp = { Mage: [2, 0, 0, 0, 0, 0, 0], Priest: [3, 0, 1, 0, 0, 0, 0] }
+    const chapters = chaptersOf(personWith({ ...PRIEST, maxMp }), 'Priest', tables)
+    expect(chapters.map(({ level, points, spells }) => [level, points, spells.map((s) => s.name)])).toEqual([
+      [1, '1/3', ['DIOS', 'MILWA', 'BADIOS']],
+      [3, '0/1', ['LOMILWA']],
+    ])
+    expect(chapters[0]?.spells[0]?.summary).toBe('味方1人の HP を 1〜8 回復する')
+  })
+  test('ABRIEL も、使えるようになったら読める（REQ-141）', () => {
+    const honored = personWith({ knownSpells: [], abrielUnlocked: true })
+    expect(chaptersOf(honored, 'Mage', tables).flatMap(({ spells }) => spells.map((s) => s.name))).toEqual([
+      'ABRIEL',
+    ])
+  })
+  test('唱える一覧は、MP の残っている最も低いレベルから開き、使える呪文のないレベルを飛ばしてめくる', () => {
+    const mp = { Mage: [0, 0, 0, 0, 0, 0, 0], Priest: [0, 0, 1, 0, 0, 0, 0] }
+    const priest = personWith({ ...PRIEST, mp })
+    expect(firstPage(priest, 'Priest', tables)).toBe('Priest/3')
+    expect(firstPage(personWith({ ...PRIEST, mp: { ...mp, Priest: mp.Mage } }), 'Priest', tables)).toBe(
+      'Priest/1',
+    )
+    expect(firstPage(priest, 'Mage', tables)).toBeUndefined()
+    const [first, last] = [pagesAround(priest, 'Priest/1', tables), pagesAround(priest, 'Priest/3', tables)]
+    expect([first.previous, first.next?.id]).toEqual([undefined, 'Priest/3'])
+    expect([last.previous?.id, last.next]).toEqual(['Priest/1', undefined])
+  })
+})
+
 test('REQ-49: 唱えられない者には、理由を示す', () => {
   const reasons = [
     { ...PRIEST },
