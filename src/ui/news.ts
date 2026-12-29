@@ -164,7 +164,8 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   InspectFailed: false,
   GoldFound: false,
   ChestEmpty: false,
-  CursedItemEquipped: false,
+  WeaponWielded: true,
+  CursedItemEquipped: true,
   LeveledUp: false,
   SpellLearned: false,
   AttributeChanged: false,
@@ -277,6 +278,15 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${itemOf(event.definitionId)}がある。持ち物が一杯で拾えない`
     case 'KeyItemFound':
       return `${partName(event.keyItem, game, tables)}を手に入れた`
+    case 'WeaponWielded':
+      return event.definitionId === null
+        ? `${nameOf(event.character)}は武器をはずし、素手になった`
+        : `${nameOf(event.character)}は${itemOf(event.definitionId)}に持ち替えた`
+    case 'CursedItemEquipped': {
+      const owner = game.roster.find((c) => c.id === event.character)
+      const entry = owner?.inventory.find(({ item }) => item.id === event.item)
+      return entry && `${itemOf(entry.item.definitionId)}は呪われていた！ はずせない`
+    }
     case 'CurseDetected':
     case 'Unbound': {
       const owner = game.roster.find((c) => c.id === event.character)
@@ -601,7 +611,6 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'AbrielUnlocked':
       return `${nameOf(event.character)}は ABRIEL を使えるようになった`
     // ダンジョンでは起きない
-    case 'CursedItemEquipped':
     case 'LeveledUp':
     case 'SpellLearned':
     case 'DiedOfOldAge':

@@ -33,6 +33,7 @@ const REASONS: Record<Reason, string> = {
   NotEquipped: '装備していません',
   NotEquippable: '装備する品ではありません',
   WrongClass: 'そのクラスは装備できません',
+  NotWeapon: '武器ではありません',
   Equipped: '装備中です。先にはずしてください',
   SameCharacter: '本人には渡せません',
   NotTreatable: '治療できる状態ではありません',

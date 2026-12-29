@@ -6,7 +6,7 @@ import { closeRound, failToFlee, fightRound, meet, tryFlee, type CombatCommand }
 import { executeChest, type ChestCommand } from './chest.ts'
 import { disarmTrap, type DisarmCommand } from './disarm.ts'
 import { besieging, combatOf, joinCombat, startCombat } from './engagement.ts'
-import { executeEquipment, type EquipmentCommand } from './equipment.ts'
+import { executeEquipment, wieldWeapon, type EquipmentCommand, type WieldCommand } from './equipment.ts'
 import { reorder, type FormationCommand } from './formation.ts'
 import { castInField, type FieldSpellCommand } from './fieldSpells.ts'
 import type { DeepReadonly, Game, Phase } from './game.ts'
@@ -65,6 +65,7 @@ export type Command =
   | CreationCommand
   | ShopCommand
   | EquipmentCommand
+  | WieldCommand
   | FormationCommand
   | CampSpellCommand
   | UseItemCommand
@@ -111,6 +112,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
     case 'Shoot':
     case 'CastInField':
     case 'UseItemInField':
+    case 'WieldWeapon':
     case 'UnlockDoor': {
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
@@ -240,7 +242,13 @@ function endRound(before: Game, { game, events }: Accepted, context: Context): A
 /** その場を動かずに、ターンを使う操作 */
 function useSkill(
   game: Game,
-  command: { readonly type: 'Search' } | UnlockCommand | ShootCommand | FieldSpellCommand | FieldItemCommand,
+  command:
+    | { readonly type: 'Search' }
+    | UnlockCommand
+    | ShootCommand
+    | FieldSpellCommand
+    | FieldItemCommand
+    | WieldCommand,
   context: Context,
 ): Accepted | Rejected {
   switch (command.type) {
@@ -252,6 +260,8 @@ function useSkill(
       return castInField(game, command, context)
     case 'UseItemInField':
       return useInField(game, command, context)
+    case 'WieldWeapon':
+      return wieldWeapon(game, command, context)
     case 'UnlockDoor':
       return unlockDoor(game, command, context)
   }

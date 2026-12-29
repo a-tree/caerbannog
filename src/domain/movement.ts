@@ -284,6 +284,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   InspectFailed: false,
   GoldFound: false,
   ChestEmpty: false,
+  WeaponWielded: false,
   CursedItemEquipped: false,
   LeveledUp: false,
   ShotHit: false,
