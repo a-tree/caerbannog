@@ -54,7 +54,7 @@ interface Props {
   /** 直近のメッセージ。キャンプやシステムメニューから戻っても残す */
   readonly log: readonly string[]
   readonly onLog: (log: readonly string[]) => void
-  /** メッセージ表示ダイアログを出す（REQ-252） */
+  /** メッセージ表示ダイアログを出す（REQ-252, 264, 265） */
   readonly onNotice: (notices: readonly Notice[]) => void
   /** 街から入ったか、戦闘を抜けたか、キャンプの呪文か品で着いたところか。今いるマスのメニュー（REQ-176）を出す */
   readonly landed: boolean
@@ -141,6 +141,8 @@ export function Exploration(props: Props) {
       return
     }
     if (lines.length > 0) say(...lines)
+    // 時間がたってダイアログが消えても、押し続けているキーで歩き出さない
+    if (news.notices.length > 0) pressed.current = false
     onNotice(news.notices)
   }
   const perform = (command: Command) => {
