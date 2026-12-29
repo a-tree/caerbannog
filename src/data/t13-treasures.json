@@ -2,7 +2,7 @@
   "chests": [
     {
       "id": "reward-10",
-      "trapKinds": ["none", "poison-needle", "mechanical"],
+      "trapKinds": ["none", "poison-needle", "bolt"],
       "gold": {
         "count": 2,
         "sides": 5,
@@ -17,16 +17,23 @@
       ],
       "sources": [
         {
-          "fields": ["trapKinds", "gold", "items"],
+          "fields": ["gold", "items"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["trapKinds"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-11",
-      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical"],
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-light"],
       "gold": {
         "count": 4,
         "sides": 5,
@@ -45,16 +52,23 @@
       ],
       "sources": [
         {
-          "fields": ["trapKinds", "gold", "items"],
+          "fields": ["gold", "items"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["trapKinds"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-12",
-      "trapKinds": ["none", "poison-needle", "mechanical", "teleporter"],
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-light"],
       "gold": {
         "count": 6,
         "sides": 5,
@@ -73,16 +87,23 @@
       ],
       "sources": [
         {
-          "fields": ["trapKinds", "gold", "items"],
+          "fields": ["gold", "items"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["trapKinds"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-13",
-      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical", "teleporter"],
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-middle", "teleporter"],
       "gold": {
         "count": 8,
         "sides": 5,
@@ -101,16 +122,23 @@
       ],
       "sources": [
         {
-          "fields": ["trapKinds", "gold", "items"],
+          "fields": ["gold", "items"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["trapKinds"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-14",
-      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical", "anti-mage"],
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-middle", "teleporter"],
       "gold": {
         "count": 10,
         "sides": 5,
@@ -133,16 +161,23 @@
       ],
       "sources": [
         {
-          "fields": ["trapKinds", "gold", "items"],
+          "fields": ["gold", "items"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["trapKinds"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-15",
-      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical", "alarm"],
+      "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-middle", "teleporter"],
       "gold": {
         "count": 12,
         "sides": 5,
@@ -165,10 +200,17 @@
       ],
       "sources": [
         {
-          "fields": ["trapKinds", "gold", "items"],
+          "fields": ["gold", "items"],
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["trapKinds"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
         }
       ]
     },
@@ -344,6 +386,45 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        }
+      ]
+    },
+    {
+      "id": "bolt",
+      "traps": ["crossbow-bolt"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の Type3 から、浅い階に出す罠だけを選んだ（Issue #153。2026-12-29 に人間が決めた）"
+        }
+      ]
+    },
+    {
+      "id": "mechanical-light",
+      "traps": ["crossbow-bolt", "splinters"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の Type3 から、浅い階に出す罠だけを選んだ（Issue #153。2026-12-29 に人間が決めた）"
+        }
+      ]
+    },
+    {
+      "id": "mechanical-middle",
+      "traps": ["crossbow-bolt", "exploding-box", "splinters", "stunner"],
+      "sources": [
+        {
+          "fields": ["traps"],
+          "kind": "adjusted",
+          "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
+          "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
+          "note": "原典の Type3 から、浅い階に出す罠だけを選んだ（Issue #153。2026-12-29 に人間が決めた）"
         }
       ]
     },

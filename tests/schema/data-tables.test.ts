@@ -441,30 +441,67 @@ test('T-13: ID が重複せず、参照先があり、使わない区分がな�
   }
   expect([...used.trapKinds].sort()).toEqual(trapKinds.map(({ id }) => id).sort())
   expect([...used.itemGroups].sort()).toEqual(itemGroups.map(({ id }) => id).sort())
-  // 11種の罠が、それぞれ1つの区分に入る
-  expect(trapKinds.flatMap((kind) => kind.traps).sort()).toEqual(traps.chestTraps.map(({ id }) => id).sort())
+  // 11種の罠が全て、どれかの区分に入る
+  const listed = new Set(trapKinds.flatMap((kind) => kind.traps))
+  expect([...listed].sort()).toEqual(traps.chestTraps.map(({ id }) => id).sort())
   const itemIds = items.items.map(({ id }) => id)
   for (const { id, items: group } of itemGroups) expect(itemIds, id).toEqual(expect.arrayContaining(group))
 })
 
-test('T-13: 段階ごとの、お金・罠の区分・品の確率が、原典の報酬 10〜19 と同じ', () => {
+test('T-13: 段階ごとの、お金と品の確率は原典の報酬 10〜19 と同じ。罠の区分は、浅い6段階だけ人間が決めた（Issue #153）', () => {
   const rows = treasures.chests.map(({ id, gold, trapKinds, items: chances }) => {
     const { count, sides, multiplierSides, unit } = gold
     const won = chances.map(({ percent, group }) => `${percent}% ${group}`).join(', ')
     return `${id}: ${count}d${sides}*1d${multiplierSides}*${unit} | ${trapKinds.join(' ')} | ${won}`
   })
   expect(rows).toEqual([
-    'reward-10: 2d5*1d1*10 | none poison-needle mechanical | 10% common',
-    'reward-11: 4d5*1d1*10 | none poison-needle gas-bomb mechanical | 20% common, 10% fine',
-    'reward-12: 6d5*1d1*10 | none poison-needle mechanical teleporter | 30% common, 15% fine',
-    'reward-13: 8d5*1d1*10 | none poison-needle gas-bomb mechanical teleporter | 40% common, 20% fine',
-    'reward-14: 10d5*1d1*10 | none poison-needle gas-bomb mechanical anti-mage | 50% common, 30% fine, 10% superior',
-    'reward-15: 12d5*1d1*10 | none poison-needle gas-bomb mechanical alarm | 100% common, 50% fine, 20% superior',
+    'reward-10: 2d5*1d1*10 | none poison-needle bolt | 10% common',
+    'reward-11: 4d5*1d1*10 | none poison-needle gas-bomb mechanical-light | 20% common, 10% fine',
+    'reward-12: 6d5*1d1*10 | none poison-needle gas-bomb mechanical-light | 30% common, 15% fine',
+    'reward-13: 8d5*1d1*10 | none poison-needle gas-bomb mechanical-middle teleporter | 40% common, 20% fine',
+    'reward-14: 10d5*1d1*10 | none poison-needle gas-bomb mechanical-middle teleporter | 50% common, 30% fine, 10% superior',
+    'reward-15: 12d5*1d1*10 | none poison-needle gas-bomb mechanical-middle teleporter | 100% common, 50% fine, 20% superior',
     'reward-16: 10d10*1d1*10 | none mechanical teleporter anti-mage anti-priest | 75% fine, 25% superior, 10% rare',
     'reward-17: 10d10*1d2*10 | none poison-needle gas-bomb teleporter alarm | 100% fine, 50% superior, 15% rare',
     'reward-18: 10d10*1d4*10 | poison-needle gas-bomb anti-mage anti-priest | 70% superior, 25% rare, 5% legendary-guarded',
     'reward-19: 10d10*1d8*10 | none poison-needle gas-bomb mechanical teleporter anti-mage anti-priest alarm | 100% superior, 50% rare, 10% legendary-deepest',
   ])
+})
+
+test('T-13: 罠の区分の中身が、決めたとおりで、抜けがない（Issue #153）', () => {
+  const light = ['crossbow-bolt', 'splinters']
+  const middle = ['crossbow-bolt', 'exploding-box', 'splinters', 'stunner']
+  expect(
+    Object.fromEntries(treasures.trapKinds.map(({ id, traps: listed }) => [id, [...listed].sort()])),
+  ).toEqual({
+    none: [],
+    'poison-needle': ['poison-needle'],
+    'gas-bomb': ['gas-bomb'],
+    bolt: ['crossbow-bolt'],
+    'mechanical-light': light,
+    'mechanical-middle': middle,
+    mechanical: ['blades', ...middle],
+    teleporter: ['teleporting-chest'],
+    'anti-mage': ['anti-mage'],
+    'anti-priest': ['anti-priest'],
+    alarm: ['alarm'],
+  })
+})
+
+test('T-13: 重い罠は、決まった段階より浅い宝箱から出ない（Issue #153）', () => {
+  const kindOf = new Map(treasures.trapKinds.map(({ id, traps: listed }) => [id, listed]))
+  const trapsAt = treasures.chests.map(
+    ({ trapKinds }) => new Set(trapKinds.flatMap((id) => kindOf.get(id) ?? [])),
+  )
+  const firstTier = Object.fromEntries(
+    traps.chestTraps.map(({ id }) => [id, trapsAt.findIndex((listed) => listed.has(id)) + 1]),
+  )
+  expect(firstTier).toEqual({
+    ...{ 'poison-needle': 1, 'crossbow-bolt': 1 },
+    ...{ splinters: 2, 'gas-bomb': 2 },
+    ...{ 'exploding-box': 4, stunner: 4, 'teleporting-chest': 4 },
+    ...{ blades: 7, 'anti-mage': 7, 'anti-priest': 7, alarm: 8 },
+  })
 })
 
 test('REQ-258: 床の品は消耗品だけで、宝箱のどの段階にも1つの区分が対応し、割合の合計が 100 になる', () => {
