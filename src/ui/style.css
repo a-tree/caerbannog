@@ -106,6 +106,16 @@ main:has(.exploration) > [role='status']:empty {
   max-width: 40rem;
   font-size: 1rem;
 }
+/* パーティに続いている効果。1行に並べ、収まらなければ、効果の間で折り返す */
+.party .effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1ch;
+  margin: 0;
+}
+.party .mark {
+  white-space: nowrap;
+}
 .party .name {
   display: flex;
   gap: 0.5ch;

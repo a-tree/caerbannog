@@ -1,8 +1,9 @@
+import { Fragment } from 'react'
 import type { Session } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import { currentArmorClass } from '../domain/memberEffects.ts'
 import type { Tables } from '../domain/tables.ts'
-import { combatEffectLines, effectLabel, shortClass, stealthOf } from './labels.ts'
+import { effectLabel, effectMarks, shortClass, stealthOf } from './labels.ts'
 import { actionTone, conditionWords, hpTone, toneStyle } from './tone.ts'
 
 interface Props {
@@ -20,6 +21,19 @@ export function PartyStatus({ game, session, tables, actions }: Props) {
   if (members.length === 0) return <p>パーティに誰もいません</p>
   return (
     <div className="party">
+      {party.activeEffects.length > 0 && (
+        <p className="effects">
+          効果:
+          {party.activeEffects.map((effect) => {
+            const fading = session.isFading(effect)
+            return (
+              <span key={effect.spell} style={toneStyle(fading ? 'fading' : 'boosted')}>
+                {effectLabel(effect, fading, tables)}
+              </span>
+            )
+          })}
+        </p>
+      )}
       <table>
         <thead>
           <tr>
@@ -46,17 +60,19 @@ export function PartyStatus({ game, session, tables, actions }: Props) {
               </td>
               <td>
                 <Condition game={game} member={c} action={actions?.get(c.id)} />
+                {effectMarks(game, c).map((mark) => (
+                  <Fragment key={mark}>
+                    {' '}
+                    <span className="mark" style={toneStyle('boosted')}>
+                      [{mark}]
+                    </span>
+                  </Fragment>
+                ))}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      {combatEffectLines(game).map((line) => (
-        <p key={line}>{line}</p>
-      ))}
-      {party.activeEffects.map((effect) => (
-        <p key={effect.spell}>{effectLabel(effect, session.isFading(effect), tables)}</p>
-      ))}
     </div>
   )
 }

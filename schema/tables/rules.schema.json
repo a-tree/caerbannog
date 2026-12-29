@@ -981,7 +981,17 @@
       "type": "object",
       "description": "キャラクターの一覧の色（docs/design/ui.md）。#RRGGBB で書く。画面だけで使い、規則には影響しない",
       "additionalProperties": false,
-      "required": ["normal", "hurt", "critical", "poisoned", "silenced", "incapacitated", "dead"],
+      "required": [
+        "normal",
+        "hurt",
+        "critical",
+        "poisoned",
+        "silenced",
+        "incapacitated",
+        "dead",
+        "boosted",
+        "fading"
+      ],
       "properties": {
         "normal": {
           "type": "string",
@@ -1017,6 +1027,16 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$",
           "description": "死亡・灰"
+        },
+        "boosted": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "効いている効果（1人の印と、パーティに続くもの）"
+        },
+        "fading": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "もうすぐ切れる効果"
         }
       }
     }
