@@ -97,22 +97,54 @@ function actOne(
   if (game.mode === 'Exploration' && canEngage(game, before, context.tables))
     return { party: ready, attacks: true }
   const repelled = isRepelled(game, before, context.tables)
-  const isFree = (to: Cell) =>
-    !isSameCell(to, position) &&
-    !monsterAt(floor, to) &&
-    canPass(floor, ready, to) &&
-    leavesRoom(floor, ready, to) &&
-    !(repelled && isCloser(floor, before, to, position))
   // ボスは、目的の場所で待つ（REQ-243）
   const { goalAt } = placeOf(game).dungeon
   const home = before.boss && goalAt.depth === floor.depth ? goalAt : undefined
   const canMove = hasMember(before, ({ status }) => status === 'Ok')
-  const moved = canMove
-    ? move(ready, floor, position, { isFree, repelled, home }, context)
-    : { party: ready, approaches: false }
+  const steps = canMove ? stepsThisTurn(game, before, context) : 0
+  // 進まない turn も、向かっている途中なら、見失ったターンに数えない（REQ-78）
+  let moved: Moved = { party: ready, approaches: canMove && steps === 0 && ready.lastSeen !== undefined }
+  for (let step = 0; step < steps; step++) {
+    const { party } = moved
+    const here = withParty(floor, party)
+    // 速い者は、隣まで来た後の1歩で、パーティのマスへ入ろうとする
+    if (step > 0 && game.mode === 'Exploration' && canEngage(game, party, context.tables))
+      return { party, attacks: true }
+    const isFree = (to: Cell) =>
+      !isSameCell(to, position) &&
+      !monsterAt(here, to) &&
+      canPass(here, party, to) &&
+      leavesRoom(here, party, to) &&
+      !(repelled && isCloser(here, party, to, position))
+    const next = move(party, here, position, { isFree, repelled, home }, context)
+    moved = { party: next.party, approaches: moved.approaches || next.approaches }
+  }
   const isNear = before.mode === 'Hostile' || distance(moved.party, position) <= noticeDistance
   const sees = isNear && canSee(floor, moved.party, position, context.rules)
   return { party: look(before, moved, sees, game, context), attacks: false }
+}
+
+/** 階にいる組を、動いた後の party に替える */
+const withParty = (floor: FloorView, party: MonstersView): FloorView => ({
+  ...floor,
+  monsters: floor.monsters.map((other) => (other.id === party.id ? party : other)),
+})
+
+/**
+ * この turn に動くマスの数（REQ-268）。組は、生きている者のうち最も遅い者に合わせる。
+ * 端数は turn の番号で割り振るので、覚えておくものはない。組の ID を足して、動く turn を組ごとにずらす
+ */
+function stepsThisTurn(
+  { turn }: Pick<Game, 'turn'>,
+  { id, groups }: MonstersView,
+  { rules, tables }: Pick<Context, 'rules' | 'tables'>,
+): number {
+  const percents = groups
+    .filter(({ members }) => members.some(({ hp }) => hp > 0))
+    .map(({ monsterId }) => rules.monster.speedPercent[rowOf(tables.monsters.monsters, monsterId).speed])
+  const percent = Math.min(...percents)
+  const walked = (turns: number) => Math.floor((turns * percent) / 100)
+  return walked(turn + id + 1) - walked(turn + id)
 }
 
 const isAsleep = ({ status }: MonsterView): boolean => status === 'Asleep'

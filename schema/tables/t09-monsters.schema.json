@@ -96,6 +96,7 @@
         "sleepable",
         "canBeFriendly",
         "invisible",
+        "speed",
         "xp",
         "count",
         "companion",
@@ -217,6 +218,11 @@
         "invisible": {
           "type": "boolean",
           "description": "透明か（REQ-81）"
+        },
+        "speed": {
+          "type": "string",
+          "enum": ["Slow", "Normal", "Fast"],
+          "description": "移動画面で動く速さ（REQ-268）。組は、生きている者のうち最も遅い者に合わせる。1ターンに動くマスの数は rules.json の monster.speedPercent"
         },
         "xp": {
           "type": "integer",

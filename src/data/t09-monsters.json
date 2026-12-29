@@ -202,6 +202,7 @@
       "sleepable": false,
       "canBeFriendly": false,
       "invisible": false,
+      "speed": "Slow",
       "xp": 55,
       "count": {
         "count": 2,
@@ -251,6 +252,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -286,6 +292,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 235,
       "count": {
         "count": 3,
@@ -335,6 +342,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -375,6 +387,7 @@
       "sleepable": true,
       "canBeFriendly": false,
       "invisible": false,
+      "speed": "Normal",
       "xp": 415,
       "count": {
         "count": 2,
@@ -424,6 +437,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -459,6 +477,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 230,
       "count": {
         "count": 1,
@@ -508,6 +527,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -548,6 +572,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 380,
       "count": {
         "count": 1,
@@ -597,6 +622,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -637,6 +667,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 620,
       "count": {
         "count": 1,
@@ -686,6 +717,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -736,6 +772,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 840,
       "count": {
         "count": 2,
@@ -785,6 +822,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -820,6 +862,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 520,
       "count": {
         "count": 1,
@@ -869,6 +912,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -904,6 +952,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 550,
       "count": {
         "count": 1,
@@ -959,6 +1008,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -994,6 +1048,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 350,
       "count": {
         "count": 2,
@@ -1049,6 +1104,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1084,6 +1144,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 475,
       "count": {
         "count": 1,
@@ -1133,6 +1194,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1168,6 +1234,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 515,
       "count": {
         "count": 1,
@@ -1217,6 +1284,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1252,6 +1324,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 920,
       "count": {
         "count": 9,
@@ -1301,6 +1374,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1346,6 +1424,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 600,
       "count": {
         "count": 2,
@@ -1395,6 +1474,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1435,6 +1519,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 735,
       "count": {
         "count": 2,
@@ -1484,6 +1569,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1519,6 +1609,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 520,
       "count": {
         "count": 2,
@@ -1568,6 +1659,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1613,6 +1709,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 795,
       "count": {
         "count": 2,
@@ -1662,6 +1759,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1697,6 +1799,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 780,
       "count": {
         "count": 4,
@@ -1746,6 +1849,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1781,6 +1889,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 990,
       "count": {
         "count": 2,
@@ -1830,6 +1939,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1875,6 +1989,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 795,
       "count": {
         "count": 4,
@@ -1924,6 +2039,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -1979,6 +2099,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1360,
       "count": {
         "count": 2,
@@ -2028,6 +2149,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2063,6 +2189,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1320,
       "count": {
         "count": 2,
@@ -2112,6 +2239,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2157,6 +2289,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 1275,
       "count": {
         "count": 1,
@@ -2203,6 +2336,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2248,6 +2386,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 680,
       "count": {
         "count": 1,
@@ -2297,6 +2436,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2332,6 +2476,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 960,
       "count": {
         "count": 1,
@@ -2381,6 +2526,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2416,6 +2566,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 600,
       "count": {
         "count": 1,
@@ -2465,6 +2616,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2500,6 +2656,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 755,
       "count": {
         "count": 1,
@@ -2549,6 +2706,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2584,6 +2746,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 1120,
       "count": {
         "count": 1,
@@ -2633,6 +2796,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2678,6 +2846,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2075,
       "count": {
         "count": 1,
@@ -2727,6 +2896,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2762,6 +2936,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 870,
       "count": {
         "count": 1,
@@ -2811,6 +2986,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2846,6 +3026,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 960,
       "count": {
         "count": 1,
@@ -2895,6 +3076,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -2930,6 +3116,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 600,
       "count": {
         "count": 1,
@@ -2979,6 +3166,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3014,6 +3206,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 1120,
       "count": {
         "count": 1,
@@ -3063,6 +3256,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3113,6 +3311,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2435,
       "count": {
         "count": 1,
@@ -3159,6 +3358,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3204,6 +3408,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": true,
+      "speed": "Normal",
       "xp": 1080,
       "count": {
         "count": 1,
@@ -3253,6 +3458,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3288,6 +3498,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2280,
       "count": {
         "count": 1,
@@ -3337,6 +3548,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3377,6 +3593,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 975,
       "count": {
         "count": 1,
@@ -3426,6 +3643,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3461,6 +3683,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": true,
+      "speed": "Normal",
       "xp": 875,
       "count": {
         "count": 1,
@@ -3510,6 +3733,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3545,6 +3773,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1135,
       "count": {
         "count": 1,
@@ -3594,6 +3823,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3629,6 +3863,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1200,
       "count": {
         "count": 1,
@@ -3678,6 +3913,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3713,6 +3953,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 620,
       "count": {
         "count": 1,
@@ -3762,6 +4003,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3802,6 +4048,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 740,
       "count": {
         "count": 1,
@@ -3851,6 +4098,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3891,6 +4143,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 1460,
       "count": {
         "count": 1,
@@ -3940,6 +4193,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -3975,6 +4233,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": true,
+      "speed": "Normal",
       "xp": 1245,
       "count": {
         "count": 1,
@@ -4024,6 +4283,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4059,6 +4323,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 960,
       "count": {
         "count": 1,
@@ -4108,6 +4373,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4153,6 +4423,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 1405,
       "count": {
         "count": 1,
@@ -4202,6 +4473,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4237,6 +4513,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1040,
       "count": {
         "count": 1,
@@ -4286,6 +4563,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4321,6 +4603,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1220,
       "count": {
         "count": 1,
@@ -4370,6 +4653,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4415,6 +4703,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1520,
       "count": {
         "count": 1,
@@ -4464,6 +4753,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4499,6 +4793,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1000,
       "count": {
         "count": 1,
@@ -4548,6 +4843,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4593,6 +4893,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 960,
       "count": {
         "count": 1,
@@ -4642,6 +4943,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4682,6 +4988,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2340,
       "count": {
         "count": 1,
@@ -4731,6 +5038,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4766,6 +5078,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2160,
       "count": {
         "count": 1,
@@ -4815,6 +5128,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4850,6 +5168,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2395,
       "count": {
         "count": 1,
@@ -4899,6 +5218,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -4934,6 +5258,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 790,
       "count": {
         "count": 1,
@@ -4983,6 +5308,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5023,6 +5353,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1140,
       "count": {
         "count": 1,
@@ -5072,6 +5403,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5107,6 +5443,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 1235,
       "count": {
         "count": 1,
@@ -5156,6 +5493,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5191,6 +5533,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1790,
       "count": {
         "count": 1,
@@ -5240,6 +5583,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5285,6 +5633,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1720,
       "count": {
         "count": 1,
@@ -5334,6 +5683,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5369,6 +5723,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": true,
+      "speed": "Normal",
       "xp": 2240,
       "count": {
         "count": 1,
@@ -5418,6 +5773,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5453,6 +5813,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": true,
+      "speed": "Normal",
       "xp": 1475,
       "count": {
         "count": 2,
@@ -5502,6 +5863,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5542,6 +5908,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Fast",
       "xp": 1540,
       "count": {
         "count": 1,
@@ -5591,6 +5958,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5626,6 +5998,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1720,
       "count": {
         "count": 1,
@@ -5675,6 +6048,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5715,6 +6093,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1900,
       "count": {
         "count": 1,
@@ -5764,6 +6143,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5799,6 +6183,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1240,
       "count": {
         "count": 1,
@@ -5848,6 +6233,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5888,6 +6278,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1220,
       "count": {
         "count": 1,
@@ -5937,6 +6328,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -5977,6 +6373,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1020,
       "count": {
         "count": 1,
@@ -6026,6 +6423,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6066,6 +6468,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 20435,
       "count": {
         "count": 1,
@@ -6112,6 +6515,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6167,6 +6575,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 5100,
       "count": {
         "count": 1,
@@ -6216,6 +6625,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6276,6 +6690,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 3515,
       "count": {
         "count": 1,
@@ -6325,6 +6740,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6360,6 +6780,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 2115,
       "count": {
         "count": 1,
@@ -6409,6 +6830,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6444,6 +6870,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2920,
       "count": {
         "count": 1,
@@ -6493,6 +6920,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6528,6 +6960,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2060,
       "count": {
         "count": 1,
@@ -6577,6 +7010,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6617,6 +7055,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2140,
       "count": {
         "count": 1,
@@ -6666,6 +7105,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6701,6 +7145,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1400,
       "count": {
         "count": 1,
@@ -6750,6 +7195,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6800,6 +7250,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1640,
       "count": {
         "count": 1,
@@ -6849,6 +7300,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6894,6 +7350,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1280,
       "count": {
         "count": 1,
@@ -6943,6 +7400,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -6978,6 +7440,7 @@
       "sleepable": true,
       "canBeFriendly": true,
       "invisible": true,
+      "speed": "Normal",
       "xp": 4450,
       "count": {
         "count": 1,
@@ -7027,6 +7490,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7062,6 +7530,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": true,
+      "speed": "Fast",
       "xp": 42840,
       "count": {
         "count": 1,
@@ -7108,6 +7577,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない。正体の分からない霊なので、透明にした"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7148,6 +7622,7 @@
       "sleepable": false,
       "canBeFriendly": false,
       "invisible": false,
+      "speed": "Normal",
       "xp": 3300,
       "count": {
         "count": 1,
@@ -7197,6 +7672,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7232,6 +7712,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 40875,
       "count": {
         "count": 1,
@@ -7281,6 +7762,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7326,6 +7812,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 5000,
       "count": {
         "count": 1,
@@ -7372,6 +7859,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7412,6 +7904,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 3300,
       "count": {
         "count": 1,
@@ -7461,6 +7954,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7496,6 +7994,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 2395,
       "count": {
         "count": 1,
@@ -7545,6 +8044,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7585,6 +8089,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1935,
       "count": {
         "count": 1,
@@ -7634,6 +8139,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7679,6 +8189,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 1600,
       "count": {
         "count": 1,
@@ -7728,6 +8239,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7773,6 +8289,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 3330,
       "count": {
         "count": 1,
@@ -7822,6 +8339,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7877,6 +8399,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 44090,
       "count": {
         "count": 1,
@@ -7926,6 +8449,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -7961,6 +8489,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 40840,
       "count": {
         "count": 1,
@@ -8010,6 +8539,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8055,6 +8589,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Slow",
       "xp": 5200,
       "count": {
         "count": 1,
@@ -8104,6 +8639,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8144,6 +8684,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 4155,
       "count": {
         "count": 1,
@@ -8193,6 +8734,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8238,6 +8784,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 3000,
       "count": {
         "count": 1,
@@ -8287,6 +8834,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8322,6 +8874,7 @@
       "sleepable": false,
       "canBeFriendly": false,
       "invisible": false,
+      "speed": "Normal",
       "xp": 9200,
       "count": {
         "count": 1,
@@ -8371,6 +8924,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8406,6 +8964,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 3160,
       "count": {
         "count": 1,
@@ -8455,6 +9014,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8495,6 +9059,7 @@
       "sleepable": false,
       "canBeFriendly": true,
       "invisible": false,
+      "speed": "Normal",
       "xp": 7460,
       "count": {
         "count": 1,
@@ -8549,6 +9114,11 @@
           "fields": ["invisible"],
           "kind": "new",
           "note": "Wizardry I に透明なモンスターはいない"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8609,6 +9179,7 @@
       "sleepable": false,
       "canBeFriendly": false,
       "invisible": false,
+      "speed": "Fast",
       "xp": 12000,
       "count": {
         "count": 1,
@@ -8645,6 +9216,11 @@
           ],
           "kind": "new",
           "note": "ボス。本作独自の仮の値で、遊んで見直す（Issue #127）"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8685,6 +9261,7 @@
       "sleepable": false,
       "canBeFriendly": false,
       "invisible": false,
+      "speed": "Normal",
       "xp": 15000,
       "count": {
         "count": 1,
@@ -8721,6 +9298,11 @@
           ],
           "kind": "new",
           "note": "ボス。本作独自の仮の値で、遊んで見直す（Issue #127）"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     },
@@ -8766,6 +9348,7 @@
       "sleepable": false,
       "canBeFriendly": false,
       "invisible": false,
+      "speed": "Normal",
       "xp": 14000,
       "count": {
         "count": 1,
@@ -8802,6 +9385,11 @@
           ],
           "kind": "new",
           "note": "ボス。本作独自の仮の値で、遊んで見直す（Issue #127）"
+        },
+        {
+          "fields": ["speed"],
+          "kind": "new",
+          "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
     }

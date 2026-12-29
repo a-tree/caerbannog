@@ -768,6 +768,24 @@ test('REQ-81: 透明なのは、正体の分からない霊の7体（Issue #65 �
   )
 })
 
+test('REQ-268: 遅い14種と速い11種（Issue #165 の決定）', () => {
+  const idsOf = (speed: string) =>
+    new Set(monsters.monsters.filter((m) => m.speed === speed).map(({ id }) => id))
+  expect(idsOf('Slow')).toEqual(
+    new Set([
+      ...['bubbly-slime', 'creeping-crud', 'gas-cloud', 'creeping-coin', 'zombie', 'undead-kobold'],
+      ...['rotting-corpse', 'boring-beetle', 'giant-toad', 'dragon-zombie'],
+      ...['earth-giant', 'fire-giant', 'frost-giant', 'poison-giant'],
+    ]),
+  )
+  expect(idsOf('Fast')).toEqual(
+    new Set([
+      ...['coyote', 'attack-dog', 'killer-wolf', 'gaze-hound', 'werewolf', 'weretiger', 'vorpal-bunny'],
+      ...['dragon-fly', 'wyvern', 'will-o-wisp', 'caerbannog-rabbit'],
+    ]),
+  )
+})
+
 test('T-08: ID が重複せず、T-07 にあるか品だけの効果で、対象と効果と長さが対応する', () => {
   const ids = effects.spells.map(({ id }) => id)
   expect(new Set(ids).size).toBe(ids.length)

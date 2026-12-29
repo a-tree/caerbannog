@@ -76,7 +76,7 @@ describe('REQ-149: 近づけない相手', () => {
     )
   })
   test('組の中で一番高いレベルと比べる', () => {
-    const groups = [group(8, ['Ok'], 'zombie'), group(8, ['Ok'], 'nightstalker')]
+    const groups = [group(8, ['Ok'], 'grave-mist'), group(8, ['Ok'], 'nightstalker')]
     expect(approaches(undead({ groups }), { ...PRIEST, level: 5 })).toBe(true)
     expect(approaches(undead({ groups }), { ...PRIEST, level: 6 })).toBe(false)
   })

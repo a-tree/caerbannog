@@ -100,7 +100,8 @@
   "monster": {
     "lostSightTurns": 20,
     "formations": 8,
-    "asleepPercent": 50
+    "asleepPercent": 50,
+    "speedPercent": { "Slow": 50, "Normal": 100, "Fast": 150 }
   },
   "combat": {
     "poisonDamage": 1,
