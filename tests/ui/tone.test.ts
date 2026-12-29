@@ -16,12 +16,17 @@ test.each([
   [2, 3, 'normal'],
   [1, 3, 'critical'],
   [1, 2, 'critical'],
+  [1, 1, 'critical'],
+  [2, 9, 'critical'],
+  [3, 9, 'hurt'],
 ])('HP %i/%i は %s', (hp, maxHp, tone) => {
   expect(hpTone(member({ hp, maxHp }))).toBe(tone)
 })
 test('死亡か灰なら、HP も状態と同じ色にする', () => {
   expect(hpTone(member({ hp: 0, maxHp: 20, status: 'Dead' }))).toBe('dead')
   expect(hpTone(member({ hp: 0, maxHp: 20, status: 'Ashes' }))).toBe('dead')
+  // 石化していても HP は残っているので、HP の色で示す
+  expect(hpTone(member({ hp: 10, maxHp: 20, status: 'Petrified' }))).toBe('hurt')
 })
 test('状態は、語ごとに色を付ける', () => {
   expect(conditionWords(member({ poisoned: true, silenced: true }))).toEqual([
@@ -38,6 +43,7 @@ test('状態は、語ごとに色を付ける', () => {
 })
 test('選んだ行動は、その者の状態の色にする。毒と沈黙が重なれば、毒の色', () => {
   expect(actionTone(member({}))).toBe('normal')
+  expect(actionTone(member({ poisoned: true }))).toBe('poisoned')
   expect(actionTone(member({ silenced: true }))).toBe('silenced')
   expect(actionTone(member({ poisoned: true, silenced: true }))).toBe('poisoned')
 })

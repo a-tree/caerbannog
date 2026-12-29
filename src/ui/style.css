@@ -200,6 +200,10 @@ main:has(.exploration) > [role='status']:empty {
 }
 /* コマンドと同じ大きさの文字にし、状態の欄に、選んだ行動が収まるようにする */
 .combat .party {
+  /* hidden だと、高さが足りないときに行が縮み、効いている効果が切れる */
+  overflow: clip;
+  /* 広い画面で、名前と行動が離れすぎないようにする */
+  max-width: 48rem;
   font-size: 1rem;
 }
 .combat .party th:nth-child(5) {
