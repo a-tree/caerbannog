@@ -2,7 +2,7 @@ import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { GameEvent } from '../domain/turn.ts'
 import { isResult, type Notice } from './combatNews.ts'
-import { newsOf, repeatsHarmlessBreath } from './news.ts'
+import { isHarmless, newsOf, repeatsHarmlessBreath } from './news.ts'
 
 /**
  * 知らせを、どの行動と一緒に示すか。Own は、新しい行動か、ラウンドの終わりに起きたこと。
@@ -153,8 +153,10 @@ function continues(
   event: GameEvent,
   hasEnded: boolean,
 ): boolean {
-  // 全グループに届く呪文は、1体1行だと1つに収まらないので、グループごとに分ける
-  if (event.type === 'FoesHurt' && action.some(({ type }) => type === 'FoesHurt')) return false
+  // 全グループに届く呪文は、1体1行だと1つに収まらないので、グループごとに分ける。
+  // 効かなかったグループは1行なので分けない。damages が空なら、状態だけが起きたグループの始まり
+  const isVain = event.type === 'FoesHurt' && event.damages.length > 0 && isHarmless(event.damages)
+  if (event.type === 'FoesHurt' && !isVain && action.some(({ type }) => type === 'FoesHurt')) return false
   const role = ROLES[event.type]
   if (ROLES[last.type] === 'Lead' || role === 'Outcome' || repeatsHarmlessBreath(last, event)) return true
   return role === 'Timed' && !hasEnded

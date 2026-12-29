@@ -516,3 +516,20 @@ test('REQ-261, 262: 迅速の薬と武器強化の巻物の結果を知らせる
   ])
   expect(news({ type: 'SharpenedBefore', character: 1, ally: 1 })[0]).toContain('巻物は減らない')
 })
+
+test('味方が受けるダメージは、ブレスも呪文も1人1行にする。街に戻った知らせでは省く', () => {
+  const roster = game.roster.flatMap((c) => [c, { ...c, id: 2, name: '2人目' }])
+  const damages = [
+    { character: 1, amount: 7 },
+    { character: 2, amount: 4 },
+  ]
+  const foe = { monsterId: 'orc', identified: true }
+  const each = [`${NAME}は 7 のダメージを受けた`, '2人目は 4 のダメージを受けた']
+  const told = (event: GameEvent) => newsOf([event], { ...game, roster }, tables)
+  expect(told({ type: 'Breathed', foe, element: 'Fire', damages })).toEqual([
+    'オークは炎の息を吐いた！',
+    ...each,
+  ])
+  expect(told({ type: 'SpellHurt', damages })).toEqual(each)
+  expect(homecomingNews([{ type: 'Hurt', damages }], game, tables)).toEqual(homecomingNews([], game, tables))
+})

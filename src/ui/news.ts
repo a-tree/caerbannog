@@ -30,9 +30,11 @@ export const repeatsHarmlessBreath = (before: GameEvent | undefined, event: Game
     event.foe.identified === before.foe.identified
   )
 }
-const isHarmless = (damages: readonly FoeDamage[]): boolean => damages.every(({ amount }) => amount === 0)
+/** 誰も傷つかなかったか。空でも true */
+export const isHarmless = (damages: readonly FoeDamage[]): boolean =>
+  damages.every(({ amount }) => amount === 0)
 
-/** 街に戻った知らせは1つの文につなげて出すので、省くもの。最後のラウンドの、一打や呪文ずつ */
+/** 街に戻った知らせは1つの文につなげて出すので、省くもの。最後のラウンドの一打や呪文ずつと、罠の1人ずつのダメージ */
 const IS_BLOW: Record<GameEvent['type'], boolean> = {
   RoundEnded: true,
   VoiceReturned: true,
@@ -121,7 +123,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   ConditionAchieved: false,
   CurseDetected: false,
   TrapSprung: false,
-  Hurt: false,
+  Hurt: true,
   ArrowMissed: false,
   Poisoned: false,
   FellAsleep: false,
@@ -510,6 +512,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}の${ATTRIBUTE_NAMES[event.attribute]}が 1 ${event.change > 0 ? '増えた' : '減った'}`
     case 'FoesHurt': {
       const name = targetName(event.foe)
+      // 状態だけが起きた。続く知らせで示す
+      if (event.damages.length === 0) return undefined
       return isHarmless(event.damages) ? `${name}には効かなかった` : foeDamageLines(name, event.damages)
     }
     case 'FoesAfflicted': {

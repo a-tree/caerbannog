@@ -264,7 +264,7 @@ export type GameEvent =
   | { readonly type: 'BecameNinja' | 'MaxHpGained'; readonly character: number }
   /** 狙った仲間が、順番の来る前に死亡していた（REQ-91） */
   | { readonly type: 'AllyGone'; readonly character: number }
-  /** damages は、グループの1体ごと。効かなければ amount が 0。光線の呪文では、ダメージを受けた者の分だけで、何も起きなければ 0 を1つ */
+  /** damages は、グループの1体ごと。効かなければ amount が 0。光線の呪文では、ダメージを受けた者の分だけで、状態だけが起きたなら空、何も起きなければ 0 を1つ */
   | {
       readonly type: 'FoesHurt'
       readonly foe: Foe | null

@@ -103,15 +103,11 @@ function shower(
   })
   // 何も起きなければ、効かなかったと知らせる
   const isVain = burnt.length === 0 && afflicted.length === 0
-  // 石化か即死で倒れた者は、FoesAfflicted で数える
   const damages = isVain
     ? [{ amount: 0, killed: false }]
-    : burnt.map(({ member, damage, statuses: own }) => ({
-        amount: damage,
-        killed: member.hp === 0 && !own.includes('Dead'),
-      }))
-  const hurt: GameEvent[] = damages.length > 0 ? [{ type: 'FoesHurt', foe, damages }] : []
-  return { ...tally(group, members, aimed, row), events: [...hurt, ...afflicted] }
+    : burnt.map(({ member, damage }) => ({ amount: damage, killed: member.hp === 0 }))
+  // 画面でグループの境目が分かるように、damages が空でも知らせる
+  return { ...tally(group, members, aimed, row), events: [{ type: 'FoesHurt', foe, damages }, ...afflicted] }
 }
 
 /** 1体に、違う光線を順に浴びせる。倒れたら、残りは浴びせない */
@@ -135,8 +131,8 @@ function showerFoe(
     else if (next !== current) statuses.push(ray.status)
     current = next
   }
-  // 倒れたら、その前に起きた状態は知らせない
-  const told = current.hp > 0 ? statuses : statuses.filter((status) => status === 'Dead')
+  // 倒れたら、その前に起きた状態は知らせない。ダメージも受けていれば、倒れたことはダメージと一緒に知らせる
+  const told = current.hp > 0 ? statuses : statuses.filter((status) => status === 'Dead' && damage === 0)
   return { member: current, damage, statuses: told }
 }
 

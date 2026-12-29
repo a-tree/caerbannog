@@ -253,14 +253,17 @@ describe('REQ-230: 光線を続けて浴びせる（MAWXIWTZ）', () => {
     expect(askedFor(asked, 'RayDrawn')).toEqual([6, 6, 5])
     expect(events).toContainEqual({ type: 'FoesHurt', foe, damages: [{ amount: 12, killed: true }] })
   })
-  test('傷を負ってから石化した者は、ダメージと、倒したことを知らせる。経験値は1体分', () => {
+  test('傷を負ってから石化した者は、ダメージで倒したと知らせる。経験値は1体分', () => {
     const { events, game } = castOnce(MAWXIWTZ, [still(90, 1), still(90, 1, 'm2')], {
       RayDrawn: [RAY.fire, RAY.stone - 1, RAY.silence, 2],
       SpellAmount: ones(12),
       FoeWithstands: [false],
     })
-    expect(events).toContainEqual({ type: 'FoesHurt', foe, damages: [{ amount: 12, killed: false }] })
-    expect(events).toContainEqual({ type: 'FoesAfflicted', foe, status: 'Dead', count: 1 })
+    expect(events).toContainEqual({ type: 'FoesHurt', foe, damages: [{ amount: 12, killed: true }] })
+    // 「1体を倒した」を重ねて知らせない
+    expect(events.filter((event) => event.type === 'FoesAfflicted' && event.status === 'Dead')).toEqual([])
+    // 状態だけが起きたグループも、その始まりを知らせる
+    expect(events).toContainEqual({ type: 'FoesHurt', foe: { ...foe, monsterId: 'm2' }, damages: [] })
     expect(game.combat?.xp).toBe(90)
   })
   test('黙らせてから倒した者は、倒したことだけを知らせる', () => {
