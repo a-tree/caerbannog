@@ -167,5 +167,14 @@
     "goalPartPercent": 50,
     "minWarps": 1,
     "maxWarps": 2
+  },
+  "colors": {
+    "normal": "#ffffff",
+    "hurt": "#ffe14d",
+    "critical": "#ff6666",
+    "poisoned": "#5fe36a",
+    "silenced": "#ffe14d",
+    "incapacitated": "#d9a0ff",
+    "dead": "#8a8a8a"
   }
 }

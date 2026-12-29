@@ -173,10 +173,11 @@ main:has(.exploration) > [role='status']:empty {
   margin: 0;
 }
 
-/* 戦闘画面。左に周辺の地図とパーティ、右に敵と行動 */
+/* 戦闘画面。左に周辺の地図とキャラクターの一覧、右に敵とコマンド */
 .combat {
   display: grid;
-  grid-template-columns: minmax(22rem, 2fr) 3fr;
+  /* 選んだ行動を示すので、キャラクターの一覧を広くする */
+  grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
   gap: 0.25rem 2rem;
 }
 .combat p {
@@ -197,22 +198,39 @@ main:has(.exploration) > [role='status']:empty {
   margin: 0;
   padding-left: 2rem;
 }
-/* 選んだ行動は横に並べる。1人選ぶごとにメッセージ欄が動かないようにするため */
-.combat .orders {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+/* コマンドと同じ大きさの文字にし、状態の欄に、選んだ行動が収まるようにする */
+.combat .party {
+  font-size: 1rem;
+}
+.combat .party th:nth-child(5) {
+  width: 22ch;
+}
+/* 長い行動は折り返す。なるべく「→」の後で折り、名前の途中では折らない */
+.combat .party td:nth-child(5) {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 .combat .orders ul {
   margin: 0;
 }
-.combat .orders > ul {
-  padding: 0;
-  list-style: none;
+/* 1ラウンドの結果が、できるだけ収まるように、メッセージは8行まで示す。
+   効いている効果などで上の表示が増えたら、画面からはみ出さないように、5行まで縮める */
+main:has(.combat) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 2rem);
 }
-/* 1ラウンドの結果が、できるだけ収まるようにする */
+.combat {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: auto auto auto minmax(7.5em, 1fr);
+}
+.combat .log {
+  min-height: 0;
+  max-height: 12em;
+}
 .combat .log .lines {
-  height: 12em;
+  height: auto;
 }
 main:has(.combat) > [role='status']:empty {
   display: none;
@@ -275,7 +293,8 @@ main:has(.combat) > [role='status']:empty {
   padding: 0.5rem 1rem;
 }
 /* 長い項目は折り返し、最後まで見せる。2行目からは、キーの後ろに揃える */
-.window .menu button {
+.window .menu button,
+.combat .menu button {
   padding-left: 5ch;
   text-align: left;
   text-indent: -5ch;

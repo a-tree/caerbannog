@@ -216,8 +216,8 @@ const ACTION_NAMES = {
   Defend: '防御',
 } as const
 
-/** 選んだ行動の一覧。最後の確認に出す */
-export function orderLines(game: Game, orders: Orders, tables: Tables): string[] {
+/** 選んだ行動。キャラクターの番号から引く。一覧の状態の欄に出す */
+export function orderTexts(game: Game, orders: Orders, tables: Tables): ReadonlyMap<number, string> {
   const groups = foeGroups(game, tables)
   const nameOf = (character: number) => game.roster.find(({ id }) => id === character)?.name ?? ''
   const spellName = (spell: string) => rowOf(tables.spellLearning.spells, spell).name
@@ -244,7 +244,7 @@ export function orderLines(game: Game, orders: Orders, tables: Tables): string[]
     )
     return groups.length > 1 ? `${name}${wish} → ${index + 1}` : `${name}${wish}`
   }
-  return orders.map(({ character, action }) => `${nameOf(character)}: ${textOf(character, action)}`)
+  return new Map(orders.map(({ character, action }) => [character, textOf(character, action)]))
 }
 
 const FRIENDLY_COMMANDS = {

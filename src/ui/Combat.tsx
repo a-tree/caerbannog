@@ -21,7 +21,7 @@ import {
   foeGroups,
   groupItems,
   recipientItems,
-  orderLines,
+  orderTexts,
   type ActionId,
   type Orders,
 } from './fight.ts'
@@ -417,15 +417,8 @@ export function Combat(props: Props) {
           </>
         )}
       </div>
-      <PartyStatus {...{ game, session, tables }} />
-      <div className="orders">
-        {!props.isPlaying && menu()}
-        <ul>
-          {orderLines(game, orders, tables).map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ul>
-      </div>
+      <PartyStatus {...{ game, session, tables }} actions={orderTexts(game, orders, tables)} />
+      <div className="orders">{!props.isPlaying && menu()}</div>
       <Log lines={log} />
     </section>
   )

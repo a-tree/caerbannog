@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 /** 移動画面のメッセージ。lines に新しい配列が来たら、中身が同じでも最新の行に戻る（docs/design/ui.md） */
 export function Log({ lines }: { readonly lines: readonly string[] }) {
@@ -7,9 +7,25 @@ export function Log({ lines }: { readonly lines: readonly string[] }) {
   const [hasAbove, setHasAbove] = useState(false)
   const [hasBelow, setHasBelow] = useState(false)
 
+  /** 最新の行を見ているか */
+  const isLatest = useRef(true)
+
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
+    isLatest.current = true
   }, [lines])
+  // 戦闘画面では、上の表示が増えると欄が縮む。最新の行を見ていたなら、見えるままにする
+  useEffect(() => {
+    const element = list.current
+    if (!element) return
+    const observer = new ResizeObserver(() => {
+      if (isLatest.current) element.scrollTop = element.scrollHeight
+    })
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
 
   const scroll = (direction: -1 | 1) => {
     const element = list.current
@@ -27,7 +43,9 @@ export function Log({ lines }: { readonly lines: readonly string[] }) {
         onScroll={({ currentTarget: { scrollTop, scrollHeight, clientHeight } }) => {
           // 拡大表示では端数が出る
           setHasAbove(scrollTop >= 1)
-          setHasBelow(scrollHeight - clientHeight - scrollTop >= 1)
+          const below = scrollHeight - clientHeight - scrollTop >= 1
+          setHasBelow(below)
+          isLatest.current = !below
         }}
       >
         {lines.map((line, i) => (

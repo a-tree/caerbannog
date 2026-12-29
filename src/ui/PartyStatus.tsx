@@ -2,16 +2,19 @@ import type { Session } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import { currentArmorClass } from '../domain/memberEffects.ts'
 import type { Tables } from '../domain/tables.ts'
-import { conditionOf, effectLabel, shortClass, stealthOf } from './labels.ts'
+import { combatEffectLines, effectLabel, shortClass, stealthOf } from './labels.ts'
+import { actionTone, conditionWords, hpTone, toneStyle } from './tone.ts'
 
 interface Props {
   readonly game: Game
   readonly session: Session
   readonly tables: Tables
+  /** 戦闘で選んだ行動。キャラクターの番号から引く。選んだ者は、状態の代わりに示す */
+  readonly actions?: ReadonlyMap<number, string>
 }
 
-/** パーティの状態と、有効な効果。移動画面、街、キャンプに出す（docs/design/ui.md） */
-export function PartyStatus({ game, session, tables }: Props) {
+/** パーティの状態と、有効な効果。全ての画面に出す（docs/design/ui.md） */
+export function PartyStatus({ game, session, tables, actions }: Props) {
   const { party, roster } = game
   const members = party.members.flatMap((id) => roster.find((c) => c.id === id) ?? [])
   if (members.length === 0) return <p>パーティに誰もいません</p>
@@ -38,17 +41,40 @@ export function PartyStatus({ game, session, tables }: Props) {
               </td>
               <td>{shortClass(c)}</td>
               <td>{currentArmorClass(game, c, tables)}</td>
-              <td>
+              <td style={toneStyle(hpTone(c))}>
                 {c.hp}/{c.maxHp}
               </td>
-              <td>{[conditionOf(c), ...stealthOf(game, c)].join(' ')}</td>
+              <td>
+                <Condition game={game} member={c} action={actions?.get(c.id)} />
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {combatEffectLines(game).map((line) => (
+        <p key={line}>{line}</p>
+      ))}
       {party.activeEffects.map((effect) => (
         <p key={effect.spell}>{effectLabel(effect, session.isFading(effect), tables)}</p>
       ))}
     </div>
   )
+}
+
+interface ConditionProps {
+  readonly game: Game
+  readonly member: Game['roster'][number]
+  readonly action: string | undefined
+}
+
+/** 状態の欄。行動を選んだ者は行動を、ほかの者は状態を示す */
+function Condition({ game, member, action }: ConditionProps) {
+  if (action !== undefined) return <span style={toneStyle(actionTone(member))}>{action}</span>
+  const stealth = stealthOf(game, member).map((text) => ({ text, tone: 'normal' as const }))
+  return [...conditionWords(member), ...stealth].map(({ text, tone }, i) => (
+    <span key={text} style={toneStyle(tone)}>
+      {i > 0 && ' '}
+      {text}
+    </span>
+  ))
 }
