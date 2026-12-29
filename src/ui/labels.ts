@@ -1,7 +1,6 @@
 import type { Missile } from '../domain/shooting.ts'
 import { armorClass, itemName, definitionOf } from '../domain/equipment.ts'
 import type { DeepReadonly, Game } from '../domain/game.ts'
-import { membersInOrder } from '../domain/party.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Races } from '../generated/t01-races.ts'
 import type { Alignment, Attributes, CharacterClass } from '../generated/save-data.ts'
@@ -47,23 +46,15 @@ export function stealthOf({ combat }: Game, { id }: Member): readonly string[] {
   return combat?.exposedCharacters.includes(id) ? ['見つかった'] : []
 }
 
-/** 戦闘の間だけ効いている品と呪文を、種類ごとに1行で示す。AC の増減は、AC の欄で分かる */
-export function combatEffectLines(game: Game): string[] {
-  const { combat } = game
+/** 戦闘の間だけ、その者に効いている品と呪文の印。重なっていれば数を付ける。AC の増減は、AC の欄で分かる */
+export function effectMarks({ combat }: Game, { id }: Member): string[] {
   if (!combat) return []
-  const lineOf = (label: string, characters: readonly number[]): string[] => {
-    const names = membersInOrder(game).flatMap(({ id, name }) => {
-      const times = characters.filter((character) => character === id).length
-      return times === 0 ? [] : [times === 1 ? name : `${name}×${times}`]
-    })
-    return names.length === 0 ? [] : [`${label}: ${names.join('、')}`]
-  }
-  const idsOf = (effects: readonly { readonly character: number }[]) =>
-    effects.map(({ character }) => character)
+  const quickened = combat.quickened.filter(({ character }) => character === id).length
+  const hasted = combat.hasted.filter((character) => character === id).length
   return [
-    ...lineOf('迅速', idsOf(combat.quickened)),
-    ...lineOf('武器強化', idsOf(combat.sharpened)),
-    ...lineOf('PONTI', combat.hasted),
+    ...(quickened > 0 ? [quickened > 1 ? `速${quickened}` : '速'] : []),
+    ...(combat.sharpened.some(({ character }) => character === id) ? ['強'] : []),
+    ...(hasted > 0 ? [hasted > 1 ? `PONTI×${hasted}` : 'PONTI'] : []),
   ]
 }
 
@@ -108,10 +99,10 @@ export function rangeLabel(
   return `射程 前列${range.front} 後列${range.back || '×'}${needs}${throwing === null ? '' : THROWING[throwing]}`
 }
 
-/** 有効な効果。残りのターンの数は見せず、切れる少し前にだけ知らせる（REQ-94） */
+/** パーティに続いている効果の1つ。残りのターンの数は見せず、切れる少し前にだけ知らせる（REQ-94） */
 export function effectLabel({ spell }: { readonly spell: string }, fading: boolean, tables: Tables): string {
   const { name } = rowOf(tables.spellLearning.spells, spell)
-  return fading ? `もうすぐ ${name} の効果が切れます` : `効果: ${name}`
+  return fading ? `${name}（もうすぐ切れる）` : name
 }
 
 /** 持ち物の1つ。装備中なら先頭に E を付ける */

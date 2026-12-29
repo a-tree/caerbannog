@@ -2,9 +2,9 @@ import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
 import { definitionOf } from '../../src/domain/equipment.ts'
 import {
-  combatEffectLines,
   conditionOf,
   effectLabel,
+  effectMarks,
   generationLabel,
   partyItems,
   rangeLabel,
@@ -49,8 +49,8 @@ test('REQ-18: 年代は、始めるときの年齢と、足されるボーナス
 })
 
 test('REQ-94: 有効な効果は名前だけを示し、もうすぐ切れるなら、そう示す', () => {
-  expect(effectLabel({ spell: 'milwa' }, false, tables)).toBe('効果: MILWA')
-  expect(effectLabel({ spell: 'milwa' }, true, tables)).toBe('もうすぐ MILWA の効果が切れます')
+  expect(effectLabel({ spell: 'milwa' }, false, tables)).toBe('MILWA')
+  expect(effectLabel({ spell: 'milwa' }, true, tables)).toBe('MILWA（もうすぐ切れる）')
 })
 
 test('REQ-195: 武器の射程を、前列と後列に分けて示す', () => {
@@ -82,25 +82,27 @@ test('REQ-257: 称号を持つ者は、名前の後に「>」を付けて示す'
   expect(partyItems(game, tables, game.party.members)[1]?.label).toMatch(/^侍 > {2}/)
 })
 
-test('戦闘で効いている効果は、種類ごとに1行で、並び順に示す。重なっていれば数を付ける', () => {
+test('戦闘で効いている効果は、その者に印で示す。重なっていれば数を付ける', () => {
   const game = gameIn('Combat', (save) => {
     addMember(save, { name: '侍' })
   })
-  expect(combatEffectLines(game)).toEqual([])
   const [first = 0, second = 0] = game.party.members
+  const marksOf = (combat: typeof game.combat) =>
+    game.roster
+      .filter(({ id }) => id === first || id === second)
+      .map((c) => effectMarks({ ...game, combat }, c))
+  expect(marksOf(game.combat)).toEqual([[], []])
   const quick = (character: number) => ({ character, initiative: -4, agility: 1 })
   const combat = game.combat && {
     ...game.combat,
     quickened: [quick(second), quick(first), quick(second)],
     sharpened: [{ character: second, hit: 2, damage: 4 }],
-    hasted: [first],
+    hasted: [first, second, second],
   }
-  const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
-  expect(combatEffectLines({ ...game, combat })).toEqual([
-    `迅速: ${nameOf(first)}、${nameOf(second)}×2`,
-    `武器強化: ${nameOf(second)}`,
-    `PONTI: ${nameOf(first)}`,
+  expect(marksOf(combat)).toEqual([
+    ['速', 'PONTI'],
+    ['速2', '強', 'PONTI×2'],
   ])
   // 街や移動画面には、戦闘の効果がない
-  expect(combatEffectLines({ ...game, combat: null })).toEqual([])
+  expect(marksOf(null)).toEqual([[], []])
 })

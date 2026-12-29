@@ -176,6 +176,8 @@
     "poisoned": "#5fe36a",
     "silenced": "#ffe14d",
     "incapacitated": "#d9a0ff",
-    "dead": "#8a8a8a"
+    "dead": "#8a8a8a",
+    "boosted": "#6fd3ff",
+    "fading": "#ffe14d"
   }
 }
