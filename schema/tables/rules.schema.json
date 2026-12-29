@@ -27,7 +27,8 @@
     "wish",
     "experience",
     "boss",
-    "scenario"
+    "scenario",
+    "colors"
   ],
   "properties": {
     "limits": {
@@ -947,6 +948,49 @@
           "minimum": 0,
           "maximum": 8,
           "description": "ワープ先の最多の数"
+        }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "description": "キャラクターの一覧の色（docs/design/ui.md）。#RRGGBB で書く。画面だけで使い、規則には影響しない",
+      "additionalProperties": false,
+      "required": ["normal", "hurt", "critical", "poisoned", "silenced", "incapacitated", "dead"],
+      "properties": {
+        "normal": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "HP が半分より多いときと、異常のない状態"
+        },
+        "hurt": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "HP が半分以下"
+        },
+        "critical": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "HP が 25% 以下か、残り 1"
+        },
+        "poisoned": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "毒"
+        },
+        "silenced": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "沈黙"
+        },
+        "incapacitated": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "眠り・麻痺・石化"
+        },
+        "dead": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "死亡・灰"
         }
       }
     }

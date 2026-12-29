@@ -1,15 +1,41 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { hiddenParts } from './scroll.ts'
 
-/** 移動画面のメッセージ。lines に新しい配列が来たら、中身が同じでも最新の行に戻る（docs/design/ui.md） */
+/** 移動画面と戦闘画面のメッセージ。lines に新しい配列が来たら、中身が同じでも最新の行に戻る（docs/design/ui.md） */
 export function Log({ lines }: { readonly lines: readonly string[] }) {
   const list = useRef<HTMLDivElement>(null)
   // 値が変わらないスクロールでは描き直さないように、2つに分ける
   const [hasAbove, setHasAbove] = useState(false)
   const [hasBelow, setHasBelow] = useState(false)
 
+  /** 最新の行を見ているか */
+  const isLatest = useRef(true)
+
+  const update = (element: HTMLElement) => {
+    const { above, below } = hiddenParts(element)
+    setHasAbove(above)
+    setHasBelow(below)
+    isLatest.current = !below
+  }
+
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
+    isLatest.current = true
   }, [lines])
+  // 戦闘画面では、上の表示が増えると欄が縮む。最新の行を見ていたなら、見えるままにする。
+  // 伸び縮みだけでは scroll が起きないことがあるので、ここでも位置を調べ直す
+  useEffect(() => {
+    const element = list.current
+    if (!element) return
+    const observer = new ResizeObserver(() => {
+      if (isLatest.current) element.scrollTop = element.scrollHeight
+      update(element)
+    })
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
 
   const scroll = (direction: -1 | 1) => {
     const element = list.current
@@ -24,10 +50,8 @@ export function Log({ lines }: { readonly lines: readonly string[] }) {
         ref={list}
         className="lines"
         role="log"
-        onScroll={({ currentTarget: { scrollTop, scrollHeight, clientHeight } }) => {
-          // 拡大表示では端数が出る
-          setHasAbove(scrollTop >= 1)
-          setHasBelow(scrollHeight - clientHeight - scrollTop >= 1)
+        onScroll={({ currentTarget }) => {
+          update(currentTarget)
         }}
       >
         {lines.map((line, i) => (

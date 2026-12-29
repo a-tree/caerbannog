@@ -36,6 +36,7 @@ import { newRngState } from './infrastructure/rng-seed.ts'
 import { downloadSave, parseSaveFile } from './infrastructure/save-file.ts'
 import { App } from './ui/App.tsx'
 import { ErrorScreen } from './ui/ErrorScreen.tsx'
+import { toneVariables } from './ui/tone.ts'
 import './ui/style.css'
 
 const root = document.getElementById('root')
@@ -62,6 +63,7 @@ const session = createSession(
   { newRngState, download: downloadSave, parse: parseSaveFile },
   { rules, tables },
 )
+for (const [name, color] of toneVariables(rules.colors)) root.style.setProperty(name, color)
 createRoot(root).render(
   <StrictMode>
     <ErrorScreen session={session}>

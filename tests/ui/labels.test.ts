@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import type { Character } from '../../src/generated/save-data.ts'
 import { definitionOf } from '../../src/domain/equipment.ts'
 import {
+  combatEffectLines,
   conditionOf,
   effectLabel,
   generationLabel,
@@ -79,4 +80,27 @@ test('REQ-257: 称号を持つ者は、名前の後に「>」を付けて示す'
     addMember(save, { name: '侍', honored: true })
   })
   expect(partyItems(game, tables, game.party.members)[1]?.label).toMatch(/^侍 > {2}/)
+})
+
+test('戦闘で効いている効果は、種類ごとに1行で、並び順に示す。重なっていれば数を付ける', () => {
+  const game = gameIn('Combat', (save) => {
+    addMember(save, { name: '侍' })
+  })
+  expect(combatEffectLines(game)).toEqual([])
+  const [first = 0, second = 0] = game.party.members
+  const quick = (character: number) => ({ character, initiative: -4, agility: 1 })
+  const combat = game.combat && {
+    ...game.combat,
+    quickened: [quick(second), quick(first), quick(second)],
+    sharpened: [{ character: second, hit: 2, damage: 4 }],
+    hasted: [first],
+  }
+  const nameOf = (id: number) => game.roster.find((c) => c.id === id)?.name ?? ''
+  expect(combatEffectLines({ ...game, combat })).toEqual([
+    `迅速: ${nameOf(first)}、${nameOf(second)}×2`,
+    `武器強化: ${nameOf(second)}`,
+    `PONTI: ${nameOf(first)}`,
+  ])
+  // 街や移動画面には、戦闘の効果がない
+  expect(combatEffectLines({ ...game, combat: null })).toEqual([])
 })

@@ -66,7 +66,7 @@
 遊びながら変える数値は、[src/data/rules.json](../../src/data/rules.json) の1か所にまとめる。
 
 - 意味は [rules.schema.json](../../schema/tables/rules.schema.json) の `description` に書く（エディターで値の上に表示される）。本作独自の値なので、出典は付けない
-- コードに数値を直接書かず、`context.rules` から読む
+- コードに数値を直接書かず、`context.rules` から読む。`colors` は画面だけで使うので、起動するときに CSS の変数にする
 - 表の1行に属する値（ある呪文の威力など）はその表に、全体に効く値はここに書く
 - 値を変えたら `task test` を実行する。範囲を外れた値はスキーマの検査で見つかる
 - 次の上限は、壊れたファイルを拒否するためにセーブデータのスキーマにもある。これを超えて増やすときは [save-data.schema.json](../../schema/save-data.schema.json) も直す: 名簿 20 人、パーティ 6 人、敵のグループ 4、行き先の枠 8、階数 5〜10、階の幅と高さ 200、通行条件 4

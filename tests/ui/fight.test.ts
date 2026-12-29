@@ -11,7 +11,7 @@ import {
   commanders,
   foeGroups,
   friendlyItems,
-  orderLines,
+  orderTexts,
   recipientItems,
   wishItems,
 } from '../../src/ui/fight.ts'
@@ -80,7 +80,10 @@ test('確認の一覧に、狙うグループの番号を示す', () => {
     { character: 2, action: { type: 'Defend' as const } },
   ]
   const game = fighting([orcs(true, 'Ok'), orcs(true, 'Ok')], 2)
-  expect(orderLines(game, orders, tables)).toEqual(['魔法使いティム: 戦う → 2', '2人目: 防御'])
+  expect([...orderTexts(game, orders, tables)]).toEqual([
+    [1, '戦う → 2'],
+    [2, '防御'],
+  ])
 })
 test('REQ-133〜135, 148, 151: クラスでできる行動だけを出す。隠れている間は、戦う代わりにバックスタブになる', () => {
   const game = fighting([orcs(true, 'Ok')], 4)
@@ -122,7 +125,7 @@ test('REQ-151: かばえるのは、死亡していない、自分以外の仲�
   const labels = allyItems({ ...five, combat }, { ...guard, class: 'Fighter' }, tables).map((i) => i.label)
   expect(labels).toEqual(['2人目（隠れている）', '3人目', '4人目（後列）', '5人目'])
   const orders = [{ character: 1, action: { type: 'Cover' as const, ally: 2 } }]
-  expect(orderLines(game, orders, tables)).toEqual(['魔法使いティム: 2人目をかばう'])
+  expect(orderTexts(game, orders, tables).get(1)).toBe('2人目をかばう')
 })
 test('REQ-131: 「やめる」を先頭に置く。入れ替われなければ、理由を示す', () => {
   expect(friendlyItems(() => null).map(({ command, disabled }) => [command.type, disabled])).toEqual([
@@ -176,7 +179,7 @@ test('REQ-83, 101: 呪文は、系統とレベル、呪文、相手の順に選�
     ['2', false],
   ])
   expect(
-    orderLines(game, [{ character: 1, action: { type: 'Cast', spell: 'dios', ally: 2 } }], tables)[0],
+    orderTexts(game, [{ character: 1, action: { type: 'Cast', spell: 'dios', ally: 2 } }], tables).get(1),
   ).toMatch(/DIOS → 2人目$/)
 })
 
@@ -225,7 +228,7 @@ test('REQ-83, 102: 戦闘で使える品だけを出す。装備していなけ�
   expect(idsOf({ ...user, inventory: user.inventory.slice(2, 4) })).not.toContain('use')
   const roster = game.roster.map((c) => (c.id === user.id ? user : c))
   const orders = [{ character: 1, action: { type: 'Use' as const, item: 2001, ally: 2 } }]
-  expect(orderLines({ ...game, roster }, orders, tables)).toEqual(['魔法使いティム: 治療の薬 → 2人目'])
+  expect(orderTexts({ ...game, roster }, orders, tables).get(1)).toBe('治療の薬 → 2人目')
 })
 test('REQ-100, 216: 召喚したモンスターを示し、残っているうちは召喚の呪文を選べない', () => {
   const game = fighting([orcs(false, 'Ok')])
@@ -284,7 +287,7 @@ test('REQ-233, 234: MAHAMAN だけが願いを選ばせる。レベル1なら、
   const [party] = game.combat?.line ?? []
   const target = { monsterParty: party?.monsterParty ?? 0, group: 1 }
   const action = { type: 'Cast', spell: 'mahaman', wish: 'SlayGroup', target } as const
-  const [line] = orderLines(game, [{ character: first.id, action }], tables)
+  const line = orderTexts(game, [{ character: first.id, action }], tables).get(first.id)
   expect(line).toContain('MAHAMAN（敵の1グループを滅ぼす） → 2')
 })
 

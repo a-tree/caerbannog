@@ -1,11 +1,13 @@
 import type { Missile } from '../domain/shooting.ts'
 import { armorClass, itemName, definitionOf } from '../domain/equipment.ts'
 import type { DeepReadonly, Game } from '../domain/game.ts'
+import { membersInOrder } from '../domain/party.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Races } from '../generated/t01-races.ts'
-import type { Alignment, Attributes, CharacterClass, LifeStatus } from '../generated/save-data.ts'
+import type { Alignment, Attributes, CharacterClass } from '../generated/save-data.ts'
 import type { Items } from '../generated/t05-items.ts'
 import type { MenuItem } from './menu.ts'
+import { conditionWords, STATUSES } from './tone.ts'
 
 export const ALIGNMENTS: Record<Alignment, string> = { Good: '善', Neutral: '中立', Evil: '悪' }
 export const ATTRIBUTE_NAMES: Record<keyof Attributes, string> = {
@@ -15,15 +17,6 @@ export const ATTRIBUTE_NAMES: Record<keyof Attributes, string> = {
   vitality: '生命力',
   agility: '素早さ',
   luck: '運',
-}
-export const STATUSES: Record<LifeStatus, string> = {
-  Ok: 'OK',
-  Asleep: '眠り',
-  Paralyzed: '麻痺',
-  Petrified: '石化',
-  Dead: '死亡',
-  Ashes: '灰',
-  Lost: '消失',
 }
 
 export const KINDS: Record<Items['items'][number]['kind'], string> = {
@@ -44,12 +37,34 @@ export const shortClass = (c: Member): string =>
 
 /** 毒と沈黙を付けた状態 */
 export const conditionOf = (c: Member): string =>
-  [STATUSES[c.status], ...(c.poisoned ? ['毒'] : []), ...(c.silenced ? ['沈黙'] : [])].join(' ')
+  conditionWords(c)
+    .map(({ text }) => text)
+    .join(' ')
 
 /** 戦闘で、隠れているか、見つかって狙われているか（REQ-133, 202） */
 export function stealthOf({ combat }: Game, { id }: Member): readonly string[] {
-  if (combat?.hiddenCharacters.includes(id)) return ['隠れている']
+  if (combat?.hiddenCharacters.includes(id)) return ['隠れる']
   return combat?.exposedCharacters.includes(id) ? ['見つかった'] : []
+}
+
+/** 戦闘の間だけ効いている品と呪文を、種類ごとに1行で示す。AC の増減は、AC の欄で分かる */
+export function combatEffectLines(game: Game): string[] {
+  const { combat } = game
+  if (!combat) return []
+  const lineOf = (label: string, characters: readonly number[]): string[] => {
+    const names = membersInOrder(game).flatMap(({ id, name }) => {
+      const times = characters.filter((character) => character === id).length
+      return times === 0 ? [] : [times === 1 ? name : `${name}×${times}`]
+    })
+    return names.length === 0 ? [] : [`${label}: ${names.join('、')}`]
+  }
+  const idsOf = (effects: readonly { readonly character: number }[]) =>
+    effects.map(({ character }) => character)
+  return [
+    ...lineOf('迅速', idsOf(combat.quickened)),
+    ...lineOf('武器強化', idsOf(combat.sharpened)),
+    ...lineOf('PONTI', combat.hasted),
+  ]
 }
 
 export const classNameOf = (chosen: CharacterClass, { classRequirements }: Tables): string =>
