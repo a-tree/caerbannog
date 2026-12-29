@@ -142,9 +142,29 @@ describe('ダメージの呪文', () => {
     const row = PLAIN.monsters.monsters.find(({ id }) => id === 'm1')
     expect(after.combat?.xp).toBe(2 * (row?.xp ?? NaN))
     expect(events.filter(({ type }) => type === 'FoesHurt')).toMatchObject([
-      { amounts: [20, 20], killed: 2 },
-      { amounts: [24], killed: 0 },
+      {
+        damages: [
+          { amount: 20, killed: true },
+          { amount: 20, killed: true },
+        ],
+      },
+      { damages: [{ amount: 24, killed: false }] },
     ])
+  })
+  test('グループのうち、どの1体がいくつのダメージで倒れたかを知らせる', () => {
+    const game = fighting([CASTER], { groups: [group(20, ['Ok', 'Ok'])], using: PLAIN })
+    const dice = [...Array.from({ length: 12 }, () => 1), ...Array.from({ length: 12 }, () => 2)]
+    const { events } = perform(
+      game,
+      round(cast('malikto')),
+      { ...then(1), MonsterTarget: [0, 0], MonsterInitiative: [9, 9], SpellAmount: dice },
+      PLAIN,
+    )
+    const damages = [
+      { amount: 12, killed: false },
+      { amount: 20, killed: true },
+    ]
+    expect(events).toContainEqual(expect.objectContaining({ type: 'FoesHurt', damages }))
   })
   test('無効化は、1体に1回だけ判定する。属性に強い敵には、端数を切り上げて半分になる', () => {
     const using = withFoe({ spellImmunity: 50, resists: ['Fire'] })

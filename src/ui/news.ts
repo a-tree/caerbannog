@@ -1,7 +1,7 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import type { BarrierName, ClashOutcome, FleeFailure, Foe, SpellStatus } from '../domain/result.ts'
+import type { BarrierName, ClashOutcome, FleeFailure, Foe, FoeDamage, SpellStatus } from '../domain/result.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
@@ -21,7 +21,7 @@ export function newsOf(events: readonly GameEvent[], game: Game, tables: Tables)
 /** 誰も傷つけないブレスが、同じ種類の敵から続いたか。弱い敵の群れで、ほかの知らせが流れないように、1行にする */
 export const repeatsHarmlessBreath = (before: GameEvent | undefined, event: GameEvent): boolean => {
   if (event.type === 'SummonedBreathed' && before?.type === 'SummonedBreathed')
-    return isHarmless([...event.amounts, ...before.amounts])
+    return isHarmless([...event.damages, ...before.damages])
   return (
     event.type === 'Breathed' &&
     before?.type === 'Breathed' &&
@@ -30,9 +30,11 @@ export const repeatsHarmlessBreath = (before: GameEvent | undefined, event: Game
     event.foe.identified === before.foe.identified
   )
 }
-const isHarmless = (amounts: readonly number[]): boolean => amounts.every((amount) => amount === 0)
+/** 誰も傷つかなかったか。空でも true */
+export const isHarmless = (damages: readonly FoeDamage[]): boolean =>
+  damages.every(({ amount }) => amount === 0)
 
-/** 街に戻った知らせは1つの文につなげて出すので、省くもの。最後のラウンドの、一打や呪文ずつ */
+/** 街に戻った知らせは1つの文につなげて出すので、省くもの。最後のラウンドの一打や呪文ずつと、罠の1人ずつのダメージ */
 const IS_BLOW: Record<GameEvent['type'], boolean> = {
   RoundEnded: true,
   VoiceReturned: true,
@@ -121,7 +123,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   ConditionAchieved: false,
   CurseDetected: false,
   TrapSprung: false,
-  Hurt: false,
+  Hurt: true,
   ArrowMissed: false,
   Poisoned: false,
   FellAsleep: false,
@@ -257,6 +259,15 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
   const summonedName = (monsterId: string) => `味方の${rowOf(tables.monsters.monsters, monsterId).name}`
   const itemOf = (definitionId: string) => definitionOf(definitionId, tables).name
   const missileName = (thrown: string | null) => (thrown === null ? '撃った弾' : `投げた${itemOf(thrown)}`)
+  // ダメージは、1体か1人ごとに1行にする（docs/design/ui.md）
+  const foeDamageLines = (name: string, damages: readonly FoeDamage[]) =>
+    damages.map(({ amount, killed }) =>
+      amount === 0
+        ? `${name}には効かなかった`
+        : `${name}に ${amount} のダメージ${killed ? '。倒した！' : ''}`,
+    )
+  const memberDamageLines = (damages: readonly { readonly character: number; readonly amount: number }[]) =>
+    damages.map(({ character, amount }) => `${nameOf(character)}は ${amount} のダメージを受けた`)
   switch (event.type) {
     case 'ItemPickedUp': {
       const count = event.quantity > 1 ? ` × ${event.quantity} ` : ''
@@ -277,10 +288,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return '必要なものが揃い、通れるようになった'
     case 'TrapSprung':
       return trapTextOf(event.trapType, tables).text
-    case 'Hurt': {
-      const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
-      return `${damages.join('、')}のダメージを受けた`
-    }
+    case 'Hurt':
+      return memberDamageLines(event.damages)
     case 'ArrowMissed':
       return `${nameOf(event.character)}には当たらなかった`
     case 'Poisoned':
@@ -414,15 +423,13 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${summonedName(event.monsterId)}は ${spellName(event.spell)} を唱えた`
     case 'SummonedBreathed': {
       const breath = `${summonedName(event.monsterId)}は${BREATHS[event.element]}を吐いた`
-      if (isHarmless(event.amounts)) return `${breath}が、誰も傷つかなかった`
-      const killed = event.killed === 0 ? '' : `。${event.killed}体を倒した！`
-      return `${breath}！ ${foeName(event.foe, game, tables)}に ${event.amounts.join('、')} のダメージ${killed}`
+      if (isHarmless(event.damages)) return `${breath}が、誰も傷つかなかった`
+      return [`${breath}！`, ...foeDamageLines(foeName(event.foe, game, tables), event.damages)]
     }
     case 'Breathed': {
       const breath = `${foeName(event.foe, game, tables)}は${BREATHS[event.element]}を吐いた`
       if (event.damages.length === 0) return `${breath}が、誰も傷つかなかった`
-      const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
-      return `${breath}！ ${damages.join('、')}のダメージを受けた`
+      return [`${breath}！`, ...memberDamageLines(event.damages)]
     }
     case 'CalledHelp': {
       const call = `${foeName(event.foe, game, tables)}は仲間を呼んだ`
@@ -505,9 +512,9 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${nameOf(event.character)}の${ATTRIBUTE_NAMES[event.attribute]}が 1 ${event.change > 0 ? '増えた' : '減った'}`
     case 'FoesHurt': {
       const name = targetName(event.foe)
-      if (event.amounts.every((amount) => amount === 0)) return `${name}には効かなかった`
-      const killed = event.killed === 0 ? '' : `。${event.killed}体を倒した！`
-      return `${name}に ${event.amounts.join('、')} のダメージ${killed}`
+      // 状態だけが起きた。続く知らせで示す
+      if (event.damages.length === 0) return undefined
+      return isHarmless(event.damages) ? `${name}には効かなかった` : foeDamageLines(name, event.damages)
     }
     case 'FoesAfflicted': {
       const name = targetName(event.foe)
@@ -563,10 +570,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${targetName(event.foe)}は、呪文を無効にする力を失った`
     case 'GrewYounger':
       return `${nameOf(event.character)}は ${event.years} 歳若返った`
-    case 'SpellHurt': {
-      const damages = event.damages.map(({ character, amount }) => `${nameOf(character)}は${amount}`)
-      return `${damages.join('、')}のダメージを受けた`
-    }
+    case 'SpellHurt':
+      return memberDamageLines(event.damages)
     case 'Silenced':
       return `${event.characters.map(nameOf).join('、')}は声が出なくなった`
     case 'HeartStopped':

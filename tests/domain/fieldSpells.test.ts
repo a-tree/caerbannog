@@ -100,7 +100,7 @@ describe('REQ-64, 68, 93: 唱える', () => {
     const { game: after, events } = perform(game, cast('halito'), roll(3), using)
     expect(events).toEqual([
       told('halito'),
-      { type: 'FoesHurt', foe, amounts: [3], killed: 0 },
+      { type: 'FoesHurt', foe, damages: [{ amount: 3, killed: false }] },
       { type: 'Noticed' },
     ])
     expect(find(after, 1).mp).toEqual({ ...points(), Mage: [2, 3, 3, 3, 3, 3, 3] })
@@ -516,7 +516,7 @@ describe('REQ-81: 見えない相手のことは、教えない', () => {
     const edit = ({ floor }: Parts) => (floor.lighting = floor.lighting.map((row) => 'D'.repeat(row.length)))
     expect(perform(aiming({}, { edit }), cast('halito'), roll(3), using).events).toEqual([
       told('halito'),
-      { type: 'FoesHurt', foe: null, amounts: [3], killed: 0 },
+      { type: 'FoesHurt', foe: null, damages: [{ amount: 3, killed: false }] },
     ])
   })
   test('見える組でも、透明なグループの名前は伏せる', () => {

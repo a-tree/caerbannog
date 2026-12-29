@@ -65,8 +65,11 @@ export function affectGroup(
     const count = aimed.filter((index) => members[index] !== group.members[index]).length
     return { ...affected, events: [{ type: 'FoesAfflicted', foe, status, count }] }
   }
-  const amounts = aimed.map((index) => (group.members[index]?.hp ?? 0) - (members[index]?.hp ?? 0))
-  return { ...affected, events: [{ type: 'FoesHurt', foe, amounts, killed: affected.killed }] }
+  const damages = aimed.map((index) => {
+    const left = members[index]?.hp ?? 0
+    return { amount: (group.members[index]?.hp ?? 0) - left, killed: left === 0 }
+  })
+  return { ...affected, events: [{ type: 'FoesHurt', foe, damages }] }
 }
 
 /** 倒した数と経験値を添える */
@@ -100,10 +103,11 @@ function shower(
   })
   // 何も起きなければ、効かなかったと知らせる
   const isVain = burnt.length === 0 && afflicted.length === 0
-  const amounts = isVain ? [0] : burnt.map(({ damage }) => damage)
-  const killed = burnt.filter(({ member, statuses: own }) => member.hp === 0 && !own.includes('Dead')).length
-  const hurt: GameEvent[] = amounts.length > 0 ? [{ type: 'FoesHurt', foe, amounts, killed }] : []
-  return { ...tally(group, members, aimed, row), events: [...hurt, ...afflicted] }
+  const damages = isVain
+    ? [{ amount: 0, killed: false }]
+    : burnt.map(({ member, damage }) => ({ amount: damage, killed: member.hp === 0 }))
+  // 画面でグループの境目が分かるように、damages が空でも知らせる
+  return { ...tally(group, members, aimed, row), events: [{ type: 'FoesHurt', foe, damages }, ...afflicted] }
 }
 
 /** 1体に、違う光線を順に浴びせる。倒れたら、残りは浴びせない */
@@ -127,8 +131,8 @@ function showerFoe(
     else if (next !== current) statuses.push(ray.status)
     current = next
   }
-  // 倒れたら、その前に起きた状態は知らせない
-  const told = current.hp > 0 ? statuses : statuses.filter((status) => status === 'Dead')
+  // 倒れたら、その前に起きた状態は知らせない。ダメージも受けていれば、倒れたことはダメージと一緒に知らせる
+  const told = current.hp > 0 ? statuses : statuses.filter((status) => status === 'Dead' && damage === 0)
   return { member: current, damage, statuses: told }
 }
 

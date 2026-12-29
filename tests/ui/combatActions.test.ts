@@ -27,11 +27,24 @@ const sizes = (...events: GameEvent[]) =>
 const HIT: GameEvent = { type: 'MemberAttacked', character: 1, foe, hits: 1, damage: 3, killed: false }
 const BITTEN: GameEvent = { type: 'MonsterAttacked', foe, character: 1, hits: 1, damage: 3 }
 const CAST: GameEvent = { type: 'SpellCast', character: 1, spell: 'halito' }
-const BURNT: GameEvent = { type: 'FoesHurt', foe, amounts: [3], killed: 0 }
+const BURNT: GameEvent = { type: 'FoesHurt', foe, damages: [{ amount: 3, killed: false }] }
 const DIED: GameEvent = { type: 'Died', character: 1 }
 
 test('REQ-253: 打撃は1つずつ、呪文は結果と一緒に示す', () => {
   expect(sizes(HIT, CAST, BURNT, BITTEN, BITTEN)).toEqual([1, 2, 1, 1])
+})
+test('REQ-253: 全グループへのダメージは、グループごとに分けて示す。状態は、そのグループのダメージと一緒に示す', () => {
+  const damages = Array.from({ length: 9 }, () => ({ amount: 3, killed: false }))
+  const burnt: GameEvent = { type: 'FoesHurt', foe, damages }
+  const petrified: GameEvent = { type: 'FoesAfflicted', foe, status: 'Dead', count: 1 }
+  expect(sizes(CAST, burnt, petrified, burnt, BURNT, HIT)).toEqual([11, 9, 1, 1])
+  // 状態だけが起きたグループも分ける
+  expect(sizes(CAST, burnt, { type: 'FoesHurt', foe, damages: [] }, petrified, BURNT)).toEqual([10, 1, 1])
+})
+test('REQ-253: 呪文が誰にも効かなかったグループは、分けずに続ける', () => {
+  const vain: GameEvent = { type: 'FoesHurt', foe, damages: [{ amount: 0, killed: false }] }
+  expect(sizes(CAST, vain, vain, vain)).toEqual([4])
+  expect(sizes(CAST, BURNT, vain, BURNT)).toEqual([3, 1])
 })
 test('REQ-253: バックスタブとかばうことは、続く打撃と一緒に示す', () => {
   expect(
@@ -83,6 +96,17 @@ describe('REQ-253: 実際のラウンドを、行動の切れ目で分ける', (
   test('ログの行を、順番も数も変えずに分ける', () => {
     const { before, game, told, sheets } = play([{}], {}, [DEFEND], { ...BITES, ...seen() })
     expect(sheets).toHaveLength(1)
+    expect(sheets.flat()).toEqual(combatNewsOf(told, before, game, using).lines)
+  })
+  test('全グループの呪文を分けても、ログの行の順番と数は変わらない', () => {
+    const setting = { groups: [group(90, ['Paralyzed', 'Paralyzed']), group(90, ['Paralyzed'], 'm2')] }
+    const { before, game, told, sheets } = play(
+      [mage('tiltowait')],
+      setting,
+      [{ type: 'Cast', spell: 'tiltowait' }],
+      { MemberInitiative: [0], SpellAmount: Array.from({ length: 30 }, () => 1), ...seen() },
+    )
+    expect(sheets.map((lines) => lines.length)).toEqual([3, 1])
     expect(sheets.flat()).toEqual(combatNewsOf(told, before, game, using).lines)
   })
   test('外れた打撃の後に、同じ者が毒で死亡したら、別に示す', () => {

@@ -53,7 +53,14 @@ test('REQ-64, 81: 移動画面の呪文。見えない相手は、名前を伏�
     { type: 'Lulled', all: true },
     { type: 'Lulled', all: false },
     { type: 'FoesRecovered' },
-    { type: 'FoesHurt', foe: null, amounts: [3, 4], killed: 1 },
+    {
+      type: 'FoesHurt',
+      foe: null,
+      damages: [
+        { amount: 3, killed: true },
+        { amount: 4, killed: false },
+      ],
+    },
     { type: 'FoesAfflicted', foe: null, status: 'Asleep', count: 2 },
     { type: 'FoesExposed', foe: null, change: 3 },
   )
@@ -64,7 +71,8 @@ test('REQ-64, 81: 移動画面の呪文。見えない相手は、名前を伏�
     'モンスターは全員眠っている',
     'まだ眠っていないモンスターがいる',
     '弱まっていたモンスターが、元に戻った',
-    '見えない何かに 3、4 のダメージ。1体を倒した！',
+    '見えない何かに 3 のダメージ。倒した！',
+    '見えない何かに 4 のダメージ',
     '見えない何か 2体を眠らせた',
     '見えない何かの守りが 3 弱まった',
   ])
@@ -206,7 +214,10 @@ test('REQ-55, 191: 罠の結果を、起きたことごとに1行で知らせる
     { character: 1, amount: 3 },
     { character: 2, amount: 2 },
   ]
-  expect(lines({ type: 'Hurt', damages })).toEqual([`${NAME}は3、2人目は2のダメージを受けた`])
+  expect(lines({ type: 'Hurt', damages })).toEqual([
+    `${NAME}は 3 のダメージを受けた`,
+    '2人目は 2 のダメージを受けた',
+  ])
   expect(lines({ type: 'ArrowMissed', character: 2 })).toEqual(['2人目には当たらなかった'])
   expect(lines({ type: 'Poisoned', character: 1 })).toEqual([`${NAME}は毒を受けた`])
   expect(lines({ type: 'FellAsleep', characters: [1, 2] })).toEqual([`${NAME}、2人目は眠ってしまった`])
@@ -269,7 +280,8 @@ test('REQ-203〜206: 敵のブレス、仲間を呼ぶこと、逃げ出すこ�
       { type: 'AllFoesFled' },
     ),
   ).toEqual([
-    `オークは炎の息を吐いた！ ${NAME}は7のダメージを受けた`,
+    'オークは炎の息を吐いた！',
+    `${NAME}は 7 のダメージを受けた`,
     'オークは死の息を吐いたが、誰も傷つかなかった',
     'オークは仲間を呼んだ。1体が加わった！',
     'オークは仲間を呼んだが、何も来なかった',
@@ -290,8 +302,15 @@ test('REQ-93: 呪文の知らせ。良くなったか、効いたか、誰に起
   expect(
     news(
       { type: 'SpellCast', character: 1, spell: 'halito' },
-      { type: 'FoesHurt', foe: orc, amounts: [3, 0], killed: 1 },
-      { type: 'FoesHurt', foe: orc, amounts: [0], killed: 0 },
+      {
+        type: 'FoesHurt',
+        foe: orc,
+        damages: [
+          { amount: 3, killed: true },
+          { amount: 0, killed: false },
+        ],
+      },
+      { type: 'FoesHurt', foe: orc, damages: [{ amount: 0, killed: false }] },
       { type: 'FoesAfflicted', foe: orc, status: 'Silenced', count: 2 },
       { type: 'FoesAfflicted', foe: orc, status: 'Asleep', count: 0 },
       { type: 'MembersAcChanged', characters: [1], change: -4 },
@@ -299,7 +318,8 @@ test('REQ-93: 呪文の知らせ。良くなったか、効いたか、誰に起
     ),
   ).toEqual([
     `${NAME}は HALITO を唱えた`,
-    `${name}に 3、0 のダメージ。1体を倒した！`,
+    `${name}に 3 のダメージ。倒した！`,
+    `${name}には効かなかった`,
     `${name}には効かなかった`,
     `${name} 2体を黙らせた`,
     `${name}には効かなかった`,
@@ -412,16 +432,22 @@ test('REQ-100, 217, 218: 召喚したモンスターのしたことを、敵と�
   const clash = { type: 'MonstersClashed' as const, attacker: orc, target: orc, hits: 1, damage: 5 }
   const breath = {
     ...{ type: 'SummonedBreathed' as const, monsterId: 'orc', element: 'Fire' as const },
-    ...{ foe: orc, killed: 0 },
+    ...{ foe: orc },
   }
   const events: GameEvent[] = [
     { type: 'Summoned', monsterId: 'orc', count: 3 },
     { ...clash, bySummoned: true, outcome: 'Killed' },
     { ...clash, bySummoned: false, hits: 0, damage: 0, outcome: null },
     { type: 'SummonedCast', monsterId: 'orc', spell: 'halito' },
-    { ...breath, amounts: [0] },
-    { ...breath, amounts: [0] },
-    { ...breath, amounts: [5, 3], killed: 1 },
+    { ...breath, damages: [{ amount: 0, killed: false }] },
+    { ...breath, damages: [{ amount: 0, killed: false }] },
+    {
+      ...breath,
+      damages: [
+        { amount: 5, killed: true },
+        { amount: 3, killed: false },
+      ],
+    },
     { type: 'SummonedFell', monsterId: 'orc' },
     { type: 'SummonedLeft', monsterId: 'orc' },
   ]
@@ -431,7 +457,9 @@ test('REQ-100, 217, 218: 召喚したモンスターのしたことを、敵と�
     'オークは味方のオークを攻撃したが、当たらなかった',
     '味方のオークは HALITO を唱えた',
     '味方のオークは炎の息を吐いたが、誰も傷つかなかった',
-    '味方のオークは炎の息を吐いた！ オークに 5、3 のダメージ。1体を倒した！',
+    '味方のオークは炎の息を吐いた！',
+    'オークに 5 のダメージ。倒した！',
+    'オークに 3 のダメージ',
     '味方のオークは全滅した',
     '味方のオークは去っていった',
   ])
@@ -487,4 +515,21 @@ test('REQ-261, 262: 迅速の薬と武器強化の巻物の結果を知らせる
     `${NAME}の打撃が強まった（命中 +2、ダメージ +4）`,
   ])
   expect(news({ type: 'SharpenedBefore', character: 1, ally: 1 })[0]).toContain('巻物は減らない')
+})
+
+test('味方が受けるダメージは、ブレスも呪文も1人1行にする。街に戻った知らせでは省く', () => {
+  const roster = game.roster.flatMap((c) => [c, { ...c, id: 2, name: '2人目' }])
+  const damages = [
+    { character: 1, amount: 7 },
+    { character: 2, amount: 4 },
+  ]
+  const foe = { monsterId: 'orc', identified: true }
+  const each = [`${NAME}は 7 のダメージを受けた`, '2人目は 4 のダメージを受けた']
+  const told = (event: GameEvent) => newsOf([event], { ...game, roster }, tables)
+  expect(told({ type: 'Breathed', foe, element: 'Fire', damages })).toEqual([
+    'オークは炎の息を吐いた！',
+    ...each,
+  ])
+  expect(told({ type: 'SpellHurt', damages })).toEqual(each)
+  expect(homecomingNews([{ type: 'Hurt', damages }], game, tables)).toEqual(homecomingNews([], game, tables))
 })

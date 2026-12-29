@@ -2,7 +2,7 @@ import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { GameEvent } from '../domain/turn.ts'
 import { isResult, type Notice } from './combatNews.ts'
-import { newsOf, repeatsHarmlessBreath } from './news.ts'
+import { isHarmless, newsOf, repeatsHarmlessBreath } from './news.ts'
 
 /**
  * 知らせを、どの行動と一緒に示すか。Own は、新しい行動か、ラウンドの終わりに起きたこと。
@@ -146,15 +146,24 @@ const ROLES: Record<GameEvent['type'], Role> = {
   RoundEnded: 'Own',
 }
 
-/** 前の知らせ last の続きか。hasEnded は、全員の行動が終わった後か */
-function continues(last: GameEvent, event: GameEvent, hasEnded: boolean): boolean {
+/** 1つの行動 action の続きか。last はその最後の知らせ、hasEnded は、全員の行動が終わった後か */
+function continues(
+  action: readonly GameEvent[],
+  last: GameEvent,
+  event: GameEvent,
+  hasEnded: boolean,
+): boolean {
+  // 全グループに届く呪文は、1体1行だと1つに収まらないので、グループごとに分ける。
+  // 効かなかったグループは1行なので分けない。damages が空なら、状態だけが起きたグループの始まり
+  const isVain = event.type === 'FoesHurt' && event.damages.length > 0 && isHarmless(event.damages)
+  if (event.type === 'FoesHurt' && !isVain && action.some(({ type }) => type === 'FoesHurt')) return false
   const role = ROLES[event.type]
   if (ROLES[last.type] === 'Lead' || role === 'Outcome' || repeatsHarmlessBreath(last, event)) return true
   return role === 'Timed' && !hasEnded
 }
 
 /**
- * 戦闘のラウンドで起きたことを、1つの行動とその結果ごとに分ける（REQ-253）。
+ * 戦闘のラウンドで起きたことを、1つの行動とその結果ごとに分ける。全グループへのダメージは、さらにグループごとに分ける（REQ-253）。
  * 戦闘の結果と、抜けた先で起きたことは含まない。before は、ラウンドの前の状態。
  * 街に戻ると効果が消え、敵の名前が不確定名に戻るので、後の状態は使わない
  */
@@ -168,7 +177,7 @@ export function actionNotices(events: readonly GameEvent[], before: Game, tables
     if (event.type === 'RoundEnded') hasEnded = true
     const action = actions.at(-1)
     const last = action?.at(-1)
-    if (action && last && continues(last, event, hasEnded)) action.push(event)
+    if (action && last && continues(action, last, event, hasEnded)) action.push(event)
     else actions.push([event])
   }
   return actions
