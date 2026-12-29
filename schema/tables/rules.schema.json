@@ -563,7 +563,7 @@
       "type": "object",
       "description": "モンスター",
       "additionalProperties": false,
-      "required": ["lostSightTurns", "formations", "asleepPercent"],
+      "required": ["lostSightTurns", "formations", "asleepPercent", "speedPercent"],
       "properties": {
         "lostSightTurns": {
           "type": "integer",
@@ -581,6 +581,32 @@
           "minimum": 0,
           "maximum": 100,
           "description": "置いたモンスターパーティが眠っている確率。残りは徘徊している（REQ-31）"
+        },
+        "speedPercent": {
+          "type": "object",
+          "description": "T-09 の speed ごとの、100ターンに動くマスの数（REQ-268）。端数は、ターンごとに均等に割り振る",
+          "additionalProperties": false,
+          "required": ["Slow", "Normal", "Fast"],
+          "properties": {
+            "Slow": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300,
+              "description": "遅い"
+            },
+            "Normal": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300,
+              "description": "普通。パーティは 100"
+            },
+            "Fast": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300,
+              "description": "速い"
+            }
+          }
         }
       }
     },

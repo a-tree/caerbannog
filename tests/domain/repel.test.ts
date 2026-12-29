@@ -76,7 +76,7 @@ describe('REQ-149: 近づけない相手', () => {
     )
   })
   test('組の中で一番高いレベルと比べる', () => {
-    const groups = [group(8, ['Ok'], 'zombie'), group(8, ['Ok'], 'nightstalker')]
+    const groups = [group(8, ['Ok'], 'grave-mist'), group(8, ['Ok'], 'nightstalker')]
     expect(approaches(undead({ groups }), { ...PRIEST, level: 5 })).toBe(true)
     expect(approaches(undead({ groups }), { ...PRIEST, level: 6 })).toBe(false)
   })
@@ -91,6 +91,18 @@ describe('REQ-149: 近づけない動き', () => {
   test('見えていれば、その場で待ち、追うのをやめない', () => {
     const { foe } = act(waiting([undead()]))
     expect(foe).toEqual(undead({ lastSeen: { x: 1, y: 2 } }))
+  })
+  test('REQ-268: 遅い組が動かないターンも、近づけないなら数える', () => {
+    const { game } = walkIn(
+      SPLIT,
+      ({ first, floor }) => {
+        Object.assign(first, PRIEST)
+        const groups = [group(8, ['Ok'], 'zombie')]
+        floor.monsters = [undead({ groups, lastSeen: { x: 4, y: 3 } }, 8, 1)]
+      },
+      { scenario: scenarioWithMonsters() },
+    )
+    for (const turn of [0, 1]) expect(act({ ...game, turn }).foe?.lostSightTurns).toBe(1)
   })
   test('見失っても、最後に見た場所へ近づかず、あきらめるまで数える', () => {
     const { game } = walkIn(

@@ -41,6 +41,7 @@
 - T-09 の `resists` の `Magic` は、原典の表にあるが、モンスターでは使われていない（Apple II 版の逆コンパイルで確かめた）。働きは戦闘と一緒に決める（Issue #10）
 - T-09 の友好的になる確率は、先頭グループの種類で決まる。パーティに `Good` の者がいるときだけ、ダンジョンに入るときに判定する（原典では、出会ったとき）
 - T-09 の `invisible` は本作独自で、正体の分からない霊の7体（2026-12-25 に人間が決めた）
+- T-09 の `speed` も本作独自。速さごとの、100ターンに動くマスの数は `rules.json` の `monster.speedPercent`。端数の割り振りは [behavior.ts](../../src/domain/behavior.ts) の `stepsThisTurn`（REQ-268）
 - 計算式と確率の規則（T-12 など）は、係数を JSON に、式を `src/domain/` に書く
 - `domain` は JSON を直接読まず、`context.tables` で受け取る。テストでは小さな表に差し替える
 

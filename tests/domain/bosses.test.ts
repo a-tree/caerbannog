@@ -107,21 +107,25 @@ describe('REQ-242: 生成と配置', () => {
 
 describe('REQ-243: 待ち方', () => {
   const HALL = ['------------', '|<>........|', '|@.........|', '|..........|', '------------']
-  const turn = (change: Partial<MonsterParty>, answers: Answers, home = { depth: 1, x: 9, y: 3 }) => {
+  const turn = (
+    change: Partial<MonsterParty>,
+    answers: Answers,
+    { home = { depth: 1, x: 9, y: 3 }, monsterId = 'm2', at = 0 } = {},
+  ) => {
     const { game } = walkIn(
       HALL,
       ({ floor, dungeon, scenario }) => {
-        const groups = [group(3, ['Ok'], 'm2')]
+        const groups = [group(3, ['Ok'], monsterId)]
         floor.monsters = [
           { ...monster(FOE, 9, 3), mode: 'IdleWandering', letter: 'R', boss: true, groups, ...change },
         ]
         dungeon.goalAt = home
-        scenario.goal.boss = { monsterId: 'm2', defeated: false }
+        scenario.goal.boss = { monsterId, defeated: false }
       },
       { scenario: scenarioWithMonsters() },
     )
     const { dice, unused } = queuedDice(answers)
-    const after = advance(freeze(withPhase(game, { kind: 'MonsterPhase' })), {
+    const after = advance(freeze({ ...withPhase(game, { kind: 'MonsterPhase' }), turn: at }), {
       ...{ dice, rules, tables, createDungeon: noDungeon },
     })
     expect(findViolations(after.game, data)).toEqual([])
@@ -134,6 +138,13 @@ describe('REQ-243: 待ち方', () => {
   })
   test('離れていれば、歩いて戻る', () => {
     expect(turn({ x: 6 }, unnoticed)).toMatchObject({ x: 7, y: 3 })
+  })
+  test('REQ-268: 速いボスは、2マス動くターンに2マス戻り、着いたら行き過ぎない', () => {
+    // どちらかの turn に2マス動く
+    const xs = (x: number) =>
+      [0, 1].map((at) => turn({ x }, unnoticed, { monsterId: 'caerbannog-rabbit', at })?.x)
+    expect(xs(6).sort()).toEqual([7, 8])
+    expect(xs(8)).toEqual([9, 9])
   })
   test('気づいたら、追ってくる', () => {
     expect(turn({}, { MonsterNotices: [true] })?.mode).toBe('Hostile')

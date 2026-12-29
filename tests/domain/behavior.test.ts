@@ -444,6 +444,115 @@ describe('REQ-77: 追跡', () => {
   })
 })
 
+describe('REQ-268: 移動速度', () => {
+  const SLOW = [group('bubbly-slime', 'Ok')]
+  const FAST = [group('coyote', 'Ok')]
+  /** 戦闘に入ったとき、正体を見抜けない */
+  const UNSEEN = { Identifies: [false] }
+  const LONG = ['------------------', '|<>..............|', '|@...............|', '------------------']
+  const start = (monsters: readonly MonsterParty[], turn: number, rows: readonly string[] = HALL): Game => ({
+    ...waiting(rows, monsters),
+    turn,
+  })
+  /** turn を1つずつ進めながら count 回行動させ、毎回の1組目の x を並べる。パーティは動かない */
+  function trail(first: Game, count: number): number[] {
+    let game = first
+    return Array.from({ length: count }, () => {
+      const { game: after, foes } = again(game)
+      game = { ...after, turn: after.turn + 1 }
+      return foes[0]?.x ?? NaN
+    })
+  }
+
+  test('遅い者は2ターンに1マス、速い者は2ターンに3マス近づく', () => {
+    expect(trail(start([hunter(9, 2, { groups: SLOW })], 0, LONG), 6)).toEqual([9, 8, 8, 7, 7, 6])
+    expect(trail(start([hunter(10, 2, { groups: FAST })], 0, LONG), 4)).toEqual([9, 7, 6, 4])
+  })
+  test('動くターンは、組ごとにずれる', () => {
+    const slow = (id: number) => hunter(9, 2, { groups: SLOW }, id)
+    expect(trail(start([slow(FOE)], 0), 2)).toEqual([9, 8])
+    expect(trail(start([slow(FOE + 1)], 0), 2)).toEqual([8, 8])
+  })
+  test('混成の組は、最も遅い者に合わせる。眠りや麻痺の者も数える', () => {
+    const mixed = [group('coyote', 'Ok'), group('m1', 'Ok')]
+    expect(trail(start([hunter(9, 2, { groups: mixed })], 0), 2)).toEqual([8, 7])
+    const carried = [group('m1', 'Ok'), group('bubbly-slime', 'Paralyzed')]
+    const { foes } = act(start([hunter(9, 2, { groups: carried })], 0), STIFF)
+    expect(foes[0]?.x).toBe(9)
+  })
+  test('徘徊も同じ速さ。速い者は、1マスごとに方向を選ぶ', () => {
+    const slow = foe(8, 2, { groups: SLOW })
+    expect(act(start([slow], 0, SPLIT)).foes).toEqual([slow])
+    expect(act(start([slow], 1, SPLIT), { Wander: [go('Left')] }).foes[0]).toMatchObject({ x: 7, y: 2 })
+    const fast = foe(8, 2, { groups: FAST })
+    const twice = act(start([fast], 1, SPLIT), { Wander: [go('Left'), go('Up')] })
+    expect(twice.foes[0]).toMatchObject({ x: 7, y: 1 })
+    // 元のマスにも戻れる
+    const back = act(start([fast], 1, SPLIT), { Wander: [go('Left'), go('Right')] })
+    expect(back.foes).toEqual([fast])
+  })
+  test('動かないターンにも、パーティに気づく', () => {
+    const { foes } = act(start([foe(8, 2, { groups: SLOW })], 0), { MonsterNotices: [true] })
+    expect(foes[0]).toMatchObject({ x: 8, mode: 'Hostile' })
+  })
+  test('遅い者も、隣にいれば、どのターンにも戦闘に入る', () => {
+    for (const turn of [0, 1]) {
+      expect(act(start([hunter(2, 2, { groups: SLOW })], turn), UNSEEN).game.mode).toBe('Combat')
+    }
+  })
+  test('速い者は、隣まで来た後の1歩で、戦闘に入る。隣まで来るだけのターンもある', () => {
+    const at = (x: number, turn: number, answers = {}) =>
+      act(start([hunter(x, 2, { groups: FAST })], turn), answers)
+    expect(at(3, 0)).toMatchObject({ game: { mode: 'Exploration' }, foes: [{ x: 2 }] })
+    expect(at(3, 1, UNSEEN)).toMatchObject({ game: { mode: 'Combat' }, foes: [{ x: 2 }] })
+    expect(at(4, 1)).toMatchObject({ game: { mode: 'Exploration' }, foes: [{ x: 2 }] })
+  })
+  test('REQ-164: 速い者の2歩目も、区画の最後の空きマスには入らない', () => {
+    const rows = ['-----------', '|<>@+..+..|', '-----------']
+    const chaser = hunter(6, 1, { groups: FAST, lastSeen: { x: 9, y: 1 } })
+    const { foes } = act(start([chaser, monster(FOE + 1, 9, 1)], 1, rows), { MonsterWakes: [false] })
+    expect(foes[0]?.x).toBe(7)
+  })
+  test('REQ-78: 最後に見た場所へ向かう途中なら、動かないターンは数えない', () => {
+    const lastSeen = { x: 9, y: 3 }
+    const slow = hunter(6, 3, { groups: SLOW, lastSeen, lostSightTurns: 1 })
+    expect(act(start([slow], 0, SPLIT)).foes).toEqual([slow])
+    const lost = hunter(6, 3, { groups: SLOW, lostSightTurns: 1 })
+    expect(act(start([lost], 0, SPLIT)).foes[0]).toMatchObject({ lostSightTurns: 2 })
+  })
+  test('REQ-78: 速い者が、1歩目で最後に見た場所に着いて2歩目に徘徊するターンは、数えない', () => {
+    const chaser = hunter(7, 2, { groups: FAST, lastSeen: { x: 8, y: 2 }, lostSightTurns: 4 })
+    const { foes } = act(start([chaser], 1, SPLIT), { Wander: [go('Up')] })
+    expect(foes).toEqual([hunter(8, 1, { groups: FAST, lostSightTurns: 4 })])
+  })
+  describe('戦闘中', () => {
+    /** 隣の FOE と戦っている間に、ほかの組が行動する */
+    const fight = (other: MonsterParty, turn: number) => {
+      const { combat } = gameIn('Combat')
+      if (!combat) throw new Error('見本に戦闘がない')
+      const game = start([hunter(2, 3), other], turn)
+      return act(withParticipants({ ...game, mode: 'Combat', combat: { ...combat, round: 3 } }, [FOE]))
+    }
+    const joiner = (x: number, groups: MonsterParty['groups']) => hunter(x, 2, { groups }, FOE + 1)
+    test('速い者は、1ラウンドに1マスか2マス近づく', () => {
+      expect(fight(joiner(8, FAST), 0).foes[1]?.x).toBe(6)
+      expect(fight(joiner(8, FAST), 1).foes[1]?.x).toBe(7)
+    })
+    test('遅い者は、動かないラウンドがある', () => {
+      expect(fight(joiner(8, SLOW), 0).foes[1]?.x).toBe(7)
+      expect(fight(joiner(8, SLOW), 1).foes[1]?.x).toBe(8)
+    })
+    test('REQ-85: 2マス動くラウンドに1マス目で隣に来ても、今の戦闘を続け、増援として待つ', () => {
+      const { game, foes } = fight(joiner(3, FAST), 0)
+      expect(foes[1]?.x).toBe(2)
+      expect(game).toMatchObject({
+        ...{ mode: 'Combat', phase: { kind: 'JoinPhase' } },
+        combat: { round: 3, participants: [FOE] },
+      })
+    })
+  })
+})
+
 describe('REQ-78: 見失った後', () => {
   test('最後に見た場所へ向かう。近づいている間のターンは数えない', () => {
     const lastSeen = { x: 9, y: 3 }
