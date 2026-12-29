@@ -18,6 +18,10 @@ export function withBack<Id extends string>(
   return [...items, { id: BACK, key: 'q', label: '戻る' }]
 }
 
+/** 初めに合わせる項目。選べる先頭の項目 */
+export const firstEnabled = <Id extends string>(items: readonly MenuItem<Id>[]): Id | undefined =>
+  items.find(({ disabled }) => disabled === undefined)?.id
+
 export type MenuAction<Id extends string = string> =
   | { readonly type: 'Move'; readonly cursor: number }
   | { readonly type: 'Choose'; readonly item: MenuItem<Id> }

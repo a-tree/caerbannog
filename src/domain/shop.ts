@@ -53,7 +53,7 @@ export const sellPrice = (entry: Entry, tables: Tables): number =>
 export const uncursePrice = (entry: Entry, tables: Tables): number =>
   percentOf(entry, tables.townServices.shop.uncursePercent, tables)
 
-/** 呼ぶ側が、街の入力待ちであることを確かめておく */
+/** 呼ぶ側が、その操作のできる場面の入力待ちであることを確かめておく */
 export function executeShop(game: Game, command: ShopCommand, context: Context): Accepted | Rejected {
   const customer = memberOf(game, command.character)
   if (!customer) return reject('NotInParty')

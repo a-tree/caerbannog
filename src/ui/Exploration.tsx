@@ -594,14 +594,7 @@ function FieldSpells({
     },
     [trail],
   )
-  return (
-    <SpellPicker
-      place="Exploration"
-      onMessage={say}
-      onClose={onLeave}
-      {...{ game, tables, step, last, onStep, onPick }}
-    />
-  )
+  return <SpellPicker onMessage={say} onClose={onLeave} {...{ game, tables, step, last, onStep, onPick }} />
 }
 
 /** 宝箱にすることと、担当者（REQ-61, 176, 192）。開くまで、続けて試せるように開いたままにする */

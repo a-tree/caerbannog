@@ -9,20 +9,33 @@ interface Props<Id extends string> {
   readonly name?: string
   /** 初めて開いたときに合わせておく項目。省くと先頭 */
   readonly initial?: Id | undefined
-  readonly title: string
+  /** 省くと、見出しを出さない */
+  readonly title?: string | undefined
   readonly items: readonly MenuItem<Id>[]
   readonly onChoose: (id: Id) => void
   /** 左右キーで増減したとき。使わないメニューでは省く */
   readonly onAdjust?: ((id: Id, delta: 1 | -1) => void) | undefined
+  /** 左右キーと矢印のボタンで、同じ画面の前後のページに移る */
+  readonly pages?: Pages | undefined
   /** Esc と「戻る」で呼ぶ。省くと、戻れないメニューになる */
   readonly onBack?: (() => void) | undefined
   /** 選べない理由などを示す */
   readonly onMessage: (text: string) => void
 }
 
+export interface Page {
+  readonly label: string
+  readonly onTurn: () => void
+}
+/** 前後のページ。端なら undefined */
+export interface Pages {
+  readonly previous: Page | undefined
+  readonly next: Page | undefined
+}
+
 /** 縦に並んだメニュー。キー、上下キーと Enter、クリックで選ぶ（docs/design/ui.md） */
 export function Menu<Id extends string>(props: Props<Id>) {
-  const { name, initial, title, onChoose, onAdjust, onBack, onMessage } = props
+  const { name, initial, title, onChoose, onAdjust, pages, onBack, onMessage } = props
   const items = withBack(props.items, onBack !== undefined)
   const trail = useContext(TrailContext)
   const isActive = useContext(ActiveContext)
@@ -70,7 +83,10 @@ export function Menu<Id extends string>(props: Props<Id>) {
       }
       if (action.type === 'Choose') choose(action.item)
       if (action.type === 'Back') onBack?.()
-      if (action.type === 'Adjust') {
+      if (action.type === 'Adjust' && pages) {
+        // 「戻る」に合わせていても、めくれる
+        ;(action.delta === 1 ? pages.next : pages.previous)?.onTurn()
+      } else if (action.type === 'Adjust') {
         remember(cursor)
         if (action.item.id !== BACK) onAdjust?.(action.item.id, action.delta)
       }
@@ -84,7 +100,13 @@ export function Menu<Id extends string>(props: Props<Id>) {
   )
   return (
     <section className="menu">
-      <h2>{title}</h2>
+      {title !== undefined && <h2>{title}</h2>}
+      {pages && (
+        <p className="pages">
+          <PageButton page={pages.previous} before="← " />
+          <PageButton page={pages.next} after=" →" />
+        </p>
+      )}
       <ul ref={list}>
         {items.map((item, index) => (
           <li key={item.id}>
@@ -110,6 +132,27 @@ export function Menu<Id extends string>(props: Props<Id>) {
         ))}
       </ul>
     </section>
+  )
+}
+
+interface PageButtonProps {
+  readonly page: Page | undefined
+  readonly before?: string
+  readonly after?: string
+}
+function PageButton({ page, before = '', after = '' }: PageButtonProps) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      disabled={!page}
+      onMouseDown={(event) => {
+        event.preventDefault()
+      }}
+      onClick={page?.onTurn}
+    >
+      {page && `${before}${page.label}${after}`}
+    </button>
   )
 }
 

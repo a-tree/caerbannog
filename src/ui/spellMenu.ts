@@ -2,6 +2,7 @@ import type { School } from '../generated/t07-spell-learning.ts'
 import type { Boon } from '../domain/boons.ts'
 import { isStuck, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
+import { knownBy } from '../domain/magic.ts'
 import type { Reason } from '../domain/turn.ts'
 import { isDead, membersInOrder } from '../domain/party.ts'
 import { castProblem, revivalOf, spellsFor, type SpellPlace } from '../domain/spells.ts'
@@ -55,6 +56,74 @@ function spellBook(member: Member, place: SpellPlace, tables: Tables): readonly 
 const SCHOOL_NAMES: Record<School, string> = { Mage: '魔術師', Priest: '僧侶' }
 /** 僧侶の呪文のキー。カーソルのキー（h j k l）と「戻る」（q）を避ける */
 const PRIEST_KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+
+/** 「仲間を見る」と、キャンプで唱えるときの、系統の名前 */
+export const SCHOOL_LABELS: Record<School, string> = { Mage: 'MAGE', Priest: 'PRIEST' }
+/** 呪文の系統の選択肢。schools にない系統は選べない */
+const schoolItems = (schools: ReadonlySet<School>, reason: string): MenuItem<School>[] => [
+  { id: 'Mage', key: 'm', label: SCHOOL_LABELS.Mage, disabled: schools.has('Mage') ? undefined : reason },
+  {
+    id: 'Priest',
+    key: 'p',
+    label: SCHOOL_LABELS.Priest,
+    disabled: schools.has('Priest') ? undefined : reason,
+  },
+]
+/** キャンプで唱える呪文の系統 */
+export const castSchoolItems = (member: Member, tables: Tables): MenuItem<School>[] =>
+  schoolItems(
+    new Set(spellBook(member, 'Camp', tables).map(({ school }) => school)),
+    'ここで使える呪文を覚えていません',
+  )
+/** 読む呪文の系統 */
+export const readSchoolItems = (member: Member, tables: Tables): MenuItem<School>[] => {
+  const known = knownBy(member)
+  const learned = tables.spellLearning.spells.filter(({ id }) => known.has(id))
+  return schoolItems(new Set(learned.map(({ school }) => school)), 'この系統の呪文は覚えていません')
+}
+
+/** 読む呪文の一覧の、1つのレベル */
+interface Chapter {
+  readonly level: number
+  /** 残りと上限の MP */
+  readonly points: string
+  readonly spells: readonly { readonly name: string; readonly summary: string }[]
+}
+/** 覚えた呪文と説明を、レベルごとに並べる。覚えた呪文のないレベルは省く */
+export function chaptersOf(member: Member, school: School, tables: Tables): Chapter[] {
+  const known = knownBy(member)
+  return member.mp[school].flatMap((left, index) => {
+    const level = index + 1
+    const spells = tables.spellLearning.spells
+      .filter((row) => row.school === school && row.level === level && known.has(row.id))
+      .map(({ id, name }) => ({ name, summary: rowOf(tables.spells.spells, id).summary }))
+    return spells.length === 0
+      ? []
+      : [{ level, points: `${left}/${member.maxMp[school][index] ?? 0}`, spells }]
+  })
+}
+
+const campPages = (member: Member, school: School, tables: Tables) =>
+  spellBook(member, 'Camp', tables).filter((page) => page.school === school)
+/** キャンプで唱える系統を選んだときに、初めに開くレベル。MP の残っている、最も低いレベル */
+export function firstPage(member: Member, school: School, tables: Tables): string | undefined {
+  const pages = campPages(member, school, tables)
+  return (pages.find(({ level }) => (member.mp[school][level - 1] ?? 0) > 0) ?? pages[0])?.id
+}
+/** キャンプで唱える呪文の、今のレベルと、その前後。キャンプで使える呪文のないレベルは飛ばす */
+export function pagesAround(member: Member, page: string, tables: Tables) {
+  const now = spellBook(member, 'Camp', tables).find(({ id }) => id === page)
+  if (!now) throw new Error(`${member.id} は、キャンプで使える ${page} の呪文を覚えていない`)
+  const { school, level } = now
+  const pages = campPages(member, school, tables)
+  const at = pages.indexOf(pages.find(({ id }) => id === page) ?? now)
+  const points = `${member.mp[school][level - 1] ?? 0}/${member.maxMp[school][level - 1] ?? 0}`
+  return {
+    title: `${SCHOOL_LABELS[school]} レベル${level}（残り ${points}）`,
+    previous: pages[at - 1],
+    next: pages[at + 1],
+  }
+}
 
 /** 呪文のレベルの選択肢 */
 export const spellLevelItems = (member: Member, place: SpellPlace, tables: Tables): MenuItem[] =>
@@ -145,11 +214,14 @@ export function noBoonReason(items: readonly MenuItem[]): string | undefined {
 export const casterItems = (game: Game, place: SpellPlace, tables: Tables): MenuItem[] =>
   partyItems(game, tables, game.party.members, (id) => {
     const member = game.roster.find((c) => c.id === id)
-    if (!member) return undefined
-    if (member.status !== 'Ok') return disabledBy('NotOk')
-    if (spellsFor(member, place, tables).length === 0) return 'ここで使える呪文を覚えていません'
-    return member.silenced ? disabledBy('Silenced') : undefined
+    return member && casterProblem(member, place, tables)
   })
+/** 呪文を唱える者に選べない理由 */
+export function casterProblem(member: Member, place: SpellPlace, tables: Tables): string | undefined {
+  if (member.status !== 'Ok') return disabledBy('NotOk')
+  if (spellsFor(member, place, tables).length === 0) return 'ここで使える呪文を覚えていません'
+  return member.silenced ? disabledBy('Silenced') : undefined
+}
 
 /** 有効な効果の選択肢 */
 export const effectItems = ({ party }: Game, tables: Tables): MenuItem[] =>

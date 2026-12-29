@@ -1,5 +1,4 @@
 import type { Game } from '../domain/game.ts'
-import type { SpellPlace } from '../domain/spells.ts'
 import type { Tables } from '../domain/tables.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
@@ -14,7 +13,6 @@ export interface SpellChoice {
 interface Props {
   readonly game: Game
   readonly tables: Tables
-  readonly place: SpellPlace
   readonly step: SpellStep
   /** 前に選んだ呪文。続けて唱えられるように、初めに合わせておく */
   readonly last?: SpellChoice | null
@@ -24,9 +22,9 @@ interface Props {
   readonly onMessage: (text: string) => void
 }
 
-/** 唱える者 → レベル → 呪文 の順に選ぶ。キャンプと移動画面で使う */
+/** 唱える者 → レベル → 呪文 の順に選ぶ。移動画面で使う */
 export function SpellPicker(props: Props) {
-  const { game, tables, place, step, last = null, onStep, onPick, onClose, onMessage } = props
+  const { game, tables, step, last = null, onStep, onPick, onClose, onMessage } = props
   const person = step.at === 'Who' ? undefined : game.roster.find(({ id }) => id === step.caster)
   // 唱えるたびにメニューを作り直し、ダブルクリックで2回唱えないようにする
   const casts = person ? [...person.mp.Mage, ...person.mp.Priest].join() : ''
@@ -49,7 +47,7 @@ export function SpellPicker(props: Props) {
   if (step.at === 'Who') {
     return menu(
       '誰が唱えますか？',
-      casterItems(game, place, tables),
+      casterItems(game, 'Exploration', tables),
       last ? String(last.caster) : undefined,
       (id) => {
         onStep({ at: 'Level', caster: Number(id) })
@@ -63,7 +61,7 @@ export function SpellPicker(props: Props) {
   if (step.at === 'Level') {
     return menu(
       `${person.name}: どのレベルの呪文を唱えますか？`,
-      spellLevelItems(person, place, tables),
+      spellLevelItems(person, 'Exploration', tables),
       before === undefined ? undefined : pageOf(before, tables),
       (page) => {
         onStep({ at: 'Spell', caster, page })
@@ -75,7 +73,7 @@ export function SpellPicker(props: Props) {
   }
   return menu(
     `${person.name}: どの呪文を唱えますか？`,
-    spellItems(person, place, step.page, tables),
+    spellItems(person, 'Exploration', step.page, tables),
     before,
     (spell) => {
       onPick({ caster, spell })
