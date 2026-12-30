@@ -67,6 +67,7 @@ function groupLabel(group: ReturnType<typeof groupsOf>[number]['found'], game: G
     return found > 0 ? ` ${label} ${found}` : ''
   }
   const hindered = [
+    count('毒', ({ poison }) => poison !== undefined),
     count('魅了', ({ status }) => status === 'Charmed'),
     count('気が散っている', ({ distracted }) => distracted !== undefined),
     count('魔力低下', ({ sapped }) => sapped !== undefined),

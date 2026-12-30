@@ -1,8 +1,9 @@
 import { unbind, unbindProblem } from './boons.ts'
 import type { Direction } from './cells.ts'
 import { campDestination } from './destination.ts'
-import { definitionOf, fitsClass, isCursedFor, memberOf, withCharacters } from './equipment.ts'
-import { hurl } from './fieldSpells.ts'
+import { coat, coatProblem, withoutCoat } from './poison.ts'
+import { definitionOf, fitsClass, isCursedFor, memberOf, spendOne, withCharacters } from './equipment.ts'
+import { hurl, spellRange } from './fieldSpells.ts'
 import type { Game } from './game.ts'
 import { isDead, membersInOrder } from './party.ts'
 import {
@@ -14,6 +15,7 @@ import {
   type Reason,
   type Rejected,
 } from './result.ts'
+import { throwVial } from './shooting.ts'
 import { spellOf } from './spellEffects.ts'
 import { aidMembers, aimProblem, release, type Aim, type Released } from './spells.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -127,6 +129,15 @@ export function useItem(
   const wearer = ally === undefined ? undefined : memberOf(game, ally)
   const useless = isUnbinding && wearer ? unbindProblem(wearer, bound) : null
   if (useless) return reject(useless)
+  if (row?.effect.type === 'Envenom') {
+    const unready = wearer && coatProblem(wearer, tables)
+    if (unready) return reject(unready)
+    // 塗ると、瓶はなくなる。自分の武器に塗ることもあるので、減らした後の値を使う
+    const { definitionId } = heldBy(member, item, tables).entry.item
+    const spent = withCharacters(game, spendOne(member, item))
+    const coated = ally === undefined ? accept(spent) : coat(spent, ally, tables)
+    return accept(coated.game, [{ type: 'ItemUsed', character, definitionId }, ...coated.events])
+  }
   const { invoke } = heldBy(member, item, tables).definition
   const worn = wearOut(game, member, item, context)
   if (row?.effect.type === 'Relocate')
@@ -158,6 +169,7 @@ export function useInField(
   if (problem) return reject(problem)
   const row = spellIn(member, item, context.tables)
   if (!row) throw new Error(`${item} に呪文がない`)
+  if (row.effect.type === 'Envenom') return throwVial(game, member, item, direction, context)
   return hurl(
     game,
     wearOut(game, member, item, context),
@@ -165,6 +177,14 @@ export function useInField(
     context,
   )
 }
+
+/** 移動画面で使う品の、届くマスの数。毒の瓶は、武器と同じく投げる（REQ-71, 271） */
+export const itemRange = (
+  member: Member,
+  item: number,
+  { rules, tables }: Pick<Context, 'rules' | 'tables'>,
+): number =>
+  spellIn(member, item, tables)?.effect.type === 'Envenom' ? rules.range.throwing : spellRange(member, rules)
 
 function heldBy({ id, inventory }: Member, item: number, tables: Tables) {
   const entry = inventory.find((e) => e.item.id === item)
@@ -185,7 +205,7 @@ function wearOut(game: Game, member: Member, item: number, { dice, tables }: Con
   const equipped = entry.equipped && changed.slot === slot && fitsClass(changed, member)
   const curseKnown = equipped && isCursedFor(changed, member)
   const inventory = member.inventory.map((e) =>
-    e === entry ? { item: { ...e.item, definitionId: becomes, curseKnown }, equipped } : e,
+    e === entry ? { item: { ...withoutCoat(e.item), definitionId: becomes, curseKnown }, equipped } : e,
   )
   return accept(withCharacters(game, { ...member, inventory }), [
     used,

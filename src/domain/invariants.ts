@@ -8,6 +8,7 @@ import { findUnsolvable, graphOf, isSafeNode } from './judgement.ts'
 import { isValidName, normalizeName } from './name.ts'
 import { isDead, isDown, isWiped, membersOf } from './party.ts'
 import type { Context } from './result.ts'
+import { defiesPoison } from './poison.ts'
 import { missingForGoal } from './scenario.ts'
 import { usedSlots } from './warp.ts'
 
@@ -48,6 +49,7 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
     checkFloors(dungeon, scenario, report)
     checkCharmed(game, dungeon, report)
     checkStunned(dungeon, report)
+    checkPoisoned(dungeon, { rules, tables }, report)
     checkTraps(dungeon, tables, report)
     checkPlacement(dungeon, scenario, report)
     checkMonsters(game, dungeon, scenario, report)
@@ -119,10 +121,12 @@ function checkCharacters({ roster, party }: Game, report: Report): void {
 
 function checkItems(game: Game, { rules, tables }: Data, report: Report): void {
   const definitions = new Map(tables.items.items.map((row) => [row.id, row]))
-  for (const { id, definitionId, quantity } of itemsOf(game)) {
+  for (const { id, definitionId, quantity, coated } of itemsOf(game)) {
     const definition = definitions.get(definitionId)
     if (!definition) report('REF', `アイテム ${id} の ${definitionId} が表にない`)
     else if (quantity > definition.maxStack) report('LIMIT', `アイテム ${id} の数が、束の上限を超えている`)
+    if (coated && definition && definition.slot !== 'Weapon')
+      report('SHAPE', `武器でないアイテム ${id} に、毒が塗ってある`)
   }
   const stocked = game.shopStock.map((row) => row.definitionId)
   for (const id of stocked) if (!definitions.has(id)) report('REF', `在庫の ${id} が表にない`)
@@ -379,6 +383,15 @@ function checkStunned({ floors }: DungeonView, report: Report): void {
   const foes = floors.flatMap(({ monsters }) => monsters.flatMap(({ groups }) => groups))
   if (foes.some(({ members }) => members.some((m) => m.stunned && m.status !== 'Paralyzed')))
     report('SHAPE', '麻痺していないモンスターに、解けにくい麻痺の印がある')
+}
+
+/** 毒の効かない敵は、毒を受けない（REQ-271） */
+function checkPoisoned({ floors }: DungeonView, { rules, tables }: Data, report: Report): void {
+  const immune = tables.monsters.monsters.filter((row) => defiesPoison(row, rules.foePoison))
+  for (const { monsterId, members } of floors.flatMap(({ monsters }) => monsters.flatMap((p) => p.groups))) {
+    if (members.some(({ poison }) => poison) && immune.some(({ id }) => id === monsterId))
+      report('SHAPE', `毒の効かない ${monsterId} が、毒を受けている`)
+  }
 }
 
 /** 魅了は、参加している戦闘の間だけ（INV-32） */

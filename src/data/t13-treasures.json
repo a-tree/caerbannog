@@ -508,15 +508,16 @@
         "helm",
         "dios-potion",
         "latumofis-potion",
-        "long-sword-plus-1"
+        "long-sword-plus-1",
+        "poison-vial"
       ],
       "sources": [
         {
           "fields": ["items"],
-          "kind": "original",
+          "kind": "adjusted",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
-          "note": "原典の番号 3〜17。原典の不具合で範囲がずれているが、そのままにした"
+          "note": "原典の番号 3〜17。原典の不具合で範囲がずれているが、そのままにした。本作独自の毒の瓶を加えた（Issue #131）"
         }
       ]
     },
@@ -707,7 +708,7 @@
       "tiers": ["reward-10", "reward-11", "reward-12", "reward-13"],
       "kinds": [
         {
-          "percent": 35,
+          "percent": 30,
           "items": ["arrow"],
           "quantity": {
             "min": 5,
@@ -739,8 +740,16 @@
           }
         },
         {
-          "percent": 15,
+          "percent": 10,
           "items": ["latumofis-potion"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 10,
+          "items": ["poison-vial"],
           "quantity": {
             "min": 1,
             "max": 1
@@ -759,7 +768,7 @@
         {
           "fields": ["tiers", "kinds"],
           "kind": "new",
-          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る"
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る。毒の瓶の割合は仮の値で、矢などを減らして足した（Issue #131）"
         }
       ]
     },
@@ -768,7 +777,7 @@
       "tiers": ["reward-14", "reward-15", "reward-16"],
       "kinds": [
         {
-          "percent": 20,
+          "percent": 15,
           "items": ["arrow"],
           "quantity": {
             "min": 5,
@@ -808,7 +817,15 @@
           }
         },
         {
-          "percent": 20,
+          "percent": 10,
+          "items": ["poison-vial"],
+          "quantity": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "percent": 15,
           "items": ["katino-scroll", "halito-scroll", "badios-scroll", "kalki-scroll"],
           "quantity": {
             "min": 1,
@@ -828,7 +845,7 @@
         {
           "fields": ["tiers", "kinds"],
           "kind": "new",
-          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る。迅速の薬と武器強化の巻物は、2026-12-29 に同じ区分へ足した（Issue #130）"
+          "note": "本作独自の決まり（REQ-258）。割合と本数は 2026-12-28 に人間が決めた（Issue #129。ダーツは Issue #9）。5000 G 以上の品は、宝箱と戦闘の報酬に限る。迅速の薬と武器強化の巻物は、2026-12-29 に同じ区分へ足した（Issue #130）。毒の瓶の割合は仮の値で、矢などを減らして足した（Issue #131）"
         }
       ]
     },

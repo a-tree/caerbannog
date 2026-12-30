@@ -2875,6 +2875,29 @@
       ]
     },
     {
+      "id": "envenom",
+      "usableIn": ["Camp", "Exploration"],
+      "target": "Ally",
+      "field": { "target": "Foe", "area": false },
+      "duration": "Instant",
+      "effect": {
+        "type": "Envenom"
+      },
+      "summary": "キャンプでは、味方1人の装備中の武器に毒を塗る。移動中は、敵に投げて毒にする",
+      "sources": [
+        {
+          "fields": ["usableIn", "target", "field", "duration", "effect"],
+          "kind": "new",
+          "note": "品だけの効果。2026-12-30 に人間が決めた（Issue #131）"
+        },
+        {
+          "fields": ["summary"],
+          "kind": "new",
+          "note": "表示する文"
+        }
+      ]
+    },
+    {
       "id": "unbind",
       "usableIn": ["Camp"],
       "target": "Ally",

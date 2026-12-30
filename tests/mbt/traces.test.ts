@@ -643,6 +643,7 @@ function simplifyCombat(game: Game, before: Game, isWon: boolean): Game {
       line: combat.line.toSorted((a, b) => a.monsterParty - b.monsterParty || a.group - b.group),
       beaten: [],
       fallen: [],
+      poisonedElsewhere: [],
     },
     roster: game.roster.map((c) => {
       const old = before.roster.find(({ id }) => id === c.id)

@@ -5,6 +5,7 @@ import {
   casterItems,
   castSchoolItems,
   chaptersOf,
+  coatItems,
   confirmRevival,
   effectItems,
   firstPage,
@@ -196,4 +197,26 @@ test('REQ-263: 呪いを解く巻物は、外せる装備のある、死亡し�
   ])
   const fallen = { ...game, roster: game.roster.map((c) => ({ ...c, status: 'Dead' as const, hp: 0 })) }
   expect(wearerItems(fallen, tables)[0]?.disabled).toContain('死亡')
+})
+
+test('REQ-269: 毒の瓶は、塗れる武器を装備した者だけを選べる', () => {
+  const armed = (coated: boolean): Character['inventory'] => [
+    {
+      item: { id: 1700, definitionId: 'dagger', quantity: 1, curseKnown: false, ...(coated && { coated }) },
+      equipped: true,
+    },
+  ]
+  const reasonsFor = (first: Character['inventory'], second: Character['inventory']) => {
+    const game = gameIn('Camp', (save) => {
+      Object.assign(save.roster[0] ?? {}, { inventory: first })
+      addMember(save, { inventory: second })
+    })
+    expect(coatItems(game, tables)[0]?.label).toContain('短刀')
+    return coatItems(game, tables).map(({ disabled }) => disabled)
+  }
+  expect(reasonsFor(armed(false), [])).toEqual([undefined, '毒を塗れる武器を装備していません'])
+  expect(reasonsFor(armed(true), armed(false))).toEqual([
+    '武器には、もう毒が塗ってあります。重ねられません',
+    undefined,
+  ])
 })

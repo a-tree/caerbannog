@@ -11,6 +11,7 @@ import {
   unlockerItems,
   warpItems,
 } from '../../src/ui/onSpot.ts'
+import { missileLabel } from '../../src/ui/labels.ts'
 import { missileOf } from '../../src/domain/shooting.ts'
 import { addMember, gameIn, rules, tables } from '../domain/games.ts'
 import { walkIn } from '../domain/walks.ts'
@@ -128,6 +129,31 @@ test('REQ-63: 撃つ者を並び順に出し、撃てない者は理由を示す
     { id: '2', key: '2', label: '2人目（ダーツ × 3 を投げる。手元を離れる。射程 5 マス）' },
   ])
   expect(items[1]?.disabled).toBeUndefined()
+})
+
+test('REQ-269: 弓に毒を塗ってあれば、撃つ矢にも示す', () => {
+  const labelWith = (coated: boolean) => {
+    const bow = {
+      id: 900,
+      definitionId: 'long-bow',
+      quantity: 1,
+      curseKnown: false,
+      ...(coated && { coated }),
+    }
+    const arrow = { id: 901, definitionId: 'arrow', quantity: 3, curseKnown: false }
+    const game = gameIn('Exploration', (save) => {
+      const inventory = [
+        { item: bow, equipped: true },
+        { item: arrow, equipped: false },
+      ]
+      Object.assign(save.roster[0] ?? {}, { inventory })
+    })
+    const [archer] = game.roster
+    const missile = archer && missileOf(archer, { rules, tables })
+    return missile && typeof missile !== 'string' ? missileLabel(missile, tables) : undefined
+  }
+  expect(labelWith(true)).toMatch(/^矢\(毒\) × 3 を撃つ/)
+  expect(labelWith(false)).toMatch(/^矢 × 3 を撃つ/)
 })
 
 test('REQ-57: 選んだ罠が残っていて、動いていない間だけ、解除のメニューを出す', () => {

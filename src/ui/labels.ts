@@ -82,10 +82,12 @@ export function summaryOf(c: Member, tables: Tables): string {
 }
 
 /** 撃つ弾か投げる武器の、名前と数、射程、投げるとどうなるか（REQ-63, 260） */
-export function missileLabel({ item, range, thrown, returns }: Missile, tables: Tables): string {
+export function missileLabel({ item, range, thrown, returns, coated }: Missile, tables: Tables): string {
   const count = item.quantity > 1 ? ` × ${item.quantity}` : ''
   const fate = !thrown ? '撃つ' : returns ? '投げる。手元に戻る' : '投げる。手元を離れる'
-  return `${itemName(item, tables)}${count} を${fate}。射程 ${range} マス`
+  // 弾の毒は、弓に塗ってある。投げる武器なら、名前に付いている
+  const poison = coated && !thrown ? '(毒)' : ''
+  return `${itemName(item, tables)}${poison}${count} を${fate}。射程 ${range} マス`
 }
 
 const THROWING = { Spent: ' 投げられる（投げると手元を離れる）', Returns: ' 投げても戻る' }

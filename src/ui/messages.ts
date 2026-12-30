@@ -76,6 +76,8 @@ const REASONS: Record<Reason, string> = {
   TooSudden: '不意を突いたラウンドには、呪文を唱えられません',
   AlreadySummoned: '前に呼び出したモンスターが、まだ戦っています',
   AlreadySharpened: '打撃は、もう強まっています。重ねられません',
+  NoWeaponToCoat: '毒を塗れる武器を装備していません',
+  AlreadyCoated: '武器には、もう毒が塗ってあります。重ねられません',
   NotUsableHere: 'その呪文は、ここでは唱えられません',
   NotUsable: '使う品ではありません',
   ItemNotUsableHere: 'その品は、ここでは使えません',

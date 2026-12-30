@@ -89,6 +89,8 @@ export type Reason =
   | 'TooSudden'
   | 'AlreadySummoned'
   | 'AlreadySharpened'
+  | 'NoWeaponToCoat'
+  | 'AlreadyCoated'
   | 'NotUsable'
   | 'ItemNotUsableHere'
   | 'OnDoor'
@@ -187,6 +189,18 @@ export type GameEvent =
     }
   /** 投げた武器が最後の1つで、素手になった */
   | { readonly type: 'WeaponSpent'; readonly character: number; readonly definitionId: string }
+  // 毒の瓶と、敵の毒（REQ-269〜272）
+  /** character の装備中の武器に、毒を塗った */
+  | { readonly type: 'WeaponCoated'; readonly character: number; readonly definitionId: string }
+  /** 毒を塗った武器か、投げた瓶が当たった。見えない相手なら foe は null */
+  | { readonly type: 'FoePoisoned'; readonly foe: Foe | null; readonly outcome: PoisonOutcome }
+  /** グループの count 体が、毒で倒れた。見えない相手なら foe は null。elsewhere は、戦闘の間に、参加していない組が倒れたこと */
+  | {
+      readonly type: 'FoesSuccumbed'
+      readonly foe: Foe | null
+      readonly count: number
+      readonly elsewhere: boolean
+    }
   // 戦闘。1ラウンドの中では、起きた順に並ぶ
   | { readonly type: 'CombatStarted'; readonly surprised: boolean }
   /** 全員の行動が終わった。続けて、毒や、時間で解けた効果など、ラウンドの終わりに起きたことが並ぶ */
@@ -432,6 +446,9 @@ export type SpellStatus = 'Asleep' | 'Silenced' | 'Paralyzed' | 'Stunned' | 'Dis
 
 /** 魔法の壁と、呪文を妨げる場。前の半分は、その中にいる側 */
 export type BarrierName = 'PartyScreen' | 'FoeScreen' | 'FoeImmunity' | 'PartyFizzle' | 'FoeFizzle'
+
+/** 敵を毒にしようとした結果。Immune は、効かない種類。Already は、もう毒を受けていて、変わらなかった */
+export type PoisonOutcome = 'Poisoned' | 'Resisted' | 'Immune' | 'Already'
 
 /** モンスターどうしの打撃で、相手に起きたこと */
 export type ClashOutcome = 'Killed' | 'Paralyzed' | 'Petrified' | 'Beheaded'

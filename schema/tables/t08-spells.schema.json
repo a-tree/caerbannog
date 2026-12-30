@@ -286,6 +286,17 @@
               },
               {
                 "type": "object",
+                "description": "装備中の武器に毒を塗るか、移動画面で投げて、当たった敵を毒にする（REQ-269, 271）。値は rules.json の foePoison",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "const": "Envenom"
+                  }
+                }
+              },
+              {
+                "type": "object",
                 "description": "呪いで外せない装備を、選んで1つ外す（REQ-263）",
                 "additionalProperties": false,
                 "required": ["type"],

@@ -185,6 +185,13 @@ test('REQ-264, 265: ターンの終わりの、目覚めは含めず、毒での
   const { notices } = news('Exploration', 'Exploration', CAST, BURNT, DIED, { type: 'WokeUp', character: 2 })
   expect(notices).toEqual([{ lines: [expect.any(String), expect.any(String)] }, { ...GUARD, lines: [DEATH] }])
 })
+test('REQ-265, 272: ターンの終わりに敵が毒で倒れたら、行動とは別に示す', () => {
+  const succumbed: GameEvent = { type: 'FoesSuccumbed', foe, count: 1, elsewhere: false }
+  const { lines, notices } = news('Exploration', 'Exploration', MISSED, succumbed, XP)
+  expect(notices).toEqual([{ lines: lines.slice(0, 1) }, { lines: lines.slice(1) }])
+  // 歩いているだけなら、ログにだけ残す
+  expect(news('Exploration', 'Exploration', succumbed, XP).notices).toEqual([])
+})
 test('REQ-265: 複数のグループへのダメージは、画面に収まるように、グループごとに分ける', () => {
   const vain: GameEvent = { type: 'FoesHurt', foe, damages: [{ amount: 0, killed: false }] }
   const { lines, notices } = news('Exploration', 'Exploration', CAST, BURNT, vain, BURNT, XP)

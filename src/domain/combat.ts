@@ -39,6 +39,7 @@ import { currentArmorClass, currentAttack, currentAttacks, initiativeOf } from '
 import type { MovementCommand } from './movement.ts'
 import { ableMembers, isDead, isDown, membersInOrder } from './party.ts'
 import type { MonstersView } from './pursuit.ts'
+import { coatedBlow } from './poison.ts'
 import { regenerateGroup } from './recovery.ts'
 import { followThrough } from './relocation.ts'
 import { giveRewards } from './reward.ts'
@@ -346,15 +347,21 @@ function strike(
   const foe: Foe = { monsterId: found.monsterId, identified: found.identified }
   const { status } = jolt({ ...target, hp }, damage, monsterParty, { dice, rules })
   const freed = status !== target.status
+  const envenomed = coatedBlow(
+    member,
+    { aimed: target, row, monsterParty, foe, damage, hp },
+    { dice, rules, tables },
+  )
   const struck = accept(
     changeParties(stabs ? expose(game, id) : game, (other) =>
-      other === party ? withMember(party, group, target.index, { hp, status }) : other,
+      other === party ? withMember(party, group, target.index, { hp, status, ...envenomed.change }) : other,
     ),
     [
       ...(stabs ? [{ type: 'Backstabbed' as const, character: id }] : []),
       { type: 'MemberAttacked', character: id, foe, hits, damage, killed: hp === 0 && !beheaded },
       ...(beheaded ? [{ type: 'FoeBeheaded' as const, character: id, foe }] : []),
       ...(freed ? [{ type: 'FoesFreed' as const, foe, from: 'Charmed' as const, count: 1 }] : []),
+      ...envenomed.events,
     ],
   )
   return hp === 0 ? accept(creditKill(struck.game, party.id, row.xp), struck.events) : struck
@@ -495,9 +502,9 @@ export function closeRound(game: Game, before: Game, context: Context): Accepted
     ])
   }
   const left = leaveCombat(swept)
-  const { fallen } = combatOf(swept)
+  const { fallen, poisonedElsewhere } = combatOf(swept)
   const summoned = summonedGroup(swept)
-  const rewarded = giveRewards(left.game, fallen, context)
+  const rewarded = giveRewards(left.game, [...fallen, ...poisonedElsewhere], context)
   const isBeaten = fallen.length > 0
   return accept(rewarded.game, [
     { type: isBeaten ? 'CombatWon' : 'AllFoesFled' },
@@ -555,7 +562,7 @@ export function tryFlee(game: Game, context: Context): Arrival | FleeFailure {
   if (!context.dice.chance({ kind: 'FleeSucceeds' }, percent / 100)) return 'Unlucky'
   const to = context.dice.pick({ kind: 'FleeCell' }, cells)
 
-  const left = escapeCombat(game)
+  const left = escapeCombat(game, context)
   const opened = openDoor(left.game, to)
   if (opened.type === 'Rejected') throw new Error('通れないドアへ逃げようとした')
   const { depth } = placeOf(game).position

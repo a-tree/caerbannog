@@ -133,6 +133,8 @@ export type Question =
         'FoeCasts' | 'FoeSpellLower' | 'FoeSpellBarrier' | 'FoeSpellFavored' | 'FoeSpellTarget' | 'FoeTires'
       readonly monsterParty: number
     }
+  // 敵が毒を防ぐか
+  | { readonly kind: 'FoeResistsPoison'; readonly monsterParty: number }
   // 隠れる、見つかる（1人ごと）、解呪（敵1体ごと）。character は、隠れるか解呪する味方
   | { readonly kind: 'Hides' | 'Spotted' | 'Dispels'; readonly character: number }
   // 首切りと、種類への防御。character は、首をはねる味方か、打撃を受ける味方
