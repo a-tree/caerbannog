@@ -8,7 +8,7 @@
 
 ## 次にやること
 
-- 転職の前に、失うものを示す（[#160](https://github.com/a-tree/caerbannog/issues/160)。「はい / いいえ」の確認も入れるかを、人間と決める）
+- 転職の前に、失うものを示す（[#160](https://github.com/a-tree/caerbannog/issues/160)。説明に加えて「はい / いいえ」の確認も入れると、人間が決めた。ブランチ `task/0160-class-change-notice` で始める）
 - 敵の毒と、武器に塗る毒の瓶（[#131](https://github.com/a-tree/caerbannog/issues/131)。決めることが残っている）。ミミック（[#140](https://github.com/a-tree/caerbannog/issues/140)）は、いつ作るかを人間と決める
 - 人間の要望のアイデアを、人間と検討する: キャンプ中に敵が襲ってくる（[#89](https://github.com/a-tree/caerbannog/issues/89)）、冒険者ギルドの依頼と、称号・ABRIEL の扱い（[#144](https://github.com/a-tree/caerbannog/issues/144)）
 
