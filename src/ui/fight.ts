@@ -131,7 +131,7 @@ export const commanders = (game: Game): readonly Member[] =>
   membersInOrder(game).filter(({ status }) => status === 'Ok')
 
 export type ActionId = 'fight' | 'cast' | 'use' | 'backstab' | 'hide' | 'cover' | 'dispel' | 'defend' | 'flee'
-/** 1人の行動の選択肢。クラスでできないことは出さない。逃げるのは、パーティ全体（REQ-87） */
+/** 1人の行動の選択肢。戦えない者がすぐ選べるように、防御を2番目に置く。クラスでできないことは出さない。逃げるのは、パーティ全体（REQ-87） */
 export function actionItems(game: Game, member: Member, tables: Tables): MenuItem<ActionId>[] {
   const hiding = isHidden(game, member.id)
   // 先頭のグループにも届かなければ、選べない
@@ -151,6 +151,7 @@ export function actionItems(game: Game, member: Member, tables: Tables): MenuIte
     hiding
       ? { id: 'backstab', key: 'b', label: 'バックスタブ', disabled }
       : { id: 'fight', key: 'f', label: '戦う', disabled },
+    { id: 'defend', key: 'd', label: hiding ? '防御（隠れたまま）' : '防御' },
     ...(spellsFor(member, 'Combat', tables).length > 0
       ? [
           {
@@ -174,7 +175,6 @@ export function actionItems(game: Game, member: Member, tables: Tables): MenuIte
     ...(blessing === 'WrongClass'
       ? []
       : [{ id: 'dispel' as const, key: 't', label: '解呪', disabled: disabledBy(blessing) }]),
-    { id: 'defend', key: 'd', label: hiding ? '防御（隠れたまま）' : '防御' },
     { id: 'flee', key: 'r', label: '全員で逃げる' },
   ]
 }
