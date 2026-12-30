@@ -43,17 +43,15 @@ export const foeGroups = (game: Game, tables: Tables): FoeGroup[] =>
     target: { monsterParty, group },
     label: `${groupLabel(found, game, tables)}${entry.fizzle ? ' 呪文を妨げる場' : ''}`,
   }))
-/** 魔法の壁と、パーティにかかった呪文を妨げる場の一覧。強さは示さない */
-export function barrierLines(game: Game): string[] {
+/** 魔法の壁と、パーティにかかった呪文を妨げる場。かかっている側ごとに分ける。強さは示さない */
+export function barrierLabels(game: Game): Record<'foes' | 'party', string[]> {
   const { combat } = game
-  if (!combat) return []
+  if (!combat) return { foes: [], party: [] }
   const { partyScreen, partyFizzle, foeScreen } = combat.barriers
-  return [
-    ...(areFoesImmune(game) ? ['敵: 呪文無効化'] : []),
-    ...(foeScreen > 0 ? ['敵: 魔法の壁'] : []),
-    ...(partyScreen > 0 ? ['パーティ: 魔法の壁'] : []),
-    ...(partyFizzle > 0 ? ['パーティ: 呪文を妨げる場'] : []),
-  ]
+  return {
+    foes: [...(areFoesImmune(game) ? ['呪文無効化'] : []), ...(foeScreen > 0 ? ['魔法の壁'] : [])],
+    party: [...(partyScreen > 0 ? ['魔法の壁'] : []), ...(partyFizzle > 0 ? ['呪文を妨げる場'] : [])],
+  }
 }
 /** 召喚したモンスターの組。いなければ undefined */
 export function summonedLabel(game: Game, tables: Tables): string | undefined {

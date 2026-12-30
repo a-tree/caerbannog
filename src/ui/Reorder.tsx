@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { peopleOf } from './labels.ts'
+import { partyItems } from './labels.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf } from './messages.ts'
@@ -25,7 +25,7 @@ export function Reorder(props: TownProps & { readonly onClose: () => void }) {
       name={`reorder/${picked.length}`}
       title={`${picked.length + 1}番目は誰ですか？${soFar && `（${soFar}）`}`}
       // 選んだ者を除いても、残りの者のキーは変えない
-      items={peopleOf(game, tables, members).filter(({ id }) => !picked.includes(Number(id)))}
+      items={partyItems(game, tables, members).filter(({ id }) => !picked.includes(Number(id)))}
       onChoose={(id) => {
         const next = pickNext(members, picked, Number(id))
         if (!next.order) {

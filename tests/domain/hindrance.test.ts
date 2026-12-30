@@ -29,7 +29,7 @@ import {
 } from './fights.ts'
 import { freeze, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
 import { summonedGroup } from '../../src/domain/summoning.ts'
-import { barrierLines, foeGroups } from '../../src/ui/fight.ts'
+import { barrierLabels, foeGroups } from '../../src/ui/fight.ts'
 import { floorOf, scenarioWithMonsters, walkIn } from './walks.ts'
 
 // 妨害の呪文（REQ-219〜229、INV-32）: CORTU、BACORTU、PALIOS、KANTIOS、KATU、HAKANIDO
@@ -608,9 +608,11 @@ test('REQ-229: 後から加わった組も、移動画面でかけた場を持�
 
 test('REQ-219〜229: 効いているものを、画面に示す', () => {
   const line = [{ monsterParty: FOE, group: 0, fizzle: 3 }]
-  const state = { line, ...barriers({ partyScreen: 1, foeScreen: 1 }) }
+  const state = { line, ...barriers({ partyScreen: 1, partyFizzle: 1, foeScreen: 1 }) }
   const members = withMember({ distracted: 5 }, 2)
   const game = duel(PLAIN, state, [members])
-  expect(barrierLines(game)).toEqual(['敵: 魔法の壁', 'パーティ: 魔法の壁'])
+  expect(barrierLabels(game)).toEqual({ foes: ['魔法の壁'], party: ['魔法の壁', '呪文を妨げる場'] })
+  const immune = duel(PLAIN, { ...state, immuneUntil: 99 }, [members])
+  expect(barrierLabels(immune).foes).toEqual(['呪文無効化', '魔法の壁'])
   expect(foeGroups(game, PLAIN)[0]?.label).toMatch(/気が散っている 2 呪文を妨げる場$/)
 })
