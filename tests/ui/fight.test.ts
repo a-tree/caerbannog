@@ -97,16 +97,19 @@ test('REQ-133〜135, 148, 151: クラスでできる行動だけを出す。隠�
       item.disabled === undefined ? item.id : `${item.id}×`,
     )
   }
-  expect(idsOf(1, { class: 'Mage' })).toEqual(['fight', 'cast', 'defend', 'flee'])
+  expect(idsOf(1, { class: 'Mage' })).toEqual(['fight', 'defend', 'cast', 'flee'])
   // 覚えた呪文は、転職しても使える。戦闘で使えない呪文だけなら、出さない
   expect(idsOf(1, { class: 'Mage', knownSpells: ['dumapic'] })).toEqual(['fight', 'defend', 'flee'])
-  expect(idsOf(1, { class: 'Mage', silenced: true })).toEqual(['fight', 'cast×', 'defend', 'flee'])
-  expect(idsOf(1, { class: 'Thief' })).toEqual(['fight', 'hide', 'defend', 'flee'])
+  expect(idsOf(1, { class: 'Mage', silenced: true })).toEqual(['fight', 'defend', 'cast×', 'flee'])
+  expect(idsOf(1, { class: 'Thief' })).toEqual(['fight', 'defend', 'hide', 'flee'])
   expect(idsOf(4, { class: 'Ninja' }, [4])).toEqual(['backstab', 'defend', 'flee'])
-  expect(idsOf(1, { class: 'Fighter' })).toEqual(['fight', 'cover', 'defend', 'flee'])
-  expect(idsOf(4, { class: 'Fighter' })).toEqual(['fight×', 'cover×', 'defend', 'flee'])
-  expect(idsOf(4, { class: 'Priest' })).toEqual(['fight×', 'dispel', 'defend', 'flee'])
-  expect(idsOf(1, { class: 'Bishop', level: 3 })).toEqual(['fight', 'dispel×', 'defend', 'flee'])
+  expect(idsOf(1, { class: 'Fighter' })).toEqual(['fight', 'defend', 'cover', 'flee'])
+  expect(idsOf(4, { class: 'Fighter' })).toEqual(['fight×', 'defend', 'cover×', 'flee'])
+  expect(idsOf(4, { class: 'Priest' })).toEqual(['fight×', 'defend', 'dispel', 'flee'])
+  expect(idsOf(1, { class: 'Bishop', level: 3 })).toEqual(['fight', 'defend', 'dispel×', 'flee'])
+  // 防御は「戦う」の次、クラスの特殊な行動は「全員で逃げる」の前
+  const priest = idsOf(4, { class: 'Priest', knownSpells: ['badios'] })
+  expect(priest).toEqual(['fight×', 'defend', 'cast', 'dispel', 'flee'])
 })
 test('REQ-151: かばえるのは、死亡していない、自分以外の仲間', () => {
   const game = fighting([orcs(true, 'Ok')], 4)
