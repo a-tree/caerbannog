@@ -5,7 +5,7 @@ import type { WarpTarget } from '../../src/domain/warp.ts'
 import type { Character, Dungeon, Position, Scenario } from '../../src/generated/save-data.ts'
 import { lock, putKeyItem } from './dungeons.ts'
 import { addMember, noDice, noDungeon, queuedDice, rules, tables, withPhase } from './games.ts'
-import { accepted, expectRejected, find } from './operate.ts'
+import { accepted, expectRejected, find, passed } from './operate.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 // 目印を置く・消すことと、行き先を選ぶキャンプの MALOR（Issue #118）
@@ -63,11 +63,12 @@ const withWarps =
 
 describe('REQ-136, 137: 目印を置く', () => {
   const place = (character = 1, item = 1500): Command => ({ type: 'PlaceMarker', character, item })
-  test('今いるマスに置き、束から1つ減る。turn は進まず、キャンプのまま', () => {
+  const PLACED = { type: 'MarkerPlaced' as const }
+  test('今いるマスに置き、束から1つ減る。キャンプのまま', () => {
     const before = camp()
-    const after = accepted(before, place())
+    const after = accepted(before, place(), noDice, {}, [PLACED])
     expect(after).toEqual({
-      ...before,
+      ...passed(before),
       dungeon: { ...before.dungeon, markers: [spot(4, 1)] },
       roster: before.roster.map((c) => ({ ...c, inventory: bag(1) })),
     })
@@ -78,6 +79,9 @@ describe('REQ-136, 137: 目印を置く', () => {
         accepted(
           camp(({ first }) => (first.inventory = bag(1))),
           place(),
+          noDice,
+          {},
+          [PLACED],
         ),
         1,
       ).inventory,
@@ -87,6 +91,9 @@ describe('REQ-136, 137: 目印を置く', () => {
     const after = accepted(
       camp(({ dungeon }) => (dungeon.markers = [spot(1, 1, 2)])),
       place(),
+      noDice,
+      {},
+      [PLACED],
     )
     expect(after.dungeon?.markers).toEqual([spot(1, 1, 2), spot(4, 1)])
   })
@@ -98,7 +105,9 @@ describe('REQ-136, 137: 目印を置く', () => {
           i < 3 ? spot(i + 1, 1) : spot(i - 2, 2),
         )
       })
-    expect(accepted(filled(rules.limits.warpSlots - 2), place()).dungeon?.markers).toHaveLength(7)
+    expect(
+      accepted(filled(rules.limits.warpSlots - 2), place(), noDice, {}, [PLACED]).dungeon?.markers,
+    ).toHaveLength(7)
     expectRejected(filled(rules.limits.warpSlots - 1), place(), 'WarpSlotsFull')
   })
   test('同じマスには2つ置けない', () => {

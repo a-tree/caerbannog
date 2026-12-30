@@ -5,7 +5,7 @@ import { isFading } from '../../src/domain/spells.ts'
 import type { Command } from '../../src/domain/turn.ts'
 import type { Character } from '../../src/generated/save-data.ts'
 import { addMember, gameIn, MODES, queuedDice, rules, tables, withPhase } from './games.ts'
-import { accepted, expectRejected, find } from './operate.ts'
+import { accepted, expectRejected, find, passed, resumed } from './operate.ts'
 
 // キャンプで唱える呪文と、効果の解除（Issue #84）
 
@@ -29,14 +29,14 @@ const told = (spell: string) => ({ type: 'SpellCast' as const, character: 1, spe
 const amounts = (...values: number[]) => queuedDice({ SpellAmount: values }).dice
 
 describe('REQ-49, 93: キャンプで唱える', () => {
-  test('DIOS は仲間の HP を回復し、そのレベルの MP だけが1減る。turn は進まない', () => {
+  test('DIOS は仲間の HP を回復し、そのレベルの MP だけが1減る', () => {
     const before = camp({ hp: 20 })
     const after = accepted(before, cast('dios', 2), amounts(8), {}, [
       told('dios'),
       { type: 'Healed', character: 2, amount: 8 },
     ])
     expect(after).toEqual({
-      ...before,
+      ...passed(before),
       roster: before.roster.map((c) =>
         c.id === 2 ? { ...c, hp: 28 } : { ...c, mp: { ...c.mp, Priest: [1, 2, 2, 2, 2, 2, 2] } },
       ),
@@ -68,7 +68,7 @@ describe('REQ-49, 93: キャンプで唱える', () => {
     (spell) => {
       const events = [told(spell), { type: 'SpellLasts' as const, spell }]
       const once = accepted(camp(), cast(spell), undefined, {}, events)
-      const twice = accepted(once, cast(spell), undefined, {}, events)
+      const twice = accepted(resumed(once), cast(spell), undefined, {}, events)
       for (const { party } of [once, twice])
         expect(party.activeEffects).toEqual([{ spell, duration: 'WholeExpedition', remainingTurns: null }])
     },
@@ -81,17 +81,20 @@ describe('REQ-94: 効果の期限', () => {
     ['sopic', 'ShortTurns', shortTurns],
     ['milwa', 'LongTurns', longTurns],
     ['basopic', 'LongTurns', longTurns],
-  ] as const)('%s は %s の間続く。重ねると、残りが初めからになる', (spell, duration, turns) => {
-    const events = [told(spell), { type: 'SpellLasts' as const, spell }]
-    const fresh = [{ spell, duration, remainingTurns: turns }]
-    const once = accepted(camp(), cast(spell), undefined, {}, events)
-    expect(once.party.activeEffects).toEqual(fresh)
-    const worn = {
-      ...once,
-      party: { ...once.party, activeEffects: [{ spell, duration, remainingTurns: 3 }] },
-    }
-    expect(accepted(worn, cast(spell), undefined, {}, events).party.activeEffects).toEqual(fresh)
-  })
+  ] as const)(
+    '%s は %s の間続き、唱えた turn も数える。重ねると、残りが初めからになる',
+    (spell, duration, turns) => {
+      const events = [told(spell), { type: 'SpellLasts' as const, spell }]
+      const fresh = [{ spell, duration, remainingTurns: turns - 1 }]
+      const once = accepted(camp(), cast(spell), undefined, {}, events)
+      expect(once.party.activeEffects).toEqual(fresh)
+      const worn = {
+        ...resumed(once),
+        party: { ...once.party, activeEffects: [{ spell, duration, remainingTurns: 3 }] },
+      }
+      expect(accepted(worn, cast(spell), undefined, {}, events).party.activeEffects).toEqual(fresh)
+    },
+  )
 })
 
 // 5ターンは、人間が決めた目安（Issue #100）

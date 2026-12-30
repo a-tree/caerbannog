@@ -158,6 +158,8 @@ export type Question =
       readonly monsterParty: number
     }
   | { readonly kind: 'FleeSucceeds' }
+  // キャンプを襲われて乱れる、パーティの並び
+  | { readonly kind: 'RaidedOrder' }
   // マスを選ぶ
   | { readonly kind: `${Purpose}${'Room' | 'Cell'}` }
 

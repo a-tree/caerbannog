@@ -29,6 +29,12 @@ export function accepted(
   }
   return result.game
 }
+/** キャンプで呪文か品を使い、turn が 1 進んだ後（REQ-277）。続けて、モンスターが行動する */
+export const passed = (game: Game): Game => ({
+  ...{ ...game, turn: game.turn + 1, phase: { kind: 'MonsterPhase' } },
+})
+/** モンスターの行動を省いて、次の操作を待つ状態にする */
+export const resumed = (game: Game): Game => ({ ...game, phase: { kind: 'Input' } })
 /** 理由を返すだけで、抽選もしない（REQ-06） */
 export function expectRejected(game: Game, command: Command, reason: Reason, limits = rules.limits): void {
   const context = { dice: noDice, rules: { ...rules, limits }, tables, createDungeon: noDungeon }

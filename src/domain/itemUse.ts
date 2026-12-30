@@ -108,7 +108,7 @@ export function useInCombat(
   return release(game, id, { place, casterAttribute: null }, row, order, pay, context)
 }
 
-/** キャンプか街で使う。turn は進まない。呼ぶ側が、入力待ちであることを確かめ、パーティを移す品なら続けて移す */
+/** キャンプか街で使う。呼ぶ側が、入力待ちであることを確かめ、パーティを移す品なら続けて移し、キャンプなら turn を進める（REQ-277） */
 export function useItem(
   game: Game,
   command: UseItemCommand,

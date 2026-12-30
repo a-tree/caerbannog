@@ -102,7 +102,7 @@ export function warpPosition(game: Game, target: WarpTarget): DeepReadonly<Posit
   return dungeon.warpPoints.find(({ warpDestinationId }) => warpDestinationId === target.id)?.position
 }
 
-/** 呼ぶ側が、キャンプの入力待ちであることを確かめておく。turn は進まない */
+/** 呼ぶ側が、キャンプの入力待ちであることを確かめ、目印を置いたら turn を進める（REQ-277） */
 export function executeMarker(
   game: Game,
   command: MarkerCommand,
@@ -130,10 +130,9 @@ function placeMarker(
   if (dungeon.markers.some((marker) => isSamePlace(marker, position))) return reject('AlreadyPlaced')
   if (!hasFreeSlot(game, rules)) return reject('WarpSlotsFull')
   const { depth, x, y } = position
-  return accept({
-    ...withCharacters(game, spendOne(member, item)),
-    dungeon: { ...dungeon, markers: [...dungeon.markers, { depth, x, y }] },
-  })
+  const markers = [...dungeon.markers, { depth, x, y }]
+  const placed = { ...withCharacters(game, spendOne(member, item)), dungeon: { ...dungeon, markers } }
+  return accept(placed, [{ type: 'MarkerPlaced' }])
 }
 
 const close = (game: Game, { monstersNext }: WarpChoice): Game => ({

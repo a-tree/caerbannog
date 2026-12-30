@@ -41,6 +41,6 @@ flowchart LR
   2. 各ステップの `mbt::actionTaken` に対応する実装の操作を、`mbt::nondetPicks` の引数で呼ぶ
   3. 実装の状態（または応答）をモデルの変数と比較する
 - トレースを通して再生するのではなく、1ステップごとに、直前のモデルの状態を実装に移して同じ操作をし、結果を比べる。未実装の操作が途中にあっても、残りを確かめられる
-- action 名と実装の操作の対応表は、アダプタのコード内（`tests/mbt/traces.test.ts` の `ACTIONS`）に1か所だけ置く。未実装の操作は、作る Issue の番号とともに `PLANNED` に書き、実装したら移す
+- action 名と実装の操作の対応表は、アダプタのコード内（`tests/mbt/traces.test.ts` の `ACTIONS`）に1か所だけ置く。未実装の操作は、作る Issue の番号とともに `PLANNED` に書き、実装したら移す。出てくることの少ない操作は `RARE` に置き、出てきたときだけ比べる
 - 異常系の action（`lastResult` が `Rejected` になるもの）も、実装がエラーを返すことを確かめる
 - 実行は `task test:mbt` にまとめる

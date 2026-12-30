@@ -100,6 +100,8 @@ export interface CombatState {
   readonly risen: readonly number[]
   /** この戦闘で、レベルを下げられた者（REQ-197） */
   readonly drained: readonly number[]
+  /** キャンプを襲われて乱れる前の、パーティの並び。戦闘を抜けると戻す（REQ-279） */
+  readonly formation?: readonly number[]
   /** 奇襲したか。最初のラウンドが終わると false になる */
   readonly surprised: boolean
   /** 倒した敵の経験値の合計。抜けたときに分ける（REQ-89, 170） */

@@ -172,8 +172,14 @@ module core {
   }
   action placeMarker: bool = all {                                         // [REQ-136][REQ-137]
     ready, mode == Camp, markers + warps < MAX_WARPS,
-    mode' = mode, phase' = phase, elapsed' = 0, status' = status, roster' = roster, enemies' = enemies, friendly' = friendly,
+    mode' = mode, phase' = MonsterPhase, elapsed' = 1, status' = status, roster' = roster, enemies' = enemies, friendly' = friendly,
     keepCombat, markers' = markers + 1, warps' = warps, note("PlaceMarker", false, roster), realDead' = realDead,
+  }
+  // 呪文か品を使う。turn が進み、モンスターの番になる。効果は扱わない [REQ-277]
+  action useInCamp: bool = all {
+    ready, mode == Camp, able,
+    mode' = mode, phase' = MonsterPhase, elapsed' = 1, status' = status, roster' = roster, enemies' = enemies, friendly' = friendly,
+    keepCombat, keepWarps, note("UseInCamp", false, roster), realDead' = deadIn(roster),
   }
   // 登録。枠が一杯なら目印を1つ消す [REQ-139][REQ-161]
   action registerWarp: bool = all {
@@ -204,7 +210,7 @@ module core {
         asleep: enemies.get(m).asleep or slept.contains(m) })
     val goal = participants.contains(BOSS) and killed.contains(BOSS)
     all {
-      ready, mode == Combat, elapsed' = 1, realDead' = realDead,
+      ready or phase == AmbushPhase, mode == Combat, elapsed' = 1, realDead' = realDead,
       if (allDown(r)) all {
         wipe(r, deadAtStart, goal), note("PartyWipe", true, r),
       } else if (participants.forall(m => not(es.get(m).alive))) all {
@@ -269,7 +275,7 @@ module core {
       if (participants.contains(m)) { ...enemies.get(m), asleep: enemies.get(m).asleep and not(stirs.contains(m)) }
       else if (dazed.contains(m) and not(enemies.get(m).asleep)) enemies.get(m)
       else acts(enemies.get(m), m == UNDEAD and friendly, m == UNDEAD and turned, closer.contains(m), stirs.contains(m)))
-    val attacks = mode == Exploration and MONSTERS.contains(attacker)
+    val attacks = mode != Combat and MONSTERS.contains(attacker)
     all {
       phase == MonsterPhase,
       attacks implies (enemies.get(attacker).alive and enemies.get(attacker).mode == Hostile
@@ -277,7 +283,8 @@ module core {
         and not(attacker == UNDEAD and turned)),
       elapsed' = 0, status' = status, roster' = r, keepWarps, note("MonsterTurn", false, roster),
       // 加われる敵がいなければ、そのまま入力待ちに戻る
-      if (attacks) all { begin(attacker, es), phase' = if (besieging(es, Set(attacker), turned) != Set()) JoinPhase else Input }
+      // キャンプ中なら、味方の行動できないラウンドが続く。並びは扱わない [REQ-278]
+      if (attacks) all { begin(attacker, es), phase' = if (mode == Camp) AmbushPhase else if (besieging(es, Set(attacker), turned) != Set()) JoinPhase else Input }
       else all { mode' = mode, enemies' = es, friendly' = friendly, keepCombat, realDead' = realDead,
         phase' = if (mode == Combat and besieging(es, participants, turned) != Set()) JoinPhase else Input },
     }
@@ -314,7 +321,7 @@ module core {
       nondet ranges = MONSTERS.setOfMaps(RANGES).oneOf()
       any {
         explore(ranges, harmed, harm), contact(m), ranged(m, sleeps), camp, leaveCamp,
-        placeMarker, registerWarp, walkHome, rest,
+        placeMarker, useInCamp, registerWarp, walkHome, rest,
       }
     },
   }
@@ -345,7 +352,13 @@ module core {
     { nondet m = MONSTERS.oneOf()
       any { joinCombat(m), endJoin } },
   }
-  action step = any { townStep, fieldStep, combatStep, turnStep, joinStep }
+  action ambushStep = all {                                                // [REQ-278]
+    phase == AmbushPhase,
+    { nondet harm = HARMS.oneOf()
+      nondet harmed = MEMBERS.powerset().oneOf()
+      resolveRound(Set(), Set(), harmed, harm, false) },
+  }
+  action step = any { townStep, fieldStep, combatStep, turnStep, joinStep, ambushStep }
 
   // --- 不変条件 -------------------------------------------------------------
   val inField: bool = mode == Exploration or mode == Camp
@@ -361,7 +374,8 @@ module core {
     prevParticipants.forall(m => enemies.get(m).range != Adjacent)
   invariant inv19 = and {                                                  // [INV-19]
     wasRound implies elapsed == 1,
-    lastAction == "MonsterTurn" or lastAction == "JoinCombat" or mode == Camp implies elapsed == 0,
+    lastAction == "MonsterTurn" or lastAction == "JoinCombat" implies elapsed == 0,
+    (mode == Camp and ready) implies elapsed == 0,
   }
   invariant inv20 = lastAction == "PartyWipe" implies MEMBERS.forall(c => and {   // [REQ-108][REQ-109][REQ-110]
     roster.get(c).gold == prevRoster.get(c).gold / 2,
@@ -399,6 +413,7 @@ module core {
   }
 
   // --- 到達してほしい状態 ---------------------------------------------------
+  observation reachRaid = phase == AmbushPhase                             // [REQ-278]
   observation reachTwoFighting = livingEnemies.size() == 2
   observation reachWaits = lastAction == "EndJoin" and waiting != Set()
   observation reachFriendlyReturns = lastAction == "Flee" and prevWasFriendly and friendly

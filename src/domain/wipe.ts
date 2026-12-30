@@ -1,6 +1,6 @@
 import type { Game } from './game.ts'
 import { regenerationOf } from './afflictions.ts'
-import { uncoatAll } from './engagement.ts'
+import { regroup, uncoatAll } from './engagement.ts'
 import { returnToTown } from './homecoming.ts'
 import { isDead, isWiped } from './party.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
@@ -44,6 +44,6 @@ export function wipeOut(game: Game, deadBefore: readonly number[], context: Cont
   })
   // 毒は、街に戻るときに治る
   const robbed: Game = { ...game, roster }
-  const home = returnToTown(game.combat ? uncoatAll(robbed) : robbed, context)
+  const home = returnToTown(game.combat ? uncoatAll(regroup(robbed)) : robbed, context)
   return accept(home.game, [{ type: 'PartyWiped' }, ...home.events])
 }

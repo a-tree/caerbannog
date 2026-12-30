@@ -49,8 +49,8 @@ describe('生き返る', () => {
       expect(asked).toEqual([['RevivalSucceeds', 0.41]])
       expect(find(after, 2)).toEqual({ ...find(before, 2), status: 'Ok', hp, attributes: attributes(9) })
       expect(find(after, 1).mp.Priest).toEqual(full().map((left, i) => (i === index ? left - 1 : left)))
-      // 寺院と違い、年は取らない。キャンプなので turn も進まない
-      expect(after.turn).toBe(before.turn)
+      // 寺院と違い、年は取らない
+      expect(after.turn).toBe(before.turn + 1)
     },
   )
   // 原典では、毒は HP がなくなったときに消え、沈黙は戦闘の間だけ。残すと、DI の HP 1 では次のターンに必ず死ぬ

@@ -3,7 +3,7 @@ import type { Boon } from '../../src/domain/boons.ts'
 import type { Command, GameEvent } from '../../src/domain/turn.ts'
 import type { Attributes, Character } from '../../src/generated/save-data.ts'
 import { addMember, gameIn, queuedDice, tables } from './games.ts'
-import { accepted, expectRejected, find } from './operate.ts'
+import { accepted, expectRejected, find, resumed } from './operate.ts'
 
 // REQ-231: IHALON の恩恵（Issue #112）
 
@@ -41,7 +41,7 @@ const YOUTH: Boon = { type: 'Youth' }
 const unbind = (item: number): Boon => ({ type: 'Unbind', item })
 
 describe('能力値を上げる', () => {
-  test('18 未満のものから無作為に1つが 1 増える。MP は減り、呪文は忘れず、turn は進まない', () => {
+  test('18 未満のものから無作為に1つが 1 増える。MP は減り、呪文は忘れない', () => {
     const before = camp({ attributes: attributes({ iq: 17, luck: 5 }) })
     const { dice, asked } = queuedDice({ AttributeBlessed: [1] })
     const after = accepted(before, cast(ATTRIBUTE), dice, {}, [
@@ -52,7 +52,7 @@ describe('能力値を上げる', () => {
     expect(find(after, 2)).toEqual({ ...find(before, 2), attributes: attributes({ iq: 17, luck: 6 }) })
     expect(find(after, 1).mp.Priest).toEqual(SPENT)
     expect(find(after, 1).knownSpells).toEqual(['ihalon'])
-    expect(after.turn).toBe(before.turn)
+    expect(after.turn).toBe(before.turn + 1)
   })
   test('自分にかけても、MP は減ったまま', () => {
     const before = camp({}, { attributes: attributes({ iq: 17 }) })
@@ -101,7 +101,7 @@ describe('呪われた装備を外す', () => {
       ...find(before, 2),
       inventory: [entry(901, cursed.id, false, true), entry(902, plain.id, true, false)],
     })
-    const again = accepted(after, { type: 'EquipItem', character: 2, item: 901 }, undefined, {}, [
+    const again = accepted(resumed(after), { type: 'EquipItem', character: 2, item: 901 }, undefined, {}, [
       { type: 'CursedItemEquipped', character: 2, item: 901 },
     ])
     expectRejected(again, { type: 'UnequipItem', character: 2, item: 901 }, 'Stuck')
@@ -129,10 +129,12 @@ describe('呪われた装備を外す', () => {
       accepted(game, { type: 'EquipItem', character: 2, item: 901 }, undefined, {}, [
         { type: 'CursedItemEquipped', character: 2, item: 901 },
       ])
-    const freed = accepted(curse(before), cast(unbind(901)), undefined, {}, [
-      told,
-      { type: 'Unbound', character: 2, item: 901 },
-    ])
+    const freed = resumed(
+      accepted(curse(before), cast(unbind(901)), undefined, {}, [
+        told,
+        { type: 'Unbound', character: 2, item: 901 },
+      ]),
+    )
     expect(find(freed, 2).inventory).toEqual([entry(901, armor, false, false)])
     // 元の者が装備し直せば、また呪われる
     expectRejected(curse(freed), { type: 'UnequipItem', character: 2, item: 901 }, 'Stuck')

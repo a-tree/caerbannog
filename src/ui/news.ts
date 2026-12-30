@@ -120,6 +120,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   GrewYounger: false,
   Unbound: false,
   SpellLasts: true,
+  MarkerPlaced: true,
   EffectEnded: true,
   FloorMapped: false,
   Relocated: false,
@@ -392,7 +393,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'CombatStarted':
       return event.surprised ? 'モンスターの不意を突いた！' : 'モンスターとの戦闘になった！'
     case 'Ambushed':
-      return '不意を突かれた！'
+      if (!event.inCamp) return '不意を突かれた！'
+      return `キャンプを襲われ、不意を突かれた！${event.inCamp.isScattered ? ' 隊列が乱れた！' : ''}`
     case 'MemberAttacked': {
       const attack = `${nameOf(event.character)}は${foeName(event.foe, game, tables)}を攻撃した`
       if (event.hits === 0) return `${attack}が、当たらなかった`
@@ -524,6 +526,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return '呪文は声にならなかった'
     case 'SpellFailed':
       return '何も起きなかった'
+    case 'MarkerPlaced':
+      return '目印を置いた'
     case 'SpellLasts':
       return '呪文の力がパーティを包んだ'
     case 'EffectEnded':

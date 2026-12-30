@@ -328,8 +328,12 @@ export function leaveCombat(game: Game): Accepted {
     const mode = isAsleep ? ('IdleAsleep' as const) : ('IdleWandering' as const)
     return { ...calm(party), mode, friendly, lostSightTurns: 0 }
   })
-  return shareXp({ ...uncoatAll(left), mode: 'Exploration', combat: null }, combat.xp)
+  return shareXp({ ...uncoatAll(regroup(left)), mode: 'Exploration', combat: null }, combat.xp)
 }
+
+/** キャンプを襲われて乱れた並びを、元に戻す（REQ-279） */
+export const regroup = (game: Game): Game =>
+  game.combat?.formation ? { ...game, party: { ...game.party, members: game.combat.formation } } : game
 
 /** 装備中の武器に塗った毒を、全員から落とす。1回の戦闘で落ちる（REQ-270） */
 export const uncoatAll = (game: Game): Game => ({

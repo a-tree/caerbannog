@@ -14,7 +14,7 @@ type Tagged<T extends string = string> = { tag: T; value: unknown }
 type Cells = Map<string, number>
 export interface ModelGame {
   mode: Tagged<Game['mode']>
-  phase: Tagged<'Input' | 'MonsterPhase' | 'JoinPhase' | 'WarpChoice'>
+  phase: Tagged<'Input' | 'MonsterPhase' | 'JoinPhase' | 'AmbushPhase' | 'WarpChoice'>
   turn: number
   position: Position
   dungeon: {
@@ -46,6 +46,8 @@ export interface ModelGame {
     hiddenCharacters: number[]
     round: number
     deadAtStart: number[]
+    /** キャンプを襲われて乱れる前の並び。襲われていなければ空 */
+    formation: number[]
   }
 }
 interface ModelCharacter {
@@ -106,6 +108,9 @@ export interface ModelState {
   }
 }
 
+/** 効果の並び順は意味を持たない。モデルでは集合 */
+export const bySpell = (a: { spell: string }, b: { spell: string }) => a.spell.localeCompare(b.spell)
+
 /** ITF の値を、普通の値に直す。集合は並べ替えた配列、数と文字列のほかを鍵にする Map は JSON を鍵にする */
 function decode(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(decode)
@@ -152,7 +157,7 @@ function picksOf(picks: Record<string, Tagged>): ModelState['picks'] {
   const pick = <T>(name: string, otherwise: T): T =>
     picks[name]?.tag === 'Some' ? (picks[name].value as T) : otherwise
   return {
-    wanders: new Map([1, 2, 3, 4, 5].map((id) => [id, pick(`wander${id}`, [0, 0] as [number, number])])),
+    wanders: new Map([1, 2, 3, 4].map((id) => [id, pick(`wander${id}`, [0, 0] as [number, number])])),
     sights: pick('sights', []),
     wakes: pick('wakes', []),
     wakers: pick('wakers', []),
@@ -370,7 +375,8 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             warp: `w${(phase.value as { warp: number }).warp}`,
             monstersNext: (phase.value as { monstersNext: boolean }).monstersNext,
           }
-        : { kind: phase?.tag ?? 'Input' },
+        : // 襲われたラウンドを待つ段階は、実装にない（REQ-278）
+          { kind: phase?.tag === 'AmbushPhase' ? 'Input' : (phase?.tag ?? 'Input') },
     combat:
       mode === 'Combat' && combat
         ? {
@@ -397,6 +403,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
             bossWishes: 0,
             immuneUntil: null,
             surprised: false,
+            ...(combat.formation.length > 0 && { formation: combat.formation }),
             line: combat.participants.flatMap((id) =>
               Array.from({ length: model.monsters.get(id)?.hp ?? 0 }, (_, group) => ({
                 monsterParty: 100 + id,
@@ -417,17 +424,19 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
     party: {
       members: model.party,
       position: inDungeon ? model.position : null,
-      activeEffects: model.activeEffects.flatMap((e) =>
-        e.duration.tag === 'CombatOnly'
-          ? []
-          : [
-              {
-                spell: SPELLS[e.spell.tag] ?? '',
-                duration: e.duration.tag,
-                remainingTurns: e.duration.tag === 'WholeExpedition' ? null : e.remainingTurns,
-              },
-            ],
-      ),
+      activeEffects: model.activeEffects
+        .flatMap((e) =>
+          e.duration.tag === 'CombatOnly'
+            ? []
+            : [
+                {
+                  spell: SPELLS[e.spell.tag] ?? '',
+                  duration: e.duration.tag,
+                  remainingTurns: e.duration.tag === 'WholeExpedition' ? null : e.remainingTurns,
+                },
+              ],
+        )
+        .toSorted(bySpell),
     },
     shopStock: ['marker', 'ammo'].map((definitionId) => ({ definitionId, quantity: null })),
     scenario:

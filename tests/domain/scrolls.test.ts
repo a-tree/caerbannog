@@ -27,7 +27,7 @@ describe('キャンプで使う', () => {
     })
   test.each([
     ['litofeit-scroll', 'litofeit', 'WholeExpedition', null],
-    ['basopic-scroll', 'basopic', 'LongTurns', rules.duration.longTurns],
+    ['basopic-scroll', 'basopic', 'LongTurns', rules.duration.longTurns - 1],
   ] as const)('%s は、%s の効果が続く', (scroll, spell, duration, remainingTurns) => {
     const events = [used(scroll), broke(scroll), { type: 'SpellLasts' as const, spell }]
     const after = accepted(camp(holding(scroll)), USE, breaking(), {}, events)

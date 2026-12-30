@@ -28,7 +28,7 @@ import {
 } from '../domain/games.ts'
 import { ableMembers, membersInOrder } from '../../src/domain/party.ts'
 import { STEPS, type Direction } from '../../src/domain/cells.ts'
-import { readTraces, toGame, withWalls, type ModelState } from './model.ts'
+import { bySpell, readTraces, toGame, withWalls, type ModelState } from './model.ts'
 
 // モデルの1ステップごとに、直前の状態を実装に移して同じ操作をし、結果を比べる。
 // ステップごとに移すので、まだ作っていない操作がトレースの途中にあっても、残りを確かめられる
@@ -149,8 +149,9 @@ const ACTIONS: Record<string, Run> = {
   // トレースには誰を選んだかが残らないので、治療できない者を選ぶ
   rejectHealAtTemple: ({ game }) => {
     const [target] = [...game.roster].find(([, c]) => ['Ok', 'Asleep', 'Lost'].includes(c.status.tag)) ?? []
-    const [payer] = game.party
-    if (target === undefined || payer === undefined) throw new Error('治療できない者か、払う者がいない')
+    if (target === undefined) throw new Error('治療できない者がいない')
+    // 払う者より先に、治療できるかを見る
+    const [payer = 0] = game.party
     return run(toGame(game), { type: 'HealAtTemple', target, payer })
   },
   // 生成の中身は tests/domain/scenario.test.ts で確かめる。形状はモデルのものを使う
@@ -316,7 +317,6 @@ const ACTIONS: Record<string, Run> = {
     castKnowing('loktofeit', game, after, (character) => ({
       ...{ type: 'CastInCamp', character, spell: 'loktofeit' },
     })),
-  // モデルの WrongClass は、実装では、その呪文を覚えていないことにあたる
   rejectCastLoktofeit: ({ game }, { picks: { c } }) => {
     if (c === undefined) throw new Error('唱える者が分からない')
     const before = toGame(game)
@@ -326,8 +326,7 @@ const ACTIONS: Record<string, Run> = {
       roster: before.roster.map((m) => ({ ...m, knownSpells: isPriest ? ['loktofeit'] : [] })),
     }
     const { result } = run(start, { type: 'CastInCamp', character: c, spell: 'loktofeit' }, firstLevel)
-    const isUnknown = result.type === 'Rejected' && result.reason === 'SpellUnknown'
-    return { result: isUnknown ? { type: 'Rejected', reason: 'WrongClass' as const } : result, game: before }
+    return { result: asModelReason(result), game: before }
   },
   castMalorInCombat: ({ game }, after) => castInRound('malor', game, after),
   castLoktofeitInCombat: ({ game }, after) => castInRound('loktofeit', game, after),
@@ -398,6 +397,75 @@ const ACTIONS: Record<string, Run> = {
     ),
   newGame: (before) => withSession(before, (session) => session.newGame({ confirmed: true })),
   rejectNewGame: (before) => withSession(before, (session) => session.newGame({ confirmed: false })),
+}
+
+/** モデルの WrongClass は、実装では、その呪文を覚えていないことにあたる。MP が足りない理由は、名前が違う */
+function asModelReason(result: Step['result']) {
+  if (result.type !== 'Rejected') return result
+  const reasons: Partial<Record<string, string>> = { SpellUnknown: 'WrongClass', NoPoints: 'NoMp' }
+  return { ...result, reason: (reasons[result.reason] ?? result.reason) as typeof result.reason }
+}
+
+/** モデルの宿は1部屋だけで、お金 1 で HP と MP が上限になる */
+const modelInn: Tables = {
+  ...tables,
+  townServices: {
+    ...tables.townServices,
+    rooms: tables.townServices.rooms.map((row) => ({ ...row, cost: 1, hp: 99, ageWeeks: 0 })),
+  },
+}
+/** 出てくることの少ない操作。トレースに出てきたときだけ比べる。出てこなくても、tests/domain などで確かめてある */
+const RARE: Record<string, Run> = {
+  // MP の上限は、モデルでは決まった数、実装では能力値から決まるので、比べない
+  restAtInn: ({ game }, after) => {
+    const [character] = only([...after.game.roster].filter(([id, c]) => c.gold !== game.roster.get(id)?.gold))
+    const command: Command = { type: 'RestAtInn', character, room: 'stables', weeks: 1 }
+    const step = run(toGame(game), command, { ...context, tables: modelInn })
+    const expected = toGame(after.game).roster
+    const roster = step.game.roster.map((c) => {
+      const { mp, maxMp } = only(expected.filter(({ id }) => id === c.id))
+      return c.id === character ? { ...c, mp, maxMp } : c
+    })
+    return { ...step, game: { ...step.game, roster } }
+  },
+  rejectUseStairs: ({ game }, after) => {
+    const { x } = game.position
+    // 条件を満たさずに拒否されるのは、下り階段だけ。ほかは、その階段の上にいない
+    const isDown = reasonOf(after) === 'ConditionUnmet' || x === 0
+    return run(toGame(game), { type: 'UseStairs', direction: isDown ? 'Down' : 'Up' })
+  },
+  rejectCastSpell: ({ game }, { picks: { c } }) => {
+    if (c === undefined) throw new Error('唱える者が分からない')
+    const before = toGame(game)
+    const isMage = game.roster.get(c)?.class.tag === 'Mage'
+    const start = {
+      ...before,
+      roster: before.roster.map((m) => ({ ...m, knownSpells: isMage ? ['katino'] : [] })),
+    }
+    const command: Command = { type: 'CastInField', character: c, spell: 'katino', direction: 'Up' }
+    const { result } = run(start, command, firstLevel)
+    return { result: asModelReason(result), game: before }
+  },
+  cancelEffect: ({ game }, after) => {
+    const [before, left] = [toGame(game), toGame(after.game).party.activeEffects]
+    const { spell } = only(
+      before.party.activeEffects.filter((effect) => !left.some((e) => e.spell === effect.spell)),
+    )
+    return run(before, { type: 'CancelEffect', spell })
+  },
+  removeMarker: ({ game }, after) => {
+    const [before, left] = [toGame(game), toGame(after.game).dungeon?.markers ?? []]
+    const position = only((before.dungeon?.markers ?? []).filter((a) => !left.some((b) => isAt(a, b))))
+    return run(before, { type: 'RemoveWarp', target: { kind: 'Marker', position } })
+  },
+  removeWarp: ({ game }, after) => {
+    const before = toGame(game)
+    const registeredIn = (g: Game) =>
+      (g.scenario?.warpDestinations ?? []).filter(({ registered }) => registered).map(({ id }) => id)
+    const left = registeredIn(toGame(after.game))
+    const id = only(registeredIn(before).filter((warp) => !left.includes(warp)))
+    return run(before, { type: 'RemoveWarp', target: { kind: 'Warp', id } })
+  },
 }
 
 /** モデルは呪文のレベルを区別しないので、どの呪文もレベル1の MP で唱える。短ターンは、spec.qnt の SHORT_TURNS に合わせる */
@@ -605,6 +673,37 @@ function hasFoeBeyondWall({ game }: ModelState, { picks: { dest } }: ModelState)
   )
 }
 
+/**
+ * 街と移動画面の操作が、比べられないか。tests/domain で確かめる
+ * - 宿屋は、HP が上限の者なら、実装ではお金がかからない（REQ-15）
+ * - モデルは、8方向の線の上にいない相手や、ほかの組の向こうの相手も狙える。実装では、手前の組に当たる
+ * - 射撃が当たって相手が残る場合、モデルでは経験値が入らず、実装では倒した分が入る
+ */
+const PLAIN_ACTIONS: Record<string, (before: ModelState, after: ModelState) => boolean> = {
+  restAtInn: ({ game }, after) => {
+    const guest = [...after.game.roster].find(([id, c]) => c.gold !== game.roster.get(id)?.gold)
+    return guest !== undefined && guest[1].hp === game.roster.get(guest[0])?.hp
+  },
+  rangedAttack: ({ game }, after) =>
+    isOffLine(game, after.picks.target) || (after.picks.hit && hpOf(after.game, after.picks.target) > 0),
+  castSpellInField: ({ game }, { picks: { target } }) => isOffLine(game, target),
+}
+function isOffLine({ position, monsters }: ModelState['game'], id: number): boolean {
+  const to = monsters.get(id)?.position
+  if (!to) return true
+  const [dx, dy] = [to.x - position.x, to.y - position.y]
+  const gap = Math.max(Math.abs(dx), Math.abs(dy))
+  if (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy)) return true
+  return [...monsters].some(
+    ([other, { position: p, hp }]) =>
+      other !== id &&
+      hp > 0 &&
+      Array.from({ length: gap - 1 }, (_, i) => i + 1).some((n) =>
+        isAt(p, { ...position, x: position.x + Math.sign(dx) * n, y: position.y + Math.sign(dy) * n }),
+      ),
+  )
+}
+
 /** 戦闘の操作と、比べられない場合。ほかの操作とは、比べ方が違う */
 const COMBAT_ACTIONS: Record<string, (before: ModelState, after: ModelState) => boolean> = {
   moveIntoMonster: () => false,
@@ -760,7 +859,8 @@ function forgetUnmodeled(game: Game): Game {
   }))
   const phase: Game['phase'] = game.phase.kind === 'MonsterPhase' ? { kind: 'MonsterPhase' } : game.phase
   const roster = game.roster.map((c) => ({ ...c, honored: false }))
-  return { ...game, phase, roster, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
+  const party = { ...game.party, activeEffects: game.party.activeEffects.toSorted(bySpell) }
+  return { ...game, phase, party, roster, dungeon: game.dungeon && { ...game.dungeon, floors: floors ?? [] } }
 }
 
 /** モデルは品の番号と枠を持たず、数だけを数える */
@@ -804,7 +904,10 @@ const steps = readTraces().flatMap(({ file, states }) =>
 )
 
 test('トレースの全ての操作が、実装済みか、作る Issue が決まっている', () => {
-  const known = new Set([...Object.keys(ACTIONS), ...Object.values(PLANNED).flat()])
+  const known = new Set([
+    ...[...Object.keys(ACTIONS), ...Object.keys(RARE)],
+    ...[...Object.values(PLANNED).flat(), ...MERGED],
+  ])
   expect(steps.map(({ after }) => after.action).filter((action) => !known.has(action))).toEqual([])
   expect(
     Object.values(PLANNED)
@@ -813,15 +916,20 @@ test('トレースの全ての操作が、実装済みか、作る Issue が決�
   ).toEqual([])
 })
 
+/**
+ * モデルでは独立した段階だが、実装では monsterTurn の続きとして一度に行う操作（REQ-278）。
+ * 続く monsterTurn とともに比べず、tests/domain/campRaid.test.ts で確かめる
+ */
+const MERGED = ['ambushRound']
+
 /** モデルにあるが、トレースに出てこない操作。tests/domain などの、ふつうのテストで確かめる */
 const UNTRACED = [
   ...['rejectBuyItem', 'rejectRestAtInn', 'rejectEnterDungeon'],
-  ...['healAtTemple', 'restAtInn', 'rejectPassFriendly', 'rejectUseStairs', 'rejectWithoutAble'],
+  ...['healAtTemple', 'rejectPassFriendly', 'rejectWithoutAble'],
   ...['registerWarpOverMarker', 'registerWarpOverWarp', 'declineWarp'],
-  ...['roundWithoutCommand', 'rejectTactic', 'cancelEffect'],
+  ...['roundWithoutCommand', 'rejectTactic'],
   'rejectRangedAttack',
-  'rejectCastSpell',
-  ...['rejectPlaceMarker', 'removeMarker', 'removeWarp', 'rejectRemoveWarp'],
+  ...['rejectPlaceMarker', 'rejectRemoveWarp'],
   ...['castMalorInCamp', 'rejectCastMalor'],
   // モデルではキャンプで、実装では戦闘中だけ唱える
   ...['castAbriel', 'rejectCastAbriel'],
@@ -834,7 +942,10 @@ const isHelper = (action: string) =>
 test('モデルの全ての操作が、比べているか、作る Issue か、トレースに出ないことが分かっている', () => {
   const source = readFileSync('docs/models/quint/spec.qnt', 'utf8')
   const all = [...source.matchAll(/^ {2}action (\w+)/gm)].flatMap(([, name]) => name ?? [])
-  const known = new Set([...Object.keys(ACTIONS), ...Object.values(PLANNED).flat(), ...UNTRACED])
+  const known = new Set([
+    ...[...Object.keys(ACTIONS), ...Object.values(PLANNED).flat()],
+    ...[...Object.keys(RARE), ...UNTRACED, ...MERGED],
+  ])
   expect(all.length).toBeGreaterThan(50)
   expect(all.filter((action) => !isHelper(action) && !known.has(action))).toEqual([])
   const traced = new Set(steps.map(({ after }) => after.action))
@@ -850,7 +961,9 @@ test('モデルが通る全ての状態を、不変条件の検査が正しい�
 
 describe('モデルと同じ結果になる', () => {
   const covered = steps.flatMap((step) => {
-    const act = ACTIONS[step.after.action]
+    const act = ACTIONS[step.after.action] ?? RARE[step.after.action]
+    if (PLAIN_ACTIONS[step.after.action]?.(step.before, step.after)) return []
+    if (step.after.game.phase.tag === 'AmbushPhase') return []
     if (step.after.action === 'monsterTurn' && isIncomparable(step.before, step.after)) return []
     if (COMBAT_ACTIONS[step.after.action]?.(step.before, step.after)) return []
     return act ? [{ ...step, act }] : []
@@ -883,7 +996,10 @@ describe('モデルと同じ結果になる', () => {
     })
   })
   test('monsterTurn を、十分な回数だけ比べている', () => {
-    expect(covered.filter(({ after }) => after.action === 'monsterTurn').length).toBeGreaterThanOrEqual(40)
+    const turns = covered.filter(({ after }) => after.action === 'monsterTurn')
+    expect(turns.length).toBeGreaterThanOrEqual(40)
+    // キャンプ中（REQ-277）
+    expect(turns.filter(({ before }) => before.game.mode.tag === 'Camp').length).toBeGreaterThanOrEqual(5)
   })
 
   test.each(covered)('$name', async ({ before, after, act }) => {
@@ -927,7 +1043,10 @@ describe('モデルと同じ結果になる', () => {
       if (isWon) expect(wealthOf(game)).toBeGreaterThan(wealthOf(old))
     } else if (['move', 'pickUpItem', 'passFriendly'].includes(after.action)) {
       const old = toGame(before.game)
-      const gained = (g: Game) => (hasNewEvent(before, after) ? ignoreGains(g, old) : g)
+      // モデルの罠は、toGame の地図にない。罠の傷を負った場合は、HP だけを比べない
+      const isHurt = before.game.party.some((id) => woundOf(before.game, after, id) > 0)
+      const unhurt = (g: Game) => (isHurt ? { ...g, roster: g.roster.map((c) => ({ ...c, hp: 0 })) } : g)
+      const gained = (g: Game) => unhurt(hasNewEvent(before, after) ? ignoreGains(g, old) : g)
       const comparable = (g: Game) => forgetItemIds(countItems(gained(forgetUnmodeled(g))))
       expect(comparable(game)).toEqual(comparable(toGame(after.game)))
     } else if (['buyItem', 'placeMarker'].includes(after.action)) {

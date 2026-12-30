@@ -246,7 +246,7 @@ module spec {
 
   pure val NO_COMBAT: CombatState = {
     participants: Set(), wasFriendly: Set(), summoned: 0, hiddenCharacters: Set(),
-    round: 0, deadAtStart: Set()
+    round: 0, deadAtStart: Set(), formation: []
   }
   pure def newScenario(id: int): Scenario = {
     id: id, status: Active, heldKeyItems: Set(), usedKeyItems: Set(),
@@ -275,6 +275,7 @@ module spec {
     pure val gone = g.combat.participants.exclude(living(g, g.combat.participants))
     pure val back = g.combat.wasFriendly.exclude(gone)
     { ...g, mode: Exploration, combat: NO_COMBAT,
+      party: if (g.combat.formation == []) g.party else g.combat.formation,                // [REQ-279]
       activeEffects: g.activeEffects.filter(e => e.duration != CombatOnly),
       monsters: g.monsters.keys().exclude(gone).mapBy(m => {
         pure val p = g.monsters.get(m)
@@ -446,7 +447,8 @@ module spec {
       c != g.position and monsterOn(g, c) == Set() and keepsRoom(g, m, c)
       and (isRepelled(g, m) implies dist(c, g.position) >= dist(p.position, g.position)))
     if (p.mode == Hostile) {
-      if (g.mode == Exploration and adjacent(p.position, g.position) and not(isRepelled(g, m)))
+      // キャンプ中でも襲う [REQ-278]
+      if (g.mode != Combat and adjacent(p.position, g.position) and not(isRepelled(g, m)))
         startCombat(g, m)                                       // 相手のマスへ入ろうとした [REQ-82]
       else {
         pure val closer = free.filter(c => dist(c, g.position) < dist(p.position, g.position))
@@ -500,14 +502,18 @@ module spec {
   pure def fitsIn(g: Game, m: int): bool =
     groupCount(g, g.combat.participants) + g.monsters.get(m).hp <= MAX_ENEMY_GROUPS
 
-  pure def runMonsterTurn(g: Game, ch: MonsterChoice, wakers: Set[int]): Game = {
+  /** キャンプ中に戦闘に入ったら、並びが乱れ、味方の行動できないラウンドが続く。swap は、並びが入れ替わるか [REQ-278] */
+  pure def runMonsterTurn(g: Game, ch: MonsterChoice, wakers: Set[int], swap: bool): Game = {
     pure val g1 = { ...g, roster: g.roster.keys().mapBy(c => {
       pure val r = g.roster.get(c)
       // turn が進むたびに、眠っている者は確率で目覚める。モンスターが動くより先 [REQ-172]
       if (wakers.contains(c) and r.status == Asleep) { ...r, status: Ok } else r
     }) }
     pure val g2 = MONSTER_ORDER.foldl(g1, (acc, m) => monsterActs(acc, m, ch))
-    { ...g2, phase: if (g2.mode == Combat and besieging(g2) != Set()) JoinPhase else Input }
+    if (g.mode == Camp and g2.mode == Combat)
+      { ...g2, phase: AmbushPhase, combat: { ...g2.combat, formation: g.party },
+        party: if (swap and g.party.length() == 2) [g.party[1], g.party[0]] else g.party }
+    else { ...g2, phase: if (g2.mode == Combat and besieging(g2) != Set()) JoinPhase else Input }
   }
 
   // ===========================================================================
@@ -831,6 +837,12 @@ module spec {
   // ===========================================================================
   // キャンプの操作
   // ===========================================================================
+  /** 呪文か品を使った後。turn が進み、毒と効果の期限も進んで、モンスターの番になる [REQ-277] */
+  pure def campTurn(g: Game, deadBefore: Set[int], lay: int): Outcome = {
+    pure val g1 = endTurn(g)
+    if (wiped(g1)) partyWipe(g1, deadBefore, lay) else outcome({ ...g1, phase: MonsterPhase }, Ongoing)
+  }
+
   // [REQ-169] turn は進まない
   action leaveCamp: bool = all { camping, done("LeaveCamp", { ...game, mode: Exploration }) }
 
@@ -840,11 +852,11 @@ module spec {
     else if (slotsUsed(g) >= MAX_WARPS) WarpSlotsFull
     else if (g.dungeon.markerPlacedAt.contains(g.position)) AlreadyPlaced
     else Pass
-  action placeMarker(c: int): bool = all {
+  action placeMarker(c: int, layout: int): bool = all {
     camping, placeReason(game, c) == Pass,
-    done("PlaceMarker", { ...updChar(game, c, ch => { ...ch, markers: ch.markers - 1 }),
+    commit("PlaceMarker", campTurn({ ...updChar(game, c, ch => { ...ch, markers: ch.markers - 1 }),
       dungeon: { ...game.dungeon,
-        markerPlacedAt: game.dungeon.markerPlacedAt.union(Set(game.position)) } }),
+        markerPlacedAt: game.dungeon.markerPlacedAt.union(Set(game.position)) } }, deadOf(game), layout)),
   }
   action rejectPlaceMarker(c: int): bool = all { camping, reject("PlaceMarker", placeReason(game, c)) }
 
@@ -862,7 +874,7 @@ module spec {
   action rejectRemoveWarp(w: int): bool = all {
     camping, not(game.scenario.registeredWarps.contains(w)), reject("RemoveWarp", NothingToRemove) }
 
-  // [REQ-97][REQ-140] キャンプの MALOR。turn は進まない（キャンプ中は時間が止まる）
+  // [REQ-97][REQ-140] キャンプの MALOR。移ってキャンプを出るので、turn は進まない
   pure def destinations(g: Game): Set[Cell] =
     g.dungeon.markerPlacedAt.union(
       g.scenario.registeredWarps.map(w => layoutOf(g.dungeon.layout).warpAt.get(w)))
@@ -901,14 +913,14 @@ module spec {
   action rejectCastLoktofeit(c: int): bool = all {
     camping, reject("CastLoktofeit", castReason(game, c, Priest)) }
 
-  // [REQ-93] キャンプでの補助と回復
-  action castBuffInCamp(c: int, spell: Spell): bool = all {
+  // [REQ-93][REQ-277] キャンプでの補助と回復
+  action castBuffInCamp(c: int, spell: Spell, layout: int): bool = all {
     camping, castReason(game, c, Mage) == Pass,
-    done("CastBuff", addEffect(payMp(game, c), spell)),
+    commit("CastBuff", campTurn(addEffect(payMp(game, c), spell), deadOf(game), layout)),
   }
-  action castHealInCamp(c: int, target: int): bool = all {
+  action castHealInCamp(c: int, target: int, layout: int): bool = all {
     camping, castReason(game, c, Priest) == Pass,
-    done("CastHeal", updChar(payMp(game, c), target, gainHp)),
+    commit("CastHeal", campTurn(updChar(payMp(game, c), target, gainHp), deadOf(game), layout)),
   }
   action cancelEffect(spell: Spell): bool = all {                          // [REQ-49]
     camping, hasEffect(game, spell),
@@ -921,8 +933,8 @@ module spec {
     else if (not(canAct(g.roster.get(c)))) CannotAct
     else if (g.roster.get(c).mp < 1) NoMp
     else Pass
-  action castAbriel(c: int): bool = all {
-    camping, abrielReason(game, c) == Pass, done("CastAbriel", payMp(game, c)) }
+  action castAbriel(c: int, layout: int): bool = all {
+    camping, abrielReason(game, c) == Pass, commit("CastAbriel", campTurn(payMp(game, c), deadOf(game), layout)) }
   action rejectCastAbriel(c: int): bool = all { camping, reject("CastAbriel", abrielReason(game, c)) }
 
   // ===========================================================================
@@ -1040,9 +1052,13 @@ module spec {
   // ===========================================================================
   // ターンの続き
   // ===========================================================================
-  action monstersAct(wander: int -> (int, int), sights: Set[int], wakes: Set[int], wakers: Set[int]): bool = all {
+  action monstersAct(wander: int -> (int, int), sights: Set[int], wakes: Set[int], wakers: Set[int], swap: bool): bool = all {
     game.phase == MonsterPhase,
-    done("MonsterTurn", runMonsterTurn(game, { wander: wander, sights: sights, wakes: wakes }, wakers)),
+    done("MonsterTurn", runMonsterTurn(game, { wander: wander, sights: sights, wakes: wakes }, wakers, swap)),
+  }
+  // [REQ-278] キャンプを襲われ、味方が行動できないラウンド。加われるほかの組は、この後に加わる
+  action ambushRound(victim: int, harm: Harm, layout: int): bool = all {
+    game.phase == AmbushPhase, commit("AmbushRound", judge(enemyActs(game, victim, harm), layout)),
   }
   action joinCombat(m: int): bool = all {                                  // [REQ-85]
     game.phase == JoinPhase, besieging(game).contains(m), fitsIn(game, m),
@@ -1249,14 +1265,14 @@ module spec {
       nondet w = Set(1, 2).oneOf()
       nondet spell = Set(Sopic, Masopic).oneOf()
       any {
-        leaveCamp, placeMarker(c), removeWarp(w),
+        leaveCamp, placeMarker(c, layout), removeWarp(w),
         { nondet cell = game.dungeon.markerPlacedAt.oneOf()
           removeMarker(cell) },
         { nondet destination = destinations(game).oneOf()
           castMalorInCamp(c, destination, target, trapHarm, layout) },
         castLoktofeitInCamp(c, layout),
-        castBuffInCamp(c, spell), castHealInCamp(c, target), cancelEffect(spell),
-        castAbriel(c), castAbriel(c), castAbriel(c),
+        castBuffInCamp(c, spell, layout), castHealInCamp(c, target, layout), cancelEffect(spell),
+        castAbriel(c, layout), castAbriel(c, layout), castAbriel(c, layout),
       }
     },
   }
@@ -1292,10 +1308,19 @@ module spec {
   }
 
   action turnStep = any {
-    monsterTurn,
+    monsterTurn, ambushStep,
     { nondet m = besieging(game).filter(x => fitsIn(game, x)).oneOf()
       joinCombat(m) },
     reinforcementWaits,
+  }
+  action ambushStep = all {
+    game.phase == AmbushPhase,
+    {
+      nondet victim = CHARACTERS.filter(x => livingMembers.contains(x)).oneOf()
+      nondet harm = HARMS.oneOf()
+      nondet layout = LAYOUTS.oneOf()
+      ambushRound(victim, harm, layout)
+    },
   }
   // 段階の条件を nondet より先に書く。後に書くと、成り立たない段階で全ての選び方を試して終わらなくなる
   action monsterTurn = all {
@@ -1305,11 +1330,11 @@ module spec {
       nondet wander2 = DIRS.oneOf()
       nondet wander3 = DIRS.oneOf()
       nondet wander4 = DIRS.oneOf()
-      nondet wander5 = DIRS.oneOf()  // 使わない。消すと乱数の並びが変わるので、次にトレースを作り直すときに消す
       nondet sights = MONSTERS.powerset().oneOf()
       nondet wakes = MONSTERS.powerset().oneOf()
       nondet wakers = CHARACTERS.powerset().oneOf()
-      monstersAct(Map(1 -> wander1, 2 -> wander2, 3 -> wander3, 4 -> wander4, 5 -> wander5), sights, wakes, wakers)
+      nondet swap = Set(true, false).oneOf()
+      monstersAct(Map(1 -> wander1, 2 -> wander2, 3 -> wander3, 4 -> wander4), sights, wakes, wakers, swap)
     },
   }
 
@@ -1369,7 +1394,7 @@ module spec {
       game.phase == MonsterPhase,
       { nondet wander1 = DIRS.oneOf()
         nondet wander2 = DIRS.oneOf()
-        monstersAct(Map(1 -> wander1, 2 -> wander2, 3 -> wander1, 4 -> wander2), Set(), MONSTERS, Set()) },
+        monstersAct(Map(1 -> wander1, 2 -> wander2, 3 -> wander1, 4 -> wander2), Set(), MONSTERS, Set(), false) },
     },
   }
 
@@ -1439,6 +1464,10 @@ module spec {
         any {
           resolveRound(c, Strike, target, works, false, enemyFirst, victim, harm, layout),
           resolveRound(c, Strike, target, true, false, enemyFirst, victim, harm, layout),
+          // 1グループの組だけが、実装の KATINO と同じに眠る
+          all { game.monsters.get(target).hp == 1, {
+            nondet tactic = Set(CastKatino).oneOf()
+            resolveRound(c, tactic, target, works, false, enemyFirst, victim, harm, layout) } },
           { nondet dest = fleeCells(game).oneOf()
             flee(dest, victim, NoHarm, layout) },
           fleeFails(victim, harm, layout),
@@ -1456,14 +1485,18 @@ module spec {
       turnStep, warpStep,
       all { inTown, any {
         enterDungeon, enterDungeon, addToParty(c), removeFromParty(c), buyItem(c, flag), rejectAbandonScenario(flag),
-        rejectStartScenario, rejectHealAtTemple(c, c) } },
+        rejectStartScenario, rejectHealAtTemple(c, c), rejectAddToParty(c) } },
       all { exploring, any {
         enterCamp, rejectEnterCamp,
         { nondet m = hereOf(game).filter(m => adjacent(game.position, game.monsters.get(m).position)).oneOf()
           moveIntoMonster(m) },
         rest(layout),
       } },
-      all { camping, members.contains(c), any { leaveCamp, castLoktofeitInCamp(c, layout), rejectCastLoktofeit(c) } },
+      all { camping, members.contains(c), any {
+        leaveCamp, castLoktofeitInCamp(c, layout), rejectCastLoktofeit(c), placeMarker(c, layout),
+        castHealInCamp(c, c, layout),
+        { nondet spell = Set(Sopic, Masopic).oneOf()
+          castBuffInCamp(c, spell, layout) } } },
       all { fighting, members.contains(c), {
         nondet dest = monsterFree(game).filter(x => x.depth == game.position.depth).oneOf()
         any { castMalorInCombat(c, dest, c, NoHarm, layout), castLoktofeitInCombat(c, layout) }
@@ -1492,7 +1525,7 @@ module spec {
   val common: Set[int] = game.monsters.keys().intersect(prev.monsters.keys())
   /** 直前の操作がラウンドの解決だった */
   val roundDone: bool = and {
-    continues, prev.mode == Combat, prev.phase == Input,
+    continues, prev.mode == Combat, Set(Input, AmbushPhase).contains(prev.phase),
     lastResult == Accepted or lastAction == "FleeFails",
   }
   pure def isHostile(g: Game, m: int): bool = g.monsters.get(m).mode == Hostile
@@ -1553,12 +1586,15 @@ module spec {
     game.turn == prev.turn + 1,
     game.mode == Combat implies game.combat.round == prev.combat.round + 1,
   }
-  // [REQ-05][REQ-48] turn は1ずつ進み、進んだら街に戻らない限りモンスターの番になる。キャンプ中は進まない
+  // [REQ-05][REQ-48][REQ-277] turn は1ずつ進み、進んだら街に戻らない限りモンスターの番になる。
+  // キャンプで進むのは、呪文か品を使ったときだけ。移る呪文では進まない
+  pure val CAMP_TURNS = Set("PlaceMarker", "CastBuff", "CastHeal", "CastAbriel")
   invariant req05 = continues implies and {
     game.turn == prev.turn or game.turn == prev.turn + 1,
     (game.turn != prev.turn and game.mode != Town) implies game.phase != Input,
-    prev.phase != Input implies game.turn == prev.turn,
-    Set(Town, Camp).contains(prev.mode) implies game.turn == prev.turn,
+    (prev.phase != Input and lastAction != "AmbushRound") implies game.turn == prev.turn,
+    prev.mode == Town implies game.turn == prev.turn,
+    prev.mode == Camp implies game.turn == prev.turn + (if (CAMP_TURNS.contains(lastAction) and not(rejected)) 1 else 0),
   }
   // [INV-20] 全滅の処理の前後
   invariant inv20 = hist.end == Wiped implies and {
@@ -1658,8 +1694,31 @@ module spec {
   // [REQ-125] 今いる階の外に、追跡しているモンスターはいない
   invariant req125 = game.mode != Town implies
     game.monsters.keys().exclude(hereOf(game)).forall(m => not(isHostile(game, m)))
-  // [REQ-126] キャンプ中に、起きている Hostile から見られていない
-  invariant req126 = game.mode == Camp implies campReason(game) == Pass
+  // [REQ-126] 起きている Hostile から見られていたら、キャンプに入れない。入った後に見つかることはある
+  invariant req126 = (lastAction == "EnterCamp" and not(rejected)) implies campReason(prev) == Pass
+  // [REQ-278] 味方が行動できないラウンドは、キャンプを襲われたときだけ。必ず1ラウンド進み、入力より先に行う
+  invariant req278 = and {
+    (lastAction == "MonsterTurn" and prev.mode == Camp) implies (game.mode == Combat) == (game.phase == AmbushPhase),
+    game.phase == AmbushPhase implies and {
+      game.mode == Combat, game.combat.round == 0, living(game, game.combat.participants) != Set(),
+      continues and not(rejected) implies (lastAction == "MonsterTurn" and prev.mode == Camp),
+    },
+  }
+  // [REQ-279] 襲われて乱れた並びは、同じ者を1度ずつ含み、戦闘を抜ければ、どの抜け方でも元に戻る
+  pure def listSet(l: List[int]): Set[int] = l.indices().map(i => l[i])
+  invariant req279 = and {
+    game.combat.formation != [] implies and {
+      game.mode == Combat, game.party.length() == game.combat.formation.length(),
+      listSet(game.party) == listSet(game.combat.formation),
+    },
+    (continues and prev.mode == Combat and game.mode == Combat) implies game.combat.formation == prev.combat.formation,
+    (continues and game.mode != Combat and prev.combat.formation != []) implies game.party == prev.combat.formation,
+    (continues and game.party != prev.party) implies or {
+      Set("AddToParty", "RemoveFromParty").contains(lastAction),
+      game.phase == AmbushPhase and game.combat.formation == prev.party,
+      game.mode != Combat and prev.combat.formation != [],
+    },
+  }
   // [REQ-129] 全員が眠ったモンスターパーティは、目覚めたターンに追跡を始めない
   invariant req129 = and {
     lastAction == "MonsterTurn" implies
@@ -1774,6 +1833,13 @@ module spec {
   // 戦闘
   observation reachCombatByParty = lastAction == "StartCombat"                                  // [REQ-82]
   observation reachCombatByMonster = lastAction == "MonsterTurn" and prev.mode == Exploration and game.mode == Combat
+  observation reachRaid = game.phase == AmbushPhase                                             // [REQ-278]
+  observation reachRaidSwapped = game.phase == AmbushPhase and game.party != game.combat.formation  // [REQ-279]
+  observation reachRaidOver = prev.combat.formation != [] and prev.party != prev.combat.formation   // [REQ-279]
+    and game.mode == Exploration
+  observation reachRaidWipe = lastAction == "AmbushRound" and hist.end == Wiped                 // [REQ-109]
+  observation reachRaidJoined = lastAction == "JoinCombat" and ok and game.combat.formation != []  // [REQ-85]
+  observation reachPoisonWipeInCamp = hist.end == Wiped and prev.mode == Camp and CAMP_TURNS.contains(lastAction)  // [REQ-277]
   observation reachJoin = lastAction == "JoinCombat" and ok                                     // [REQ-85]
   observation reachJoinWaits = lastResult == Rejected(EnemyGroupsFull)                        // [REQ-90]
   observation reachFlee = hist.end == Fled                                                    // [REQ-87]

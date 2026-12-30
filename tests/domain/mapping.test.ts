@@ -4,7 +4,7 @@ import type { Game } from '../../src/domain/game.ts'
 import type { Command } from '../../src/domain/turn.ts'
 import type { Character } from '../../src/generated/save-data.ts'
 import { lock, putKeyItem } from './dungeons.ts'
-import { accepted, expectRejected, find } from './operate.ts'
+import { accepted, expectRejected, find, resumed } from './operate.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
 
 // DUMAPIC と宝石の護符（REQ-95。Issue #95）
@@ -38,7 +38,7 @@ const CAST: Command = { type: 'CastInCamp', character: 1, spell: 'dumapic' }
 const USE: Command = { type: 'UseItem', character: 1, item: ITEM }
 const told = { type: 'SpellCast', character: 1, spell: 'dumapic' } as const
 const MAPPED = { type: 'FloorMapped' } as const
-const map = (game: Game) => accepted(game, CAST, undefined, {}, [told, MAPPED])
+const map = (game: Game) => resumed(accepted(game, CAST, undefined, {}, [told, MAPPED]))
 
 describe('REQ-95: 今いる階の地図が分かる', () => {
   test('岩のほかの全てのマスを、暗闇もダークゾーンも、地図で知ったマスにし、隠しドアを発見済みにする', () => {
@@ -50,11 +50,11 @@ describe('REQ-95: 今いる階の地図が分かる', () => {
       doors: floorOf(before).doors.map((door) => ({ ...door, hidden: false })),
     })
   })
-  test('MP が1減る。ほかの階も、turn も、有効な効果も変わらない', () => {
+  test('MP が1減る。ほかの階も、有効な効果も変わらない', () => {
     const before = camp()
     const after = map(before)
     expect(find(after, 1).mp.Mage).toEqual([1, 2, 2, 2, 2, 2, 2])
-    expect(after).toMatchObject({ mode: 'Camp', turn: before.turn, party: before.party })
+    expect(after).toMatchObject({ mode: 'Camp', turn: before.turn + 1, party: before.party })
     expect(after.dungeon?.floors.slice(1)).toEqual(before.dungeon?.floors.slice(1))
   })
   test('見たことのあるマスは、見たマスのまま', () => {

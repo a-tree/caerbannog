@@ -22,7 +22,7 @@ import {
   type Answers,
 } from './fights.ts'
 import { addMember, data, freeze, gameIn, MODES, noDice, queuedDice, rules, withPhase } from './games.ts'
-import { accepted, expectRejected, find } from './operate.ts'
+import { accepted, expectRejected, find, passed } from './operate.ts'
 
 // アイテムを使う（REQ-49, 83, 91, 102, 179, 210〜212。Issue #91）
 
@@ -51,7 +51,7 @@ describe('キャンプで使う', () => {
   })
   const dice = (answers: Answers) => queuedDice(answers).dice
 
-  test('REQ-102: 薬は仲間の HP を回復し、壊れたアイテムになる。MP も turn も変わらない', () => {
+  test('REQ-102: 薬は仲間の HP を回復し、壊れたアイテムになる。MP は変わらない', () => {
     const before = camp(holding('dios-potion'), { hp: 20 })
     const after = accepted(before, use(2), dice({ ItemBreaks: [true], SpellAmount: [8] }), {}, [
       used('dios-potion'),
@@ -59,7 +59,7 @@ describe('キャンプで使う', () => {
       { type: 'Healed', character: 2, amount: 8 },
     ])
     expect(after).toEqual({
-      ...before,
+      ...passed(before),
       roster: before.roster.map((c) => (c.id === 2 ? { ...c, hp: 28 } : { ...c, ...holding('broken-item') })),
     })
   })
@@ -82,7 +82,7 @@ describe('キャンプで使う', () => {
     ]
     const after = accepted(camp(holding('sopic-potion')), use(), dice({ ItemBreaks: [true] }), {}, events)
     expect(after.party.activeEffects).toEqual([
-      { spell: 'sopic', duration: 'ShortTurns', remainingTurns: rules.duration.shortTurns },
+      { spell: 'sopic', duration: 'ShortTurns', remainingTurns: rules.duration.shortTurns - 1 },
     ])
   })
   test('REQ-210: 沈黙していても使える', () => {
@@ -155,7 +155,7 @@ describe('キャンプで使う', () => {
       })
       const events = [used('muramasa-blade'), { type: 'SpellFailed' as const }]
       const after = accepted(before, use(), dice({ ItemBreaks: [false] }), {}, events)
-      expect(after).toEqual(before)
+      expect(after).toEqual(passed(before))
     })
     test('手裏剣で HP の上限だけが1増える', () => {
       const after = accepted(
@@ -183,7 +183,7 @@ describe('キャンプで使う', () => {
         used('lords-garb'),
         { type: 'SpellFailed' },
       ])
-      expect(same).toEqual(dead)
+      expect(same).toEqual(passed(dead))
     })
     test('盗賊の短刀で、クラスだけが NINJA に変わる。条件は問わず、装備できない品だけが外れる', () => {
       const entry = (id: number, definitionId: string, equipped: boolean, curseKnown = false) => ({
