@@ -64,7 +64,9 @@ function fieldNotices(
   if (hasActed && events[0] && ACTIONS.has(events[0].type)) {
     for (const event of events.filter(({ type }) => !TURN_ENDS.has(type))) {
       const action = sheets.at(-1)
-      if (action && !startsNextGroup(action.events, event)) action.events.push(event)
+      // 敵が毒で倒れたのは、行動の結果ではない
+      const isNext = event.type === 'FoesSuccumbed' || (action && startsNextGroup(action.events, event))
+      if (action && !isNext) action.events.push(event)
       else sheets.push({ events: [event] })
     }
   }

@@ -28,7 +28,7 @@ interface Destination {
 
 function relocate(game: Game, to: RelocationTarget, context: Context): Arrival | undefined {
   // 倒した組のいたマスも空く
-  const left = game.combat ? escapeCombat(game) : accept({ ...game, mode: 'Exploration' })
+  const left = game.combat ? escapeCombat(game, context) : accept({ ...game, mode: 'Exploration' })
   const target = findTarget(left.game, to, context)
   if (!target) return undefined
   const kind = typeof to === 'string' ? to : 'ChosenWarp'

@@ -39,9 +39,9 @@ type Definition = Tables['items']['items'][number]
 export const definitionOf = (definitionId: string, { items }: Tables): Definition =>
   rowOf(items.items, definitionId)
 
-/** 画面に出す名前。呪いは、判明しているときだけ示す（REQ-120） */
-export function itemName({ definitionId, curseKnown }: DeepReadonly<Item>, tables: Tables): string {
-  return definitionOf(definitionId, tables).name + (curseKnown ? '(呪)' : '')
+/** 画面に出す名前。呪いは、判明しているときだけ示す（REQ-120）。塗った毒も示す（REQ-269） */
+export function itemName({ definitionId, curseKnown, coated }: DeepReadonly<Item>, tables: Tables): string {
+  return definitionOf(definitionId, tables).name + (curseKnown ? '(呪)' : '') + (coated ? '(毒)' : '')
 }
 
 /** 呪いで外せないか（REQ-119） */
@@ -74,6 +74,10 @@ export function armorClass(wearer: Member, tables: Tables): number {
   return ac
 }
 
+/** 同じ束にまとめられるか。塗った毒が、混ざって消えたり広がったりしないように、毒の有無も揃える（REQ-269） */
+export const stacksWith = (a: DeepReadonly<Item>, b: DeepReadonly<Item>): boolean =>
+  a.definitionId === b.definitionId && a.coated === b.coated
+
 /** 品を加えた持ち物。同じ品の束の空きから、装備中の束を優先して使い、残りを新しい枠に入れる。入りきらなければ null */
 export function addItem(
   inventory: Inventory,
@@ -83,7 +87,7 @@ export function addItem(
   const { maxStack } = definitionOf(item.definitionId, tables)
   let left = item.quantity
   const fill = (entry: Entry): Entry => {
-    if (entry.item.definitionId !== item.definitionId) return entry
+    if (!stacksWith(entry.item, item)) return entry
     const added = Math.min(left, maxStack - entry.item.quantity)
     left -= added
     return added === 0 ? entry : { ...entry, item: { ...entry.item, quantity: entry.item.quantity + added } }

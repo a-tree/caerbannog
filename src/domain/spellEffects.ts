@@ -204,6 +204,7 @@ function affectFoe(
     case 'Quicken':
     case 'Sharpen':
     case 'Unbind':
+    case 'Envenom':
     case 'Revive':
     case 'Boon':
     case 'Summon':

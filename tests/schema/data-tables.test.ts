@@ -243,7 +243,8 @@ test('種別と部位、使える者、効果が対応する', () => {
     // 薬と巻物は、使うと効果があり、壊れることがある
     if (item.kind === 'Potion' || item.kind === 'Scroll') {
       expect(item.spell, item.id).not.toBeNull()
-      expect(item.breaks, item.id).not.toBeNull()
+      // 毒の瓶は、壊れたアイテムを残さずになくなる（REQ-269, 271）
+      if (item.id !== 'poison-vial') expect(item.breaks, item.id).not.toBeNull()
     }
     expect(item.breaks?.becomes, item.id).not.toBe(item.id)
     expect(item.damage !== null, item.id).toBe(item.slot === 'Weapon')
@@ -564,7 +565,7 @@ test('REQ-258: 床の品は消耗品だけで、宝箱のどの段階にも1つ�
   }
 })
 
-test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #129, #9, #130）', () => {
+test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #129, #9, #130。毒の瓶は仮の値 #131）', () => {
   const rows = treasures.floorItems.map(({ id, kinds }) => {
     const shares = kinds.map(({ percent, items: group, quantity: { min, max } }) => {
       return `${percent}% ${min === max ? '' : `${min}-${max} `}${group.join('/')}`
@@ -575,8 +576,8 @@ test('REQ-258: 床の品の割合は、人間が決めた値と同じ（Issue #1
   const fair = 'manifo-scroll/basopic-scroll/sopic-potion/quicken-potion'
   const dear = 'morlis-scroll/kantios-scroll/lomilwa-scroll/sharpen-scroll'
   expect(rows).toEqual([
-    `shallow: 35% 5-10 arrow, 10% 5-10 bolt, 15% 5-10 dart, 15% dios-potion, 15% latumofis-potion, 10% ${cheap}`,
-    `middle: 20% 5-10 arrow, 10% 5-10 bolt, 10% 5-10 dart, 15% dios-potion, 10% latumofis-potion, 20% ${cheap}, 15% ${fair}`,
+    `shallow: 30% 5-10 arrow, 10% 5-10 bolt, 15% 5-10 dart, 15% dios-potion, 10% latumofis-potion, 10% poison-vial, 10% ${cheap}`,
+    `middle: 15% 5-10 arrow, 10% 5-10 bolt, 10% 5-10 dart, 15% dios-potion, 10% latumofis-potion, 10% poison-vial, 15% ${cheap}, 15% ${fair}`,
     `deep: 15% 5-10 arrow, 10% 5-10 bolt, 5% 5-10 dart, 10% dios-potion, 20% ${cheap}, 25% ${fair}, 15% ${dear}`,
   ])
 })
@@ -616,6 +617,27 @@ test('REQ-261〜263: Issue #130 の品の、効果・価格・在庫・宝箱の
     ['武器強化の巻物', 2500, 0, 'superior', { type: 'Sharpen', hit: 2, damage: 4 }],
     ['呪いを解く巻物', 5000, 1, 'superior', { type: 'Unbind' }],
   ])
+})
+
+test('REQ-269, 271: 毒の瓶は、店に並ばず、浅い階の宝箱と、浅い階と中層の床にある（Issue #131）', () => {
+  const vial = items.items.find(({ id }) => id === 'poison-vial')
+  expect(vial).toMatchObject({ name: '毒の瓶', stock: 0, spell: 'envenom', breaks: null })
+  expect(vial?.classes.toSorted()).toEqual(CLASSES.toSorted())
+  const has = (row: { items: string[] }) => row.items.includes('poison-vial')
+  expect(treasures.itemGroups.filter(has).map(({ id }) => id)).toEqual(['common'])
+  expect(treasures.floorItems.filter(({ kinds }) => kinds.some(has)).map(({ id }) => id)).toEqual([
+    'shallow',
+    'middle',
+  ])
+})
+
+test('REQ-271, 272: 敵の毒の値は、人間が決めた値と同じで、効かない種類は T-09 にある（Issue #131）', () => {
+  expect(rules.foePoison).toEqual({
+    ...{ damage: 1, turns: 10, resistPercentPerLevel: 5, maxResistPercent: 95 },
+    immuneKinds: ['Undead', 'Enchanted'],
+  })
+  const kinds = monsters.kinds.map(({ id }) => id)
+  for (const kind of rules.foePoison.immuneKinds) expect(kinds).toContain(kind)
 })
 
 test('T-05, T-13: 壊れたアイテムのほかは、どの品も店か宝箱で手に入る', () => {
@@ -790,8 +812,8 @@ test('T-08: ID が重複せず、T-07 にあるか品だけの効果で、対象
   const ids = effects.spells.map(({ id }) => id)
   expect(new Set(ids).size).toBe(ids.length)
   const learnable = spells.spells.map(({ id }) => id)
-  // T-07 にないものは、品だけの効果（REQ-261〜263）
-  expect(ids.filter((id) => !learnable.includes(id))).toEqual(['quicken', 'sharpen', 'unbind'])
+  // T-07 にないものは、品だけの効果（REQ-261〜263, 269）
+  expect(ids.filter((id) => !learnable.includes(id))).toEqual(['quicken', 'sharpen', 'envenom', 'unbind'])
   for (const { id, target, duration, effect, usableIn } of effects.spells) {
     if (effect.type === 'Lasting')
       expect(['ShortTurns', 'LongTurns', 'WholeExpedition'], id).toContain(duration)
@@ -849,6 +871,11 @@ test('T-08: ID が重複せず、T-07 にあるか品だけの効果で、対象
     // 呪いを解くのは、キャンプで1人に（REQ-263）
     if (effect.type === 'Unbind') {
       expect({ target, usableIn }, id).toEqual({ target: 'Ally', usableIn: ['Camp'] })
+      continue
+    }
+    // 毒の瓶は、キャンプで仲間の武器に塗るか、移動画面で敵に投げる（REQ-269, 271）
+    if (effect.type === 'Envenom') {
+      expect({ target, usableIn }, id).toEqual({ target: 'Ally', usableIn: ['Camp', 'Exploration'] })
       continue
     }
     const isAid = ['Caster', 'Ally', 'Party'].includes(target)
@@ -920,7 +947,9 @@ test('REQ-66, 67: T-08 の移動画面での対象は、KATINO のほかは戦�
     expect(field !== null, id).toBe(usableIn.includes('Exploration') && !isAtThing)
     if (!field) continue
     // 眠らせてやり過ごせるように、組の全体に効く（Issue #88 の決定）
-    expect(field.target, id).toBe(id === 'katino' ? 'AllFoes' : target)
+    // 毒の瓶だけは、味方の武器に塗ることも、敵に投げることもできる
+    const inCombat = id === 'envenom' ? 'Foe' : target
+    expect(field.target, id).toBe(id === 'katino' ? 'AllFoes' : inCombat)
     expect(field.area, id).toBe(areas.includes(id))
   }
 })

@@ -1,7 +1,7 @@
 import type { Item } from '../generated/save-data.ts'
 import { isSameCell, placeOf, withFloor, type Cell } from './cells.ts'
 import { achieveHere } from './conditions.ts'
-import { addItem, definitionOf, hasCurseSense, withCharacters } from './equipment.ts'
+import { addItem, definitionOf, hasCurseSense, stacksWith, withCharacters } from './equipment.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { membersInOrder } from './party.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
@@ -77,7 +77,7 @@ function giveToFirst(game: Game, item: DeepReadonly<Item>, context: Context): Ac
   const { maxStack } = definitionOf(definitionId, context.tables)
   const members = membersInOrder(game)
   const isRefilling = ({ inventory }: (typeof members)[number]) =>
-    inventory.some((e) => e.equipped && e.item.definitionId === definitionId && e.item.quantity < maxStack)
+    inventory.some((e) => e.equipped && stacksWith(e.item, item) && e.item.quantity < maxStack)
   for (const member of [...members.filter(isRefilling), ...members.filter((c) => !isRefilling(c))]) {
     const { id } = member
     const inventory = addItem(member.inventory, received, context)

@@ -13,7 +13,9 @@ import {
   type MonstersView,
   type MonsterView,
 } from './pursuit.ts'
+import { uncoat } from './poison.ts'
 import { isRepelled } from './repel.ts'
+import { giveRewards } from './reward.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { canStepInto } from './route.ts'
 import { rowOf, type Tables } from './tables.ts'
@@ -196,6 +198,7 @@ export function startCombat(game: Game, id: number, surprised: boolean, context:
       xp: 0,
       beaten: [],
       fallen: [],
+      poisonedElsewhere: [],
       bossWishes: 0,
       immuneUntil: null,
     },
@@ -300,12 +303,14 @@ export const withoutFallen = (party: MonstersView): MonstersView => ({
     .filter(({ members }) => members.length > 0),
 })
 
-/** 逃走か呪文で戦闘を抜ける。参加していた敵は、続く MonsterTurn で動けない（REQ-87, 214） */
-export function escapeCombat(game: Game): Accepted {
-  const participants = new Set(combatOf(game).participants)
-  return leaveCombat(
-    changeParties(game, (party) => (participants.has(party.id) ? { ...party, dazed: true } : party)),
+/** 逃走か呪文で戦闘を抜ける。参加していた敵は、続く MonsterTurn で動けない（REQ-87, 214）。参加しないまま毒で倒れた組の報酬は出す（REQ-273） */
+export function escapeCombat(game: Game, context: Context): Accepted {
+  const { participants, poisonedElsewhere } = combatOf(game)
+  const left = leaveCombat(
+    changeParties(game, (party) => (participants.includes(party.id) ? { ...party, dazed: true } : party)),
   )
+  const rewarded = giveRewards(left.game, poisonedElsewhere, context)
+  return accept(rewarded.game, [...left.events, ...rewarded.events])
 }
 
 /** 戦闘を抜ける。倒した敵を階から除き、経験値を分ける（REQ-89, 159, 160, 170, 171, 229） */
@@ -322,8 +327,14 @@ export function leaveCombat(game: Game): Accepted {
     const mode = isAsleep ? ('IdleAsleep' as const) : ('IdleWandering' as const)
     return { ...calm(party), mode, friendly, lostSightTurns: 0 }
   })
-  return shareXp({ ...left, mode: 'Exploration', combat: null }, combat.xp)
+  return shareXp({ ...uncoatAll(left), mode: 'Exploration', combat: null }, combat.xp)
 }
+
+/** 装備中の武器に塗った毒を、全員から落とす。1回の戦闘で落ちる（REQ-270） */
+export const uncoatAll = (game: Game): Game => ({
+  ...game,
+  roster: game.roster.map((c) => (game.party.members.includes(c.id) ? uncoat(c) : c)),
+})
 
 /** 経験値を、戦闘不能でない者で分ける（REQ-89, 170）。端数は捨てる */
 export function shareXp(game: Game, xp: number): Accepted {

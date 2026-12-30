@@ -57,8 +57,8 @@ describe('REQ-258: 床の品の配置', () => {
     const { dice, asked, unused } = queuedDice({
       FloorItemCount: [3],
       FloorItemCell: [0, 0, 0],
-      // 矢は 1〜35、太矢は 36〜45、ダーツは 46〜60、治療の薬は 61〜75
-      FloorItemKind: [35, 60, 61],
+      // 矢は 1〜30、太矢は 31〜40、ダーツは 41〜55、治療の薬は 56〜70
+      FloorItemKind: [30, 55, 56],
       FloorItem: [0, 0, 0],
       FloorItemQuantity: [5, 10, 1],
     })

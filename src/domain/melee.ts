@@ -47,9 +47,7 @@ export function attackOf(member: Member, tables: Tables): MemberAttack {
   const { damage, reach } = tables.combat
   const job = rowOf(classes, member.class)
   const { attacksBase, attacksLevelDivisor } = job
-  const { strength } = member.attributes
-  const above = Math.max(0, strength - damage.strengthAbove)
-  const below = Math.max(0, damage.strengthBelow - strength)
+  const { above, below } = strengthOf(member, tables)
 
   const worn = member.inventory
     .filter(({ equipped }) => equipped)
@@ -83,11 +81,31 @@ export function attackOf(member: Member, tables: Tables): MemberAttack {
     range: weapon?.range ?? reach.unarmed,
     ammo,
     thrown: throwing && {
-      hit: job.throwHitBase + Math.floor(member.level / job.throwHitLevelDivisor) + modifiers,
+      hit: throwHitOf(member, tables) + modifiers,
       multiplier: job.throwDamagePercent / 100,
       returns: throwing === 'Returns',
     },
   }
+}
+
+/** 力による修正。above はプラスの分、below はマイナスの分 */
+function strengthOf({ attributes: { strength } }: Member, { combat: { damage } }: Tables) {
+  return {
+    above: Math.max(0, strength - damage.strengthAbove),
+    below: Math.max(0, damage.strengthBelow - strength),
+  }
+}
+
+/** 投げたときの命中の、クラスとレベルによる分（REQ-259） */
+function throwHitOf(member: Member, { classAbilities }: Tables): number {
+  const { throwHitBase, throwHitLevelDivisor } = rowOf(classAbilities.classes, member.class)
+  return throwHitBase + Math.floor(member.level / throwHitLevelDivisor)
+}
+
+/** 武器でない品を投げたときの命中。装備の修正は加わらない */
+export function lobHit(member: Member, tables: Tables): number {
+  const { above, below } = strengthOf(member, tables)
+  return throwHitOf(member, tables) + above - below
 }
 
 /** 味方の打撃が当たる確率。groupNumber は、敵の前から何番目のグループか（1 から） */

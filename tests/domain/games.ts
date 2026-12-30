@@ -79,6 +79,7 @@ const combat: CombatState = {
   xp: 0,
   beaten: [],
   fallen: [],
+  poisonedElsewhere: [],
   bossWishes: 0,
   immuneUntil: null,
 }

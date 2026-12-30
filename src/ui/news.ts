@@ -1,7 +1,15 @@
 import type { Element } from '../generated/t09-monsters.ts'
 import { definitionOf, itemName } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
-import type { BarrierName, ClashOutcome, FleeFailure, Foe, FoeDamage, SpellStatus } from '../domain/result.ts'
+import type {
+  BarrierName,
+  ClashOutcome,
+  FleeFailure,
+  Foe,
+  FoeDamage,
+  PoisonOutcome,
+  SpellStatus,
+} from '../domain/result.ts'
 import { missingForGoal } from '../domain/scenario.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
@@ -41,6 +49,8 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   MemberAttacked: true,
   ShotHit: true,
   ShotMissed: true,
+  FoePoisoned: true,
+  FoesSuccumbed: true,
   WeaponSpent: true,
   MonsterAttacked: true,
   TargetGone: true,
@@ -165,6 +175,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   GoldFound: false,
   ChestEmpty: false,
   WeaponWielded: true,
+  WeaponCoated: false,
   CursedItemEquipped: true,
   LeveledUp: false,
   SpellLearned: false,
@@ -241,6 +252,14 @@ const CHARM_OUTCOMES = {
   Immune: 'この相手を手なずけることはできない',
   Already: 'モンスターは、もともと友好的だ',
 } as const
+
+/** 敵を毒にしようとした結果 */
+const POISON_OUTCOMES: Record<PoisonOutcome, string> = {
+  Poisoned: 'を毒にした',
+  Resisted: 'は、毒を防いだ',
+  Immune: 'には、毒がまったく効かない',
+  Already: 'は、もう毒を受けている',
+}
 
 /** モンスターどうしの打撃で、相手に起きたこと */
 const CLASH_OUTCOMES: Record<ClashOutcome, string> = {
@@ -381,6 +400,12 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return event.seen
         ? `${nameOf(event.character)}の${missileName(event.thrown)}は、モンスターに当たらなかった`
         : `${nameOf(event.character)}の${missileName(event.thrown)}は、何にも当たらなかった`
+    case 'WeaponCoated':
+      return `${nameOf(event.character)}の${itemOf(event.definitionId)}に毒を塗った`
+    case 'FoePoisoned':
+      return `${targetName(event.foe)}${POISON_OUTCOMES[event.outcome]}`
+    case 'FoesSuccumbed':
+      return `${event.foe ? (event.elsewhere ? '離れた所で、' : '') + targetName(event.foe) : 'どこかで、何か'}${event.count > 1 ? ` ${event.count} 体` : ''}が毒で倒れた！`
     case 'WeaponSpent': {
       const name = itemOf(event.definitionId)
       const holder = game.roster.find(({ id }) => id === event.character)

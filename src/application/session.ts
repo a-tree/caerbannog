@@ -1,4 +1,5 @@
 import { spellRange } from '../domain/fieldSpells.ts'
+import { itemRange } from '../domain/itemUse.ts'
 import { missileOf, type Missile } from '../domain/shooting.ts'
 import { isFading } from '../domain/spells.ts'
 import { createDice } from '../domain/dice.ts'
@@ -65,8 +66,10 @@ export interface Session {
   readonly run: (direction: Direction) => SessionResult
   /** 操作を試し、拒否される理由を返す。できるなら null。状態も乱数も変えない（選べない項目の表示に使う） */
   readonly check: (command: Command) => Reason | null
-  /** 移動画面で唱える呪文と、使う品の、届くマスの数（REQ-71） */
+  /** 移動画面で唱える呪文の、届くマスの数（REQ-71） */
   readonly spellRange: (caster: { readonly level: number }) => number
+  /** 移動画面で使う品の、届くマスの数。item はアイテムの番号 */
+  readonly itemRange: (user: Game['roster'][number], item: number) => number
   /** 装備している武器で、撃つか投げるもの。なければ undefined（REQ-63） */
   readonly missileOf: (member: Game['roster'][number]) => Missile | undefined
   /** 続く効果が、もうすぐ切れるか（REQ-94） */
@@ -131,6 +134,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       }
     },
     spellRange: (caster) => spellRange(caster, data.rules),
+    itemRange: (user, item) => itemRange(user, item, data),
     missileOf: (member) => {
       const missile = missileOf(member, data)
       return typeof missile === 'string' ? undefined : missile

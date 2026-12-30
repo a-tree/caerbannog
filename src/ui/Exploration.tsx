@@ -387,7 +387,7 @@ export function Exploration(props: Props) {
           ? `${caster.name}の ${rowOf(tables.spellLearning.spells, spellChoice.spell).name}（射程 ${session.spellRange(caster)} マス）: `
           : ''}
         {pending === 'a' && user && held
-          ? `${user.name}の${itemName(held, tables)}（射程 ${session.spellRange(user)} マス）: `
+          ? `${user.name}の${itemName(held, tables)}（射程 ${session.itemRange(user, held.id)} マス）: `
           : ''}
         {pending ? PROMPTS[pending] : ''}
       </p>

@@ -186,6 +186,10 @@
         "curseKnown": {
           "type": "boolean",
           "description": "呪いが判明しているか"
+        },
+        "coated": {
+          "const": true,
+          "description": "武器に毒を塗ってあるか（REQ-269）。塗っていなければ、この項目はない"
         }
       }
     },
@@ -989,6 +993,25 @@
           "minimum": 1,
           "maximum": 1000000000,
           "description": "KANTIOS の残りのターン（REQ-225, 229）。効いていなければ、この項目はない"
+        },
+        "poison": {
+          "type": "object",
+          "description": "受けている毒（REQ-272）。受けていなければ、この項目はない",
+          "additionalProperties": false,
+          "required": ["damage", "remainingTurns"],
+          "properties": {
+            "damage": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000,
+              "description": "1ターンに減る HP"
+            },
+            "remainingTurns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            }
+          }
         },
         "sapped": {
           "type": "object",

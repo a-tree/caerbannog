@@ -23,7 +23,14 @@ import { Rename } from './Name.tsx'
 import { newsOf } from './news.ts'
 import { membersPath, type MembersPlace } from './paths.ts'
 import { Book, Sheet } from './Sheet.tsx'
-import { casterProblem, patientItems, readSchoolItems, stuckItems, wearerItems } from './spellMenu.ts'
+import {
+  casterProblem,
+  coatItems,
+  patientItems,
+  readSchoolItems,
+  stuckItems,
+  wearerItems,
+} from './spellMenu.ts'
 import type { TownProps } from './Town.tsx'
 import { TrailContext } from './trail.ts'
 import { DestinationPicker } from './WarpMenus.tsx'
@@ -320,8 +327,13 @@ export function Members({ game, session, tables, onMessage, onClose, onDepart }:
     const entry = entryOf(item)
     const name = nameOf(item)
     if (place.at === 'UseOn') {
-      const isUnbinding = spellIn(person, item, tables)?.effect.type === 'Unbind'
-      const patients = isUnbinding ? wearerItems(game, tables) : patientItems(game)
+      const effect = spellIn(person, item, tables)?.effect.type
+      const isUnbinding = effect === 'Unbind'
+      const patients = isUnbinding
+        ? wearerItems(game, tables)
+        : effect === 'Envenom'
+          ? coatItems(game, tables)
+          : patientItems(game)
       return menuAt(
         place.at,
         `${name}を誰に使いますか？`,

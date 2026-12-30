@@ -24,6 +24,7 @@
     "summon",
     "hindrance",
     "foeResist",
+    "foePoison",
     "wish",
     "experience",
     "boss",
@@ -733,6 +734,42 @@
           "minimum": 0,
           "maximum": 100,
           "description": "魅了された敵が、打撃でダメージを受けたときに解ける確率"
+        }
+      }
+    },
+    "foePoison": {
+      "type": "object",
+      "description": "敵の毒（REQ-271, 272）",
+      "additionalProperties": false,
+      "required": ["damage", "turns", "resistPercentPerLevel", "maxResistPercent", "immuneKinds"],
+      "properties": {
+        "damage": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1ターンに減らす HP"
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "治るまでのターン"
+        },
+        "resistPercentPerLevel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "敵のレベルごとの、防ぐ確率"
+        },
+        "maxResistPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "防ぐ確率の上限"
+        },
+        "immuneKinds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true,
+          "description": "毒が効かない種類（T-09 の kinds）。ほかに、resists に Poison がある敵にも効かない"
         }
       }
     },

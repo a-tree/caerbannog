@@ -528,6 +528,33 @@ test('REQ-219〜229: 妨害の呪文の結果を知らせる', () => {
   ])
 })
 
+test('REQ-269〜272: 毒の瓶と、敵の毒を知らせる', () => {
+  const foe = { monsterId: 'orc', identified: true }
+  const name = tables.monsters.monsters.find(({ id }) => id === 'orc')?.name ?? '?'
+  const lines = news(
+    { type: 'WeaponCoated', character: 1, definitionId: 'dagger' },
+    { type: 'ShotMissed', character: 1, thrown: 'poison-vial', seen: true },
+    { type: 'FoePoisoned', foe, outcome: 'Poisoned' },
+    { type: 'FoePoisoned', foe, outcome: 'Resisted' },
+    { type: 'FoePoisoned', foe: null, outcome: 'Already' },
+    { type: 'FoePoisoned', foe, outcome: 'Immune' },
+    { type: 'FoesSuccumbed', foe, count: 1, elsewhere: false },
+    { type: 'FoesSuccumbed', foe, count: 1, elsewhere: true },
+    { type: 'FoesSuccumbed', foe: null, count: 2, elsewhere: true },
+  )
+  expect(lines).toEqual([
+    `${NAME}の短刀に毒を塗った`,
+    `${NAME}の投げた毒の瓶は、モンスターに当たらなかった`,
+    `${name}を毒にした`,
+    `${name}は、毒を防いだ`,
+    '見えない何かは、もう毒を受けている',
+    `${name}には、毒がまったく効かない`,
+    `${name}が毒で倒れた！`,
+    `離れた所で、${name}が毒で倒れた！`,
+    'どこかで、何か 2 体が毒で倒れた！',
+  ])
+})
+
 test('REQ-261, 262: 迅速の薬と武器強化の巻物の結果を知らせる', () => {
   expect(news({ type: 'Quickened', character: 1 })).toEqual([`${NAME}の動きが速くなった`])
   expect(news({ type: 'Sharpened', character: 1, hit: 2, damage: 4 })).toEqual([

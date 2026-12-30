@@ -1,9 +1,10 @@
 import type { School } from '../generated/t07-spell-learning.ts'
 import type { Boon } from '../domain/boons.ts'
-import { isStuck, itemName } from '../domain/equipment.ts'
+import { isStuck, itemName, weaponOf } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { knownBy } from '../domain/magic.ts'
 import type { Reason } from '../domain/turn.ts'
+import { coatProblem } from '../domain/poison.ts'
 import { isDead, membersInOrder } from '../domain/party.ts'
 import { castProblem, revivalOf, spellsFor, type SpellPlace } from '../domain/spells.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
@@ -178,6 +179,19 @@ export const wearerItems = (game: Game, tables: Tables): MenuItem[] =>
     const wearer = game.roster.find(({ id }) => String(id) === item.id)
     const isFree = !wearer || stuckItems(wearer, tables).length === 0
     return { ...item, disabled: item.disabled ?? (isFree ? '呪いで外せない装備がありません' : undefined) }
+  })
+
+/** 毒の瓶を使う仲間の選択肢。塗れる武器のない者は選べない（REQ-269） */
+export const coatItems = (game: Game, tables: Tables): MenuItem[] =>
+  patientItems(game).map((item) => {
+    const wearer = game.roster.find(({ id }) => String(id) === item.id)
+    if (!wearer) return item
+    const weapon = weaponOf(wearer, tables)
+    return {
+      ...item,
+      label: `${wearer.name}（${weapon ? itemName(weapon.item, tables) : '素手'}）`,
+      disabled: item.disabled ?? disabledBy(coatProblem(wearer, tables)),
+    }
   })
 
 interface BoonItem extends MenuItem {

@@ -50,7 +50,7 @@
 
 | 識別子 | 日本語名 | 概要・主な属性 | 状態 | Alloy / Quint の対応 |
 | --- | --- | --- | --- | --- |
-| `Item` | アイテム | kind, name, spellEffect, cursed, curseKnown | `ItemLocation` = 所持 / 床 / 宝箱 / 商店 / 設置済み（目印だけ） | `Item`。場所は `inventory` / `itemOnFloor` / `itemInChest` / `shopStock` / `markerPlacedAt` |
+| `Item` | アイテム | kind, name, spellEffect, cursed, curseKnown, coated（毒を塗った武器） | `ItemLocation` = 所持 / 床 / 宝箱 / 商店 / 設置済み（目印だけ） | `Item`。場所は `inventory` / `itemOnFloor` / `itemInChest` / `shopStock` / `markerPlacedAt` |
 | `ItemKind` | 種別 | `Weapon` / `Armor` / `RangedWeapon` / `Ammo` / `Throwable` / `Potion` / `Scroll` / `MagicItem` / `Marker` | - | - |
 | `CursedItem` | 呪われた品 | 同じ名前の通常品とは別の品。例: 「切り裂きの剣」と「切り裂きの剣(呪)」 | 呪いが判明 / 未判明 | - |
 | `KeyItem` | キーアイテム | シナリオの条件を満たす品。`Item` とは別で、パーティ共有の専用枠に入る | 未入手 / 所持 / 使用済み | `KeyItem`、`heldKeyItems` / `usedKeyItems`（どちらにもなければ未入手）。Quint: `scenario.heldKeyItems` / `usedKeyItems` |
@@ -80,7 +80,7 @@
 
 | 識別子 | 日本語名 | 概要・主な属性 | 状態 | Alloy / Quint の対応 |
 | --- | --- | --- | --- | --- |
-| `Monster` | モンスター | kind, hp, status, invisible | 生存 / 睡眠など / 死亡 | - |
+| `Monster` | モンスター | kind, hp, status, invisible, poison（1ターンのダメージと、残りのターン） | 生存 / 睡眠など / 死亡 | - |
 | `MonsterGroup` | グループ | 同種のモンスターの並び | - | `MonsterGroup` |
 | `MonsterParty` | モンスターパーティ | グループの列（最大4）、letter, position, lostSightTurns, lastSeen, friendly | `MonsterMode` = `IdleAsleep` / `IdleWandering` / `Hostile`。友好的な相手は、戦っている間だけ `friendly` でなくなる | `MonsterParty`、`MonsterMode`、`Game.friendly`、`Game.wasFriendly`（戦闘の間だけ）。Quint: `MonsterParty`、`MonsterMode`、`game.monsters`、`combat.wasFriendly` |
 | `StrongWanderer` | 強い徘徊者 | T-09 の出現階で2〜3段深い（なければ最も深い）編成の `MonsterParty`。置くときは必ず起きている | - | - |
@@ -94,6 +94,8 @@
 - **射程**（戦闘）: 前から数えて、いくつ目の敵のグループまで武器が届くか。前列と後列で違う。値は T-05 の `range`。移動画面の射程（rules.json の `range`）とは別のもの
 - **弾**: 弓で使う「矢」と、石弓で使う「太矢」
 - **投げられる武器**: T-05 の `throwing` がある武器。投げると消えるか床に落ちるもの（短刀、ダーツ）と、手元に戻るもの（手裏剣、切り裂きの短刀、早業の短刀、盗賊の短刀）がある
+- **塗った毒**: 毒の瓶で武器に塗った毒（`coated`）。移動画面の1回か、戦闘1回で落ちる
+- **敵の毒**: 敵の1体が受けている毒（`poison`）。決まったターン数で治る。治すまで続く、味方の毒（`poisoned`）とは別のもの
 - **移動速度**: 移動画面でモンスターパーティが動く速さ。`Slow`（遅い）/ `Normal`（普通）/ `Fast`（速い）。戦闘の順番を決める素早さとは別のもの
 - **奇襲**: 気づいていない敵に、パーティから触れて始まる戦闘。最初のラウンドは敵が行動しない
 - **魔法の壁**: CORTU が張る、相手側の呪文とブレスを防ぐもの。強さを持つ。パーティか、参加している敵の全体を守る

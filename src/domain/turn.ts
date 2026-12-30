@@ -37,6 +37,7 @@ import {
   type MarkerCommand,
   type WarpCommand,
 } from './warp.ts'
+import { sufferPoison } from './foePoison.ts'
 import { changeHpOverTurn, wipeOut } from './wipe.ts'
 
 export type { Accepted, Context, GameEvent, Reason, Rejected } from './result.ts'
@@ -327,7 +328,7 @@ function isWatched(game: Game, { rules, tables }: Context): boolean {
   )
 }
 
-/** ターンを使う行動の終わり（REQ-05, 174, 200）。毒か、持っている品で全滅したら街に戻る */
+/** ターンを使う行動の終わり（REQ-05, 174, 200, 272）。毒か、持っている品で全滅したら街に戻る。敵の毒は、その後に減らす */
 function endTurn(
   game: Game,
   deadBefore: readonly number[],
@@ -339,7 +340,8 @@ function endTurn(
   const events = [...ended, ...changed]
   const home = wipeOut(hurt, deadBefore, context)
   if (home) return accept(home.game, [...events, ...home.events])
-  return accept({ ...hurt, phase }, events)
+  const { game: rotted, events: fallen } = sufferPoison(hurt, context)
+  return accept({ ...rotted, phase }, [...events, ...fallen])
 }
 
 /** 続いている効果を1ターン分だけ短くし、期限が来たものを消す（REQ-94）。唱えたターンも数える */

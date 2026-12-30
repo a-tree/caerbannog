@@ -13,6 +13,7 @@
 | 命中 | 効く | 力 | 効く | T-03、T-12 の `damage` | [戦闘](combat.md#式) |
 | 弓と石弓の命中 | さらに効く（REQ-128） | 命中と同じ | 命中と同じ | T-03 の `bowHit` | [戦闘](combat.md#式) |
 | 投擲の命中とダメージ | 効く（REQ-259） | 力 | 命中だけ | T-03 の `throw…` | [戦闘](combat.md#式) |
+| 毒の瓶を投げるときの命中 | 投擲の命中と同じ | 力 | 効く | T-03 の `throw…` | [melee.ts](../../src/domain/melee.ts) の `lobHit` |
 | 攻撃の回数 | 効く | — | 効く | T-03 の `attacks…` | [戦闘](combat.md#式) |
 | ダメージ | NINJA の素手だけ | 力 | — | T-12 の `damage` | [戦闘](combat.md#式) |
 | 首切り | NINJA | — | 効く | T-12 の `beheading` | [戦闘](combat.md#打撃の効果) |
