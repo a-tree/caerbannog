@@ -4,10 +4,11 @@ import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import type { CharacterClass } from '../generated/save-data.ts'
+import { classChangeLines } from './classChange.ts'
 import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
 import { InnRoom } from './InnRoom.tsx'
-import { peopleOf } from './labels.ts'
+import { classNameOf, peopleOf } from './labels.ts'
 import { Members } from './Members.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
@@ -57,6 +58,7 @@ type Place =
     }
   | { readonly at: 'Gold'; readonly action: 'GatherGold' | 'ShareGold'; readonly from: 'Tavern' | 'Inn' }
   | { readonly at: 'ChangeClass' | 'ConfirmDelete'; readonly target: number }
+  | { readonly at: 'ConfirmChange'; readonly target: number; readonly to: CharacterClass }
 
 export function Town(props: Props) {
   const { game, session, tables, onMessage, onScenario, onSystem, onLog, onLand } = props
@@ -293,9 +295,31 @@ export function Town(props: Props) {
             disabled: check(changeClass(target, id)),
           })),
           (id) => {
-            perform(changeClass(target, id), `${nameOf(target)}は転職しました`, { at: 'Training' })
+            go({ at: 'ConfirmChange', target, to: id })
           },
           { at: 'PickForChange' },
+        )
+      }
+      case 'ConfirmChange': {
+        const { target, to } = place
+        const person = game.roster.find((c) => c.id === target)
+        if (!person) throw new Error(`転職する ${target} がいない`)
+        const back: Place = { at: 'ChangeClass', target }
+        return (
+          <>
+            {menu(
+              `${person.name}: ${classNameOf(person.class, tables)}から${classNameOf(to, tables)}に転職します。元に戻せません。よろしいですか？`,
+              CONFIRM_ITEMS,
+              (id) => {
+                if (id === 'no') go(back)
+                else perform(changeClass(target, to), `${person.name}は転職しました`, { at: 'Training' })
+              },
+              back,
+            )}
+            {classChangeLines(person, tables).map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </>
         )
       }
       case 'PickForDelete':

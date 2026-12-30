@@ -73,7 +73,7 @@ function learnSpells(caster: Member, { dice, tables }: Context): Step {
 }
 
 /** その年齢での、能力値の変わり方（T-04） */
-function changeAt(age: number, { experience, races }: Tables) {
+export function attributeChangeAt(age: number, { experience, races }: Tables) {
   const years = Math.floor(age / races.aging.weeksPerYear)
   const row = experience.attributeChange.ages.findLast(({ fromYears }) => fromYears <= years)
   if (!row) throw new Error(`能力値の変化の行がない: ${years} 歳`)
@@ -83,7 +83,7 @@ function changeAt(age: number, { experience, races }: Tables) {
 /** 能力値を1つずつ増減する（T-04）。減った数が年代の上限に達したら、もう減らない。生命力が老衰の値まで減ったら、そこで Lost になる */
 function changeAttributes(character: Member, { dice, tables }: Context): Step {
   const { loseMaxOneIn, deathVitality } = tables.experience.attributeChange
-  const { gain, loss, maxLosses } = changeAt(character.age, tables)
+  const { gain, loss, maxLosses } = attributeChangeAt(character.age, tables)
   const { creation } = tables.races
   const { id } = character
   const attributes = { ...character.attributes }
