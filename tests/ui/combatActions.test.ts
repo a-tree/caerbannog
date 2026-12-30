@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { CombatAction } from '../../src/domain/combat.ts'
 import type { GameEvent } from '../../src/domain/turn.ts'
-import { actionNotices } from '../../src/ui/combatActions.ts'
+import { actionNotices, ambushNotices } from '../../src/ui/combatActions.ts'
 import { combatNewsOf } from '../../src/ui/combatNews.ts'
 import type { Character } from '../../src/generated/save-data.ts'
 import {
@@ -17,6 +17,7 @@ import {
   type Setting,
 } from '../domain/fights.ts'
 import { gameIn, tables } from '../domain/games.ts'
+import { scenarioWithMonsters, walkIn } from '../domain/walks.ts'
 
 const monsterId = tables.monsters.monsters[0]?.id ?? ''
 const foe = { monsterId, identified: true }
@@ -161,5 +162,59 @@ describe('REQ-253: 実際のラウンドを、行動の切れ目で分ける', (
     expect(game.mode).toBe('Town')
     const name = using.monsters.monsters.find(({ id }) => id === 'm1')?.name ?? '？'
     expect(actionNotices(told, before, using)[0]?.lines[0]).toContain(`${name}は`)
+  })
+})
+
+describe('REQ-253, 276: 不意を突かれたラウンド', () => {
+  const MET: GameEvent = { type: 'CombatStarted', surprised: false }
+  const told: GameEvent[] = [
+    ...[{ type: 'MimicRevealed' } as const, MET, { type: 'Ambushed' } as const],
+    ...[BITTEN, DIED, { type: 'RoundEnded' } as const, { type: 'Reinforced' } as const],
+  ]
+  const before = gameIn('Exploration')
+  test('きっかけと戦闘の開始を1枚に、続く敵の行動を1つずつ示す', () => {
+    const [start, ...actions] = ambushNotices(told, before, tables)
+    expect(start).toEqual({
+      title: '戦闘開始',
+      lines: ['宝箱は、モンスターが化けたものだった！', 'モンスターとの戦闘になった！', '不意を突かれた！'],
+    })
+    expect(actions.map(({ lines }) => lines.length)).toEqual([2, 1])
+  })
+  test.each([
+    ['生き残る', 50],
+    ['全滅する', 1],
+  ])('実際に宝箱を開けて%sと、起きたことを、始まりから順に全て示す', (_, hp) => {
+    const rows = ['------', '|<>..|', '|.@..|', '------']
+    const { game } = walkIn(
+      rows,
+      ({ first, floor }) => {
+        Object.assign(first, { hp, maxHp: 50 })
+        floor.chests = [{ x: 2, y: 2, mimic: 'mimic', trap: null, opened: false, gold: 0, items: [] }]
+      },
+      { scenario: scenarioWithMonsters() },
+    )
+    const answers: Answers = {
+      ...{ MonsterHp: Array<number>(8).fill(5), Identifies: [false, false], IdentifiedGroup: [] },
+      ...{ MonsterInitiative: [5], MonsterTarget: [0], MonsterHits: [true, false], MonsterDamage: [1, 1] },
+      ...{ Resist: [true] },
+    }
+    if (hp === 1) Object.assign(answers, { Identifies: [false], Resist: [] })
+    const { events } = perform(game, { type: 'OpenChest', character: 1 }, answers, tables)
+    const [start, ...actions] = ambushNotices(events, game, tables)
+    expect(start?.lines).toHaveLength(3)
+    expect(actions[0]?.lines[0]).toContain('攻撃')
+    expect(actions.flatMap(({ lines }) => lines).join()).toEqual(
+      hp === 1 ? expect.stringContaining('死') : expect.not.stringContaining('死'),
+    )
+  })
+  test('ふつうに始まった戦闘と、戦闘のない操作では、何も示さない', () => {
+    expect(ambushNotices([MET], before, tables)).toEqual([])
+    expect(ambushNotices([BITTEN], before, tables)).toEqual([])
+  })
+  test('combatNewsOf は、ログの行だけを返し、同じことを2度示さない', () => {
+    const { lines, notices } = combatNewsOf(told, before, gameIn('Combat'), tables)
+    expect(notices).toEqual([])
+    expect(lines).toHaveLength(7)
+    expect(lines[1]).toBe('-- 戦闘開始 --')
   })
 })

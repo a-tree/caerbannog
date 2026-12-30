@@ -4,6 +4,7 @@ import { chestTrapOf, harmFromChest } from './chestTraps.ts'
 import { attemptDisarm, slips } from './disarm.ts'
 import { memberOf } from './equipment.ts'
 import type { Game } from './game.ts'
+import { reveal } from './mimic.ts'
 import { isWiped } from './party.ts'
 import { giveItems } from './pickup.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
@@ -18,6 +19,13 @@ export interface ChestCommand {
 }
 type Chest = FloorView['chests'][number]
 type Member = Game['roster'][number]
+/** 宝箱に化けたモンスターに、不意を突かれた（REQ-276）。戦闘に入れるのは、呼ぶ側が行う */
+export interface Ambush {
+  readonly type: 'Ambushed'
+  readonly game: Game
+  readonly events: readonly GameEvent[]
+  readonly monsterParty: number
+}
 
 /** 足元の、未開封の宝箱 */
 export function chestHere(game: Game): Chest | undefined {
@@ -34,7 +42,7 @@ export function executeChest(
   game: Game,
   { type, character }: ChestCommand,
   context: Context,
-): Arrival | Rejected {
+): Arrival | Ambush | Rejected {
   const member = memberOf(game, character)
   if (!member) return reject('NotInParty')
   if (member.status !== 'Ok') return reject('NotOk')
@@ -44,45 +52,64 @@ export function executeChest(
     case 'InspectChest':
       return inspect(game, chest, member, context)
     case 'OpenChest':
-      return open(game, chest, member, context)
+      return chest.mimic ? ambush(game, chest, chest.mimic, context) : open(game, chest, member, context)
     case 'DisarmChest':
-      return disarm(game, chest, member, context)
+      return chest.mimic ? ambush(game, chest, chest.mimic, context) : disarm(game, chest, member, context)
   }
 }
 
-/** 罠の種類を見破る（REQ-192）。罠のない宝箱で失敗しても、それと分からないように、同じ知らせにする */
-function inspect(game: Game, chest: Chest, member: Member, context: Context): Arrival | Rejected {
+function ambush(
+  game: Game,
+  chest: Chest,
+  mimic: string,
+  context: Context,
+  told: readonly GameEvent[] = [],
+): Ambush {
+  const { game: revealed, events, monsterParty } = reveal(game, chest, mimic, context)
+  return { type: 'Ambushed', game: revealed, events: [...told, ...events], monsterParty }
+}
+
+/** 罠の種類を見破る（REQ-192）。罠のない宝箱や、化けたモンスターで失敗しても、それと分からないように、同じ知らせにする */
+function inspect(game: Game, chest: Chest, member: Member, context: Context): Arrival | Ambush | Rejected {
   const { dice, rules, tables } = context
   const { id: character } = member
-  const { trap } = chest
+  const { trap, mimic } = chest
   if (isTrapKnown(chest)) return reject('TrapKnown')
   const percent = member.attributes.agility * rowOf(tables.exploration.classes, member.class).inspect
   const isFound = dice.chance(
     { kind: 'InspectSucceeds', character },
     Math.min(rules.exploration.maxPercent, percent) / 100,
   )
-  if (isFound) return stay(discover(game, chest, character))
+  if (isFound) return stay(discover(game, chest, character, context))
   const failed = { type: 'InspectFailed', character } as const
-  if (!trap || !slips(member, 'InspectSlips', context)) return stay(accept(game, [failed]))
+  if ((!trap && !mimic) || !slips(member, 'InspectSlips', context)) return stay(accept(game, [failed]))
+  if (mimic) return ambush(game, chest, mimic, context, [failed])
   return after([failed], open(game, chest, member, context))
 }
 
-function discover(game: Game, chest: Chest, character: number): Accepted {
-  const { trap } = chest
+function discover(game: Game, chest: Chest, character: number, context: Context): Accepted {
+  const { trap, mimic } = chest
+  if (mimic) return reveal(game, chest, mimic, context)
   const change: Partial<Chest> = trap ? { trap: { ...trap, state: 'Discovered' } } : { foundSafe: true }
   const told = { type: 'ChestInspected', character, trapType: trap?.trapType ?? null } as const
   return accept(replaceChest(game, chest, change), [told])
 }
 
-/** 呪文で、足元かまっすぐ先の、まだ見破っていない最初の宝箱の罠を、必ず見破る（REQ-71, 215）。壁とドアで止まり、モンスターには遮られない */
-export function inspectFrom(game: Game, character: number, direction: Direction, range: number): Accepted {
+/** 呪文で、足元かまっすぐ先の、まだ見破っていない最初の宝箱の罠か、化けたモンスターを、必ず見破る（REQ-71, 215, 275）。壁とドアで止まり、モンスターには遮られない */
+export function inspectFrom(
+  game: Game,
+  character: number,
+  direction: Direction,
+  range: number,
+  context: Context,
+): Accepted {
   const { position, floor } = placeOf(game)
   const { dx, dy } = STEPS[direction]
   for (let i = 0; i <= range; i++) {
     const cell = { x: position.x + dx * i, y: position.y + dy * i }
     if (i > 0 && !isGround(floor, cell)) break
     const chest = floor.chests.find((c) => !c.opened && !isTrapKnown(c) && isSameCell(c, cell))
-    if (chest) return discover(game, chest, character)
+    if (chest) return discover(game, chest, character, context)
   }
   return accept(game, [{ type: 'SpellMissed' }])
 }

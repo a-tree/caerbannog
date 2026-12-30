@@ -719,7 +719,7 @@ describe('REQ-248〜250: ボスの素早さ、届き方、かわす確率', () =
 })
 const fast = { strength: 10, iq: 10, piety: 10, vitality: 10, agility: 10, luck: 10 }
 
-test('REQ-246: 召喚で、ボスのモンスターは来ない', () => {
+test('REQ-246: 召喚で、ボスと、宝箱に化けるモンスターは来ない', () => {
   const goals = [...tables.scenarioParts.goals, ...bossGoals]
   const using: Tables = { ...tables, scenarioParts: { ...tables.scenarioParts, goals } }
   const summoner: Partial<Character> = {
@@ -729,9 +729,10 @@ test('REQ-246: 召喚で、ボスのモンスターは来ない', () => {
   }
   const game = fighting([summoner], { groups: [group(8, ['Asleep'])], using: tables })
   const kinds = ['Demon', 'Dragon', 'Enchanted', 'Mythical']
-  // 古竜はレベル 16 の竜なので、除かなければ候補に入る
+  // 古竜はレベル 16 の竜で、ミミックも呼べる種類なので、除かなければ候補に入る
+  const reserved = ['ancient-dragon', 'mimic', 'greater-mimic']
   const able = using.monsters.monsters.filter(
-    ({ id, kind, hp }) => id !== 'ancient-dragon' && kinds.includes(kind) && hp.count >= 8 && hp.count <= 16,
+    ({ id, kind, hp }) => !reserved.includes(id) && kinds.includes(kind) && hp.count >= 8 && hp.count <= 16,
   )
   const [first] = able
   if (!first) throw new Error('召喚できる者がいない')

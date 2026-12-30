@@ -194,6 +194,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   VoiceReturned: false,
   RoundEnded: false,
   CombatStarted: true,
+  Ambushed: true,
   // 移動中には起きない
   MemberAttacked: false,
   MonsterAttacked: false,
@@ -282,6 +283,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   DisarmFailed: false,
   ChestInspected: false,
   InspectFailed: false,
+  MimicRevealed: false,
   GoldFound: false,
   ChestEmpty: false,
   WeaponWielded: false,

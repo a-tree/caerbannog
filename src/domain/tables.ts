@@ -42,9 +42,12 @@ export function rowOf<Id extends string, Row extends { readonly id: Id }>(rows: 
   return row
 }
 
-/** ボスのモンスターの ID。編成と召喚には使わない（REQ-246） */
-export const bossIds = ({ scenarioParts }: Tables): ReadonlySet<string> =>
-  new Set(scenarioParts.goals.flatMap(({ boss }) => boss?.monster ?? []))
+/** ボスと、宝箱に化けるモンスターの ID。編成と召喚には使わない（REQ-246） */
+export const reservedIds = ({ scenarioParts, treasures }: Tables): ReadonlySet<string> =>
+  new Set([
+    ...scenarioParts.goals.flatMap(({ boss }) => boss?.monster ?? []),
+    ...treasures.chests.flatMap(({ mimic }) => mimic ?? []),
+  ])
 
 /** 浅い順に並んだ行から、その階の行を選ぶ。最上階は最初の行、最下階は最後の行とし、間を均等に割り当てる。deeper は、さらに深い行へずらす数 */
 export function rowForDepth<Row>(rows: readonly Row[], depth: number, floorCount: number, deeper = 0): Row {

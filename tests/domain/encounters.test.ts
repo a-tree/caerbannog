@@ -17,6 +17,7 @@ const noStrong = { strongWanderer: { ...rules.strongWanderer, formations: 0 } }
 /** 本番の T-14 の、ボスの文字。規則のテストの部品にはボスがいないので、足して調べる */
 const goals = (realParts as ScenarioParts).goals
 const BOSS_LETTERS = goals.flatMap(({ boss }) => boss?.letter ?? [])
+const MIMIC_LETTER = tables.treasures.mimic.letter
 const withBosses = { ...tables, scenarioParts: { ...tables.scenarioParts, goals } }
 const isSmall = ({ letter }: LetterAssignment) => letter === letter.toLowerCase()
 const average = ({ formation }: LetterAssignment) =>
@@ -26,7 +27,7 @@ const depthsOf = (floorCount: number) => Array.from({ length: floorCount }, (_, 
 const floorCounts = fc.integer({ min: rules.floor.minCount, max: rules.floor.maxCount })
 
 describe('REQ-30: 文字の割り当て', () => {
-  test('INV-13: どの階でも、違う編成を、決めた数だけ、違う文字に割り当てる。ボスの文字は使わない', async () => {
+  test('INV-13: どの階でも、違う編成を、決めた数だけ、違う文字に割り当てる。ボスと、宝箱に化けたモンスターの文字は使わない', async () => {
     await fc.assert(
       fc.property(floorCounts, seeds, (floorCount, seed) => {
         const map = make(floorCount, seed)
@@ -42,7 +43,7 @@ describe('REQ-30: 文字の割り当て', () => {
           expect(own.map(idsOf).filter((ids) => wanderers.map(idsOf).includes(ids))).toEqual([])
           expect(new Set(here.map(({ letter }) => letter)).size).toBe(here.length)
           expect(BOSS_LETTERS.length).toBeGreaterThan(1)
-          expect(here.filter(({ letter }) => BOSS_LETTERS.includes(letter))).toEqual([])
+          expect(here.filter(({ letter }) => [...BOSS_LETTERS, MIMIC_LETTER].includes(letter))).toEqual([])
         }
         expect(map.every(({ depth }) => depth <= floorCount)).toBe(true)
       }),
@@ -132,8 +133,8 @@ describe('REQ-30: 文字の割り当て', () => {
   test('文字も、強い徘徊者の編成も、無作為に選ぶ', () => {
     const maps = spread.slice(0, 100).map((seed) => make(5, seed).filter(({ depth }) => depth === 1))
     const letters = new Set(maps.flatMap((map) => map.map(({ letter }) => letter)))
-    // ボスの文字のほかの全て
-    expect(letters.size).toBe(52 - BOSS_LETTERS.length)
+    // ボスと、宝箱に化けたモンスターの文字のほかの全て
+    expect(letters.size).toBe(52 - BOSS_LETTERS.length - 1)
     // 選び方を尋ねる候補は、深い出現階の編成の全て。出現階が2つだけの表なので、深い方から作る
     const { dice, asked } = queuedDice({
       EncounterTier: Array<boolean>(8).fill(true),

@@ -153,6 +153,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   Noticed: false,
   WokeUp: false,
   CombatStarted: false,
+  Ambushed: false,
   LevelDrained: false,
   LifeDrained: false,
   Beheaded: false,
@@ -172,6 +173,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   DisarmFailed: false,
   ChestInspected: false,
   InspectFailed: false,
+  MimicRevealed: false,
   GoldFound: false,
   ChestEmpty: false,
   WeaponWielded: true,
@@ -378,6 +380,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
         : `宝箱の罠は、${trapTextOf(event.trapType, tables).name}だ`
     case 'InspectFailed':
       return `${nameOf(event.character)}には、罠があるか分からなかった`
+    case 'MimicRevealed':
+      return '宝箱は、モンスターが化けたものだった！'
     case 'GoldFound':
       return `お金を ${event.amount} 手に入れ、分け合った`
     case 'ChestEmpty':
@@ -387,6 +391,8 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return undefined
     case 'CombatStarted':
       return event.surprised ? 'モンスターの不意を突いた！' : 'モンスターとの戦闘になった！'
+    case 'Ambushed':
+      return '不意を突かれた！'
     case 'MemberAttacked': {
       const attack = `${nameOf(event.character)}は${foeName(event.foe, game, tables)}を攻撃した`
       if (event.hits === 0) return `${attack}が、当たらなかった`

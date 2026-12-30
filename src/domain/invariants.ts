@@ -280,6 +280,7 @@ function checkMonsterIds(
     ...(dungeon?.floors ?? []).flatMap((floor) =>
       floor.monsters.flatMap(({ groups }) => groups.map(({ monsterId }) => monsterId)),
     ),
+    ...(dungeon?.floors ?? []).flatMap(({ chests }) => chests.flatMap(({ mimic }) => mimic ?? [])),
   ])
   for (const id of used) if (!known.has(id)) report('REF', `モンスター ${id} が表にない`)
 }
@@ -411,7 +412,10 @@ function checkTraps({ floors }: DungeonView, { traps }: Data['tables'], report: 
       report('SHAPE', `罠の ${trapType} の、落ちる先の有無がおかしい`)
     }
   }
-  for (const { trap, opened, foundSafe } of floors.flatMap((floor) => floor.chests)) {
+  for (const { trap, opened, foundSafe, mimic, gold, items } of floors.flatMap((floor) => floor.chests)) {
+    // 化けたモンスターは、正体が分かると宝箱でなくなる（REQ-274, 275）
+    if (mimic !== undefined && (opened || trap || foundSafe || gold > 0 || items.length > 0))
+      report('SHAPE', '化けたモンスターの宝箱が、開いているか、罠か中身がある')
     // 解除すると、そのまま開く
     if (trap?.state === 'Disarmed' && !opened) report('SHAPE', '罠を解除した宝箱が、開いていない')
     if (trap && foundSafe) report('SHAPE', '罠がないと分かった宝箱に、罠がある')
@@ -521,10 +525,11 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
       if (lastSeen && (party.mode !== 'Hostile' || !isPassable(floor, lastSeen))) {
         report('REQ-77', `${party.id} の最後に見た場所が、追跡していないのにあるか、通れないマスにある`)
       }
-      // ボスは編成とは別に置き、編成に使っていない文字で表す。ボスが倒れた後も、残った手下はその文字のまま（REQ-244）
+      // ボスと、宝箱に化けていた組は、編成とは別に置き、編成に使っていない文字で表す。ボスが倒れた後も、残った手下はその文字のまま（REQ-244）
       const isAssigned = letters.has(letterKey(floor.depth, party.letter))
       const isLeft = !party.boss && scenario.goal.boss?.defeated === true
-      if (isAssigned ? party.boss : !party.boss && !isLeft) {
+      const isOwn = party.boss || party.mimic === true
+      if (isAssigned ? isOwn : !isOwn && !isLeft) {
         report('INV-13', `${floor.depth} 階の文字 ${party.letter} が、編成の割り当てと合わない`)
       }
     }

@@ -5,7 +5,13 @@ import { keyOf, stepsTo } from './route.ts'
 import { createChest, rollGold, divideGold, tierAt, type ChestTier } from './treasure.ts'
 import { occupiedCells } from './vacancy.ts'
 
-// 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）。強い徘徊者なら、少し深い段階
+// 戦闘に勝ったときの報酬（REQ-89）。中身とお金の段階は、階に置く宝箱と同じ（T-13）。強い徘徊者と、宝箱に化けていた組なら、少し深い段階
+
+/** 倒した組について、報酬を出すまで覚えておくこと */
+export const remainsOf = ({ x, y, letter, mimic }: FallenParty): FallenParty => ({
+  ...{ x, y, letter },
+  ...(mimic && { mimic }),
+})
 
 /** 倒した組ごとに、宝箱を残す。置けるマスがなければ、お金を分ける */
 export function giveRewards(game: Game, fallen: readonly FallenParty[], context: Context): Accepted {
@@ -29,12 +35,12 @@ export function giveRewards(game: Game, fallen: readonly FallenParty[], context:
   return accept(gold > 0 ? divideGold(current, gold) : current, events)
 }
 
-function tierFor(game: Game, { letter }: FallenParty, { rules, tables }: Context) {
+function tierFor(game: Game, { letter, mimic }: FallenParty, { rules, tables }: Context) {
   const { dungeon, position, scenario } = placeOf(game)
   const isStrong = scenario.letterMap.some(
     (row) => row.depth === position.depth && row.letter === letter && row.strongWanderer,
   )
-  const deeper = isStrong ? rules.strongWanderer.treasureDeeper : 0
+  const deeper = mimic ? rules.mimic.treasureDeeper : isStrong ? rules.strongWanderer.treasureDeeper : 0
   return tierAt(position.depth, dungeon.floors.length, tables, deeper)
 }
 

@@ -1,7 +1,7 @@
 import type { Game } from '../domain/game.ts'
 import type { Tables } from '../domain/tables.ts'
 import type { GameEvent } from '../domain/turn.ts'
-import { isResult, startsNextGroup, type Notice } from './combatNews.ts'
+import { isResult, START, startsNextGroup, type Notice } from './combatNews.ts'
 import { newsOf, repeatsHarmlessBreath } from './news.ts'
 
 /**
@@ -120,6 +120,7 @@ const ROLES: Record<GameEvent['type'], Role> = {
   Noticed: 'Own',
   WokeUp: 'Own',
   CombatStarted: 'Own',
+  Ambushed: 'Own',
   LevelDrained: 'Outcome',
   LifeDrained: 'Outcome',
   Beheaded: 'Outcome',
@@ -139,6 +140,7 @@ const ROLES: Record<GameEvent['type'], Role> = {
   DisarmFailed: 'Own',
   ChestInspected: 'Own',
   InspectFailed: 'Own',
+  MimicRevealed: 'Own',
   GoldFound: 'Own',
   ChestEmpty: 'Own',
   WeaponWielded: 'Own',
@@ -184,4 +186,17 @@ export function actionNotices(events: readonly GameEvent[], before: Game, tables
   return actions
     .map((action) => ({ lines: newsOf(action, before, tables) }))
     .filter(({ lines }) => lines.length > 0)
+}
+
+/**
+ * 不意を突かれたとき（REQ-276）の、戦闘の開始と、味方の行動できないラウンドで起きたこと。突かれていなければ空。
+ * before は、操作の前の状態
+ */
+export function ambushNotices(events: readonly GameEvent[], before: Game, tables: Tables): Notice[] {
+  const start = events.findIndex(({ type }) => type === 'Ambushed') + 1
+  if (start === 0) return []
+  return [
+    { title: START, lines: newsOf(events.slice(0, start), before, tables) },
+    ...actionNotices(events.slice(start), before, tables),
+  ]
 }

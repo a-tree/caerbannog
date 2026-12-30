@@ -4,8 +4,24 @@
   "description": "T-13 宝箱の中身と罠、床の品（REQ-61, 121, 258）",
   "type": "object",
   "additionalProperties": false,
-  "required": ["chests", "trapKinds", "itemGroups", "floorItems"],
+  "required": ["mimic", "chests", "trapKinds", "itemGroups", "floorItems"],
   "properties": {
+    "mimic": {
+      "type": "object",
+      "description": "宝箱に化けたモンスターの、どの段階にも共通の決まり",
+      "additionalProperties": false,
+      "required": ["letter", "sources"],
+      "properties": {
+        "letter": {
+          "type": "string",
+          "pattern": "^[a-z]$",
+          "description": "正体を現した後の文字。どの階の編成にも、ボスにも使わない（INV-13）"
+        },
+        "sources": {
+          "$ref": "#/$defs/Sources"
+        }
+      }
+    },
     "chests": {
       "type": "array",
       "minItems": 1,
@@ -43,12 +59,25 @@
     "ChestTier": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "trapKinds", "gold", "items", "sources"],
+      "required": ["id", "mimic", "trapKinds", "gold", "items", "sources"],
       "properties": {
         "id": {
           "type": "string",
           "pattern": "^[a-z0-9-]+$",
           "maxLength": 64
+        },
+        "mimic": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "階に置く宝箱に化けるモンスターの ID（T-09）。出ない段階なら null（REQ-274）"
         },
         "trapKinds": {
           "type": "array",

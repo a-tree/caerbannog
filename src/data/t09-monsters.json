@@ -9392,6 +9392,167 @@
           "note": "原典にない。名前と姿から決めた（Issue #165）"
         }
       ]
+    },
+    {
+      "id": "mimic",
+      "name": "ミミック",
+      "unidentifiedName": "宝箱の化け物",
+      "originalName": "MIMIC",
+      "kind": "Mythical",
+      "hp": {
+        "count": 8,
+        "sides": 8,
+        "bonus": 30
+      },
+      "ac": 2,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Paralyze"],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 40,
+      "resists": [],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Slow",
+      "xp": 2600,
+      "count": {
+        "count": 1,
+        "sides": 1,
+        "bonus": 0
+      },
+      "companion": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "宝箱に化ける。本作独自の仮の値で、遊んで見直す（Issue #140）"
+        }
+      ]
+    },
+    {
+      "id": "greater-mimic",
+      "name": "グレーターミミック",
+      "unidentifiedName": "宝箱の化け物",
+      "originalName": "GREATER MIMIC",
+      "kind": "Mythical",
+      "hp": {
+        "count": 11,
+        "sides": 8,
+        "bonus": 30
+      },
+      "ac": 1,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Paralyze"],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 40,
+      "resists": [],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Slow",
+      "xp": 4600,
+      "count": {
+        "count": 1,
+        "sides": 1,
+        "bonus": 0
+      },
+      "companion": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "宝箱に化ける。本作独自の仮の値で、遊んで見直す（Issue #140）"
+        }
+      ]
     }
   ],
   "floors": [

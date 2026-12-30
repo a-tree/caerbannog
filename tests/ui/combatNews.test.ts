@@ -216,3 +216,15 @@ test('REQ-252, 265: 呪文の後に戦闘になったら、呪文、開始の順
   const { notices } = news('Exploration', 'Combat', CAST, BURNT, MET)
   expect(notices.map(({ title }) => title)).toEqual([undefined, '戦闘開始'])
 })
+
+const REVEALED: GameEvent = { type: 'MimicRevealed' }
+test('REQ-275: 宝箱に化けたモンスターを調べて見破ったら、読む前に閉じないダイアログで示す', () => {
+  const { lines, notices } = news('Exploration', 'Exploration', REVEALED, DOOR)
+  expect(notices).toEqual([{ ...GUARD, lines: lines.slice(0, 1) }])
+  expect(lines[0]).toBe('宝箱は、モンスターが化けたものだった！')
+})
+test('REQ-265, 275: 呪文で見破ったら、呪文と一緒に1枚で示す', () => {
+  const cast: GameEvent = { type: 'SpellCast', character: 1, spell: 'calfo' }
+  const { lines, notices } = news('Exploration', 'Exploration', cast, REVEALED)
+  expect(notices).toEqual([{ lines }])
+})

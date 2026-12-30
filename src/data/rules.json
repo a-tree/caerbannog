@@ -72,6 +72,10 @@
     "treasureDeeper": 2,
     "formations": 2
   },
+  "mimic": {
+    "percent": 20,
+    "treasureDeeper": 2
+  },
   "exploration": {
     "calificPercent": 30,
     "maxPercent": 95

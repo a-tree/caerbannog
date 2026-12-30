@@ -19,6 +19,19 @@ describe('REQ-111, REQ-112, INV-21: 保存して読み込むと同じ状態に�
     expect(fromSaveData(save)).toEqual(game)
   })
 
+  test('宝箱に化けたモンスターと、正体を現した組も、そのまま戻る', () => {
+    const game = gameIn('Camp', ({ dungeon }) => {
+      const floor = dungeon?.floors[0]
+      const [party] = floor?.monsters ?? []
+      if (!floor || !party) throw new Error('見本に、モンスターがいない')
+      party.mimic = true
+      floor.chests.push({ x: 1, y: 1, mimic: 'mimic', trap: null, opened: false, gold: 0, items: [] })
+    })
+    const save = JSON.parse(JSON.stringify(toSaveData(freeze(game), DEFAULT_SETTINGS))) as SaveData
+    expect(validate(save), JSON.stringify(validate.errors)).toBe(true)
+    expect(fromSaveData(save)).toEqual(game)
+  })
+
   test('保存するのは、形式の版と設定とゲームの項目だけ', () => {
     expect(toSaveData(gameIn('Camp'), DEFAULT_SETTINGS)).toEqual(sampleSave())
   })
