@@ -214,6 +214,19 @@ function rollStartingHp(chosen: CharacterClass, vitality: number, dice: Dice, ta
   return Math.max(minimum, hp)
 }
 
+/** 転職で進む年齢。years は、必ず進む週に足す年数（T-01） */
+const ageAfterClassChange = (age: number, years: number, { aging }: Tables['races']): number =>
+  age + aging.classChangeWeeks + years * aging.weeksPerYear
+
+/** 転職した後の年齢（週）の、最小と最大 */
+export function ageRangeAfterClassChange(age: number, { races }: Tables): readonly [number, number] {
+  const { count, sides, bonus } = races.aging.classChangeYears
+  return [
+    ageAfterClassChange(age, count + bonus, races),
+    ageAfterClassChange(age, count * sides + bonus, races),
+  ]
+}
+
 function changeClass(game: Game, target: Member, chosen: CharacterClass, { dice, tables }: Context): Result {
   if (target.status !== 'Ok') return reject('NotOk')
   if (target.class === chosen) return reject('SameClass')
@@ -228,7 +241,7 @@ function changeClass(game: Game, target: Member, chosen: CharacterClass, { dice,
     level: 1,
     xp: 0,
     attributes: rowOf(races, target.race).attributes,
-    age: target.age + aging.classChangeWeeks + years * aging.weeksPerYear,
+    age: ageAfterClassChange(target.age, years, tables.races),
     knownSpells: [...new Set([...target.knownSpells, ...classChangeSpells])],
     // 装備中に呪いが判明している品は、外せない（REQ-119）
     inventory: target.inventory.map((entry) => ({
