@@ -45,7 +45,7 @@
 - 計算式と確率の規則（T-12 など）は、係数を JSON に、式を `src/domain/` に書く
 - `domain` は JSON を直接読まず、`context.tables` で受け取る。テストでは小さな表に差し替える
 
-詳しい規則のうち、表に書けないものは [town-rules.md](town-rules.md) と [combat.md](combat.md) にある。
+種族・クラス・能力値・レベルが何に効くかは [character-factors.md](character-factors.md) で引ける。詳しい規則のうち、表に書けないものは [town-rules.md](town-rules.md) と [combat.md](combat.md) にある。
 
 ## 罠と耐性の計算
 
@@ -54,6 +54,8 @@
 - ピットに落ちる: 0〜24 の乱数 ＋ 階 が、素早さより大きいとき（Wizardry I）
 - 矢が当たる: (AC ＋ 階 ＋ `hitBonus`) ÷ 20 の確率（Rogue の式の、本人のレベルを階に替えたもの）
 - 防ぐ: 0〜19 の乱数が、20 − レベル ÷ 5 − 運 ÷ 6 − クラスと種族の修正 以上のとき（Wizardry I。原典では、モンスターの攻撃の毒や石化だけ「より大きい」とき）。呪文への耐性（REQ-146）は、別の表にする（Issue #10）
+  - 必要な値は T-03 の `resistance.minimum` より下がらないので、確率は 95% が上限。どれだけ補正があっても、完全には防げない
+  - 「杖」（`Wand`）の区分は、原典と同じく、どの判定にも使っていない。種族の修正が「杖」だけにあるエルフは、種族による抵抗の得がない
 - 床の罠の解除に成功する: (レベル − 階 ＋ クラスの `disarm`) ÷ 70 の確率（Wizardry I。T-15。上限は `exploration.maxPercent`）。失敗したとき、0〜19 の乱数が担当者の素早さ以上なら作動する。式は [disarm.ts](../../src/domain/disarm.ts)
 - 宝箱の罠を見破る: 素早さ × クラスの `inspect` % の確率（Wizardry I。T-15。上限は `exploration.maxPercent`）。失敗したときに作動する判定と、罠を外す判定は、床の罠の解除と同じ（調べるときの原典は、乱数が素早さ「より大きい」とき）。原典の、レベル ÷ 1000 の確率で罠が作動せずに開く規則は入れない。式は [chest.ts](../../src/domain/chest.ts)、罠の効果は [chestTraps.ts](../../src/domain/chestTraps.ts)
 - 宝箱の罠のダメージのダイスの個数: 階と同じ（Wizardry I）
