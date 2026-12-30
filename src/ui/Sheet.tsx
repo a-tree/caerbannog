@@ -1,4 +1,4 @@
-import { useContext, useRef, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, type ReactNode } from 'react'
 import { armorClass } from '../domain/equipment.ts'
 import type { Game } from '../domain/game.ts'
 import { ATTRIBUTES } from '../domain/roster.ts'
@@ -90,7 +90,12 @@ interface BookProps extends PersonProps {
 /** 覚えた呪文と説明を、レベルごとに並べて読む */
 export function Book({ person, school, tables, onBack, onMessage }: BookProps) {
   const isActive = useContext(ActiveContext)
+  const book = useRef<HTMLElement>(null)
   const text = useRef<HTMLDivElement>(null)
+  // 上に効果が並んで下がはみ出すときも、本文の終わりと「戻る」が見えるようにする
+  useEffect(() => {
+    book.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
   /** この画面で押し直されたか。前の画面から続いた反復で閉じない（REQ-07） */
   const pressed = useRef(false)
   useKeys(
@@ -116,7 +121,7 @@ export function Book({ person, school, tables, onBack, onMessage }: BookProps) {
     isActive,
   )
   return (
-    <section className="menu book">
+    <section ref={book} className="menu book">
       <h2>
         {person.name}: {SCHOOL_LABELS[school]} の呪文
       </h2>

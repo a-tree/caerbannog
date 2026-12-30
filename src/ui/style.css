@@ -106,12 +106,17 @@ main:has(.exploration) > [role='status']:empty {
   max-width: 40rem;
   font-size: 1rem;
 }
-/* パーティに続いている効果。1行に並べ、収まらなければ、効果の間で折り返す */
-.party .effects {
+/* 街とキャンプでは、一覧との間を1行空ける */
+.with-party .effects {
+  margin-top: 1rem;
+}
+/* 効いているもの。見出しの後に、1行に1つずつ並べる */
+.effects {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 1ch;
-  margin: 0;
+  gap: 1ch;
+}
+.effects > span {
+  flex: none;
 }
 .party .mark {
   white-space: nowrap;
@@ -203,6 +208,14 @@ main:has(.exploration) > [role='status']:empty {
 .combat h2 {
   margin: 0;
   font-size: 1rem;
+}
+/* パーティにかかっているものは、コマンドのすぐ上に置き、増えたら上に伸ばす */
+.combat .foes {
+  display: flex;
+  flex-direction: column;
+}
+.combat .foes .on-party {
+  margin-top: auto;
 }
 .combat .foes ol {
   margin: 0;

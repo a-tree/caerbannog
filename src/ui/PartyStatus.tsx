@@ -3,6 +3,7 @@ import type { Session } from '../application/session.ts'
 import type { Game } from '../domain/game.ts'
 import { currentArmorClass } from '../domain/memberEffects.ts'
 import type { Tables } from '../domain/tables.ts'
+import { EffectList } from './EffectList.tsx'
 import { effectLabel, effectMarks, shortClass, stealthOf } from './labels.ts'
 import { actionTone, conditionWords, hpTone, toneStyle } from './tone.ts'
 
@@ -21,19 +22,6 @@ export function PartyStatus({ game, session, tables, actions }: Props) {
   if (members.length === 0) return <p>パーティに誰もいません</p>
   return (
     <div className="party">
-      {party.activeEffects.length > 0 && (
-        <p className="effects">
-          効果:
-          {party.activeEffects.map((effect) => {
-            const fading = session.isFading(effect)
-            return (
-              <span key={effect.spell} style={toneStyle(fading ? 'fading' : 'boosted')}>
-                {effectLabel(effect, fading, tables)}
-              </span>
-            )
-          })}
-        </p>
-      )}
       <table>
         <thead>
           <tr>
@@ -73,6 +61,17 @@ export function PartyStatus({ game, session, tables, actions }: Props) {
           ))}
         </tbody>
       </table>
+      <EffectList
+        label="効果"
+        items={party.activeEffects.map((effect) => {
+          const fading = session.isFading(effect)
+          const style = toneStyle(fading ? 'fading' : 'boosted')
+          return {
+            key: effect.spell,
+            content: <span style={style}>{effectLabel(effect, fading, tables)}</span>,
+          }
+        })}
+      />
     </div>
   )
 }

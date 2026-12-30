@@ -8,11 +8,12 @@ import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
 import { scopeOf, type WishName } from '../domain/wishes.ts'
 import { spellIn } from '../domain/itemUse.ts'
+import { EffectList } from './EffectList.tsx'
 import {
   actionItems,
   aimItems,
   allyItems,
-  barrierLines,
+  barrierLabels,
   summonedLabel,
   wishItems,
   combatItems,
@@ -394,6 +395,8 @@ export function Combat(props: Props) {
     )
   }
 
+  const barriers = barrierLabels(game)
+  const asEffect = (name: string) => ({ key: name, content: name })
   return (
     <section className="combat">
       <p>
@@ -407,15 +410,16 @@ export function Combat(props: Props) {
             <li key={i}>{label}</li>
           ))}
         </ol>
-        {barrierLines(game).map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+        <EffectList label="敵" items={barriers.foes.map(asEffect)} />
         {summoned !== undefined && (
           <>
             <h2>味方のモンスター</h2>
             <p>{summoned}</p>
           </>
         )}
+        <div className="on-party">
+          <EffectList label="パーティ" items={barriers.party.map(asEffect)} />
+        </div>
       </div>
       <PartyStatus {...{ game, session, tables }} actions={orderTexts(game, orders, tables)} />
       <div className="orders">{!props.isPlaying && menu()}</div>

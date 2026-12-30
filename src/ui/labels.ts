@@ -126,16 +126,11 @@ export const peopleOf = (
     return [{ id: String(id), key: listKey(index), label: summaryOf(c, tables), disabled: reasonOf?.(id) }]
   })
 
-/** パーティの状態を上に出している画面での、仲間の一覧。ウィンドウを並べられるように、短く示す */
+/** パーティの状態を上に出している画面での、仲間の一覧。クラスや HP は上で見られるので、名前だけを示す */
 export const partyItems = (...args: Parameters<typeof peopleOf>): MenuItem[] =>
   peopleOf(...args).map((item) => {
     const c = args[0].roster.find(({ id }) => String(id) === item.id)
-    return c
-      ? {
-          ...item,
-          label: `${titledName(c)}  ${shortClass(c)}  Lv${c.level}  HP ${c.hp}/${c.maxHp}  ${conditionOf(c)}`,
-        }
-      : item
+    return c ? { ...item, label: titledName(c) } : item
   })
 
 /** 所持金を付けた、キャラクターの一覧 */
