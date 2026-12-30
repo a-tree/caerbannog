@@ -240,6 +240,19 @@ describe('破られた規則を見つける', () => {
     ],
     [
       'SHAPE',
+      '化けたモンスターの宝箱に、中身がある',
+      (g) => Object.assign(must(floor(g).chests[0]), { mimic: 'mimic', trap: null, opened: false, gold: 5 }),
+    ],
+    [
+      'REF',
+      '宝箱に化けたモンスターが T-09 にない',
+      (g) =>
+        Object.assign(must(floor(g).chests[0]), {
+          ...{ mimic: 'none', trap: null, opened: false, gold: 0, items: [] },
+        }),
+    ],
+    [
+      'SHAPE',
       '麻痺していないのに、解けにくい麻痺の印がある',
       (g) =>
         Object.assign(must(floor(g).monsters[0]?.groups[0]?.members[0]), { status: 'Ok', stunned: true }),
@@ -540,6 +553,7 @@ describe('破られた規則を見つける', () => {
     ['REQ-241', '追跡していないのに怒っている', (g) => (foe(g).provoked = true)],
     ['INV-28', '友好的な Hostile', (g) => Object.assign(foe(g), { friendly: true, mode: 'Hostile' })],
     ['INV-13', 'ほかの階にだけ割り当てのある文字の', (g) => scenario(g).letterMap.shift()],
+    ['INV-13', '編成と同じ文字の、宝箱に化けていた組', (g) => (foe(g).mimic = true)],
     ['INV-13', '割り当てのない文字のモンスターパーティ', (g) => (foe(g).letter = 'Z')],
   ])('%s: %s', (rule, _name, edit) => {
     const found = findViolations(gameIn('Camp', edit), data)

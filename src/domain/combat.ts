@@ -42,7 +42,7 @@ import type { MonstersView } from './pursuit.ts'
 import { coatedBlow } from './poison.ts'
 import { regenerateGroup } from './recovery.ts'
 import { followThrough } from './relocation.ts'
-import { giveRewards } from './reward.ts'
+import { giveRewards, remainsOf } from './reward.ts'
 import {
   accept,
   reject,
@@ -541,10 +541,7 @@ function sweep(game: Game): Game {
     if (!participants.has(party.id)) return party
     const rest = withoutFallen(party)
     if (rest.groups.length > 0) return rest
-    if (combat.beaten.includes(party.id)) {
-      const { x, y, letter } = party
-      fallen.push({ x, y, letter })
-    }
+    if (combat.beaten.includes(party.id)) fallen.push(remainsOf(party))
     return undefined
   })
   const left = engaged(swept).map(({ id }) => id)
@@ -575,6 +572,9 @@ export function tryFlee(game: Game, context: Context): Arrival | FleeFailure {
 
 /** 逃げられなかったラウンド。味方は行動できない */
 export function failToFlee(game: Game, cause: FleeFailure, context: Context): Accepted {
-  const { game: after, events } = resolve(game, [], context)
+  const { game: after, events } = sufferRound(game, context)
   return accept(after, [{ type: 'FleeFailed', cause }, ...events])
 }
+
+/** 味方が行動できないラウンド。逃げられなかったときと、不意を突かれたとき（REQ-88, 276） */
+export const sufferRound = (game: Game, context: Context): Accepted => resolve(game, [], context)

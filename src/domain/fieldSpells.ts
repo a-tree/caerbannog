@@ -48,7 +48,8 @@ export function castInField(
     return accept(opened.game, [...paid.events, ...opened.events])
   }
   if (row.effect.type === 'XRay') {
-    const inspected = inspectFrom(paid.game, character, direction, spellRange(member, context.rules))
+    const range = spellRange(member, context.rules)
+    const inspected = inspectFrom(paid.game, character, direction, range, context)
     return accept(inspected.game, [...paid.events, ...inspected.events])
   }
   const casterAttribute = attributeFor(member, spell, tables)

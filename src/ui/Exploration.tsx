@@ -19,6 +19,7 @@ import { MapView } from './MapView.tsx'
 import { IME_MESSAGE, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
+import { ambushNotices } from './combatActions.ts'
 import { combatNewsOf, type Notice } from './combatNews.ts'
 import { addLines, addOnce, tellHomecoming } from './news.ts'
 import {
@@ -57,6 +58,10 @@ interface Props {
   readonly onLog: (log: readonly string[]) => void
   /** メッセージ表示ダイアログを出す（REQ-252, 264, 265） */
   readonly onNotice: (notices: readonly Notice[]) => void
+  /** 不意を突かれたラウンドを1つずつ見せて（REQ-253, 276）、終わったら finish を呼ぶ。見せることがなければ、すぐに呼ぶ */
+  readonly onPlay: (before: Game, actions: readonly Notice[], finish: () => void) => void
+  /** 不意を突かれたラウンドを見せている間か。その場のメニューを出さない */
+  readonly isPlaying: boolean
   /** 街から入ったか、戦闘を抜けたか、キャンプの呪文か品で着いたところか。今いるマスのメニュー（REQ-176）を出す */
   readonly landed: boolean
   readonly onResume: () => void
@@ -78,7 +83,8 @@ const PROMPTS: Record<NonNullable<Pending>, string> = {
 
 /** 移動画面（REQ-34、docs/design/ui.md） */
 export function Exploration(props: Props) {
-  const { game, session, tables, log, onLog, onNotice, landed, onResume, onMessage, onSystem, onHelp } = props
+  const { game, session, tables, log, onLog, onNotice, onPlay } = props
+  const { landed, onResume, onMessage, onSystem, onHelp } = props
   const [pending, setPending] = useState<Pending>(null)
   /** マスに着いてから、その場のメニュー（REQ-176）を閉じるまで。ほかの画面から着いたところなら Landed */
   const [arrival, setArrival] = useState<'Walked' | 'Landed' | null>(landed ? 'Landed' : null)
@@ -139,14 +145,16 @@ export function Exploration(props: Props) {
     if (hasArrived(game, after)) setArrival('Walked')
     // 押し間違いで続けて作動させないように、作動したらメニューを閉じる
     if (events.some(({ type }) => type === 'TrapSprung')) setTrapAttempt(null)
-    if (after.mode === 'Town') {
-      tellHomecoming(events, after, tables, { onLog, onMessage })
-      return
-    }
-    if (lines.length > 0) say(...lines)
-    // 時間がたってダイアログが消えても、押し続けているキーで歩き出さない
-    if (news.notices.length > 0) pressed.current = false
-    onNotice(news.notices)
+    onPlay(game, ambushNotices(events, game, tables), () => {
+      if (after.mode === 'Town') {
+        tellHomecoming(events, after, tables, { onLog, onMessage })
+        return
+      }
+      if (lines.length > 0) say(...lines)
+      // 時間がたってダイアログが消えても、押し続けているキーで歩き出さない
+      if (news.notices.length > 0) pressed.current = false
+      onNotice(news.notices)
+    })
   }
   const perform = (command: Command) => {
     const result = session.dispatch(command)
@@ -272,7 +280,7 @@ export function Exploration(props: Props) {
       </p>
       <div className="field">
         <MapView game={game} tables={tables} size={floor} />
-        {isMenuOpen && (
+        {isMenuOpen && !props.isPlaying && (
           <div className="dialog">
             {isMeetingFriend ? (
               <FriendlyMenu {...{ session, say: sayOnce }} onCommand={perform} />

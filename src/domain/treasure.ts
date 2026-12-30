@@ -30,6 +30,10 @@ export function placeChests(dungeon: Dungeon, context: DungeonContext): Dungeon 
     while (chests.length < count && free.length > 0) {
       const cell = dice.pick({ kind: 'ChestCell' }, free)
       free = free.filter((other) => other !== cell)
+      if (tier.mimic !== null && dice.chance({ kind: 'ChestIsMimic' }, rules.mimic.percent / 100)) {
+        chests.push(disguise(cell, tier.mimic))
+        continue
+      }
       const created = createChest(cell, tier, { ...context, nextId })
       nextId = created.nextId
       chests.push(created.chest)
@@ -38,6 +42,11 @@ export function placeChests(dungeon: Dungeon, context: DungeonContext): Dungeon 
   })
   return { ...dungeon, floors }
 }
+
+/** 宝箱に化けたモンスター（REQ-274）。罠も中身もない */
+const disguise = ({ x, y }: Cell, mimic: string): Floor['chests'][number] => ({
+  ...{ x, y, mimic, trap: null, opened: false, gold: 0, items: [] },
+})
 
 /** 未開封の宝箱を作る。中の品には nextId から番号を付け、次に使う番号も返す */
 export function createChest(

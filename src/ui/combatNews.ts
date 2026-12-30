@@ -17,7 +17,7 @@ export interface CombatNews {
   readonly notices: readonly Notice[]
 }
 
-const START = '戦闘開始'
+export const START = '戦闘開始'
 const END = '戦闘終了'
 const TRAP = '罠に引っかかった！'
 const borderOf = (title: string) => `-- ${title} --`
@@ -73,7 +73,10 @@ function fieldNotices(
   /** 直前の知らせから続いている、罠か死亡の1枚 */
   let open: (typeof sheets)[number] | undefined
   for (const event of events) {
-    if (event.type === 'TrapSprung') {
+    if (event.type === 'MimicRevealed' && sheets.length === 0) {
+      // 足元から目の前に移ることがあるので、呪文でなく調べて見破ったときも、ダイアログで示す
+      sheets.push({ ignoresDoublePress: true, events: [event] })
+    } else if (event.type === 'TrapSprung') {
       open = { title: TRAP, ignoresDoublePress: true, events: [event] }
       sheets.push(open)
     } else if (open && belongsTo(open.events, event)) {
@@ -101,7 +104,7 @@ function belongsTo(sheet: readonly GameEvent[], event: GameEvent): boolean {
  * 1回の操作で起きたことを、戦闘の境目を付けて知らせる。before は操作の前、after は後の状態。
  * 逃げた直後に別の相手と戦闘になることがあるので、終了と開始の両方を含むことがある。
  * 戦闘の外で起きた、行動の結果、罠、死亡も、ダイアログで示す。戦闘のラウンドで起きたことは actionNotices が示す。
- * 街に戻ったときは、呼ばずに tellHomecoming を使う
+ * 不意を突かれたときの戦闘の開始は、ambushNotices が示す。街に戻ったときは、呼ばずに tellHomecoming を使う
  */
 export function combatNewsOf(
   events: readonly GameEvent[],
@@ -120,8 +123,10 @@ export function combatNewsOf(
         notices: before.mode === 'Combat' ? [] : fieldNotices(earlier, before.mode === 'Exploration', say),
       }
   if (at < 0) return ended
+  const lines = [...ended.lines, borderOf(START), ...say(events.slice(at))]
+  if (events.some(({ type }) => type === 'Ambushed')) return { lines, notices: [] }
   return {
-    lines: [...ended.lines, borderOf(START), ...say(events.slice(at))],
+    lines,
     notices: [...ended.notices, { title: START, lines: say(events.slice(at, at + 1)) }],
   }
 }

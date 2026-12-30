@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { combatOf } from '../../src/domain/engagement.ts'
 import type { CombatAction } from '../../src/domain/combat.ts'
 import type { Direction } from '../../src/domain/cells.ts'
 import { itemName } from '../../src/domain/equipment.ts'
@@ -286,6 +287,14 @@ describe('REQ-272, 273: 戦闘での毒', () => {
     const gone = perform(afterBystander([mage]), malor, { ...answers, ...reward }, using)
     expect(typesOf(gone.events)).toEqual(['SpellCast', 'Relocated', 'XpGained', 'ChestLeft'])
     for (const { game } of [fled, gone]) expect(chestAt(game)).toEqual([{ x: 6, y: 3 }])
+  })
+  test('REQ-89: 宝箱に化けていた組だったことは、戦闘の外で毒で倒れても覚えている', () => {
+    const before = changeMonsters(withBystander(fighting([{}], { groups: [group(30)], using })), (monsters) =>
+      monsters.map((m) => (m.id === FOE + 5 ? { ...m, mimic: true as const } : m)),
+    )
+    expect(combatOf(wait(before).game).poisonedElsewhere).toEqual([
+      expect.objectContaining({ x: 6, y: 3, mimic: true }),
+    ])
   })
   test('戦っていた敵に全員逃げられたら、参加していない組が倒れていても、勝利とはしない', () => {
     const game = afterBystander([{}])

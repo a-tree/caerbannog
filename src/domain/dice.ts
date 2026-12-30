@@ -69,11 +69,12 @@ export type Question =
     }
   // シナリオの配置
   | { readonly kind: 'GoalRoom' | 'GateStep' | 'GateKind' | 'ElementBehindGate' | 'TownWarp' }
-  // 宝箱の配置と中身。ChestTrapKind は罠の区分、ChestTrap はその中の種類
+  // 宝箱の配置と中身。ChestIsMimic は、モンスターが化けたものか。ChestTrapKind は罠の区分、ChestTrap はその中の種類
   | {
       readonly kind:
         | 'ChestCount'
         | 'ChestCell'
+        | 'ChestIsMimic'
         | 'ChestTrapKind'
         | 'ChestTrap'
         | 'ChestGold'

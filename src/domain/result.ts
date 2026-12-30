@@ -169,6 +169,8 @@ export type GameEvent =
   /** trapType が null なら、罠がないと分かった */
   | { readonly type: 'ChestInspected'; readonly character: number; readonly trapType: string | null }
   | { readonly type: 'InspectFailed'; readonly character: number }
+  /** 宝箱に化けたモンスターが、正体を現した。不意を突かれたなら、続けて CombatStarted と Ambushed が並ぶ（REQ-275, 276） */
+  | { readonly type: 'MimicRevealed' }
   | { readonly type: 'GoldFound'; readonly amount: number }
   | { readonly type: 'ChestEmpty' }
   // 射撃と投擲（REQ-63）。thrown は投げた武器で、弾を撃ったなら null。見えない相手なら foe は null
@@ -203,6 +205,8 @@ export type GameEvent =
     }
   // 戦闘。1ラウンドの中では、起きた順に並ぶ
   | { readonly type: 'CombatStarted'; readonly surprised: boolean }
+  /** 不意を突かれた。続けて、味方の行動できないラウンドで起きたことが並ぶ */
+  | { readonly type: 'Ambushed' }
   /** 全員の行動が終わった。続けて、毒や、時間で解けた効果など、ラウンドの終わりに起きたことが並ぶ */
   | { readonly type: 'RoundEnded' }
   /** damage は、当たった分の合計。1回も当たらなければ hits が 0 */

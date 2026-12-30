@@ -288,10 +288,11 @@ export function enactOn(
   )
 }
 
-/** 加われる所にいる、まだ参加していない組 */
+/** 加われる所にいる、まだ参加していない組。動けない組は除く（REQ-275） */
 export function besieging(game: Game, tables: Tables): readonly MonstersView[] {
   return placeOf(game).floor.monsters.filter(
-    (party) => !game.combat?.participants.includes(party.id) && canEngage(game, party, tables),
+    (party) =>
+      !party.dazed && !game.combat?.participants.includes(party.id) && canEngage(game, party, tables),
   )
 }
 

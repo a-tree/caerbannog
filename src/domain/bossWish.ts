@@ -19,7 +19,7 @@ import { isDead, membersInOrder } from './party.ts'
 import { freshMonsters } from './monsters.ts'
 import { fullHpOf } from './recovery.ts'
 import { accept, type Accepted, type Context, type Foe } from './result.ts'
-import { bossIds, rowOf, type Tables } from './tables.ts'
+import { reservedIds, rowOf, type Tables } from './tables.ts'
 
 // ボスが唱える ABRIEL（REQ-142, 245）。味方の願い（wishes.ts）とは、起きることが違う。決まりは docs/design/combat.md
 
@@ -141,8 +141,8 @@ function grant(game: Game, target: Target, index: number, wish: BossWish, contex
       ])
     }
     case 'CallDemon': {
-      const bosses = bossIds(tables)
-      const demons = tables.monsters.monsters.filter(({ id, kind }) => kind === 'Demon' && !bosses.has(id))
+      const reserved = reservedIds(tables)
+      const demons = tables.monsters.monsters.filter(({ id, kind }) => kind === 'Demon' && !reserved.has(id))
       const { id } = dice.pick({ kind: 'DemonCalled', monsterParty }, demons)
       const called = addGroup(game, monsterParty, { monsterId: id, identified: false }, 1, context)
       return accept(called.game, [

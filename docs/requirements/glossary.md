@@ -72,7 +72,7 @@
 | `Cell` | マス | terrain, explored（知らない / 見た / 地図の呪文で知っただけ）, items（複数可） | `Lighting` = `Lit` / `Dark`（呪文で明るくなる暗闇）/ `DarkZone`（ならない暗闇） | `Cell`（`area` が空なら壁）。Quint: `Cell` |
 | `Door` | ドア | hidden, locked | 隠れている / 発見済み、施錠 / 解錠 | `Door`、`LockedDoor`、`HiddenDoor` |
 | `Trap` | 罠 | trapType（T-10）, position, dropsTo（落とし穴だけ）。トラバサミの残りは `Party` の heldTurns | 隠れている / 発見済み / 解除済み | `Pitfall`（落とし穴だけ） |
-| `Chest` | 宝箱 | trapType（なしも可）, contents | 未開封 / 開封済み | `Chest` |
+| `Chest` | 宝箱 | trapType（なしも可）, contents, mimic（化けたモンスターの種類。普通の宝箱にはない） | 未開封 / 開封済み | `Chest` |
 | `Stairs` / `Elevator` | 階段 / エレベーター | 接続する階、condition。下り階段は1つ下の階の上り階段のマスへ、上り階段は1つ上の階の下り階段のマスへ着く。1対1でなくてよい（下り2つが上り1つに着くなど） | 使用可 / 条件未達 | `DownStairs` / `UpStairs`、`Elevator` |
 | `ReturnPoint` | 帰還手段 | 上り階段か、街へのワープ地点（街に戻るイベントB）。LOKTOFEIT の行き先 | - | `returnPoints`、`TownWarp`。LOKTOFEIT で選べるものは `loktofeitTargets` |
 
@@ -82,7 +82,7 @@
 | --- | --- | --- | --- | --- |
 | `Monster` | モンスター | kind, hp, status, invisible, poison（1ターンのダメージと、残りのターン） | 生存 / 睡眠など / 死亡 | - |
 | `MonsterGroup` | グループ | 同種のモンスターの並び | - | `MonsterGroup` |
-| `MonsterParty` | モンスターパーティ | グループの列（最大4）、letter, position, lostSightTurns, lastSeen, friendly | `MonsterMode` = `IdleAsleep` / `IdleWandering` / `Hostile`。友好的な相手は、戦っている間だけ `friendly` でなくなる | `MonsterParty`、`MonsterMode`、`Game.friendly`、`Game.wasFriendly`（戦闘の間だけ）。Quint: `MonsterParty`、`MonsterMode`、`game.monsters`、`combat.wasFriendly` |
+| `MonsterParty` | モンスターパーティ | グループの列（最大4）、letter, position, lostSightTurns, lastSeen, friendly, mimic（宝箱に化けていた） | `MonsterMode` = `IdleAsleep` / `IdleWandering` / `Hostile`。友好的な相手は、戦っている間だけ `friendly` でなくなる | `MonsterParty`、`MonsterMode`、`Game.friendly`、`Game.wasFriendly`（戦闘の間だけ）。Quint: `MonsterParty`、`MonsterMode`、`game.monsters`、`combat.wasFriendly` |
 | `StrongWanderer` | 強い徘徊者 | T-09 の出現階で2〜3段深い（なければ最も深い）編成の `MonsterParty`。置くときは必ず起きている | - | - |
 | `Formation` | 編成 | モンスターパーティの組み合わせ | - | `Formation` |
 | `LetterMap` | 文字の割り当て | 階ごとの、文字から編成への対応。シナリオが持つ | - | `Scenario.letterMap` |
@@ -98,6 +98,7 @@
 - **敵の毒**: 敵の1体が受けている毒（`poison`）。決まったターン数で治る。治すまで続く、味方の毒（`poisoned`）とは別のもの
 - **移動速度**: 移動画面でモンスターパーティが動く速さ。`Slow`（遅い）/ `Normal`（普通）/ `Fast`（速い）。戦闘の順番を決める素早さとは別のもの
 - **奇襲**: 気づいていない敵に、パーティから触れて始まる戦闘。最初のラウンドは敵が行動しない
+- **不意打ち**: 宝箱に化けたモンスターに、正体を知らずに襲われて始まる戦闘。最初のラウンドは味方が行動できない。「奇襲」はパーティからのものだけを指す
 - **魔法の壁**: CORTU が張る、相手側の呪文とブレスを防ぐもの。強さを持つ。パーティか、参加している敵の全体を守る
 - **呪文を妨げる場**: BACORTU が作る、中の者の呪文を失敗させるもの。強さを持つ。パーティか、敵の1グループにかかる
 - **魅了**: 戦闘で KATU が効いた敵の状態。行動せず、打撃が当たりやすい

@@ -648,7 +648,7 @@ test('T-05, T-13: 壊れたアイテムのほかは、どの品も店か宝箱�
   for (const id of ['short-sword-plus-1', 'helm-plus-1', 'dial-potion']) expect(found.has(id), id).toBe(true)
 })
 
-test('T-09, REQ-246: ID が重複せず、後続と出現階の参照先があり、ボスのほかのどのモンスターも先頭か後続で現れる', () => {
+test('T-09, REQ-246: ID が重複せず、後続と出現階の参照先があり、ボスとミミックのほかのどのモンスターも先頭か後続で現れる', () => {
   const ids = monsters.monsters.map(({ id }) => id)
   expect(new Set(ids).size).toBe(ids.length)
   const appearing = new Set(
@@ -656,7 +656,11 @@ test('T-09, REQ-246: ID が重複せず、後続と出現階の参照先があ�
   )
   for (const { companion } of monsters.monsters) if (companion) appearing.add(companion.monster)
   const bosses = new Set(parts.goals.flatMap(({ boss }) => boss?.monster ?? []))
-  expect([...appearing].sort()).toEqual(ids.filter((id) => !bosses.has(id)).sort())
+  const mimics = new Set(treasures.chests.flatMap(({ mimic }) => mimic ?? []))
+  expect([...mimics]).toEqual(['mimic', 'greater-mimic'])
+  expect([...appearing].sort()).toEqual(ids.filter((id) => !bosses.has(id) && !mimics.has(id)).sort())
+  // 編成にもボスにも使わない文字（INV-13）
+  expect(parts.goals.map(({ boss }) => boss?.letter)).not.toContain(treasures.mimic.letter)
 })
 
 test('T-09: 種類が全てそろい、T-05 の種類の名前がどれもある', () => {
@@ -771,6 +775,7 @@ test('T-09: 原典の値と同じ（特徴の違うモンスターを抜き出�
     'flack',
     // 本作独自
     ...bosses,
+    ...['mimic', 'greater-mimic'],
   ])
 })
 
@@ -790,7 +795,7 @@ test('REQ-81: 透明なのは、正体の分からない霊の7体（Issue #65 �
   )
 })
 
-test('REQ-268: 遅い14種と速い11種（Issue #165 の決定）', () => {
+test('REQ-268: 遅い16種と速い11種（Issue #165 の決定。ミミックは #140）', () => {
   const idsOf = (speed: string) =>
     new Set(monsters.monsters.filter((m) => m.speed === speed).map(({ id }) => id))
   expect(idsOf('Slow')).toEqual(
@@ -798,6 +803,7 @@ test('REQ-268: 遅い14種と速い11種（Issue #165 の決定）', () => {
       ...['bubbly-slime', 'creeping-crud', 'gas-cloud', 'creeping-coin', 'zombie', 'undead-kobold'],
       ...['rotting-corpse', 'boring-beetle', 'giant-toad', 'dragon-zombie'],
       ...['earth-giant', 'fire-giant', 'frost-giant', 'poison-giant'],
+      ...['mimic', 'greater-mimic'],
     ]),
   )
   expect(idsOf('Fast')).toEqual(

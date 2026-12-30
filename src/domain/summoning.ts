@@ -5,7 +5,7 @@ import { freshMonsters } from './monsters.ts'
 import { regenerateGroup, unfreezeGroup } from './recovery.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import type { Effect } from './spellEffects.ts'
-import { bossIds } from './tables.ts'
+import { reservedIds } from './tables.ts'
 
 // 召喚したモンスターの組（REQ-100, 160, 216）。階のモンスターとは別に、combat.summoned に持つ。戦うことは summonedTurns.ts
 
@@ -29,9 +29,9 @@ export const withSummoned = (game: Game, group: SummonedGroup): Game => ({
 export function summon(game: Game, level: number, { kinds }: Effect<'Summon'>, context: Context): Accepted {
   const { dice, rules, tables } = context
   // 巨人を除けば、hp.count が強さの目安になる（data-tables.md）
-  const bosses = bossIds(tables)
+  const reserved = reservedIds(tables)
   const able = tables.monsters.monsters.filter(
-    ({ id, kind, hp }) => kinds.includes(kind) && hp.count <= level && !bosses.has(id),
+    ({ id, kind, hp }) => kinds.includes(kind) && hp.count <= level && !reserved.has(id),
   )
   const strongest = Math.max(...able.map(({ hp }) => hp.count))
   const least = Math.min(strongest, (level * rules.summon.minLevelPercent) / 100)

@@ -121,6 +121,8 @@ export interface FallenParty {
   readonly x: number
   readonly y: number
   readonly letter: string
+  /** 宝箱に化けていたか。報酬が良い（REQ-89） */
+  readonly mimic?: true
 }
 
 /** ゲームの状態。操作のたびに新しい値を作る */

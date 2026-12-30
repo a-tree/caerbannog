@@ -2,10 +2,18 @@ import type { Arrival } from './arrival.ts'
 import type { Rules } from '../generated/rules.ts'
 import { placeOf } from './cells.ts'
 import { actMonsters } from './behavior.ts'
-import { closeRound, failToFlee, fightRound, meet, tryFlee, type CombatCommand } from './combat.ts'
-import { executeChest, type ChestCommand } from './chest.ts'
+import {
+  closeRound,
+  failToFlee,
+  fightRound,
+  meet,
+  sufferRound,
+  tryFlee,
+  type CombatCommand,
+} from './combat.ts'
+import { executeChest, type Ambush, type ChestCommand } from './chest.ts'
 import { disarmTrap, type DisarmCommand } from './disarm.ts'
-import { besieging, combatOf, joinCombat, startCombat } from './engagement.ts'
+import { besieging, changeParties, combatOf, joinCombat, startCombat } from './engagement.ts'
 import { executeEquipment, wieldWeapon, type EquipmentCommand, type WieldCommand } from './equipment.ts'
 import { reorder, type FormationCommand } from './formation.ts'
 import { castInField, type FieldSpellCommand } from './fieldSpells.ts'
@@ -144,7 +152,10 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       const met = command.type === 'Move' ? meet(game, command, context) : undefined
       if (met) return met
       const result = act(game, command, context)
-      return result.type === 'Rejected' ? result : settle(deadMembers(game), result, context)
+      if (result.type === 'Rejected') return result
+      return result.type === 'Ambushed'
+        ? sufferAmbush(result, context)
+        : settle(deadMembers(game), result, context)
     }
     case 'ResolveRound': {
       if (game.mode !== 'Combat') return reject('WrongMode')
@@ -240,6 +251,14 @@ function endRound(before: Game, { game, events }: Accepted, context: Context): A
   return accept(closed.game, [...told, ...closed.events])
 }
 
+/** 不意を突かれて戦闘に入り、味方の行動できないラウンドを続ける（REQ-276）。操作の turn は、このラウンドの分になる */
+function sufferAmbush({ game, events, monsterParty }: Ambush, context: Context): Accepted {
+  const started = startCombat(game, monsterParty, false, context)
+  const suffered = sufferRound(started.game, context)
+  const told: GameEvent[] = [...events, ...started.events, { type: 'Ambushed' }, ...suffered.events]
+  return endRound(started.game, accept(suffered.game, told), context)
+}
+
 /** その場を動かずに、ターンを使う操作 */
 function useSkill(
   game: Game,
@@ -273,7 +292,7 @@ function act(
   game: Game,
   command: MovementCommand | DisarmCommand | ChestCommand,
   context: Context,
-): Arrival | Rejected {
+): Arrival | Ambush | Rejected {
   switch (command.type) {
     case 'DisarmTrap':
       return disarmTrap(game, command, context)
@@ -396,7 +415,8 @@ function monsterTurn(game: Game, rested: boolean, context: Context): Accepted {
     status: woken.includes(c.id) ? ('Ok' as const) : c.status,
     silenced: c.silenced && !voiced.includes(c.id),
   }))
-  const acted = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, rested, context)
+  const moved = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, rested, context)
+  const acted = accept(keepRevealed(game, moved.game), moved.events)
   // 戦闘に入っても、入力を待つ状態になったので、見えている所を記録する
   const seen = game.mode === 'Exploration' ? recordSeen(acted.game, tables) : acted.game
   const next: Game =
@@ -409,6 +429,15 @@ function monsterTurn(game: Game, rested: boolean, context: Context): Accepted {
     ...acted.events,
     ...(isNoticed(game, next, tables) ? [{ type: 'Noticed' as const }] : []),
   ])
+}
+
+/** 見破られた turn に、ほかの組との戦闘が始まっても、正体を現した組は、その turn には加わらない（REQ-275）。次の MonsterTurn で動けるようになる */
+function keepRevealed(before: Game, after: Game): Game {
+  if (before.mode !== 'Exploration' || after.mode !== 'Combat') return after
+  const revealed = placeOf(before).floor.monsters.filter(({ mimic, dazed }) => mimic && dazed)
+  return changeParties(after, (party) =>
+    revealed.some(({ id }) => id === party.id) ? { ...party, dazed: true } : party,
+  )
 }
 
 /** 見えているモンスターパーティが、新しくパーティに気づいたか。見えない相手のことは、教えない */

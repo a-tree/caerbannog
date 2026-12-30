@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { CombatAction } from '../../src/domain/combat.ts'
+import { reservedIds } from '../../src/domain/tables.ts'
 import type { Game } from '../../src/domain/game.ts'
 import type { Tables } from '../../src/domain/tables.ts'
 import { advance, execute } from '../../src/domain/turn.ts'
@@ -56,8 +57,11 @@ const effectOf = (spell: string) => {
   if (effect?.type !== 'Summon') throw new Error(`${spell} が召喚でない`)
   return effect
 }
+/** 呼べる種類のモンスター。宝箱に化けるものは来ない（REQ-246） */
 const rowsFor = (spell: string) =>
-  tables.monsters.monsters.filter(({ kind }) => effectOf(spell).kinds.includes(kind))
+  tables.monsters.monsters.filter(
+    ({ id, kind }) => effectOf(spell).kinds.includes(kind) && !reservedIds(tables).has(id),
+  )
 
 /** 召喚したモンスターが、すでにいる戦闘 */
 const allied = (

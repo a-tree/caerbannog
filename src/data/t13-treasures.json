@@ -1,7 +1,18 @@
 {
+  "mimic": {
+    "letter": "m",
+    "sources": [
+      {
+        "fields": ["letter"],
+        "kind": "new",
+        "note": "mimic の頭文字（Issue #140）"
+      }
+    ]
+  },
   "chests": [
     {
       "id": "reward-10",
+      "mimic": null,
       "trapKinds": ["none", "poison-needle", "bolt"],
       "gold": {
         "count": 2,
@@ -28,11 +39,17 @@
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
           "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-11",
+      "mimic": null,
       "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-light"],
       "gold": {
         "count": 4,
@@ -63,11 +80,17 @@
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
           "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-12",
+      "mimic": null,
       "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-light"],
       "gold": {
         "count": 6,
@@ -98,11 +121,17 @@
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
           "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-13",
+      "mimic": null,
       "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-middle", "teleporter"],
       "gold": {
         "count": 8,
@@ -133,11 +162,17 @@
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
           "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-14",
+      "mimic": null,
       "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-middle", "teleporter"],
       "gold": {
         "count": 10,
@@ -172,11 +207,17 @@
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
           "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-15",
+      "mimic": "mimic",
       "trapKinds": ["none", "poison-needle", "gas-bomb", "mechanical-middle", "teleporter"],
       "gold": {
         "count": 12,
@@ -211,11 +252,17 @@
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html",
           "note": "浅い階で重い罠が出ないように、区分を替えた（Issue #153。2026-12-29 に人間が決めた）"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-16",
+      "mimic": "mimic",
       "trapKinds": ["none", "mechanical", "teleporter", "anti-mage", "anti-priest"],
       "gold": {
         "count": 10,
@@ -243,11 +290,17 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-17",
+      "mimic": "mimic",
       "trapKinds": ["none", "poison-needle", "gas-bomb", "teleporter", "alarm"],
       "gold": {
         "count": 10,
@@ -275,11 +328,17 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-18",
+      "mimic": "greater-mimic",
       "trapKinds": ["poison-needle", "gas-bomb", "anti-mage", "anti-priest"],
       "gold": {
         "count": 10,
@@ -307,11 +366,17 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     },
     {
       "id": "reward-19",
+      "mimic": "greater-mimic",
       "trapKinds": [
         "none",
         "poison-needle",
@@ -348,6 +413,11 @@
           "kind": "original",
           "work": "Wizardry I（Apple II 版、Data Driven Gamer の解析）",
           "url": "https://datadrivengamer.blogspot.com/2019/08/the-treasury-of-wizardry.html"
+        },
+        {
+          "fields": ["mimic"],
+          "kind": "new",
+          "note": "原典にない。深い5段階だけに出る（Issue #140。2026-12-30 に人間が決めた）"
         }
       ]
     }

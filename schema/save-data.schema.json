@@ -860,6 +860,12 @@
           ],
           "description": "罠なしなら null"
         },
+        "mimic": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "宝箱に化けたモンスターの ID（T-09、REQ-274）。正体が分かったら、宝箱は消えてモンスターパーティになる。本物の宝箱なら、この項目はない"
+        },
         "foundSafe": {
           "const": true,
           "description": "罠がないと見破った（REQ-192）。まだなら、この項目はない"
@@ -1138,6 +1144,10 @@
           "type": "boolean",
           "description": "最後のボスのいる組か。ボスが倒れたら、残った手下の組は false になる（REQ-244）"
         },
+        "mimic": {
+          "const": true,
+          "description": "宝箱に化けていた組か（REQ-275）。文字が編成になく、報酬が良い。そうでなければ、この項目はない"
+        },
         "lostSightTurns": {
           "type": "integer",
           "minimum": 0,
@@ -1163,7 +1173,7 @@
         },
         "dazed": {
           "type": "boolean",
-          "description": "逃げられた直後で、1ターン動けない（REQ-87）"
+          "description": "逃げられた直後か、宝箱に化けていたのを見破られた直後で、1ターン動けない（REQ-87, 275）"
         },
         "groups": {
           "type": "array",

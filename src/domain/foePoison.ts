@@ -1,6 +1,7 @@
 import { placeOf } from './cells.ts'
 import { changeParties, combatOf, creditKill, shareXp } from './engagement.ts'
 import type { FallenParty, Game } from './game.ts'
+import { remainsOf } from './reward.ts'
 import type { MonstersView, MonsterView } from './pursuit.ts'
 import { settleParties, survivorsOf } from './ranged.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
@@ -74,9 +75,6 @@ export function sufferPoison(game: Game, context: Context): Accepted {
 /** 参加していない組の経験値と報酬を、戦闘の終わりまで預ける */
 function postpone(game: Game, xp: number, parties: readonly FallenParty[]): Game {
   const combat = combatOf(game)
-  const poisonedElsewhere = [
-    ...combat.poisonedElsewhere,
-    ...parties.map(({ x, y, letter }) => ({ x, y, letter })),
-  ]
+  const poisonedElsewhere = [...combat.poisonedElsewhere, ...parties.map(remainsOf)]
   return { ...game, combat: { ...combat, xp: combat.xp + xp, poisonedElsewhere } }
 }
