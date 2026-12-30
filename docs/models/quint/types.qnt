@@ -8,8 +8,9 @@ module types {
 
   // 入力待ちか、処理の途中か。用語集にはない、1ターンの処理順を表すための名前
   //   MonsterPhase: MonsterTurn を待つ / JoinPhase: JoinCombat を待つ
+  //   AmbushPhase: キャンプを襲われ、味方の行動できないラウンドを待つ [REQ-278]。実装では、MonsterTurn の続きとして一度に行う
   //   WarpChoice: RegisterWarp の選択を待つ。monstersNext は、選んだ後に MonsterTurn があるか
-  type Phase = Input | MonsterPhase | JoinPhase | WarpChoice({ warp: int, monstersNext: bool })
+  type Phase = Input | MonsterPhase | JoinPhase | AmbushPhase | WarpChoice({ warp: int, monstersNext: bool })
 
   // --- キャラクター ---------------------------------------------------------
   type CharacterClass = Mage | Priest | Thief                 // 特徴が状態遷移に関わる3つだけ
@@ -60,7 +61,8 @@ module types {
   type CombatState = {
     participants: Set[int], wasFriendly: Set[int],
     summoned: int, hiddenCharacters: Set[int], round: int,
-    deadAtStart: Set[int]                                     // 全滅の判定用の記録 [REQ-109]
+    deadAtStart: Set[int],                                    // 全滅の判定用の記録 [REQ-109]
+    formation: List[int]                                      // キャンプを襲われて乱れる前の並び。襲われていなければ空 [REQ-279]
   }
   type CombatEnd = Ongoing | Victory | Fled | SpellExit | Wiped
   type Tactic = Strike | CastKatino | CastSocordi | CastMogref | Hide | Backstab | Defend

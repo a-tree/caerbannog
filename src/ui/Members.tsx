@@ -242,15 +242,22 @@ export function Members({ game, session, tables, onMessage, onClose, onDepart }:
       setPlace({ at: 'Pick', target, action })
     }
     /** 操作して、できたら品を選ぶ一覧に戻る */
-    const perform = (action: ItemAction, item: number, command: Command, news: string) => {
+    const perform = (action: ItemAction, item: number, command: Command, news = '') => {
       const result = session.dispatch(command)
       if (result.type === 'Rejected') {
         onMessage(messageOf(result))
         return
       }
+      const { events, game: after } = session.getState()
+      // 目印を置くと turn が進むので、襲われることがある（REQ-278）
+      if (after && inCamp && after.mode !== 'Camp') {
+        onDepart?.(events, after)
+        return
+      }
       finish(action)
-      const cursed = session.getState().events.some((event) => event.type === 'CursedItemEquipped')
-      onMessage(cursed ? `${nameOf(item)}は呪われていました！ はずせません` : news)
+      const cursed = events.some((event) => event.type === 'CursedItemEquipped')
+      const told = after && command.type === 'PlaceMarker' ? newsOf(events, after, tables).join('。') : news
+      onMessage(cursed ? `${nameOf(item)}は呪われていました！ はずせません` : told)
     }
     const entryOf = (item: number) => {
       const entry = person.inventory.find((e) => e.item.id === item)
@@ -307,8 +314,7 @@ export function Members({ game, session, tables, onMessage, onClose, onDepart }:
             else go({ at: 'ConfirmDiscard', target, item })
           } else {
             const spell = spellIn(person, item, tables)
-            if (definition.kind === 'Marker')
-              perform(action, item, { type: 'PlaceMarker', ...on }, `${name}を置きました`)
+            if (definition.kind === 'Marker') perform(action, item, { type: 'PlaceMarker', ...on })
             else if (definition.invoke !== null) go({ at: 'ConfirmUse', target, item })
             else if (spell?.target === 'Ally') go({ at: 'UseOn', target, item })
             else if (spell && choosesWarp(spell.effect) && warpTargets(game).length > 0)

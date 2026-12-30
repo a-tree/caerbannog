@@ -123,8 +123,17 @@ export function combatNewsOf(
         notices: before.mode === 'Combat' ? [] : fieldNotices(earlier, before.mode === 'Exploration', say),
       }
   if (at < 0) return ended
+  const ambushed = events.findIndex(({ type }) => type === 'Ambushed') + 1
+  if (ambushed > 0) {
+    const rest = events.slice(ambushed)
+    const opening = [...ended.lines, borderOf(START), ...say(events.slice(at, ambushed))]
+    // 敵が逃げるか毒で倒れると、味方の行動できないラウンドのうちに、戦闘が終わる
+    const { lines, notices } = rest.some(isResult)
+      ? combatNewsOf(rest, { mode: 'Combat' }, after, tables)
+      : { lines: say(rest), notices: [] }
+    return { lines: [...opening, ...lines], notices }
+  }
   const lines = [...ended.lines, borderOf(START), ...say(events.slice(at))]
-  if (events.some(({ type }) => type === 'Ambushed')) return { lines, notices: [] }
   return {
     lines,
     notices: [...ended.notices, { title: START, lines: say(events.slice(at, at + 1)) }],

@@ -12,6 +12,7 @@ import {
   type CombatCommand,
 } from './combat.ts'
 import { executeChest, type Ambush, type ChestCommand } from './chest.ts'
+import { shuffle } from './dice.ts'
 import { disarmTrap, type DisarmCommand } from './disarm.ts'
 import { besieging, changeParties, combatOf, joinCombat, startCombat } from './engagement.ts'
 import { executeEquipment, wieldWeapon, type EquipmentCommand, type WieldCommand } from './equipment.ts'
@@ -112,7 +113,7 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       return isWatched(game, context) ? reject('SeenByHostile') : accept({ ...game, mode: 'Camp' })
     case 'LeaveCamp':
       if (game.mode !== 'Camp') return reject('WrongMode')
-      return accept(recordSeen({ ...game, mode: 'Exploration' }, context.tables))
+      return leaveCamp(game, context)
     case 'Wait':
       if (game.mode !== 'Exploration') return reject('WrongMode')
       if (!hasAbleMember(game)) return reject('NoAbleMember')
@@ -200,26 +201,39 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       return executeEquipment(game, command, context)
     case 'UseItem':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
-      return finish(game, useItem(game, command, game.mode, context), context)
+      return finish(game, useItem(game, command, game.mode, context), game.mode === 'Camp', context)
     case 'ReorderParty':
       if (game.mode !== 'Town' && game.mode !== 'Camp') return reject('WrongMode')
       return reorder(game, command)
     case 'CastInCamp':
     case 'CancelEffect': {
       if (game.mode !== 'Camp') return reject('WrongMode')
-      return finish(game, executeCampSpell(game, command, context), context)
+      return finish(game, executeCampSpell(game, command, context), command.type === 'CastInCamp', context)
     }
     case 'PlaceMarker':
-    case 'RemoveWarp':
-      return game.mode === 'Camp' ? executeMarker(game, command, context) : reject('WrongMode')
+    case 'RemoveWarp': {
+      if (game.mode !== 'Camp') return reject('WrongMode')
+      return finish(game, executeMarker(game, command, context), command.type === 'PlaceMarker', context)
+    }
   }
 }
 
-/** 呪文か品でパーティが移るなら、続けて移し、キャンプを出る。before は、操作の前の状態 */
-function finish(before: Game, released: Released | Rejected, context: Context): Accepted | Rejected {
+/**
+ * 呪文か品でパーティが移るなら、続けて移し、キャンプを出る。移らず、usesTurn なら、turn を進める（REQ-277）。
+ * before は、操作の前の状態
+ */
+function finish(
+  before: Game,
+  released: Released | Rejected,
+  usesTurn: boolean,
+  context: Context,
+): Accepted | Rejected {
   if (released.type === 'Rejected') return released
   const result = followThrough(released, context)
-  return 'next' in result ? leaveCampBySpell(deadMembers(before), result, context) : result
+  if ('next' in result) return leaveCampBySpell(deadMembers(before), result, context)
+  if (!usesTurn) return result
+  const ended = endTurn(result.game, deadMembers(before), context)
+  return accept(ended.game, [...result.events, ...ended.events])
 }
 
 function answerFriendly(
@@ -257,6 +271,22 @@ function sufferAmbush({ game, events, monsterParty }: Ambush, context: Context):
   const suffered = sufferRound(started.game, context)
   const told: GameEvent[] = [...events, ...started.events, { type: 'Ambushed' }, ...suffered.events]
   return endRound(started.game, accept(suffered.game, told), context)
+}
+
+/** キャンプ中に、敵が隣まで来て戦闘に入った。並びが乱れ、味方の行動できないラウンドを続ける（REQ-278）。ほかの組は、その後に加わる */
+function raidCamp({ game, events }: Accepted, context: Context): Accepted {
+  const { members } = game.party
+  const shuffled = shuffle({ kind: 'RaidedOrder' }, members, context.dice)
+  const isScattered = shuffled.some((id, i) => id !== members[i])
+  const raided: Game = {
+    ...game,
+    phase: { kind: 'Input' },
+    party: { ...game.party, members: shuffled },
+    combat: { ...combatOf(game), formation: members },
+  }
+  const suffered = sufferRound(raided, context)
+  const told: GameEvent[] = [...events, { type: 'Ambushed', inCamp: { isScattered } }, ...suffered.events]
+  return endRound(raided, accept(suffered.game, told), context)
 }
 
 /** その場を動かずに、ターンを使う操作 */
@@ -324,7 +354,7 @@ function settle(deadBefore: readonly number[], { game, events, next }: Arrival, 
   return accept({ ...ended.game, phase: { kind: 'WarpChoice', warp: next.warp, monstersNext: true } }, told)
 }
 
-/** キャンプの呪文か品で着いた後を片付ける。turn は進まず、モンスターも行動しない */
+/** キャンプの呪文か品で着いた後を片付ける。移る呪文と品だけは、turn が進まず、モンスターも行動しない */
 function leaveCampBySpell(
   deadBefore: readonly number[],
   { game, events, next }: Arrival,
@@ -417,18 +447,22 @@ function monsterTurn(game: Game, rested: boolean, context: Context): Accepted {
   }))
   const moved = actMonsters({ ...game, phase: { kind: 'Input' }, roster }, rested, context)
   const acted = accept(keepRevealed(game, moved.game), moved.events)
-  // 戦闘に入っても、入力を待つ状態になったので、見えている所を記録する
-  const seen = game.mode === 'Exploration' ? recordSeen(acted.game, tables) : acted.game
+  // 戦闘に入っても、入力を待つ状態になったので、見えている所を記録する。キャンプのままなら、出るときに記録する
+  const isWatching = game.mode !== 'Combat' && acted.game.mode !== 'Camp'
+  const seen = isWatching ? recordSeen(acted.game, tables) : acted.game
   const next: Game =
     seen.mode === 'Combat' && besieging(seen, tables).length > 0
       ? { ...seen, phase: { kind: 'JoinPhase' } }
       : seen
-  return accept(next, [
+  const isCamping = game.mode === 'Camp'
+  const turned = accept(next, [
     ...woken.map((character) => ({ type: 'WokeUp' as const, character })),
     ...voiced.map((character) => ({ type: 'VoiceReturned' as const, character })),
     ...acted.events,
-    ...(isNoticed(game, next, tables) ? [{ type: 'Noticed' as const }] : []),
+    // キャンプ中は、気づかれたことを知らせない（REQ-278）
+    ...(!isCamping && isNoticed(game, next, tables) ? [{ type: 'Noticed' as const }] : []),
   ])
+  return isCamping && next.mode === 'Combat' ? raidCamp(turned, context) : turned
 }
 
 /** 見破られた turn に、ほかの組との戦闘が始まっても、正体を現した組は、その turn には加わらない（REQ-275）。次の MonsterTurn で動けるようになる */
@@ -438,6 +472,14 @@ function keepRevealed(before: Game, after: Game): Game {
   return changeParties(after, (party) =>
     revealed.some(({ id }) => id === party.id) ? { ...party, dazed: true } : party,
   )
+}
+
+/** キャンプを出る。キャンプ中に気づかれていて、その組が見えていれば、ここで知らせる（REQ-278） */
+function leaveCamp(game: Game, context: Context): Accepted {
+  const left = recordSeen({ ...game, mode: 'Exploration' }, context.tables)
+  const visible = visibleMonsters(left, context.tables)
+  const isHunted = isWatched(left, context) && huntersIn(left).some((id) => visible.includes(id))
+  return accept(left, isHunted ? [{ type: 'Noticed' }] : [])
 }
 
 /** 見えているモンスターパーティが、新しくパーティに気づいたか。見えない相手のことは、教えない */

@@ -159,7 +159,7 @@ tasks:
       N: '{{.N | default "10"}}'
       STEPS: '{{.STEPS | default "20"}}'
       # 比べたい操作がどれも出てくる seed（docs/process/model-based-testing.md）
-      SEED: '{{.SEED | default "113"}}'
+      SEED: '{{.SEED | default "215"}}'
     cmds:
       - mkdir -p tmp
       - |

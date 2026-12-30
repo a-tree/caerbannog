@@ -87,6 +87,7 @@ const ROLES: Record<GameEvent['type'], Role> = {
   GrewYounger: 'Outcome',
   Unbound: 'Outcome',
   SpellLasts: 'Outcome',
+  MarkerPlaced: 'Own',
   EffectEnded: 'Own',
   FloorMapped: 'Own',
   Relocated: 'Own',

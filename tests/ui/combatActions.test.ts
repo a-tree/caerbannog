@@ -207,6 +207,29 @@ describe('REQ-253, 276: 不意を突かれたラウンド', () => {
       hp === 1 ? expect.stringContaining('死') : expect.not.stringContaining('死'),
     )
   })
+  test('REQ-278: キャンプを襲われたら、唱えた呪文の結果も開始の1枚に含める。同じ順なら、隊列は乱れない', () => {
+    const cast: GameEvent = { type: 'SpellCast', character: 1, spell: 'dios' }
+    const linesIn = (isScattered: boolean) => {
+      const raided: GameEvent[] = [cast, MET, { type: 'Ambushed', inCamp: { isScattered } }, BITTEN]
+      return ambushNotices(raided, gameIn('Camp'), tables)[0]?.lines
+    }
+    expect(linesIn(true)).toEqual([
+      expect.stringContaining('DIOS'),
+      'モンスターとの戦闘になった！',
+      'キャンプを襲われ、不意を突かれた！ 隊列が乱れた！',
+    ])
+    expect(linesIn(false)?.at(-1)).toBe('キャンプを襲われ、不意を突かれた！')
+  })
+  test.each([
+    ['そのまま終わる', [], ['-- 戦闘終了 --'], ['戦闘終了']],
+    ['続けて別の敵と戦闘になる', [MET], ['-- 戦闘終了 --', '-- 戦闘開始 --'], ['戦闘終了', '戦闘開始']],
+  ])('REQ-251, 252: 襲われたラウンドのうちに敵がいなくなり、%s', (_, next, borders, titles) => {
+    const raid: GameEvent[] = [MET, { type: 'Ambushed', inCamp: { isScattered: true } }, BITTEN]
+    const after = gameIn(next.length > 0 ? 'Combat' : 'Exploration')
+    const news = combatNewsOf([...raid, { type: 'AllFoesFled' }, ...next], gameIn('Camp'), after, tables)
+    expect(news.lines.filter((line) => line.startsWith('--'))).toEqual(['-- 戦闘開始 --', ...borders])
+    expect(news.notices.map(({ title }) => title)).toEqual(titles)
+  })
   test('ふつうに始まった戦闘と、戦闘のない操作では、何も示さない', () => {
     expect(ambushNotices([MET], before, tables)).toEqual([])
     expect(ambushNotices([BITTEN], before, tables)).toEqual([])

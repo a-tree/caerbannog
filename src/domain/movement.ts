@@ -261,6 +261,7 @@ const STOPS_RUN: Record<GameEvent['type'], boolean> = {
   GrewYounger: false,
   Unbound: false,
   SpellLasts: false,
+  MarkerPlaced: false,
   FloorMapped: false,
   Relocated: false,
   SpellHurt: false,

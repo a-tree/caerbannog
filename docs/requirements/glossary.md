@@ -17,7 +17,7 @@
 | 識別子 | 日本語名 | 概要・主な属性 | 状態 | Alloy / Quint の対応 |
 | --- | --- | --- | --- | --- |
 | `Game` | ゲーム | roster, party, scenario, dungeon, turn | `GameMode` = `Town`（街）/ `Exploration`（移動）/ `Camp`（キャンプ）/ `Combat`（戦闘）。ゲームを始める前の画面は含めない | `Game`、`GameMode`。Quint: `Game`、`GameMode` |
-| `Turn` | ターン | 移動画面の時間の単位 | - | Quint: `game.turn` |
+| `Turn` | ターン | 移動画面の時間の単位。戦闘の1ラウンドと、キャンプで呪文かアイテムを使うことも、1ターン | - | Quint: `game.turn` |
 | `Round` | ラウンド | 戦闘の時間の単位。1ラウンド = 1ターン | - | Quint: `game.combat.round` |
 | `Expedition` | 冒険 | ダンジョンに入ってから街に戻るまで | - | - |
 | `SaveData` | セーブデータ | JSON。formatVersion、settings、Game 全体 | - | Quint: `SaveData`（設定は扱わない） |

@@ -5,8 +5,9 @@ import { Members } from './Members.tsx'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf } from './messages.ts'
+import { ambushNotices } from './combatActions.ts'
 import { combatNewsOf, type Notice } from './combatNews.ts'
-import { addLines, tellHomecoming } from './news.ts'
+import { addLines, newsOf, tellHomecoming } from './news.ts'
 import { PartyStatus } from './PartyStatus.tsx'
 import { Reorder, reorderItem } from './Reorder.tsx'
 import { CampSpells, CancelEffects } from './CampSpells.tsx'
@@ -23,13 +24,18 @@ interface Props extends TownProps {
   readonly onLog: (log: readonly string[]) => void
   /** メッセージ表示ダイアログを出す。着いた先の罠など（REQ-264） */
   readonly onNotice: (notices: readonly Notice[]) => void
+  /** 襲われたラウンドを1つずつ見せて（REQ-253, 278）、終わったら finish を呼ぶ。見せることがなければ、すぐに呼ぶ */
+  readonly onPlay: (before: Game, actions: readonly Notice[], finish: () => void) => void
+  /** 襲われたラウンドを見せている。その間は、メニューを出さない */
+  readonly isPlaying: boolean
   /** 呪文か品で、別のマスに着いた */
   readonly onLand: () => void
 }
 
 /** キャンプ（REQ-49） */
 export function Camp(props: Props) {
-  const { game, session, tables, onMessage, onScenario, onSystem, log, onLog, onNotice, onLand } = props
+  const { game, session, tables, onMessage, onScenario, onSystem, log, onLog, onNotice, onPlay, onLand } =
+    props
   const trail = useContext(TrailContext)
   const [place, setPlace] = useState<'Camp' | keyof typeof SCREENS>('Camp')
   const go = (next: typeof place) => {
@@ -38,19 +44,24 @@ export function Camp(props: Props) {
   }
   const leave = () => {
     onMessage(messageOf(session.dispatch({ type: 'LeaveCamp' })))
+    const { events, game: after } = session.getState()
+    // キャンプ中に気づかれていたら、移動画面のログで知らせる（REQ-278）
+    if (after) onLog(addLines(log, newsOf(events, after, tables)))
   }
-  /** 呪文か品で、キャンプを出た（REQ-97, 98） */
+  /** 呪文か品で、キャンプを出た（REQ-97, 98）か、使っている間に襲われた（REQ-278） */
   const depart = (events: readonly GameEvent[], after: Game) => {
-    trail.clear()
-    if (after.mode === 'Town') {
-      tellHomecoming(events, after, tables, { onLog, onMessage })
-      return
-    }
     onMessage('')
-    const { lines, notices } = combatNewsOf(events, game, after, tables)
-    onLog(addLines(log, lines))
-    onNotice(notices)
-    onLand()
+    onPlay(game, ambushNotices(events, game, tables), () => {
+      trail.clear()
+      if (after.mode === 'Town') {
+        tellHomecoming(events, after, tables, { onLog, onMessage })
+        return
+      }
+      const { lines, notices } = combatNewsOf(events, game, after, tables)
+      onLog(addLines(log, lines))
+      onNotice(notices)
+      if (after.mode === 'Exploration') onLand()
+    })
   }
   const screen = () => {
     if (place !== 'Camp') {
@@ -100,7 +111,10 @@ export function Camp(props: Props) {
   return (
     <div className="with-party">
       <PartyStatus {...{ game, session, tables }} />
-      {screen()}
+      <p>
+        地下{game.party.position?.depth}階 ターン {game.turn}
+      </p>
+      {!props.isPlaying && screen()}
     </div>
   )
 }

@@ -94,7 +94,8 @@ function actOne(
     return { party: ready, attacks: false }
   }
   const { position } = placeOf(game)
-  if (game.mode === 'Exploration' && canEngage(game, before, context.tables))
+  // キャンプ中でも襲う（REQ-278）
+  if (game.mode !== 'Combat' && canEngage(game, before, context.tables))
     return { party: ready, attacks: true }
   const repelled = isRepelled(game, before, context.tables)
   // ボスは、目的の場所で待つ（REQ-243）
@@ -109,7 +110,7 @@ function actOne(
     const { party } = moved
     const here = withParty(floor, party)
     // 速い者は、隣まで来た後の1歩で、パーティのマスへ入ろうとする
-    if (step > 0 && game.mode === 'Exploration' && canEngage(game, party, context.tables))
+    if (step > 0 && game.mode !== 'Combat' && canEngage(game, party, context.tables))
       return { party, attacks: true }
     const isFree = (to: Cell) =>
       !isSameCell(to, position) &&

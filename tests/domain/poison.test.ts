@@ -69,7 +69,7 @@ describe('REQ-269: 武器に塗る', () => {
   const use = (ally = 1): Command => ({ type: 'UseItem', character: 1, item: VIAL, ally })
 
   test.each(['long-sword', 'dagger', 'dart', 'long-bow', 'light-crossbow'])(
-    '%s に塗ると、瓶はなくなり、turn は進まない',
+    '%s に塗ると、瓶はなくなる',
     (weapon) => {
       const game = camping(armed(item(WEAPON, weapon, true), vial))
       const after = accepted(game, use(), noDice, {}, [
@@ -77,7 +77,7 @@ describe('REQ-269: 武器に塗る', () => {
         { type: 'WeaponCoated', character: 1, definitionId: weapon },
       ])
       expect(find(after, 1).inventory).toEqual([coated(item(WEAPON, weapon, true))])
-      expect(after.turn).toBe(game.turn)
+      expect(after.turn).toBe(game.turn + 1)
       const [entry] = find(after, 1).inventory
       expect(entry && itemName(entry.item, tables)).toContain('(毒)')
     },
