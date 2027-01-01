@@ -16,7 +16,7 @@
 
 | 識別子 | 日本語名 | 概要・主な属性 | 状態 | Alloy / Quint の対応 |
 | --- | --- | --- | --- | --- |
-| `Game` | ゲーム | roster, party, scenario, dungeon, turn | `GameMode` = `Town`（街）/ `Exploration`（移動）/ `Camp`（キャンプ）/ `Combat`（戦闘）。ゲームを始める前の画面は含めない | `Game`、`GameMode`。Quint: `Game`、`GameMode` |
+| `Game` | ゲーム | roster, party, scenario, commissionBoard, guildTrust, dungeon, turn | `GameMode` = `Town`（街）/ `Exploration`（移動）/ `Camp`（キャンプ）/ `Combat`（戦闘）。ゲームを始める前の画面は含めない | `Game`、`GameMode`。Quint: `Game`、`GameMode` |
 | `Turn` | ターン | 移動画面の時間の単位。戦闘の1ラウンドと、キャンプで呪文かアイテムを使うことも、1ターン | - | Quint: `game.turn` |
 | `Round` | ラウンド | 戦闘の時間の単位。1ラウンド = 1ターン | - | Quint: `game.combat.round` |
 | `Expedition` | 冒険 | ダンジョンに入ってから街に戻るまで | - | - |
@@ -53,7 +53,7 @@
 | `Item` | アイテム | kind, name, spellEffect, cursed, curseKnown, coated（毒を塗った武器） | `ItemLocation` = 所持 / 床 / 宝箱 / 商店 / 設置済み（目印だけ） | `Item`。場所は `inventory` / `itemOnFloor` / `itemInChest` / `shopStock` / `markerPlacedAt` |
 | `ItemKind` | 種別 | `Weapon` / `Armor` / `RangedWeapon` / `Ammo` / `Throwable` / `Potion` / `Scroll` / `MagicItem` / `Marker` | - | - |
 | `CursedItem` | 呪われた品 | 同じ名前の通常品とは別の品。例: 「切り裂きの剣」と「切り裂きの剣(呪)」 | 呪いが判明 / 未判明 | - |
-| `KeyItem` | キーアイテム | シナリオの条件を満たす品。`Item` とは別で、パーティ共有の専用枠に入る | 未入手 / 所持 / 使用済み | `KeyItem`、`heldKeyItems` / `usedKeyItems`（どちらにもなければ未入手）。Quint: `scenario.heldKeyItems` / `usedKeyItems` |
+| `KeyItem` | キーアイテム | 通行条件か目的に必要な品。`Item` とは別で、パーティ共有の専用枠に入る | 未入手 / 所持 / 使用済み | `KeyItem`、`heldKeyItems` / `usedKeyItems`（どちらにもなければ未入手）。Quint: `scenario.heldKeyItems` / `usedKeyItems` |
 | `Marker` | 目印 | 安い消費アイテム。ダンジョンに置くと MALOR の行き先になる（パンくず）。ダンジョンを出ると消える | 所持 / 設置済み | `Marker`、`Game.markerPlacedAt`。Quint: `Character.markers`（所持）、`dungeon.markerPlacedAt`（設置済み） |
 | `WarpDestination` | ワープ先 | MALOR で選べる場所。設置済みの目印か、シナリオが加えた場所。両方で同じ枠を使う。シナリオのワープ先は形状を作り直しても残る | シナリオのワープ先は 未登録 / 登録済み | `WarpDestination`、`Game.registeredWarps`、`WarpRegistration`。Quint: `scenario.registeredWarps` |
 | `Spell` | 呪文 | school（`Mage` / `Priest`）, level 1〜7, usableIn, hasRange, hasArea, targetScope, duration | - | Quint: `Spell`（効果が残る3つだけ） |
@@ -87,7 +87,7 @@
 | `Formation` | 編成 | モンスターパーティの組み合わせ | - | `Formation` |
 | `LetterMap` | 文字の割り当て | 階ごとの、文字から編成への対応。シナリオが持つ | - | `Scenario.letterMap` |
 | `Combat` | 戦闘 | participants, summoned, round | 進行中 / 勝利 / 離脱 / 全滅 | `Game.participants`、`Game.summoned`。Quint: `CombatState`、`CombatEnd` |
-| `Boss` | 最後のボス | シナリオの目的となる敵。手下を1グループ連れ、目的の場所で待つ。ABRIEL を使う | - | Quint: `BOSS` |
+| `Boss` | 最後のボス | シナリオの目的となる敵。手下を1グループ連れ、目的の場所で待つ。目的によっては ABRIEL を使う | - | Quint: `BOSS` |
 
 - **前列**: パーティの並び順で、戦闘不能でない先頭の3人
 - **後列**: 前列より後ろの、戦闘不能でない者
@@ -106,12 +106,71 @@
 - **戦闘モード**: `Hostile`。ゲームの状態である `Combat` とは別のもの
 - **不確定名**: 正体が分かる前のモンスターの呼び名（例: 小さな人型の生物）。アイテムにはない
 
-## シナリオ
+## 依頼と冒険者ギルド
 
 | 識別子 | 日本語名 | 概要・主な属性 | 状態 | Alloy / Quint の対応 |
 | --- | --- | --- | --- | --- |
-| `Scenario` | シナリオ | goal, floorCount, letterMap, keyItems, events, conditions, warpDestinations | `Active`（進行中）/ `GoalMet`（目的を果たした）/ `Completed`（街に戻り達成）/ `Abandoned`（中断）。新しいゲームで最初のシナリオを始める前は、シナリオがない | `Scenario`、`ScenarioStatus`、`lastDepth`（floorCount）。Quint: `Scenario`、`ScenarioStatus` |
-| `ScenarioGoal` | 目的 | 魔法使いを倒す / 魔除けを取り戻す / 財宝を得る / 姫を助ける / 秘宝を取り戻す、など | 未達成 / 達成 | `ScenarioGoal` |
+| `AdventurersGuild` | 冒険者ギルド | 街の施設。依頼を見る、受ける、結果を報告する、報酬を受け取る、中止する | - | - |
+| `Commission` | 依頼 | client（依頼者）, title, background（背景）, kind, rank, difficulty, goal（目的と、標的か収集品）, reward。受けると、中身として `Scenario` を1つ持つ | [依頼の状態](#依頼の状態) | `Commission`、`Game.commission`（最後に受けた依頼）、`CommissionStatus`（`NoCommission` は受けたことがない状態） |
+| `CommissionBoard` | 依頼の一覧 | 3件の `Commission`。受けている依頼も含む | 未作成 / 作成済み | `CommissionBoard`、`Game.commissionBoard`（空なら未作成） |
+| `CommissionKind` | 依頼の種類 | `Collection`（収集）/ `Search`（捜索）/ `Rescue`（救出）/ `Slaying`（討伐） | - | - |
+| `CommissionRank` | 依頼の格 | `Minor`（小さな依頼）/ `Main`（メイン依頼）/ `Omen`（予兆）/ `EvilWizard`（悪い魔法使いの討伐）/ `Epilogue`（おまけ）。C より前に受けた依頼は格を持たない | - | `CommissionRank`（おまけは `RabbitSlaying` と `BeastSlaying`。格を持たないものは、Alloy の `LegacyCommission`、Quint の `NoRank`）、`MinorScenario` |
+| `Difficulty` | 難易度 | recommendedLevel（目安のレベル）, floorCount, strengthRange | - | - |
+| `StrengthRange` | 強さの範囲 | 敵の出現階（T-09）と宝箱の段階（T-13）の、最も浅い値と最も深い値。どちらも原典の10段階なので、1組の値で両方を表す。階数とは別に持つ | - | - |
+| `Reward` | 報酬 | gold, items | 未払い / 支払い済み | `Reward`（`decided` が偽なら未定） |
+| `CollectionItem` | 収集品 | 収集の依頼で集める品。キーアイテムと同じ専用枠に入る。通行条件には使わず、必要なものの数の上限（ADR 0005）にも数えない。イベントAが渡すことはなく、床に置く | 未入手 / 所持 | `CollectionItem`、`heldCollectionItems`、`collectionItemAt` |
+| `GuildTrust` | ギルドの信頼 | ゲームに1つ。段階、報告した依頼の数、解決した予兆 | [信頼の段階](#信頼の段階) | `TrustStage`、`Game.guildTrust`、`GuildTrust`、`Reports`（格ごとの報告の数） |
+
+- **普通の依頼**: 小さな依頼とメイン依頼
+- **マスターレベル**: レベル 13 以上
+- **標的**: 普通のモンスターの討伐で、倒す相手。`Boss` ではなく、ボスの耐性や性質を持たない（REQ-304）
+
+### 依頼の状態
+
+受けている依頼の状態は、中身の `Scenario` の状態と同じ。
+
+```mermaid
+stateDiagram-v2
+  [*] --> Offered: 一覧に載る
+  Offered --> [*]: 入れ替え
+  Offered --> Active: AcceptCommission
+  Active --> GoalMet: 目的を果たす
+  Active --> Abandoned: AbandonCommission
+  GoalMet --> Completed: ReturnToTown（全滅を含む）
+  Completed --> Reported: ReportCommission
+```
+
+| 状態 | 意味 | 居られる場所 | ダンジョンに入る | 中止 | 報告 | 別の依頼を受ける |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Offered` | 一覧にあるだけ | - | - | - | - | 受けている依頼がなければ可 |
+| `Active` | 受領中 | 街、ダンジョン | 可 | 街で可 | 不可 | 不可 |
+| `GoalMet` | 目的を果たした | ダンジョン | - | 不可 | 不可 | 不可 |
+| `Completed` | 街に戻った。報告待ち | 街 | 不可 | 不可 | 可 | 不可 |
+| `Reported` | 報告済み | 街 | 不可 | 不可 | 不可 | 可 |
+| `Abandoned` | 中止した | 街 | 不可 | 不可 | 不可 | 可 |
+
+### 信頼の段階
+
+段階は上から順に進み、下がらない。進む条件は、報告のときと、ギルドを開いたときに調べる（REQ-295）。件数は [rules.json](../../src/data/rules.json) の `guild` が正。
+
+| 段階 | 次へ進む条件 | 一覧の3件 |
+| --- | --- | --- |
+| `Newcomer` 駆け出し | 小さな依頼を5件報告し、パーティの1人以上がマスターレベル | 小さな依頼 3 |
+| `Trusted` 信頼 | メイン依頼を2件報告 | メイン依頼 1、小さな依頼 2 |
+| `Omens` 予兆 | 予兆を3件報告 | 予兆 1、メイン依頼 1、小さな依頼 1 |
+| `WizardHunt` 黒幕 | 悪い魔法使いの討伐を報告 | 悪い魔法使いの討伐 1、メイン依頼 1、小さな依頼 1 |
+| `RabbitHunt` ティムの依頼 | キラーラビット討伐を報告 | キラーラビット討伐 1、悪い魔法使いの討伐 1、小さな依頼 1 |
+| `BeastHunt` 国の依頼 | Legendary Black Beast of Arrrghhh 討伐を報告 | Legendary Black Beast of Arrrghhh 討伐 1、キラーラビット討伐 1、悪い魔法使いの討伐 1 |
+| `Legend` 伝説 | - | `BeastHunt` と同じ |
+
+## シナリオ
+
+シナリオは依頼の中身。画面では「依頼」と呼ぶ。
+
+| 識別子 | 日本語名 | 概要・主な属性 | 状態 | Alloy / Quint の対応 |
+| --- | --- | --- | --- | --- |
+| `Scenario` | シナリオ | goal, floorCount, strengthRange, letterMap, keyItems, collectionItems, events, conditions, warpDestinations | `Active`（進行中）/ `GoalMet`（目的を果たした）/ `Completed`（街に戻り、報告待ち）/ `Reported`（報告済み）/ `Abandoned`（中止）。新しいゲームで最初の依頼を受ける前は、シナリオがない | `Scenario`、`ScenarioStatus`、`lastDepth`（floorCount）。Quint: `Scenario`、`ScenarioStatus` |
+| `ScenarioGoal` | 目的 | 品を集める / 品を探す / 人を助ける / 敵を倒す、など。部品は T-14 | 未達成 / 達成 | `ScenarioGoal` |
 | `OneTimeEvent` | イベントA | 一度だけ起きる | 未発生 / 発生済み | `OneTimeEvent`、`Game.occurredEvents`。Quint: `scenario.occurredEvents` |
 | `RepeatableEvent` | イベントB | 何度も起きる（泉、強制送還、街へのワープ地点、ワープ先の登録など） | - | `RepeatableEvent` |
 | `PassageCondition` | 通行条件 | 階段・エレベーター・扉に付く条件。必要なものを揃えてその場所に来ると、自動で達成になる | 未達 / 達成 | `PassageCondition`、`Game.achieved`。Quint: `scenario.achieved` |
@@ -124,7 +183,7 @@
 | `.` | 床 | `)` | 武器（弾と投擲物を含む） |
 | `-` `\|` | 壁 | `]` | 鎧 |
 | `+` | ドア | `%` | その他のアイテム |
-| `#` | 道 | `"` | キーアイテム |
+| `#` | 道 | `"` | キーアイテム、収集品 |
 | `^` | 罠 | `?` | イベントA、まだ果たしていない目的の場所（ボスのいない目的だけ） |
 | `>` `<` | 下り階段、上り階段 | `!` | イベントB |
 | `~` | エレベーター | `_` | 設置した目印【補】 |

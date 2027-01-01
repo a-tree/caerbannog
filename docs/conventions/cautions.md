@@ -69,6 +69,7 @@
 - **verify の成功の意味**: 「`--max-steps`（既定 10）までに違反なし」でしかない。`quint:run` もサンプル数とステップ数の範囲でしか調べない。報告や ADR には、検査したステップ数とサンプル数を書く
 - **`INV` は名前または式を1つ**（例: `INV=inv01`、`INV="x <= 3"`）。複数の名前を並べるときは `task quint:run -- --invariants inv01 inv02`（`INV=a,b` は verify でしか通らない）
 - `tmp/quint_out/run.itf.json` は違反が無くても毎回上書きされる。違反かどうかは `#meta.status`（`violation` / `ok`）で見る
+- Apalache は、関数の引数に渡した式を、使う回数だけ写す。大きな式は `val` で名前を付けてから渡す。コンテナのメモリーが足りないと `Connection dropped` で落ちる
 - 初回の実行では評価器と Apalache のダウンロードが必要（以降は名前付きボリュームにキャッシュされる）
 
 ### モデルベーステスト（MBT）
