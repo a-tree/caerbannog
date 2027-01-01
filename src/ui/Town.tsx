@@ -10,7 +10,7 @@ import { Gold, GOLD_ITEMS } from './Gold.tsx'
 import { Guild } from './Guild.tsx'
 import { stageNews } from './guildText.ts'
 import { InnRoom } from './InnRoom.tsx'
-import { classNameOf, peopleOf } from './labels.ts'
+import { classNameOf, partyItems, peopleOf } from './labels.ts'
 import { Members } from './Members.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
@@ -119,11 +119,13 @@ export function Town(props: Props) {
     items: readonly MenuItem<Id>[],
     onChoose: (id: Id) => void,
     back?: Place,
+    initial?: Id,
   ) => (
     <Menu
       key={place.at}
       name={`town/${place.at}`}
       title={title}
+      initial={initial}
       items={items}
       onChoose={onChoose}
       onBack={
@@ -148,13 +150,6 @@ export function Town(props: Props) {
         return menu(
           '酒場',
           [
-            { id: 'Add' as const, key: 'a', label: '仲間を加える', disabled: emptyReason(everyone, '名簿') },
-            {
-              id: 'Remove' as const,
-              key: 'r',
-              label: '仲間を外す',
-              disabled: emptyReason(members, 'パーティ'),
-            },
             {
               ...{
                 id: 'Members' as const,
@@ -165,12 +160,21 @@ export function Town(props: Props) {
             },
             reorderItem(members),
             ...goldItems,
+            { id: 'Add' as const, key: 'a', label: '仲間を加える', disabled: emptyReason(everyone, '名簿') },
+            {
+              id: 'Remove' as const,
+              key: 'r',
+              label: '仲間を外す',
+              disabled: emptyReason(members, 'パーティ'),
+            },
           ],
           (id) => {
             if (id === 'GatherGold' || id === 'ShareGold') go({ at: 'Gold', action: id, from: 'Tavern' })
             else go({ at: id })
           },
           { at: 'Town' },
+          // 始めたばかりで誰もいなければ、「仲間を加える」に合わせる
+          members.length === 0 ? 'Add' : undefined,
         )
       case 'Inn':
         return menu(
@@ -225,7 +229,7 @@ export function Town(props: Props) {
       case 'Remove':
         return menu(
           '誰を外しますか？',
-          people(members),
+          partyItems(game, tables, members),
           (id) => {
             perform(
               { type: 'RemoveFromParty', character: Number(id) },
@@ -239,11 +243,11 @@ export function Town(props: Props) {
         return menu(
           '町外れ',
           [
-            { id: 'training' as const, key: 't', label: '訓練所' },
             {
               ...{ id: 'dungeon' as const, key: 'd', label: 'ダンジョン入口' },
               disabled: check({ type: 'EnterDungeon' }),
             },
+            { id: 'training' as const, key: 't', label: '訓練所' },
           ],
           (id) => {
             if (id === 'training') go({ at: 'Training' })
