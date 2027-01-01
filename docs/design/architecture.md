@@ -137,7 +137,7 @@ type Question = { kind: 'Wake'; monsterParty: number } | { kind: 'Hit'; attacker
 
 `Scenario`（状態）と `Dungeon`（形状）は別の値で、互いを ID で参照する。生成の関数も分ける。
 
-- `createBoard(context)`: 依頼の一覧。依頼ごとに、目的、依頼者、背景、階数、強さの範囲、目安のレベル、報酬を決める（[guild.ts](../../src/domain/guild.ts)）。受けた依頼は、一覧が新しくなっても残るように、`Scenario` にも写しておく
+- `createBoard(game, context)`: 依頼の一覧。小さな依頼2件と、そのほかの依頼1件。依頼ごとに、目的、依頼者、背景、階数、強さの範囲、目安のレベル、報酬、集める品か標的を決める（[guild.ts](../../src/domain/guild.ts)）。受けた依頼は、一覧が新しくなっても残るように、`Scenario` にも写しておく
 - `createScenario(commission, context)`: 受けた依頼の目的と階数に合う、キーアイテム、条件、文字の割り当て（[scenario.ts](../../src/domain/scenario.ts)、[encounters.ts](../../src/domain/encounters.ts)）
 - `createDungeon(scenario, context)`: 形状と配置。宝箱の品とモンスターには `context.nextId` から番号を付け、呼ぶ側（`renewDungeon`）が `nextId` を進める。`scenario` は読むだけで変えない（INV-11）
 
@@ -157,5 +157,5 @@ flowchart LR
 - 要素の数を先に調べるのは、多すぎると安全な状態の計算が終わらず、画面が固まるため
 - ID で表を引くときは `Map` を使う（ファイルの値をオブジェクトの添字にしない）
 - スキーマで表せない規則（ID の参照先がある、hp ≤ maxHp、地図の行の長さが幅と同じ、など）は `domain` の不変条件の検査で調べる。同じ検査を、テストで全ての操作の後にも行う
-- 版を上げたら、古い版から新しい版に変換する関数を足す。最初の公開までは、版を上げずに変えてよい。変換は [save-upgrade.ts](../../src/infrastructure/save-upgrade.ts)。版2で、続けて休憩した回数をなくし、`fromRest` を `strongWanderer` に変えた。休憩で現れるはずだった編成は強すぎるので除くため、版1のシナリオには強い徘徊者が現れない（Issue #125）。版3で、設定を足した（Issue #135）。版4で、称号を足した。前に達成した者は分からないので、版3までの者は称号を持たない（Issue #12）。版5で、冒険者ギルドを足した。前の `Completed` は `Reported` にし、途中のシナリオの依頼者と報酬は、街でギルドを開いたときに決める（Issue #183）
+- 版を上げたら、古い版から新しい版に変換する関数を足す。最初の公開までは、版を上げずに変えてよい。変換は [save-upgrade.ts](../../src/infrastructure/save-upgrade.ts)。版2で、続けて休憩した回数をなくし、`fromRest` を `strongWanderer` に変えた。休憩で現れるはずだった編成は強すぎるので除くため、版1のシナリオには強い徘徊者が現れない（Issue #125）。版3で、設定を足した（Issue #135）。版4で、称号を足した。前に達成した者は分からないので、版3までの者は称号を持たない（Issue #12）。版5で、冒険者ギルドを足した。前の `Completed` は `Reported` にし、途中のシナリオの依頼者と報酬は、街でギルドを開いたときに決める（Issue #183）。版6で、小さな依頼と、収集品と標的を足した。受けている依頼はそのまま続け、一覧は空にして、次にギルドを開いたときに作り直す（Issue #184）
 - 設定（REQ-254）は規則に影響しないので、`Game` には入れず、`session` が `Game` と並べて持つ

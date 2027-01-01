@@ -1,8 +1,9 @@
-import type { FormationGroup, LetterAssignment } from '../generated/save-data.ts'
+import type { Commission, FormationGroup, LetterAssignment } from '../generated/save-data.ts'
 import { itemAt } from './arrays.ts'
 import { shuffle, type Dice } from './dice.ts'
 import type { Context } from './result.ts'
-import { rowForDepth, rowOf, type Tables } from './tables.ts'
+import { strengthAt, type Graded } from './strength.ts'
+import { rowOf, type Tables } from './tables.ts'
 
 // 階ごとの編成と、それを表す文字（REQ-30）。方法は docs/design/dungeon-generation.md の「編成と文字」
 
@@ -16,24 +17,55 @@ const LETTERS = Array.from('abcdefghijklmnopqrstuvwxyz')
 /** 違う編成を選び直す回数の上限。T-09 の行が少なければ、編成を減らす */
 const MAX_TRIES = 1000
 
-export function createLetterMap(
-  floorCount: number,
+/** ボスと、宝箱に化けたモンスターの文字。編成にも標的にも使わない（INV-13） */
+const reservedLetters = ({ scenarioParts, treasures }: Tables): string[] => [
+  treasures.mimic.letter,
+  ...scenarioParts.goals.flatMap(({ boss }) => boss?.letter ?? []),
+]
+
+/** その強さの出現階 */
+const tierFor = (strength: number, { monsters }: Tables): FloorTier => itemAt(monsters.floors, strength - 1)
+
+/** 標的の組の編成（REQ-304） */
+export function createTarget(
+  strength: number,
   { dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
+): NonNullable<Commission['target']> {
+  const formations = createFormations(tierFor(strength, tables), rules.monster.formations, tables, dice)
+  const { isLarge, formation } = dice.pick({ kind: 'TargetFormation' }, formations)
+  return { isLarge, formation: [...formation] }
+}
+
+/** 標的の組を表す文字（REQ-309）。編成と同じく、少数は小文字、多数は大文字 */
+export function pickTargetLetter(
+  isLarge: boolean,
+  { dice, tables }: Pick<Context, 'dice' | 'tables'>,
+): string {
+  const reserved = reservedLetters(tables)
+  const letters = LETTERS.map((letter) => (isLarge ? letter.toUpperCase() : letter))
+  return dice.pick(
+    { kind: 'TargetLetter' },
+    letters.filter((letter) => !reserved.includes(letter)),
+  )
+}
+
+/** taken は、標的の文字。どの階の編成にも使わない */
+export function createLetterMap(
+  graded: Graded,
+  { dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
+  taken: readonly string[] = [],
 ): LetterAssignment[] {
   const { minDeeper, maxDeeper, formations: strongCount } = rules.strongWanderer
-  const reserved = new Set([
-    tables.treasures.mimic.letter,
-    ...tables.scenarioParts.goals.flatMap(({ boss }) => boss?.letter ?? []),
-  ])
-  const floors = Array.from({ length: floorCount }, (_, i) => {
-    const tier = rowForDepth(tables.monsters.floors, i + 1, floorCount)
+  const reserved = new Set([...reservedLetters(tables), ...taken])
+  const floors = Array.from({ length: graded.floorCount }, (_, i) => {
+    const tier = tierFor(strengthAt(graded, i + 1), tables)
     return createFormations(tier, rules.monster.formations, tables, dice)
   })
   return floors.flatMap((own, i) => {
     const depth = i + 1
     // 強い徘徊者は、深い出現階の編成。階でなく出現階で数えるのは、階数が少ないときに、強くなりすぎないようにするため
     const tiers = Array.from({ length: strongCount > 0 ? maxDeeper - minDeeper + 1 : 0 }, (_, j) =>
-      rowForDepth(tables.monsters.floors, depth, floorCount, minDeeper + j),
+      tierFor(strengthAt(graded, depth, minDeeper + j), tables),
     )
     const deeper = [...new Set(tiers)].flatMap((tier) =>
       createFormations(tier, rules.monster.formations, tables, dice),
@@ -49,7 +81,6 @@ export function createLetterMap(
       LETTERS.map((letter) => letter.toUpperCase()),
       dice,
     )
-    // ボスと、宝箱に化けたモンスターの文字は、編成に使わない（INV-13）
     const usable = (letters: readonly string[]) => letters.filter((letter) => !reserved.has(letter)).values()
     const letters = { small: usable(small), large: usable(large) }
     const assign = ({ isLarge, formation }: Sized, strongWanderer: boolean): LetterAssignment => {

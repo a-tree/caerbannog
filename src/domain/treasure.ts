@@ -1,10 +1,12 @@
 import type { Dungeon, Floor } from '../generated/save-data.ts'
+import { itemAt } from './arrays.ts'
 import type { Cell } from './cells.ts'
 import { rollDice, type Dice } from './dice.ts'
 import type { Game } from './game.ts'
 import { isDown, membersInOrder } from './party.ts'
 import type { DungeonContext } from './result.ts'
-import { rowForDepth, rowOf, type Tables } from './tables.ts'
+import { strengthAt, type Graded } from './strength.ts'
+import { rowOf, type Tables } from './tables.ts'
 import { freeCells } from './vacancy.ts'
 
 // 階に置く宝箱と、その罠と中身（T-13）。戦闘の報酬（reward.ts）でも使う
@@ -19,11 +21,11 @@ interface ChestContents {
 }
 
 /** 合否判定に合格した形状に、宝箱を置く（REQ-121）。通り道をふさがないので、合否に影響しない */
-export function placeChests(dungeon: Dungeon, context: DungeonContext): Dungeon {
+export function placeChests(dungeon: Dungeon, graded: Graded, context: DungeonContext): Dungeon {
   const { rules, tables, dice } = context
   let { nextId } = context
   const floors = dungeon.floors.map((floor): Floor => {
-    const tier = tierAt(floor.depth, dungeon.floors.length, tables)
+    const tier = tierAt(strengthAt(graded, floor.depth), tables)
     let free = freeCells(dungeon, floor)
     const count = dice.roll({ kind: 'ChestCount' }, 0, rules.placement.maxChests)
     const chests: Floor['chests'] = []
@@ -68,10 +70,9 @@ export function createChest(
   return { chest, nextId: context.nextId + items.length }
 }
 
-/** その階の宝箱の段階 */
-export function tierAt(depth: number, floorCount: number, { treasures }: Tables, deeper = 0): ChestTier {
-  return rowForDepth(treasures.chests, depth, floorCount, deeper)
-}
+/** その強さ（strength.ts）の宝箱の段階 */
+export const tierAt = (strength: number, { treasures }: Tables): ChestTier =>
+  itemAt(treasures.chests, strength - 1)
 
 /** 罠と中身を抽選する */
 export function rollContents(

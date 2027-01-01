@@ -58,3 +58,4 @@
 | 休憩の回復 | — | 生命力 | 効く | `rules.json` の `rest` | [rest.ts](../../src/domain/rest.ts) |
 | 蘇生の成功 | — | 生命力 | — | 寺院は T-11、呪文は T-08 | [temple.ts](../../src/domain/temple.ts)、[spells.ts](../../src/domain/spells.ts) |
 | 呪文の習得と MP | 効く | 習得だけ、知恵か信仰心 | 効く | T-07 | [街](town-rules.md#宿屋) |
+| ギルドの一覧の、1件目の依頼の難しさ | — | — | パーティで最も高い者（死亡した者なども含む） | `rules.json` の `guild.minor` | [guild.ts](../../src/domain/guild.ts) |

@@ -4,13 +4,14 @@ import type { Game } from '../../src/domain/game.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { reveal } from '../../src/domain/mimic.ts'
 import { reservedIds } from '../../src/domain/tables.ts'
+import { strengthAt } from '../../src/domain/strength.ts'
 import { placeChests, tierAt } from '../../src/domain/treasure.ts'
 import { advance, execute, type Command, type GameEvent } from '../../src/domain/turn.ts'
 import type { Character, Chest } from '../../src/generated/save-data.ts'
 import { drawMap } from '../../src/ui/map.ts'
 import { HERO, perform, typesOf, type Answers } from './fights.ts'
 import { addMember, gameIn, noDice, noDungeon, queuedDice, rules, tables } from './games.ts'
-import { samples } from './generated.ts'
+import { chain, samples } from './generated.ts'
 import { accepted, expectRejected, find } from './operate.ts'
 import { spread } from './seeds.ts'
 import { floorOf, monster, scenarioWithMonsters, walkIn, type Parts } from './walks.ts'
@@ -63,10 +64,11 @@ describe('REQ-274: 置き方', () => {
       const context = { rules: using, tables, dice: createDice(spread[i] ?? []), nextId: 1 }
       const { floors } = placeChests(
         { ...shape, floors: shape.floors.map((f) => ({ ...f, chests: [] })) },
+        chain,
         context,
       )
       return floors.flatMap(({ depth, chests }) =>
-        chests.map((chest) => ({ chest, tier: tierAt(depth, floors.length, tables) })),
+        chests.map((chest) => ({ chest, tier: tierAt(strengthAt(chain, depth), tables) })),
       )
     })
   test('必ず化けるなら、深い5段階の宝箱は全て、段階で決まるモンスターになり、浅い5段階には出ない', () => {
@@ -243,7 +245,7 @@ describe('REQ-275: 見破る', () => {
     for (const shape of samples.slice(0, 15)) {
       const context = { rules, tables, dice: createDice([1, 2, 3, 4]), createDungeon: noDungeon }
       const always = { ...rules, mimic: { ...rules.mimic, percent: 100 } }
-      const { floors } = placeChests(shape, { ...context, rules: always, nextId: 5000 })
+      const { floors } = placeChests(shape, chain, { ...context, rules: always, nextId: 5000 })
       for (const { depth, chests } of floors) {
         for (const chest of chests) {
           if (!chest.mimic) continue

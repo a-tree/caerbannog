@@ -623,6 +623,7 @@ describe('破られた規則を見つける', () => {
       findViolations(withCommission(status, edit), data).map((v) => v.rule)
     const offer = (g: Saved, index = 0) => must(g.commissionBoard[index])
     const accepted = (g: Saved) => must(scenario(g).commission)
+    const HUNTED = { monsterId: 'm1', min: 1, max: 2 }
     test('一覧があり、依頼を受けている状態は正しい', () => {
       for (const status of ['Active', 'Completed', 'Reported', 'Abandoned'] as const)
         expect(
@@ -630,9 +631,15 @@ describe('破られた規則を見つける', () => {
           status,
         ).toEqual([])
     })
+    test('依頼を受けていても、一覧は未作成でよい。古い版のファイルを読んだ後は、次に開くまで空になる', () => {
+      for (const status of ['Active', 'Completed'] as const)
+        expect(
+          rulesWith((g) => (g.commissionBoard = []), status),
+          status,
+        ).toEqual([])
+    })
     test.each<[string, string, (g: Saved) => unknown]>([
       ['INV-35', '一覧が2件', (g) => g.commissionBoard.pop()],
-      ['INV-35', '一覧が空なのに、依頼を受けている', (g) => (g.commissionBoard = [])],
       ['INV-36', '依頼者', (g) => (offer(g).clientId = 'old-tomb-guard')],
       ['INV-36', '背景', (g) => (offer(g).backgroundId = 'captive-princess-plea')],
       ['INV-36', '階数', (g) => (offer(g).floorCount = 6)],
@@ -657,6 +664,25 @@ describe('破られた規則を見つける', () => {
           offer(g).floorCount = 6
           accepted(g).floorCount = 6
         },
+      ],
+      ['INV-36', '報酬を上限で止めるか', (g) => (offer(g).capsStrength = true)],
+      ['INV-36', '集める品', (g) => (offer(g).collection = { definitionId: 'herb', count: 3 })],
+      ['INV-36', '標的', (g) => (offer(g).target = { formation: [HUNTED], isLarge: false })],
+      [
+        'REF',
+        '表にない収集品',
+        (g) =>
+          (g.commissionBoard[1] = commissionOf('herbs', {
+            collection: { definitionId: 'nothing', count: 3 },
+          })),
+      ],
+      [
+        'REF',
+        '表にない標的',
+        (g) =>
+          (g.commissionBoard[1] = commissionOf('pests', {
+            target: { formation: [{ ...HUNTED, monsterId: 'x' }], isLarge: false },
+          })),
       ],
       ['REQ-306', '同じ目的が2件', (g) => (g.commissionBoard[2] = offer(g, 1))],
       ['REF', '表にない目的', (g) => (offer(g, 1).goalId = 'nothing')],
@@ -687,6 +713,114 @@ describe('破られた規則を見つける', () => {
     test('報告か中止の後は、受けた依頼が一覧になくてよい', () => {
       for (const status of ['Reported', 'Abandoned'] as const)
         expect(rulesWith((g) => (g.commissionBoard[0] = commissionOf('old-tomb')), status)).toEqual([])
+    })
+  })
+
+  describe('収集品と標的（INV-10, 26, 39, REQ-155, 309）', () => {
+    const rulesWith = (edit: (g: Saved) => void) =>
+      [...new Set(findViolations(gameIn('Camp', edit), data).map(({ rule }) => rule))].sort()
+    /** 見本のボスを除き、収集品を2つ置く。1つ目は、もう拾ってある */
+    const collecting = (g: Saved) => {
+      floor(g, 5).monsters.pop()
+      scenario(g).goal.boss = null
+      scenario(g).goal.requires = []
+      scenario(g).collectionItems = [true, false].map((taken, i) => ({
+        ...{ id: `i${i + 1}`, definitionId: 'herb', taken },
+      }))
+      floor(g, 5).collectionItems = [{ x: 3, y: 1, collectionItemId: 'i2' }]
+    }
+    /** 見本のボスの組を、標的の組にする */
+    const hunting = (g: Saved) => {
+      const prey = must(floor(g, 5).monsters.pop())
+      scenario(g).goal.boss = null
+      scenario(g).goal.requires = []
+      scenario(g).goal.target = { monsterId: 'rabbit', letter: 'R', defeated: false }
+      floor(g, 5).monsters.push({ ...prey, boss: false, target: true })
+    }
+    test('収集の途中も、標的のいる状態も正しい', () => {
+      expect(rulesWith(collecting)).toEqual([])
+      expect(rulesWith(hunting)).toEqual([])
+    })
+    test.each<[string, string, (g: Saved) => unknown]>([
+      ['REQ-155', '拾っていない収集品が、置かれていない', (g) => (floor(g, 5).collectionItems = [])],
+      [
+        'REQ-155',
+        '拾った収集品が、まだ置かれている',
+        (g) => floor(g, 5).collectionItems.push({ x: 2, y: 1, collectionItemId: 'i1' }),
+      ],
+      ['REF', '知らない収集品', (g) => floor(g).collectionItems.push({ x: 2, y: 1, collectionItemId: 'z' })],
+      ['REF', '表にない収集品', (g) => (must(scenario(g).collectionItems[1]).definitionId = 'nothing')],
+      ['INV-39', '通行条件に要る', (g) => (must(scenario(g).conditions[0]).requires = ['i2'])],
+      [
+        'REQ-143',
+        '揃っていないのに、果たしたことになっている',
+        (g) => {
+          scenario(g).status = 'GoalMet'
+        },
+      ],
+      [
+        'REQ-291',
+        '揃ったのに、果たしたことになっていない',
+        (g) => {
+          must(scenario(g).collectionItems[1]).taken = true
+          floor(g, 5).collectionItems = []
+        },
+      ],
+    ])('%s: %s', (rule, _name, edit) => {
+      const found = rulesWith((g) => {
+        collecting(g)
+        edit(g)
+      })
+      expect(found).toContain(rule)
+    })
+    test.each<[string, string, (g: Saved) => unknown]>([
+      ['INV-10', '標的の組がいない', (g) => floor(g, 5).monsters.pop()],
+      ['INV-10', '標的の種類が、その組にいない', (g) => (must(scenario(g).goal.target).monsterId = 'm1')],
+      ['INV-13', '標的の組の文字が違う', (g) => (must(floor(g, 5).monsters.at(-1)).letter = 'Q')],
+      ['REQ-309', '標的の組が友好的', (g) => (must(floor(g, 5).monsters.at(-1)).friendly = true)],
+      ['REQ-121', '倒した標的がいる', (g) => (must(scenario(g).goal.target).defeated = true)],
+      [
+        'REQ-143',
+        '倒していないのに、果たしたことになっている',
+        (g) => {
+          scenario(g).status = 'GoalMet'
+        },
+      ],
+    ])('%s: %s', (rule, _name, edit) => {
+      const found = rulesWith((g) => {
+        hunting(g)
+        edit(g)
+      })
+      expect(found).toContain(rule)
+    })
+    test('REQ-310: 倒した後に残った組は、標的の文字のままでよい', () => {
+      const found = rulesWith((g) => {
+        hunting(g)
+        const left = must(floor(g, 5).monsters.at(-1))
+        delete left.target
+        left.groups = [
+          { monsterId: 'm1', identified: false, members: [{ hp: 3, status: 'Ok', silenced: false }] },
+        ]
+        must(scenario(g).goal.target).defeated = true
+        scenario(g).status = 'GoalMet'
+      })
+      expect(found).toEqual([])
+    })
+    test('INV-37, 38: 通行条件は階数 - 1 以下、上限で止める小さな依頼にワープ先はない', () => {
+      const scenarioOf = (edit: (g: Saved) => void) =>
+        findViolations(withCommission('Active', edit), data).map(({ rule }) => rule)
+      expect(
+        scenarioOf((g) => {
+          const { conditions } = scenario(g)
+          for (let i = 2; i <= 5; i++) conditions.push({ id: `c${i}`, requires: ['k1'], achieved: false })
+        }),
+      ).toContain('INV-37')
+      expect(
+        scenarioOf((g) => {
+          must(g.commissionBoard[0]).capsStrength = true
+          must(scenario(g).commission).capsStrength = true
+        }),
+      ).toContain('INV-38')
     })
   })
 

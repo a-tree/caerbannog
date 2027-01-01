@@ -1,7 +1,8 @@
 import type { Commission, KeyItem, OneTimeEvent, PassageCondition, Scenario } from '../generated/save-data.ts'
+import { itemAt } from './arrays.ts'
 import { shuffle } from './dice.ts'
 import { ownedParts } from './elements.ts'
-import { createLetterMap } from './encounters.ts'
+import { createLetterMap, pickTargetLetter } from './encounters.ts'
 import type { DeepReadonly, Game } from './game.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { rowOf } from './tables.ts'
@@ -15,31 +16,47 @@ export function createScenario(
 ): Scenario {
   const { dice, rules, tables } = context
   const { warpDestinations } = tables.scenarioParts
-  const { floorCount } = commission
+  const { floorCount, collection, target } = commission
   const goal = rowOf(tables.scenarioParts.goals, commission.goalId)
   const { keyItems, events, conditions, goalNeeds } = createConditions(
-    { canNeedPart: goal.boss === null },
+    {
+      // 条件は、それぞれ別の階の間に付ける（INV-37）
+      most: floorCount - 1,
+      canNeedPart: goal.boss === null && target === null && collection === null,
+    },
     context,
   )
-  const warps = dice.roll({ kind: 'WarpCount' }, rules.scenario.minWarps, rules.scenario.maxWarps)
+  // 小さな依頼には、ワープ先を置かない（REQ-294）
+  const warps = commission.capsStrength
+    ? 0
+    : dice.roll({ kind: 'WarpCount' }, rules.scenario.minWarps, rules.scenario.maxWarps)
+  const quarry = target && {
+    monsterId: itemAt(target.formation, 0).monsterId,
+    letter: pickTargetLetter(target.isLarge, context),
+    defeated: false,
+  }
   return {
     status: 'Active',
-    commission: {
-      ...commission,
-      strengthRange: { ...commission.strengthRange },
-      reward: { ...commission.reward, items: [...commission.reward.items] },
-    },
-    // どの依頼でも、称号と ABRIEL を得られる。強さで変えるのは Issue #184
-    honors: true,
+    commission: copyOf(commission),
+    // 1階だけの依頼では、称号と ABRIEL を得られない
+    honors: floorCount > 1,
     floorCount,
     goal: {
       definitionId: goal.id,
       requires: goalNeeds,
       boss: goal.boss && { monsterId: goal.boss.monster, defeated: false },
+      target: quarry,
       treasure: goal.treasure === null ? null : { definitionId: goal.treasure, taken: false },
     },
-    letterMap: createLetterMap(floorCount, context),
+    letterMap: createLetterMap({ floorCount, commission }, context, quarry ? [quarry.letter] : []),
     keyItems,
+    collectionItems: collection
+      ? Array.from({ length: collection.count }, (_, i) => ({
+          id: `i${i + 1}`,
+          definitionId: collection.definitionId,
+          taken: false,
+        }))
+      : [],
     events,
     conditions,
     warpDestinations: shuffle({ kind: 'PartOrder' }, warpDestinations, dice)
@@ -48,12 +65,27 @@ export function createScenario(
   }
 }
 
+/** 受けた依頼を、一覧が新しくなっても残るように写す */
+const copyOf = ({
+  strengthRange,
+  collection,
+  target,
+  reward,
+  ...rest
+}: DeepReadonly<Commission>): Commission => ({
+  ...rest,
+  strengthRange: { ...strengthRange },
+  collection: collection && { ...collection },
+  target: target && { ...target, formation: target.formation.map((group) => ({ ...group })) },
+  reward: { ...reward, items: [...reward.items] },
+})
+
 /**
  * 通行条件と、それに要る品とイベント。どの条件にも、そこで初めて要るものを1つ入れる。T-14 の行が足りなければ、条件を減らす。
- * ボスのいる目的には、揃える前に倒されることがないように、必要なものを付けない（canNeedPart が false）
+ * 条件は most 個まで。ボスか標的のいる目的と、収集の目的には、揃える前に果たされることがないように、必要なものを付けない（canNeedPart が false）
  */
 function createConditions(
-  { canNeedPart }: { readonly canNeedPart: boolean },
+  { most, canNeedPart }: { readonly most: number; readonly canNeedPart: boolean },
   { dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
 ) {
   const { scenario: odds, generation } = rules
@@ -97,7 +129,11 @@ function createConditions(
     return id
   }
 
-  const count = dice.roll({ kind: 'ConditionCount' }, odds.minConditions, odds.maxConditions)
+  const count = dice.roll(
+    { kind: 'ConditionCount' },
+    Math.min(most, odds.minConditions),
+    Math.min(most, odds.maxConditions),
+  )
   for (let i = 1; i <= count; i++) {
     const earlier = [...parts]
     const first = addPart()
@@ -122,9 +158,9 @@ export function missingForGoal(scenario: DeepReadonly<Scenario>): string[] {
   return scenario.goal.requires.filter((id) => !owned.has(id))
 }
 
-/** ボスのいない目的を、これから果たせる場所があるか。果たした後は消える */
-export const isGoalOpen = (scenario: DeepReadonly<Scenario>): boolean =>
-  scenario.status === 'Active' && !scenario.goal.boss
+/** 着くだけで果たせる場所が、まだあるか。ボスか標的のいる目的と、収集の目的にはない */
+export const isGoalOpen = ({ status, goal, collectionItems }: DeepReadonly<Scenario>): boolean =>
+  status === 'Active' && !goal.boss && !goal.target && collectionItems.length === 0
 
 /** 目的の場所に着いた。必要なものが揃っていれば、果たしたことにする（REQ-187） */
 export function reachGoal(game: Game): Accepted {
@@ -134,28 +170,36 @@ export function reachGoal(game: Game): Accepted {
   return fulfill(game, scenario)
 }
 
+/** 収集品が全て揃っていれば、その場で目的を果たしたことにする（REQ-291） */
+export function settleCollection(game: Game): Accepted {
+  const { scenario } = game
+  if (scenario?.status !== 'Active' || scenario.collectionItems.length === 0) return accept(game)
+  return scenario.collectionItems.every(({ taken }) => taken) ? fulfill(game, scenario) : accept(game)
+}
+
 /**
- * ボス自身が倒れていれば、その時点で目的を果たしたことにし、残った手下を普通の組に戻す（REQ-143, 244）。
+ * ボス自身か、標的の種類の全てが倒れていれば、その時点で目的を果たしたことにし、残った者を普通の組に戻す（REQ-143, 244, 310）。
  * 1つの行動か、1回の遠隔攻撃のたびに調べる。ラウンドの途中では、倒した者を hp 0 で残している
  */
-export function settleBoss(game: Game): Accepted {
+export function settleQuarry(game: Game): Accepted {
   const { scenario, dungeon } = game
-  const boss = scenario?.goal.boss
-  if (!dungeon || !boss || boss.defeated) return accept(game)
+  const mark = scenario?.goal.boss ? 'boss' : 'target'
+  const quarry = scenario?.goal[mark]
+  if (!dungeon || !quarry || quarry.defeated) return accept(game)
   const stands = dungeon.floors.some(({ monsters }) =>
     monsters.some(
       (party) =>
-        party.boss &&
-        party.groups.some((g) => g.monsterId === boss.monsterId && g.members.some(({ hp }) => hp > 0)),
+        party[mark] &&
+        party.groups.some((g) => g.monsterId === quarry.monsterId && g.members.some(({ hp }) => hp > 0)),
     ),
   )
   if (stands) return accept(game)
   const floors = dungeon.floors.map((floor) =>
-    floor.monsters.some((party) => party.boss)
-      ? { ...floor, monsters: floor.monsters.map((party) => ({ ...party, boss: false })) }
+    floor.monsters.some((party) => party[mark])
+      ? { ...floor, monsters: floor.monsters.map(({ target: _, ...party }) => ({ ...party, boss: false })) }
       : floor,
   )
-  const defeated = { ...scenario, goal: { ...scenario.goal, boss: { ...boss, defeated: true } } }
+  const defeated = { ...scenario, goal: { ...scenario.goal, [mark]: { ...quarry, defeated: true } } }
   return fulfill({ ...game, dungeon: { ...dungeon, floors } }, defeated)
 }
 

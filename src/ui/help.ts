@@ -59,7 +59,7 @@ export const SYMBOLS: readonly { readonly symbols: string; readonly text: string
   { symbols: ')', text: '武器か弾' },
   { symbols: ']', text: '鎧' },
   { symbols: '%', text: 'その他のアイテム' },
-  { symbols: '"', text: 'キーアイテム' },
+  { symbols: '"', text: 'キーアイテムか、依頼で集める品' },
   { symbols: '?', text: '一度だけ起きるイベントか、目的の場所' },
   { symbols: '!', text: '何度も起きるイベント' },
   { symbols: '_', text: '設置した目印' },

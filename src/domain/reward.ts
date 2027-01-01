@@ -2,6 +2,7 @@ import { isGround, isSameCell, placeOf, withFloor, type Cell } from './cells.ts'
 import type { FallenParty, Game } from './game.ts'
 import { accept, type Accepted, type Context, type GameEvent } from './result.ts'
 import { keyOf, stepsTo } from './route.ts'
+import { strengthAt } from './strength.ts'
 import { createChest, rollGold, divideGold, tierAt, type ChestTier } from './treasure.ts'
 import { occupiedCells } from './vacancy.ts'
 
@@ -36,12 +37,12 @@ export function giveRewards(game: Game, fallen: readonly FallenParty[], context:
 }
 
 function tierFor(game: Game, { letter, mimic }: FallenParty, { rules, tables }: Context) {
-  const { dungeon, position, scenario } = placeOf(game)
+  const { position, scenario } = placeOf(game)
   const isStrong = scenario.letterMap.some(
     (row) => row.depth === position.depth && row.letter === letter && row.strongWanderer,
   )
   const deeper = mimic ? rules.mimic.treasureDeeper : isStrong ? rules.strongWanderer.treasureDeeper : 0
-  return tierAt(position.depth, dungeon.floors.length, tables, deeper)
+  return tierAt(strengthAt(scenario, position.depth, deeper), tables)
 }
 
 /** 宝箱を置く。置けるマスがなければ undefined（報酬はお金になる） */

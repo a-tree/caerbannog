@@ -29,7 +29,7 @@ describe('REQ-103: シナリオの生成', () => {
           expect(value).toBeGreaterThanOrEqual(min)
           expect(value).toBeLessThanOrEqual(max)
         }
-        between(floorCount, rules.floor.minCount, rules.floor.maxCount)
+        between(floorCount, rules.guild.main.floors.min, rules.guild.main.floors.max)
         between(conditions.length, minConditions, maxConditions)
         between(warpDestinations.length, minWarps, maxWarps)
         expect(scenario).toMatchObject({ status: 'Active', goal: { boss: null } })
@@ -71,14 +71,17 @@ describe('REQ-103: シナリオの生成', () => {
       }),
     ).toBe(true)
     expect(new Set(all.map(({ goal }) => goal.requires.length))).toEqual(new Set([0, 1]))
-    expect(new Set(all.map(({ goal }) => goal.definitionId)).size).toBe(tables.scenarioParts.goals.length)
+    const mains = tables.scenarioParts.goals.filter(({ rank }) => rank === 'Main')
+    expect(new Set(all.map(({ goal }) => goal.definitionId)).size).toBe(mains.length)
   })
   test('数は範囲の全ての値になり、T-14 のどの行も選ばれる。最初に要るものは、品のこともイベントのこともある', () => {
     const all = spread.map((seed) => make(seed))
     const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i)
     const values = (of: (scenario: Scenario) => number) => [...new Set(all.map(of))].sort((a, b) => a - b)
     const { minConditions, maxConditions, minWarps, maxWarps } = rules.scenario
-    expect(values((s) => s.floorCount)).toEqual(range(rules.floor.minCount, rules.floor.maxCount))
+    expect(values((s) => s.floorCount)).toEqual(
+      range(rules.guild.main.floors.min, rules.guild.main.floors.max),
+    )
     expect(values((s) => s.conditions.length)).toEqual(range(minConditions, maxConditions))
     expect(values((s) => s.warpDestinations.length)).toEqual(range(minWarps, maxWarps))
     /** 初めに選ばれた行 */

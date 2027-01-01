@@ -21,7 +21,10 @@ export function upgradeSave(data: unknown): unknown {
       return upgradeSave({ ...data, formatVersion: 4, game: addHonors(data.game) })
     // 版5で、冒険者ギルドを足した（Issue #183）
     case 4:
-      return { ...data, formatVersion: 5, game: addGuild(data.game) }
+      return upgradeSave({ ...data, formatVersion: 5, game: addGuild(data.game) })
+    // 版6で、小さな依頼と、収集品と標的を足した（Issue #184）
+    case 5:
+      return { ...data, formatVersion: 6, game: addMinorCommissions(data.game) }
     default:
       return data
   }
@@ -52,6 +55,38 @@ function addGuild(game: unknown): unknown {
           honors: true,
         }
       : scenario,
+  }
+}
+
+/**
+ * 受けている依頼は、中身も報酬も変えずに残す。受けていない依頼は捨て、一覧は、次にギルドを開いたときに作り直す。
+ * 前の依頼は、どれも小さな依頼ではない
+ */
+function addMinorCommissions(game: unknown): unknown {
+  if (!isFields(game)) return game
+  const { scenario, dungeon } = game
+  return {
+    ...game,
+    commissionBoard: [],
+    scenario: isFields(scenario)
+      ? {
+          ...scenario,
+          collectionItems: [],
+          goal: isFields(scenario.goal) ? { ...scenario.goal, target: null } : scenario.goal,
+          commission: isFields(scenario.commission)
+            ? { ...scenario.commission, capsStrength: false, collection: null, target: null }
+            : scenario.commission,
+        }
+      : scenario,
+    dungeon:
+      isFields(dungeon) && Array.isArray(dungeon.floors)
+        ? {
+            ...dungeon,
+            floors: dungeon.floors.map((floor: unknown) =>
+              isFields(floor) ? { ...floor, collectionItems: [] } : floor,
+            ),
+          }
+        : dungeon,
   }
 }
 

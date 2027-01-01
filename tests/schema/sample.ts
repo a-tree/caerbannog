@@ -25,6 +25,7 @@ function floor(depth: number): Floor {
       .map((stairs) => ({ ...stairs, conditionId: null })),
     items: [],
     keyItems: [],
+    collectionItems: [],
     oneTimeEvents: depth === 1 ? [{ x: 5, y: 1, eventId: 'e1' }] : [],
     repeatableEvents:
       depth === 2
@@ -107,7 +108,7 @@ export function character(id: number, name: string): Character {
 /** キャンプ中の、形式も不変条件も正しいセーブデータ。値そのものに意味はない */
 export function sampleSave(): SaveData {
   return {
-    formatVersion: 5,
+    formatVersion: 6,
     settings: { messageSeconds: 1 },
     game: {
       mode: 'Camp',
@@ -133,6 +134,7 @@ export function sampleSave(): SaveData {
           definitionId: 'captive-princess',
           requires: ['k1'],
           boss: { monsterId: 'rabbit', defeated: false },
+          target: null,
           treasure: null,
         },
         letterMap: [1, 2, 3, 4, 5].map((depth) => ({
@@ -142,6 +144,7 @@ export function sampleSave(): SaveData {
           strongWanderer: false,
         })),
         keyItems: [{ id: 'k1', definitionId: 'bronze-key', state: 'NotFound' }],
+        collectionItems: [],
         events: [{ id: 'e1', definitionId: 'old-hermit', grants: ['k1'], occurred: false }],
         conditions: [{ id: 'c1', requires: ['k1'], achieved: false }],
         warpDestinations: [{ id: 'w1', definitionId: 'moon-altar', registered: false }],

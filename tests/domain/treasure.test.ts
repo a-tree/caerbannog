@@ -10,6 +10,7 @@ import type { Dungeon } from '../../src/generated/save-data.ts'
 import { takeCommission } from './commissions.ts'
 import { always, chain, create, passed } from './generated.ts'
 import { gameIn, queuedDice, rules, tables } from './games.ts'
+import { commissionOf } from './commissions.ts'
 import { seeds, spread } from './seeds.ts'
 
 const { chests: TIERS, trapKinds, itemGroups } = tables.treasures
@@ -68,29 +69,39 @@ describe('REQ-121: 宝箱の配置（Issue #62 の決定）', () => {
         terrain: floor.terrain.map((row) => row.replaceAll('.', '#')),
       })),
     }
-    const placed = placeChests(full, { rules, tables, dice: createDice([1, 2, 3, 4]), nextId: 1 })
+    const placed = placeChests(full, chain, { rules, tables, dice: createDice([1, 2, 3, 4]), nextId: 1 })
     expect(placed.floors.flatMap(({ chests }) => chests)).toEqual([])
   })
 })
 
 describe('T-13: 階と中身の対応（Issue #62 の決定）', () => {
-  const idsFor = (floorCount: number) =>
-    Array.from({ length: floorCount }, (_, i) => tierAt(i + 1, floorCount, tables).id)
-  test.each([5, 6, 7, 8, 9, 10])('%i 階なら、最上階は最も浅い段階、最下階は最も深い段階', (floorCount) => {
-    const ids = idsFor(floorCount)
-    expect(ids[0]).toBe('reward-10')
-    expect(ids.at(-1)).toBe('reward-19')
-    expect(new Set(ids).size).toBe(floorCount)
-    expect(ids).toEqual(ids.toSorted())
+  test('段階は、階の強さ（1〜10）と同じ順に並ぶ', () => {
+    expect(TIERS.map((_, i) => tierAt(i + 1, tables))).toEqual(TIERS)
   })
-  test('10 階なら1段階ずつ、5 階なら均等に飛ばす', () => {
-    expect(idsFor(10)).toEqual(TIERS.map(({ id }) => id))
-    expect(idsFor(5)).toEqual(['reward-10', 'reward-12', 'reward-15', 'reward-17', 'reward-19'])
-  })
-  test('段階を深くしても、最も深い段階で止まる', () => {
-    expect([1, 8, 9, 10].map((depth) => tierAt(depth, 10, tables, 2).id)).toEqual([
-      ...['reward-12', 'reward-19', 'reward-19', 'reward-19'],
-    ])
+  test('REQ-293: 階に置く宝箱の段階は、階数ではなく、依頼の強さの範囲で決まる', () => {
+    /** 段階ごとに、お金のダイスの数が違う */
+    const golds = (shallowest: number, deepest: number) => {
+      const [shape] = passed(chain, {}, 1)
+      if (!shape) throw new Error('形状がない')
+      const commission = commissionOf('herbs', { strengthRange: { shallowest, deepest } })
+      const asked: number[] = []
+      const dice = {
+        ...createDice([1, 2, 3, 4]),
+        chance: () => false,
+        roll: ({ kind }: { kind: string }, min: number) => {
+          if (kind === 'ChestGold') asked.push(1)
+          return kind === 'ChestCount' ? 1 : min
+        },
+      }
+      const scenario = { ...chain, floorCount: 1, commission }
+      placeChests({ ...shape, floors: shape.floors.slice(0, 1) }, scenario, {
+        ...{ rules, tables, nextId: 1 },
+        dice: dice,
+      })
+      return asked.length
+    }
+    expect(golds(1, 3)).toBe(tierOf('reward-10').gold.count)
+    expect(golds(5, 9)).toBe(tierOf('reward-14').gold.count)
   })
 })
 

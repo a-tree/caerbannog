@@ -85,6 +85,7 @@ function bareFloor(
     stairs: itemAt(floors, depth - 1).stairs.map(({ to, ...stairs }) => ({ ...stairs, to: to && { ...to } })),
     items: [],
     keyItems: [],
+    collectionItems: [],
     oneTimeEvents: [],
     repeatableEvents: [],
     monsters: [],
@@ -115,8 +116,9 @@ function placeSites(
     const position = board.tryPut(purpose, placesIn(min, max))
     if (!position) return false
     const { depth, x, y } = position
-    const { keyItems, oneTimeEvents } = itemAt(floors, depth - 1)
+    const { keyItems, collectionItems, oneTimeEvents } = itemAt(floors, depth - 1)
     if (purpose === 'KeyItem') keyItems.push({ x, y, keyItemId: id })
+    else if (purpose === 'CollectionItem') collectionItems.push({ x, y, collectionItemId: id })
     else oneTimeEvents.push({ x, y, eventId: id })
     return true
   })
@@ -225,7 +227,7 @@ function limitElevators(
 /** 置くもの。min と max は、置いてよい段階の範囲 */
 interface Site {
   readonly id: string
-  readonly purpose: 'KeyItem' | 'OneTimeEvent'
+  readonly purpose: 'KeyItem' | 'CollectionItem' | 'OneTimeEvent'
   readonly min: number
   readonly max: number
 }
@@ -238,9 +240,9 @@ interface ConditionProgress {
   readonly isBehindPrevious: boolean
 }
 
-/** 未入手の品と未発生のイベントA を、どの条件の手前に置くか決める。場所の限られるものから順に並べる */
+/** 未入手の品と収集品と、未発生のイベントA を、どの条件の手前に置くか決める。場所の限られるものから順に並べる */
 function arrangeSites(scenario: ScenarioView, dice: Dice): { sites: Site[]; progress: ConditionProgress[] } {
-  const { conditions, events, goal, keyItems } = scenario
+  const { collectionItems, conditions, events, goal, keyItems } = scenario
   const missingOf = missingElements(scenario)
   const needed = conditions.map(({ requires }) => missingOf(requires))
   /** 直前の条件の先に置くものと、その段階 */
@@ -268,7 +270,11 @@ function arrangeSites(scenario: ScenarioView, dice: Dice): { sites: Site[]; prog
   // イベントが与える品は、イベントと同時に手に入るので、置かない
   const granted = new Set(pendingEvents.flatMap(({ grants }) => grants))
   const lying = keyItems.filter(({ id, state }) => state === 'NotFound' && !granted.has(id))
-  const sites = [...pendingEvents.map(siteOf('OneTimeEvent')), ...lying.map(siteOf('KeyItem'))]
+  // 収集品は条件に要らないので、どこに置いてもよい（INV-39）
+  const scattered = collectionItems
+    .filter(({ taken }) => !taken)
+    .map(({ id }): Site => ({ id, purpose: 'CollectionItem', min: 0, max: conditions.length }))
+  const sites = [...pendingEvents.map(siteOf('OneTimeEvent')), ...lying.map(siteOf('KeyItem')), ...scattered]
   return { sites: sites.toSorted((a, b) => a.max - a.min - (b.max - b.min)), progress }
 }
 

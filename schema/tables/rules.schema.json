@@ -71,7 +71,7 @@
       "type": "object",
       "description": "階の広さ",
       "additionalProperties": false,
-      "required": ["width", "height", "minCount", "maxCount"],
+      "required": ["width", "height"],
       "properties": {
         "width": {
           "type": "integer",
@@ -84,16 +84,6 @@
           "minimum": 1,
           "maximum": 200,
           "description": "マス"
-        },
-        "minCount": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "シナリオの階数の最少（INV-07）"
-        },
-        "maxCount": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "シナリオの階数の最多（INV-07）"
         }
       }
     },
@@ -233,7 +223,7 @@
         },
         "minElevatorFloors": {
           "type": "integer",
-          "minimum": 2,
+          "minimum": 3,
           "maximum": 5,
           "description": "1本のエレベーターが止まる階の数の最少。続いた階に止まる。シナリオの配置で、通行条件を守れない階に止めず、これより減ることがある"
         },
@@ -789,7 +779,9 @@
         },
         "immuneKinds": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "uniqueItems": true,
           "description": "毒が効かない種類（T-09 の kinds）。ほかに、resists に Poison がある敵にも効かない"
         }
@@ -984,7 +976,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 4,
-          "description": "通行条件の最少の数"
+          "description": "通行条件の最少の数。階数 − 1 の方が少なければ、それに合わせる（INV-37）"
         },
         "maxConditions": {
           "type": "integer",
@@ -1038,73 +1030,46 @@
     },
     "guild": {
       "type": "object",
-      "description": "冒険者ギルドの依頼（REQ-306, 307）",
+      "description": "冒険者ギルドの依頼（REQ-25, 306〜308）",
       "additionalProperties": false,
-      "required": ["recommendedLevel", "strengthRange", "gold", "minItems", "maxItems"],
+      "required": ["main", "minor", "collection"],
       "properties": {
-        "recommendedLevel": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 1000,
-          "description": "依頼の目安のレベル。今は保存するだけで、画面には示さない（Issue #184）"
+        "main": {
+          "$ref": "#/$defs/Difficulty"
         },
-        "strengthRange": {
-          "type": "object",
-          "description": "依頼の強さの範囲。原典の10段階で数える。報酬の品は、最も深い値に当たる T-13 の段階から選ぶ",
-          "additionalProperties": false,
-          "required": ["shallowest", "deepest"],
-          "properties": {
-            "shallowest": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10,
-              "description": "最も浅い値"
-            },
-            "deepest": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10,
-              "description": "最も深い値"
-            }
+        "minor": {
+          "type": "array",
+          "minItems": 1,
+          "description": "小さな依頼の難易度。目安のレベルの低い順に並べ、最初は 1 にする（REQ-308）",
+          "items": {
+            "$ref": "#/$defs/Difficulty"
           }
         },
-        "gold": {
+        "collection": {
           "type": "object",
-          "description": "報酬のお金。min〜max の乱数を1回振り、依頼の階数と unit を掛ける",
+          "description": "収集の依頼で集める数。min〜max の乱数に、2階目から1階ごとに perFloor を足す",
           "additionalProperties": false,
-          "required": ["min", "max", "unit"],
+          "required": ["min", "max", "perFloor"],
           "properties": {
             "min": {
               "type": "integer",
-              "minimum": 0,
-              "maximum": 1000,
-              "description": "乱数の最小"
+              "minimum": 1,
+              "maximum": 10,
+              "description": "1階だけのときの最少"
             },
             "max": {
               "type": "integer",
-              "minimum": 0,
-              "maximum": 1000,
-              "description": "乱数の最大"
-            },
-            "unit": {
-              "type": "integer",
               "minimum": 1,
-              "maximum": 10000,
-              "description": "単位"
+              "maximum": 10,
+              "description": "1階だけのときの最多"
+            },
+            "perFloor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "1階ごとに足す数"
             }
           }
-        },
-        "minItems": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 8,
-          "description": "報酬の品の最少の数"
-        },
-        "maxItems": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 8,
-          "description": "報酬の品の最多の数。limits.inventory を超えると、誰も受け取れない"
         }
       }
     },
@@ -1168,6 +1133,100 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$",
           "description": "もうすぐ切れる効果"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Difficulty": {
+      "type": "object",
+      "description": "難易度",
+      "additionalProperties": false,
+      "required": ["recommendedLevel", "floors", "strengthRange", "gold", "minItems", "maxItems"],
+      "properties": {
+        "recommendedLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "目安のレベル（REQ-292）"
+        },
+        "floors": {
+          "type": "object",
+          "description": "階数。この範囲から選ぶ（REQ-25）",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "最少"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "最多"
+            }
+          }
+        },
+        "strengthRange": {
+          "type": "object",
+          "description": "強さの範囲（REQ-293）。原典の10段階で数える。最上階は最も浅い値、最下階は最も深い値になり、1階だけなら最も浅い値を使う。報酬の品は、最も深い値に当たる T-13 の段階から選ぶ",
+          "additionalProperties": false,
+          "required": ["shallowest", "deepest"],
+          "properties": {
+            "shallowest": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "最も浅い値"
+            },
+            "deepest": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "最も深い値"
+            }
+          }
+        },
+        "gold": {
+          "type": "object",
+          "description": "報酬のお金。min〜max の乱数を1回振り、依頼の階数と unit を掛ける",
+          "additionalProperties": false,
+          "required": ["min", "max", "unit"],
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "乱数の最小"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "乱数の最大"
+            },
+            "unit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "単位"
+            }
+          }
+        },
+        "minItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "報酬の品の最少の数"
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "報酬の品の最多の数。limits.inventory を超えると、誰も受け取れない"
         }
       }
     }

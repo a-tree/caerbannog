@@ -4,7 +4,16 @@
   "description": "T-14 シナリオの部品（REQ-103, 139）。目的・依頼者・背景は依頼の一覧を作るときに、ほかは依頼を受けたときに選ぶ。行を足す・変えるだけで題材を替えられる",
   "type": "object",
   "additionalProperties": false,
-  "required": ["clients", "goals", "treasures", "keyItems", "events", "repeatableEvents", "warpDestinations"],
+  "required": [
+    "clients",
+    "goals",
+    "treasures",
+    "keyItems",
+    "collectionItems",
+    "events",
+    "repeatableEvents",
+    "warpDestinations"
+  ],
   "properties": {
     "clients": {
       "type": "array",
@@ -43,11 +52,14 @@
         "required": [
           "id",
           "name",
+          "rank",
+          "kind",
           "clients",
           "backgrounds",
           "request",
           "fulfilled",
           "thanks",
+          "collects",
           "treasure",
           "boss",
           "sources"
@@ -63,7 +75,17 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "目的の名前。依頼の題名になる"
+            "description": "目的の名前。依頼の題名になる。標的のいる討伐では、{target} が標的の名前になる"
+          },
+          "rank": {
+            "type": "string",
+            "enum": ["Minor", "Main"],
+            "description": "Minor = 小さな依頼、Main = そのほかの依頼。受けた依頼には保存しない"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["Collection", "Search", "Rescue", "Slaying"],
+            "description": "依頼の種類。収集 / 捜索 / 救出 / 討伐。Slaying で boss が null なら、普通のモンスターを標的にする（REQ-304）"
           },
           "clients": {
             "type": "array",
@@ -104,19 +126,33 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "依頼文で、してほしいことを示す文"
+            "description": "依頼文で、してほしいことを示す文。name と同じく {target} と、収集の依頼では {count}（集める数）を使える"
           },
           "fulfilled": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "果たしたときの文"
+            "description": "果たしたときの文。request と同じ印を使える"
           },
           "thanks": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "報告したときの、感謝の文（REQ-287）"
+            "description": "報告したときの、感謝の文（REQ-287）。request と同じ印を使える"
+          },
+          "collects": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9-]+$",
+                "description": "collectionItems の ID"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "集める品。Collection のときだけ置く（REQ-291）"
           },
           "treasure": {
             "anyOf": [
@@ -240,6 +276,32 @@
     "keyItems": {
       "type": "array",
       "description": "キーアイテム",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "sources"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "セーブデータに入るので、公開した後は変えない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "名前"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      }
+    },
+    "collectionItems": {
+      "type": "array",
+      "description": "収集品（REQ-291）",
       "items": {
         "type": "object",
         "additionalProperties": false,

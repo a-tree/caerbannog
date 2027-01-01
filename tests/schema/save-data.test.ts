@@ -50,7 +50,7 @@ describe('セーブデータのスキーマ', () => {
   })
 
   test.each<[string, (s: ReturnType<typeof sampleSave>) => unknown]>([
-    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 6 })],
+    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 7 })],
     ['REQ-254: 設定の不足', (s) => Reflect.deleteProperty(s, 'settings')],
     ['REQ-254: 範囲の外の表示時間', (s) => (s.settings.messageSeconds = 11)],
     ['REQ-254: 負の表示時間', (s) => (s.settings.messageSeconds = -1)],
@@ -74,7 +74,8 @@ describe('セーブデータのスキーマ', () => {
     ['INV-03: 負の hp', (s) => (first(s).hp = -1)],
     ['INV-06: 負のお金', (s) => (first(s).gold = -1)],
     ['REQ-21: 17文字の名前', (s) => (first(s).name = 'あ'.repeat(17))],
-    ['INV-07: 4階のシナリオ', (s) => Object.assign(s.game.scenario ?? {}, { floorCount: 4 })],
+    ['INV-07: 階のないシナリオ', (s) => Object.assign(s.game.scenario ?? {}, { floorCount: 0 })],
+    ['INV-07: 11階のシナリオ', (s) => Object.assign(s.game.scenario ?? {}, { floorCount: 11 })],
     [
       'INV-27: 9個の目印',
       (s) => {

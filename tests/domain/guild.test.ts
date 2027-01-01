@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { createDice } from '../../src/domain/dice.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { createBoard } from '../../src/domain/guild.ts'
+import { createDungeon } from '../../src/domain/generation.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { rowOf, type Tables } from '../../src/domain/tables.ts'
 import { execute, type Command, type Context } from '../../src/domain/turn.ts'
@@ -21,34 +22,58 @@ const abandon = (confirmed: boolean): Command => ({ type: 'AbandonCommission', c
 const COMMANDS = [OPEN, accept('stolen-relic'), report(1), abandon(true)]
 
 const draw = (seed: readonly number[], changes: Partial<Pick<Context, 'rules' | 'tables'>> = {}) =>
-  createBoard({ rules, tables, ...changes, dice: createDice(seed) })
+  createBoard(gameIn('Town'), { rules, tables, ...changes, dice: createDice(seed) })
 const goalsOf = (board: Game['commissionBoard']) => board.map(({ goalId }) => goalId)
 const dice = () => createDice([1, 2, 3, 4])
 /** 依頼を受けていない、始めたばかりの街 */
 const fresh = () => ({ ...gameIn('Town'), scenario: null, dungeon: null })
 const TAKEN = ['Active', 'GoalMet', 'Completed'] as const
 
-/** 作った一覧が、表と rules.json の範囲に合うか */
+type Difficulty = (typeof rules.guild)['main'] | (typeof rules.guild)['minor'][number]
+/** 目安のレベルの難易度。小さな依頼では、レベルごとに1つある */
+function difficultyOf({ goalId, recommendedLevel }: Commission, from: Tables): Difficulty {
+  const { rank } = rowOf(from.scenarioParts.goals, goalId)
+  const found =
+    rank === 'Main'
+      ? rules.guild.main
+      : rules.guild.minor.find((row) => row.recommendedLevel === recommendedLevel)
+  if (!found) throw new Error(`目安のレベル ${recommendedLevel} の難易度がない`)
+  return found
+}
+const expectWithin = (value: number, { min, max }: { min: number; max: number }) => {
+  expect(value).toBeGreaterThanOrEqual(min)
+  expect(value).toBeLessThanOrEqual(max)
+}
+const ranksOf = (board: Game['commissionBoard'], from: Tables = tables) =>
+  board.map(({ goalId }) => rowOf(from.scenarioParts.goals, goalId).rank)
+
+/** 作った依頼が、表と rules.json の範囲に合うか */
+function expectCommission(commission: Game['commissionBoard'][number], from: Tables): void {
+  const goal = rowOf(from.scenarioParts.goals, commission.goalId)
+  const difficulty = difficultyOf(commission as Commission, from)
+  const { floors, strengthRange, recommendedLevel, gold, minItems, maxItems } = difficulty
+  expect(goal.clients).toContain(commission.clientId)
+  expect(goal.backgrounds.map(({ id }) => id)).toContain(commission.backgroundId)
+  expectWithin(commission.floorCount, floors)
+  expect(commission).toMatchObject({ strengthRange, recommendedLevel })
+  // REQ-293: 報酬を上限で止めるのは、小さな依頼だけ
+  expect(commission.capsStrength).toBe(goal.rank === 'Minor')
+  expect(commission.collection !== null).toBe(goal.kind === 'Collection')
+  expect(commission.target !== null).toBe(goal.kind === 'Slaying' && goal.boss === null)
+  const { reward, floorCount } = commission
+  const unit = floorCount * gold.unit
+  expect(reward.gold % unit).toBe(0)
+  expectWithin(reward.gold / unit, gold)
+  expectWithin(reward.items.length, { min: minItems, max: maxItems })
+  // REQ-307: 品は、範囲の最も深い段階の区分のもの
+  const tier = from.treasures.chests[strengthRange.deepest - 1]
+  const allowed = tier?.items.flatMap(({ group }) => rowOf(from.treasures.itemGroups, group).items) ?? []
+  for (const id of reward.items) expect(allowed).toContain(id)
+}
 function expectBoard(board: Game['commissionBoard'], from: Tables): void {
-  const { floor, guild } = rules
   expect(board).toHaveLength(3)
   expect(new Set(goalsOf(board)).size).toBe(3)
-  for (const commission of board) {
-    const goal = rowOf(from.scenarioParts.goals, commission.goalId)
-    expect(goal.clients).toContain(commission.clientId)
-    expect(goal.backgrounds.map(({ id }) => id)).toContain(commission.backgroundId)
-    expect(commission.floorCount).toBeGreaterThanOrEqual(floor.minCount)
-    expect(commission.floorCount).toBeLessThanOrEqual(floor.maxCount)
-    expect(commission.strengthRange).toEqual(guild.strengthRange)
-    expect(commission.recommendedLevel).toBe(guild.recommendedLevel)
-    const { gold, items } = commission.reward
-    const unit = commission.floorCount * guild.gold.unit
-    expect(gold % unit).toBe(0)
-    expect(gold / unit).toBeGreaterThanOrEqual(guild.gold.min)
-    expect(gold / unit).toBeLessThanOrEqual(guild.gold.max)
-    expect(items.length).toBeGreaterThanOrEqual(guild.minItems)
-    expect(items.length).toBeLessThanOrEqual(guild.maxItems)
-  }
+  for (const commission of board) expectCommission(commission, from)
 }
 
 describe('REQ-306, 307: 依頼を作る', () => {
@@ -67,21 +92,39 @@ describe('REQ-306, 307: 依頼を作る', () => {
     expect(pairs.size).toBe(
       goals.reduce((sum, { clients, backgrounds }) => sum + clients.length * backgrounds.length, 0),
     )
-    const count = (min: number, max: number) => max - min + 1
-    const { floor, guild } = rules
-    expect(new Set(all.map((c) => c.floorCount)).size).toBe(count(floor.minCount, floor.maxCount))
-    expect(new Set(all.map((c) => c.reward.gold / (c.floorCount * guild.gold.unit))).size).toBe(
-      count(guild.gold.min, guild.gold.max),
+    const count = ({ min, max }: { min: number; max: number }) => max - min + 1
+    const { main, minor } = rules.guild
+    const expectAll = (own: readonly Game['commissionBoard'][number][], difficulty: Difficulty) => {
+      const { floors, gold, minItems, maxItems } = difficulty
+      const values = (of: (c: (typeof own)[number]) => number) => new Set(own.map(of)).size
+      expect(values((c) => c.floorCount)).toBe(count(floors))
+      expect(values((c) => c.reward.gold / (c.floorCount * gold.unit))).toBe(count(gold))
+      expect(values((c) => c.reward.items.length)).toBe(maxItems - minItems + 1)
+    }
+    expectAll(
+      all.filter((c) => ranksOf([c], real)[0] === 'Main'),
+      main,
     )
-    expect(new Set(all.map((c) => c.reward.items.length)).size).toBe(count(guild.minItems, guild.maxItems))
+    // 難易度を1つずつにして、どれも多く引く
+    for (const difficulty of minor) {
+      const guild = { ...rules.guild, minor: [{ ...difficulty, recommendedLevel: 1 }] }
+      const own = spread.flatMap((seed) =>
+        draw(seed, { rules: { ...rules, guild }, tables: real }).slice(0, 2),
+      )
+      expectAll(own, difficulty)
+    }
   })
 
   /** 強さの範囲の最も深い値が deepest のときの、報酬の品 */
   const itemsAt = (deepest: number) => {
-    const guild = { ...rules.guild, strengthRange: { shallowest: 1, deepest }, minItems: 8, maxItems: 8 }
-    return spread.flatMap((seed) =>
-      draw(seed, { rules: { ...rules, guild } }).flatMap(({ reward }) => reward.items),
-    )
+    const main = {
+      ...rules.guild.main,
+      strengthRange: { shallowest: 1, deepest },
+      minItems: 24,
+      maxItems: 24,
+    }
+    const guild = { ...rules.guild, main }
+    return spread.flatMap((seed) => draw(seed, { rules: { ...rules, guild } }).at(-1)?.reward.items ?? [])
   }
   const { chests, itemGroups } = tables.treasures
   test.each([1, 5, 10])('品は、最も深い値 %i に当たる T-13 の段階から、呪われた品を除いて選ぶ', (deepest) => {
@@ -101,6 +144,137 @@ describe('REQ-306, 307: 依頼を作る', () => {
     }
     expect(share('superior', 'rare')).toBeCloseTo(100 / 160, 1)
     expect(share('rare', 'superior')).toBeCloseTo(50 / 160, 1)
+  })
+})
+
+describe('REQ-291〜294, 308: 小さな依頼', () => {
+  const { minor } = rules.guild
+  test('一覧は、小さな依頼2件と、そのほかの依頼1件で、同じ目的は並ばない', () => {
+    for (const seed of spread) expect(ranksOf(draw(seed))).toEqual(['Minor', 'Minor', 'Main'])
+  })
+  /** パーティの3人のレベルと状態を変える。4人目はパーティにいない */
+  const partyOf = (...levels: number[]): Game =>
+    gameIn('Town', (g) => {
+      const [hero] = g.roster
+      if (!hero) throw new Error('見本に名簿がない')
+      g.roster = [...levels, 13].map((level, i) => ({
+        ...hero,
+        id: i + 1,
+        name: `${i}`,
+        level,
+        inventory: [],
+      }))
+      g.party.members = levels.map((_, i) => i + 1)
+    })
+  const levelsOn = (game: Game, index: number) =>
+    spread.map(
+      (seed) => createBoard(game, { rules, tables, dice: createDice(seed) })[index]?.recommendedLevel,
+    )
+
+  test('REQ-308: 1件目は、パーティで最も高いレベル以下の、最も高い難易度になる', () => {
+    for (const [levels, expected] of [
+      [[1, 1], 1],
+      [[2, 1], 1],
+      [[3, 5, 1], 5],
+      [[6, 4], 5],
+      [[30], 13],
+      // 誰もいなければ 1。パーティにいない者は数えない
+      [[], 1],
+    ] as const)
+      expect(new Set(levelsOn(partyOf(...levels), 0)), levels.join()).toEqual(new Set([expected]))
+  })
+  test('REQ-308: 死亡や Lost の者のレベルも数える', () => {
+    for (const status of ['Dead', 'Ashes', 'Lost', 'Petrified'] as const) {
+      const game = partyOf(7, 1)
+      const roster = game.roster.map((c, i) =>
+        i === 0 ? { ...c, status, hp: status === 'Petrified' ? 1 : 0 } : c,
+      )
+      expect(new Set(levelsOn({ ...game, roster }, 0)), status).toEqual(new Set([7]))
+    }
+  })
+  test('REQ-292, 308: 2件目は、低いレベルのパーティにも、全ての難易度から選ぶ', () => {
+    expect(new Set(levelsOn(partyOf(1), 1))).toEqual(new Set(minor.map((row) => row.recommendedLevel)))
+  })
+  test('REQ-292: 目安のレベルより低いパーティでも、受けられる', () => {
+    const before = { ...withCommission('Abandoned'), ...partyOf(1), scenario: null, dungeon: null }
+    const commissionBoard = [
+      commissionOf('herbs', { recommendedLevel: 13 }),
+      ...before.commissionBoard.slice(1),
+    ]
+    const { dungeon } = gameIn('Town')
+    const using = { rules, tables, dice: dice(), createDungeon: () => structuredClone(dungeon) as Dungeon }
+    expect(execute({ ...before, commissionBoard }, accept('herbs'), using).type).toBe('Accepted')
+  })
+  test('REQ-291: 集める数は、難しい依頼ほど増やせる範囲に収まり、いろいろな数になる', () => {
+    const { min, max, perFloor } = rules.guild.collection
+    const found = spread.flatMap((seed) => draw(seed).filter(({ collection }) => collection !== null))
+    for (const { collection, floorCount } of found) {
+      expect(collection?.definitionId).toBe('herb')
+      const extra = (floorCount - 1) * perFloor
+      expectWithin(collection?.count ?? 0, { min: min + extra, max: max + extra })
+    }
+    expect(new Set(found.map(({ collection }) => collection?.count)).size).toBeGreaterThan(max - min)
+  })
+
+  /** 依頼を1件受けて、その中身と形状を見る */
+  const real = { rules, tables: { ...tables, scenarioParts: realParts as ScenarioParts } }
+  const begin = (seed: readonly number[], index: number, level = 13) => {
+    const context = { ...real, dice: createDice(seed), createDungeon }
+    const opened = execute({ ...partyOf(level), scenario: null, dungeon: null }, OPEN, context)
+    if (opened.type === 'Rejected') throw new Error(opened.reason)
+    const commission = opened.game.commissionBoard[index]
+    if (!commission) throw new Error('一覧が足りない')
+    const taken = execute(opened.game, accept(commission.goalId), context)
+    if (taken.type === 'Rejected') throw new Error(taken.reason)
+    const { scenario, dungeon } = taken.game
+    if (!scenario || !dungeon) throw new Error('中身がない')
+    expect(findViolations(taken.game, real)).toEqual([])
+    return { commission, scenario, dungeon, game: taken.game }
+  }
+  const rowsOf = (kind: string) => real.tables.scenarioParts.goals.filter((goal) => goal.kind === kind)
+  test('INV-07, 37, 38, REQ-294: 受けた中身は、階数より条件が少なく、ワープ先と、それを登録するイベントがない', () => {
+    for (const seed of spread.slice(0, 40)) {
+      const { scenario, dungeon, commission } = begin(seed, 1)
+      expect(dungeon.floors).toHaveLength(commission.floorCount)
+      expect(scenario.conditions.length).toBeLessThanOrEqual(commission.floorCount - 1)
+      expect(scenario.warpDestinations).toEqual([])
+      const events = dungeon.floors.flatMap(({ repeatableEvents }) => repeatableEvents)
+      expect(events.filter(({ effect }) => effect === 'WarpRegistration')).toEqual([])
+    }
+  })
+  test('小さな依頼でない依頼には、ワープ先があり、条件の数も変わらない', () => {
+    const { minConditions, minWarps } = rules.scenario
+    for (const seed of spread.slice(0, 20)) {
+      const { scenario } = begin(seed, 2)
+      expect(scenario.conditions.length).toBeGreaterThanOrEqual(minConditions)
+      expect(scenario.warpDestinations.length).toBeGreaterThanOrEqual(minWarps)
+      expect(scenario).toMatchObject({ collectionItems: [], goal: { target: null }, honors: true })
+    }
+  })
+  test('INV-39, REQ-155, 291: 収集の依頼は、示した数だけ収集品を置き、目的の場所に要るものがない', () => {
+    const ids = rowsOf('Collection').map(({ id }) => id)
+    const all = spread.slice(0, 40).map((seed) => begin(seed, 1))
+    const found = all.filter(({ commission }) => ids.includes(commission.goalId))
+    expect(found.length).toBeGreaterThan(5)
+    for (const { commission, scenario, dungeon } of found) {
+      const { collectionItems, goal, conditions } = scenario
+      expect(collectionItems).toHaveLength(commission.collection?.count ?? 0)
+      for (const row of collectionItems)
+        expect(row).toMatchObject({ definitionId: commission.collection?.definitionId, taken: false })
+      const placed = dungeon.floors.flatMap((floor) => floor.collectionItems)
+      expect(placed.map(({ collectionItemId }) => collectionItemId).sort()).toEqual(
+        collectionItems.map(({ id }) => id).sort(),
+      )
+      expect(goal).toMatchObject({ requires: [], boss: null, target: null, treasure: null })
+      const collected = new Set(collectionItems.map(({ id }) => id))
+      expect(conditions.flatMap(({ requires }) => requires).some((id) => collected.has(id))).toBe(false)
+    }
+  })
+  test('称号は、2階以上の依頼で得られる', () => {
+    for (const seed of spread.slice(0, 30)) {
+      const { scenario, commission } = begin(seed, 1, 3)
+      expect(scenario.honors).toBe(commission.floorCount > 1)
+    }
   })
 })
 
@@ -128,7 +302,15 @@ describe('REQ-285: ギルドを開く', () => {
           g.scenario.floorCount = floorCount
           const last = g.dungeon.floors.at(-1)
           for (let depth = 6; last && depth <= floorCount; depth++) {
-            const empty = { traps: [], chests: [], stairs: [], items: [], keyItems: [], doors: [] }
+            const empty = {
+              traps: [],
+              chests: [],
+              stairs: [],
+              items: [],
+              keyItems: [],
+              collectionItems: [],
+              doors: [],
+            }
             g.dungeon.floors.push({
               ...{ ...structuredClone(last), ...empty, depth },
               ...{ oneTimeEvents: [], repeatableEvents: [], monsters: [] },
@@ -148,12 +330,23 @@ describe('REQ-285: ギルドを開く', () => {
           const { commission } = after.scenario ?? {}
           expect(after.scenario).toEqual({ ...before.scenario, commission })
           expect(commission).toMatchObject({ goalId: 'captive-princess', floorCount })
-          expect(after.commissionBoard).toContainEqual(commission)
+          expect(after.commissionBoard[0]).toEqual(commission)
+          expect(ranksOf(after.commissionBoard)).toEqual(['Main', 'Minor', 'Minor'])
           expectBoard(after.commissionBoard, tables)
           const { commissionBoard, scenario } = after
           expect(after).toEqual({ ...before, commissionBoard, scenario })
         }
       }
+    },
+  )
+  test.each(['Active', 'Completed'] as const)(
+    '版5から移した依頼（%s）は、中身も報酬も変えずに残し、残りの2件を小さな依頼にする',
+    (status) => {
+      const before = withCommission(status, (g) => (g.commissionBoard = []))
+      const after = accepted(before, OPEN, dice())
+      expect(after.scenario).toEqual(before.scenario)
+      expect(after.commissionBoard[0]).toEqual(before.scenario?.commission)
+      expect(ranksOf(after.commissionBoard)).toEqual(['Main', 'Minor', 'Minor'])
     },
   )
   test('古いセーブデータで終わっている依頼は、一覧に含めず、中身も決めない', () => {
@@ -184,12 +377,14 @@ describe('REQ-106, 145, 286: 依頼を受ける', () => {
       const before = withCommission(status, ({ scenario }) => {
         scenario?.keyItems.forEach((item) => (item.state = 'Held'))
         scenario?.warpDestinations.forEach((warp) => (warp.registered = true))
+        scenario?.collectionItems.push({ id: 'i1', definitionId: 'herb', taken: true })
       })
       const { scenario, ...rest } = take(before, 'stolen-relic')
       expect(rest).toEqual({ ...before, scenario: undefined, dungeon })
       expect(scenario?.status).toBe('Active')
       expect(scenario?.keyItems.every(({ state }) => state === 'NotFound')).toBe(true)
       expect(scenario?.warpDestinations.some(({ registered }) => registered)).toBe(false)
+      expect(scenario?.collectionItems).toEqual([])
     }
   })
   test('INV-36: 中身は、一覧で示した目的と階数になり、示した内容を全て引き継ぐ', () => {
@@ -202,7 +397,6 @@ describe('REQ-106, 145, 286: 依頼を受ける', () => {
   })
   test('INV-08〜10, 24, 33, 35: 本物の題材で作った一覧のどの依頼も受けられ、不変条件を満たす', async () => {
     const real = { rules, tables: { ...tables, scenarioParts: realParts as ScenarioParts } }
-    const { createDungeon } = await import('../../src/domain/generation.ts')
     await fc.assert(
       fc.property(seeds, fc.nat({ max: 2 }), (seed, index) => {
         const context = { ...real, dice: createDice(seed), createDungeon }
@@ -381,8 +575,8 @@ test('REQ-284: 報告でも中止でも、目的から選び直す', () => {
       expectBoard(commissionBoard, tables)
       return goalsOf(commissionBoard).sort().join()
     })
-    // 4つの目的から3つを選ぶ、全ての組が出る
-    expect(new Set(sets).size).toBe(4)
+    // 小さな依頼は4つから2つ、ほかは4つから1つ
+    expect(new Set(sets).size).toBeGreaterThan(15)
   }
 })
 test('REQ-17: 報告待ちの間はダンジョンに入れず、先に報告するよう示す', () => {

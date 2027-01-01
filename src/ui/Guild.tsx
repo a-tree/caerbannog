@@ -101,7 +101,7 @@ export function Guild(props: TownProps & { readonly onClose: () => void }) {
         board.map((commission, i) => ({
           id: commission.goalId,
           key: String(i + 1),
-          label: commissionTitle(commission, isTaken(commission.goalId), tables),
+          label: `${commissionTitle(commission, isTaken(commission.goalId), tables)}（目安のレベル ${commission.recommendedLevel}）`,
         })),
         (goal) => {
           go({ at: 'Commission', goal })

@@ -139,6 +139,13 @@ export type GameEvent =
   /** 全員の持ち物が一杯で、床に残した（REQ-41） */
   | { readonly type: 'ItemLeft'; readonly definitionId: string }
   | { readonly type: 'KeyItemFound'; readonly keyItem: string }
+  /** 収集品が専用枠に入った（REQ-291）。taken は、集める total 個のうち、これまでに手に入れた数 */
+  | {
+      readonly type: 'CollectionItemFound'
+      readonly definitionId: string
+      readonly taken: number
+      readonly total: number
+    }
   /** 通行条件が達成になった（REQ-167） */
   | { readonly type: 'ConditionAchieved'; readonly condition: string }
   | { readonly type: 'TrapSprung'; readonly trapType: string }
@@ -160,7 +167,7 @@ export type GameEvent =
   /** イベントB（REQ-105） */
   | { readonly type: 'RepeatableEventOccurred'; readonly definitionId: string }
   | { readonly type: 'WarpRegistered'; readonly warp: string }
-  /** 目的の場所に着くか、ボスを倒して、目的を果たした（REQ-187, 244） */
+  /** 目的の場所に着くか、ボスか標的を倒すか、収集品が揃って、目的を果たした（REQ-187, 244, 291, 310） */
   | { readonly type: 'GoalFulfilled' }
   /** 目的の場所に着いたが、必要なものが揃っていない */
   | { readonly type: 'GoalIncomplete' }
@@ -403,7 +410,7 @@ export type GameEvent =
       readonly from: 'Charmed' | 'Distracted'
       readonly count: number
     }
-  /** 移動画面で KATU をかけた結果。Immune は、ボスのいる組。Already は、もともと友好的だった。seen は、見えている相手か */
+  /** 移動画面で KATU をかけた結果。Immune は、ボスか標的のいる組。Already は、もともと友好的だった。seen は、見えている相手か */
   | {
       readonly type: 'PartyCharmed'
       readonly outcome: 'Befriended' | 'Resisted' | 'Immune' | 'Already'

@@ -16,6 +16,7 @@ export function emptyFloor(depth: number, terrain: readonly string[]): Floor {
     stairs: [],
     items: [],
     keyItems: [],
+    collectionItems: [],
     oneTimeEvents: [],
     repeatableEvents: [],
     monsters: [],
@@ -125,11 +126,12 @@ export function scenarioWith(
     commission: null,
     honors: true,
     floorCount: 5,
-    goal: { definitionId: 'captive-princess', requires: goal, boss: null, treasure: null },
+    goal: { definitionId: 'captive-princess', requires: goal, boss: null, target: null, treasure: null },
     letterMap: [],
     keyItems: [...ids]
       .filter((id) => id.startsWith('k'))
       .map((id) => ({ id, definitionId: 'bronze-key', state: 'NotFound' })),
+    collectionItems: [],
     events: [...ids]
       .filter((id) => id.startsWith('e'))
       .map((id) => ({ id, definitionId: 'old-hermit', grants: grants[id] ?? [], occurred: false })),

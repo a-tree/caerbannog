@@ -54,7 +54,7 @@ export function connectFloors(
   dice: Dice,
   board: Board,
 ): Connections {
-  requireUsable(layouts.length, rules)
+  requireUsable(rules)
   // 狭いまとまりにも必ず置けるよう、置く場所の決まっている階段を先に置く
   const { entrance, stairs } = placeStairs(layouts, rules.connection, board, dice)
   const elevators = placeElevators(layouts.length, rules.connection, board, dice)
@@ -67,10 +67,9 @@ export function connectFloors(
 }
 
 /** 抽選の結果によって失敗することがないよう、最も狭い部屋だけでも置ききれるかを先に調べる */
-function requireUsable(floorCount: number, { layout, connection }: DeepReadonly<Rules>): void {
+function requireUsable({ layout, connection }: DeepReadonly<Rules>): void {
   const least = layout.minRoomWidth * layout.minRoomHeight
   const isUsable =
-    (connection.maxElevators === 0 || connection.minElevatorFloors <= floorCount) &&
     least >= MOST_STAIRS_PER_WING &&
     // どの階にも、部屋は2つ以上ある
     least * 2 >= MOST_STAIRS + connection.maxElevators + PIT_CELLS
@@ -101,6 +100,8 @@ function placeStairs(
 }
 
 function placeElevators(floorCount: number, rules: ConnectionRules, board: Board, dice: Dice): Elevator[] {
+  // 2階以下なら、止まる階が足りない（REQ-311）
+  if (floorCount < rules.minElevatorFloors) return []
   const count = dice.roll({ kind: 'ElevatorCount' }, 0, rules.maxElevators)
   return Array.from({ length: count }, () => {
     const depths = dice.pick({ kind: 'ElevatorRange' }, rangesOf(floorCount, rules.minElevatorFloors))

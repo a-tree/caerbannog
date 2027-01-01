@@ -5,7 +5,10 @@ import {
   parseSaveFile,
   saveFileName,
 } from '../../src/infrastructure/save-file.ts'
-import type { SaveData } from '../../src/generated/save-data.ts'
+import type { Commission, SaveData, Scenario } from '../../src/generated/save-data.ts'
+import { findViolations } from '../../src/domain/invariants.ts'
+import { data } from '../domain/games.ts'
+import { giveCommission } from '../domain/commissions.ts'
 import { sampleSave } from '../schema/sample.ts'
 
 const broken = (problem: string) => ({ type: 'Broken', problem })
@@ -24,15 +27,21 @@ test('REQ-114: 大きすぎるファイルは、中身を読まずに拒否す�
 test.each([
   ['空', '', 'NotJson'],
   ['途中で切れた JSON', JSON.stringify(sampleSave()).slice(0, -10), 'NotJson'],
-  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 6 }), 'UnsupportedVersion'],
+  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 7 }), 'UnsupportedVersion'],
   // 版が違えば中身の形も違うはずなので、版の違いとして伝える
-  ['中身の形も違う新しい版', '{"formatVersion":6}', 'UnsupportedVersion'],
+  ['中身の形も違う新しい版', '{"formatVersion":7}', 'UnsupportedVersion'],
   ['版がない', '{}', 'WrongFormat'],
   ['古すぎる版', '{"formatVersion":0}', 'UnsupportedVersion'],
   ['版が数でない', '{"formatVersion":"1"}', 'WrongFormat'],
   ['null', 'null', 'WrongFormat'],
   ['配列', '[]', 'WrongFormat'],
-  ['項目の不足', '{"formatVersion":5}', 'WrongFormat'],
+  ['項目の不足', '{"formatVersion":6}', 'WrongFormat'],
+  ['版5の、項目の不足', '{"formatVersion":5}', 'WrongFormat'],
+  [
+    '版5の、形の違う形状',
+    '{"formatVersion":5,"game":{"dungeon":{"floors":[1]},"scenario":{"goal":1}}}',
+    'WrongFormat',
+  ],
   ['版4の、項目の不足', '{"formatVersion":4}', 'WrongFormat'],
   ['版4の、形の違うシナリオ', '{"formatVersion":4,"game":{"scenario":1}}', 'WrongFormat'],
   ['版3の、項目の不足', '{"formatVersion":3}', 'WrongFormat'],
@@ -46,9 +55,29 @@ test.each([
 
 const fileOf = (save: unknown) => new File([JSON.stringify(save)], 'save.json')
 
+const without = <T extends object, K extends keyof T>(row: T, ...keys: K[]): Omit<T, K> => {
+  const rest = { ...row }
+  for (const key of keys) Reflect.deleteProperty(rest, key)
+  return rest
+}
+const beforeCaps = (row: Commission) => without(row, 'capsStrength', 'collection', 'target')
+/** 版5までの形。小さな依頼と、収集品と標的がなかった */
+function beforeMinors({ game }: SaveData) {
+  const { scenario, dungeon, commissionBoard, ...rest } = game
+  return {
+    ...rest,
+    commissionBoard: commissionBoard.map(beforeCaps),
+    dungeon: dungeon && { ...dungeon, floors: dungeon.floors.map((f) => without(f, 'collectionItems')) },
+    scenario: scenario && {
+      ...without(scenario, 'collectionItems'),
+      commission: scenario.commission && beforeCaps(scenario.commission),
+      goal: without(scenario.goal, 'target'),
+    },
+  }
+}
 /** 版4までの形。冒険者ギルドがなかった */
-function beforeGuild({ game }: SaveData) {
-  const { commissionBoard, guildTrust, scenario, ...rest } = game
+function beforeGuild(save: SaveData) {
+  const { commissionBoard, guildTrust, scenario, ...rest } = beforeMinors(save)
   expect([commissionBoard, guildTrust]).toEqual([[], { reports: 0 }])
   if (!scenario) return { ...rest, scenario }
   const { commission, honors, ...old } = scenario
@@ -95,10 +124,37 @@ test('版1〜3の Completed も、報告済みとして読む', async () => {
   scenario.status = 'Reported'
   for (const old of files) expect(await parseSaveFile(fileOf(old))).toEqual({ type: 'Parsed', save })
 })
-test('版5の Completed は、報告待ちのまま読む', async () => {
-  const save = sampleSave()
-  if (save.game.scenario) save.game.scenario.status = 'Completed'
-  expect(await parseSaveFile(fileOf(save))).toEqual({ type: 'Parsed', save })
+describe('小さな依頼のない版5のファイル', () => {
+  const load = (save: SaveData) =>
+    parseSaveFile(fileOf({ ...save, formatVersion: 5, game: beforeMinors(save) }))
+  /** 依頼を受けているデータ。status のほかは、どの状態でも同じ */
+  const taken = (status: Scenario['status']) => {
+    const save = sampleSave()
+    giveCommission(save.game)
+    if (save.game.scenario) save.game.scenario.status = status
+    return save
+  }
+  test.each(['Active', 'Completed', 'Reported', 'Abandoned'] as const)(
+    '%s の依頼は、中身も報酬も変えずに続け、上限で止めない。一覧は、ギルドを開いたときに作り直す',
+    async (status) => {
+      const save = taken(status)
+      const old = structuredClone(save)
+      save.game.commissionBoard = []
+      expect(save.game.scenario?.commission).toMatchObject({ capsStrength: false, collection: null })
+      const loaded = await load(old)
+      expect(loaded).toEqual({ type: 'Parsed', save })
+      // 読み込みで拒否されない
+      const game = { ...save.game, phase: { kind: 'Input' as const } }
+      expect(findViolations(game as never, data).map(({ rule }) => rule)).not.toContain('INV-35')
+    },
+  )
+  test('依頼の中身が決まっていないものと、シナリオのないものも読む', async () => {
+    const undecided = sampleSave()
+    expect(await load(undecided)).toEqual({ type: 'Parsed', save: undecided })
+    const none = sampleSave()
+    Object.assign(none.game, { mode: 'Town', scenario: null, dungeon: null })
+    expect(await load(none)).toEqual({ type: 'Parsed', save: none })
+  })
 })
 
 /** 版3までの形。称号がなかった */

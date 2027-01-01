@@ -5,7 +5,7 @@ import { connectFloors } from './connection.ts'
 import { placeFloorItems } from './floorItems.ts'
 import type { DeepReadonly } from './game.ts'
 import { judgeDungeon } from './judgement.ts'
-import { layFloor } from './layout.ts'
+import { layFloors } from './layout.ts'
 import { placeMonsters } from './monsters.ts'
 import { placeScenario } from './placement.ts'
 import { nextIdAfter } from './renewal.ts'
@@ -18,19 +18,19 @@ type Context = Omit<DungeonContext, 'nextId'>
 
 /** シナリオの今の状態に合う形状を作る（REQ-26, 27, 33）。宝箱、モンスター、床の品は、合格した形状に最後に置く */
 export function createDungeon(scenario: DeepReadonly<Scenario>, context: DungeonContext): Dungeon {
-  const furnished = placeChests(createShape(scenario, context), context)
+  const furnished = placeChests(createShape(scenario, context), scenario, context)
   const inhabited = placeMonsters(furnished, scenario, {
     ...context,
     nextId: nextIdAfter(furnished, context.nextId),
   })
-  return placeFloorItems(inhabited, { ...context, nextId: nextIdAfter(inhabited, context.nextId) })
+  return placeFloorItems(inhabited, scenario, { ...context, nextId: nextIdAfter(inhabited, context.nextId) })
 }
 
 function createShape(scenario: DeepReadonly<Scenario>, context: Context): Dungeon {
-  const { generation, floor } = context.rules
-  // 条件は、それぞれ別の階の間の下り階段に付ける。階が最も少ないときの、階の間の数を超えられない
-  if (generation.maxConditions >= floor.minCount) {
-    throw new Error('rules.json の maxConditions が、階の間の数より多い')
+  const { generation } = context.rules
+  // 単純な形状では、条件をそれぞれ別の階の間の下り階段に付けるので、階の間の数を超えられない（INV-37）
+  if (scenario.conditions.length >= scenario.floorCount) {
+    throw new Error('シナリオの通行条件が、階の間の数より多い')
   }
   for (let attempt = 0; attempt < generation.maxAttempts; attempt++) {
     const dungeon = buildDungeon(scenario, context)
@@ -69,7 +69,7 @@ export function assembleDungeon(
   { rules, tables, dice }: Context,
   allowDoorGates = true,
 ): Dungeon | undefined {
-  const layouts = Array.from({ length: scenario.floorCount }, (_, i) => layFloor(i + 1, rules, dice))
+  const layouts = layFloors(scenario.floorCount, rules, dice)
   const board = createBoard(layouts, dice)
   const connections = connectFloors(layouts, rules, dice, board)
   return placeScenario(scenario, { layouts, connections, board, rules, tables, dice, allowDoorGates })

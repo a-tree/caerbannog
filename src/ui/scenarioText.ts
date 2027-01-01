@@ -2,7 +2,7 @@ import { knownConditions } from '../domain/conditions.ts'
 import { ownedParts } from '../domain/elements.ts'
 import type { DeepReadonly, Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
-import { clientName, rewardText } from './guildText.ts'
+import { clientName, fillIn, floorsText, rewardText } from './guildText.ts'
 import type { Position, ScenarioStatus } from '../generated/save-data.ts'
 
 // 受けた依頼の進み具合を示す文。題材の名前は T-14
@@ -51,6 +51,10 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
     return requires.every((id) => owned.has(id)) ? ' → 揃った。その場所へ行けば通れる' : ''
   }
   const { treasure } = scenario.goal
+  const [gathered] = scenario.collectionItems
+  const collected =
+    gathered &&
+    `${rowOf(tables.scenarioParts.collectionItems, gathered.definitionId).name} ${scenario.collectionItems.filter(({ taken }) => taken).length}/${scenario.collectionItems.length}`
   const items = scenario.keyItems.filter(({ state }) => state !== 'NotFound')
   const events = scenario.events
     .filter(({ occurred }) => occurred)
@@ -62,8 +66,8 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
       .map(({ id }) => warpName(id, game, tables)),
   ]
   return [
-    `目的: ${goal.name}（${STATUS[scenario.status]}）`,
-    goal.request,
+    `目的: ${fillIn(goal.name, scenario.commission, tables)}（${STATUS[scenario.status]}）`,
+    fillIn(goal.request, scenario.commission, tables),
     // ギルドができる前に始めたものは、ギルドを開くまで決まっていない
     ...(scenario.commission
       ? [
@@ -71,13 +75,14 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
           `報酬: ${rewardText(scenario.commission, tables)}`,
         ]
       : []),
-    `階数: 地下${scenario.floorCount}階まで`,
+    `階数: ${floorsText(scenario.floorCount)}`,
     ...(scenario.goal.requires.length > 0
       ? [`目的を果たすのに必要なもの: ${needs(scenario.goal.requires)}`]
       : []),
     ...(treasure?.taken
       ? [`手に入れた宝: ${rowOf(tables.scenarioParts.treasures, treasure.definitionId).name}`]
       : []),
+    ...(collected ? [`集めた品: ${collected}`] : []),
     `キーアイテム: ${items.map(({ id }) => partName(id, game, tables)).join('、') || 'なし'}`,
     `起きたイベント: ${events.join('、') || 'なし'}`,
     ...scenario.conditions.flatMap(({ id, achieved, requires }, i) =>

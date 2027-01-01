@@ -46,6 +46,12 @@ const WALLS = 2
  */
 const GAP = 2
 
+/** 全ての階。1階だけなら、歩いて行き来できない部分に分けない。つなぐ階段がないため（REQ-311） */
+export function layFloors(count: number, rules: DeepReadonly<Rules>, dice: Dice): FloorLayout[] {
+  const fitting = count > 1 ? rules : { ...rules, layout: { ...rules.layout, splitPercent: 0 } }
+  return Array.from({ length: count }, (_, i) => layFloor(i + 1, fitting, dice))
+}
+
 export function layFloor(depth: number, rules: DeepReadonly<Rules>, dice: Dice): FloorLayout {
   const { floor, layout } = rules
   requireUsable(rules)

@@ -21,7 +21,7 @@ import { floorOf, monster, scenarioWithMonsters, walkIn } from './walks.ts'
 
 const withLetters = (scenario: Scenario, seed: readonly number[]): Scenario => ({
   ...scenario,
-  letterMap: createLetterMap(scenario.floorCount, { rules, tables, dice: createDice(seed) }),
+  letterMap: createLetterMap(scenario, { rules, tables, dice: createDice(seed) }),
 })
 
 describe('REQ-31: モンスターの配置', () => {
@@ -32,7 +32,18 @@ describe('REQ-31: モンスターの配置', () => {
         const areas = mapAreas(dungeon)
         const free = new Set<number>()
         for (const floor of dungeon.floors) {
-          const { depth, terrain, monsters, doors, stairs, chests, traps, keyItems, oneTimeEvents } = floor
+          const {
+            depth,
+            terrain,
+            monsters,
+            doors,
+            stairs,
+            chests,
+            traps,
+            keyItems,
+            collectionItems,
+            oneTimeEvents,
+          } = floor
           const goals = [dungeon.goalAt].filter((goal) => goal.depth === depth)
           const things = [
             goals,
@@ -40,6 +51,7 @@ describe('REQ-31: モンスターの配置', () => {
             chests,
             traps,
             keyItems,
+            collectionItems,
             oneTimeEvents,
             floor.repeatableEvents,
           ].flat()

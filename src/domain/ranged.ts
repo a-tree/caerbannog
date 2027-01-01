@@ -3,7 +3,7 @@ import type { Game } from './game.ts'
 import { hasMember, isAwake, provoke, pursue, uncharm, type MonstersView } from './pursuit.ts'
 import { accept, type Accepted, type Context } from './result.ts'
 import { giveRewards } from './reward.ts'
-import { settleBoss } from './scenario.ts'
+import { settleQuarry } from './scenario.ts'
 
 // 遠隔攻撃（REQ-63〜76）に共通の、道筋と、受けた相手の反応と、全滅。射撃と投擲は shooting.ts、呪文は fieldSpells.ts
 
@@ -45,9 +45,9 @@ export const chase = (party: MonstersView, from: Cell): MonstersView => ({
 export const hasNoticed = (before: MonstersView, after: MonstersView | undefined): boolean =>
   before.mode !== 'Hostile' && after?.mode === 'Hostile' && hasMember(after, isAwake)
 
-/** 遠隔攻撃の後始末。全滅させた組の報酬を出し（REQ-73）、ボスが倒れていれば、目的を果たす（REQ-244） */
+/** 遠隔攻撃の後始末。全滅させた組の報酬を出し（REQ-73）、ボスか標的が倒れていれば、目的を果たす（REQ-244, 310） */
 export function settleParties(game: Game, fallen: readonly MonstersView[], context: Context): Accepted {
   const rewarded = giveRewards(game, fallen, context)
-  const defeated = settleBoss(rewarded.game)
+  const defeated = settleQuarry(rewarded.game)
   return accept(defeated.game, [...rewarded.events, ...defeated.events])
 }

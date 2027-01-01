@@ -6,9 +6,11 @@ import type { DeepReadonly, Game } from './game.ts'
 import { membersInOrder } from './party.ts'
 import { renewDungeon } from './renewal.ts'
 import { accept, reject, type Accepted, type Context, type Reason, type Rejected } from './result.ts'
+import { createTarget } from './encounters.ts'
 import { createScenario } from './scenario.ts'
 import { shareAmongAll } from './shop.ts'
-import { rowOf } from './tables.ts'
+import { strengthAt } from './strength.ts'
+import { hasTarget, rowOf } from './tables.ts'
 
 // 冒険者ギルド（ADR 0006）。依頼の一覧を作り、依頼を受け、報告して報酬を受け取る
 
@@ -54,48 +56,99 @@ export function executeGuild(game: Game, command: GuildCommand, context: Context
       return accept({
         ...game,
         scenario: { ...scenario, status: 'Abandoned' },
-        commissionBoard: createBoard(context),
+        commissionBoard: createBoard(game, context),
       })
   }
 }
 
+type Difficulty = Drawing['rules']['guild']['main']
+
 // --- 一覧 ----------------------------------------------------------------------
 
-/** 新しい一覧（REQ-306）。kept は、残す依頼 */
-export function createBoard(context: Drawing, kept?: DeepReadonly<Commission>): DeepReadonly<Commission>[] {
-  const { dice, tables } = context
-  const goals = tables.scenarioParts.goals.filter(({ id }) => id !== kept?.goalId)
-  const created = shuffle({ kind: 'GoalOrder' }, goals, dice)
-    .slice(0, kept ? BOARD_SIZE - 1 : BOARD_SIZE)
-    .map(({ id }) => createCommission(id, drawFloorCount(context), context))
-  return kept ? [kept, ...created] : created
+/** 一覧に並べる、小さな依頼の数。1件目は、今のパーティに合わせる（REQ-308） */
+const MINOR_COUNT = 2
+
+/** 新しい一覧（REQ-306, 308）。小さな依頼と、そのほかの依頼を並べる。kept があれば、そのほかの依頼の代わりに残す */
+export function createBoard(
+  game: Game,
+  context: Drawing,
+  kept?: DeepReadonly<Commission>,
+): DeepReadonly<Commission>[] {
+  const { dice, rules, tables } = context
+  const drawGoals = (rank: 'Minor' | 'Main', count: number) => {
+    const goals = tables.scenarioParts.goals.filter((goal) => goal.rank === rank && goal.id !== kept?.goalId)
+    return shuffle({ kind: 'GoalOrder' }, goals, dice).slice(0, count)
+  }
+  const { main, minor } = rules.guild
+  const minors = drawGoals('Minor', MINOR_COUNT).map(({ id }, i) =>
+    createCommission(
+      id,
+      i === 0 ? suitedFor(game, minor) : dice.pick({ kind: 'Difficulty' }, minor),
+      context,
+    ),
+  )
+  if (kept) return [kept, ...minors]
+  return [...minors, ...drawGoals('Main', 1).map(({ id }) => createCommission(id, main, context))]
 }
 
-/** 最初の一覧を作る。ギルドができる前に受けた依頼があれば、依頼者と報酬を決めて載せる */
+/** パーティで最も高いレベル以下の、最も高い難易度（REQ-308）。死亡や Lost の者も数え、誰もいなければ 1 とする */
+function suitedFor(game: Game, difficulties: DeepReadonly<Difficulty[]>): DeepReadonly<Difficulty> {
+  const highest = Math.max(1, ...membersInOrder(game).map(({ level }) => level))
+  const suited = difficulties.findLast(({ recommendedLevel }) => recommendedLevel <= highest)
+  if (!suited) throw new Error('rules.json に、目安のレベルが 1 の難易度がない')
+  return suited
+}
+
+/** 最初の一覧を作る。受けている依頼があれば残す。ギルドができる前に受けたものなら、依頼者と報酬を決める（REQ-285） */
 function openBoard(game: Game, context: Drawing): Game {
   const { scenario } = game
-  if (!scenario || !isOngoing(scenario)) return { ...game, commissionBoard: createBoard(context) }
+  if (!scenario || !isOngoing(scenario)) return { ...game, commissionBoard: createBoard(game, context) }
+  const { goal, floorCount } = scenario
   const commission =
-    scenario.commission ?? createCommission(scenario.goal.definitionId, scenario.floorCount, context)
-  return { ...game, scenario: { ...scenario, commission }, commissionBoard: createBoard(context, commission) }
+    scenario.commission ?? createCommission(goal.definitionId, context.rules.guild.main, context, floorCount)
+  return {
+    ...game,
+    scenario: { ...scenario, commission },
+    commissionBoard: createBoard(game, context, commission),
+  }
 }
 
-const drawFloorCount = ({ dice, rules }: Drawing): number =>
-  dice.roll({ kind: 'FloorCount' }, rules.floor.minCount, rules.floor.maxCount)
-
-/** 依頼文に示すことを、全て決める（REQ-25, 283, 306） */
-function createCommission(goalId: string, floorCount: number, context: Drawing): Commission {
+/** 依頼文に示すことを、全て決める（REQ-25, 283, 306）。floorCount は、階数が決まっているとき */
+function createCommission(
+  goalId: string,
+  { floors, gold, minItems, maxItems, strengthRange, recommendedLevel }: DeepReadonly<Difficulty>,
+  context: Drawing,
+  floorCount = context.dice.roll({ kind: 'FloorCount' }, floors.min, floors.max),
+): Commission {
   const { dice, rules, tables } = context
-  const { gold, minItems, maxItems, strengthRange, recommendedLevel } = rules.guild
   const goal = rowOf(tables.scenarioParts.goals, goalId)
   const count = dice.roll({ kind: 'RewardItemCount' }, minItems, maxItems)
+  // 小さな依頼では、強い徘徊者も深い報酬も、範囲の上限で止める（REQ-293）
+  const capsStrength = goal.rank === 'Minor'
+  const { min, max, perFloor } = rules.guild.collection
+  const more = (floorCount - 1) * perFloor
+  // 標的は、最下階より1段深い編成。どの依頼でも、範囲の上限まで（REQ-304）
+  const targetStrength = strengthAt(
+    { floorCount, commission: { strengthRange, capsStrength: true } },
+    floorCount,
+    1,
+  )
   return {
     goalId,
     clientId: dice.pick({ kind: 'Client' }, goal.clients),
     backgroundId: dice.pick({ kind: 'Background' }, goal.backgrounds).id,
     floorCount,
     strengthRange: { ...strengthRange },
+    capsStrength,
     recommendedLevel,
+    collection:
+      goal.collects === null
+        ? null
+        : {
+            definitionId: goal.collects,
+            count: dice.roll({ kind: 'CollectionCount' }, min + more, max + more),
+          },
+    target: hasTarget(goal) ? createTarget(targetStrength, context) : null,
     reward: {
       gold: dice.roll({ kind: 'RewardGold' }, gold.min, gold.max) * floorCount * gold.unit,
       items: drawRewardItems(strengthRange.deepest, count, context),
@@ -157,6 +210,6 @@ function report(game: Game, receiver: number | null, context: Context): Accepted
     nextId: game.nextId + items.length,
     scenario: { ...scenario, status: 'Reported' },
     guildTrust: { reports: game.guildTrust.reports + 1 },
-    commissionBoard: createBoard(context),
+    commissionBoard: createBoard(game, context),
   })
 }

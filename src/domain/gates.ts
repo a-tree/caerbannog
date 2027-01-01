@@ -31,9 +31,14 @@ export function placeGates(
     return allowDoorGates && !walk.reach(gate).has(positionIn(place)) ? gate : undefined
   }
 
-  const rooms = placesOf(layouts).filter(({ depth }) => depth === bottom)
+  // 1階だけなら、入ったその部屋で果たせないように、入口の部屋を除く（REQ-311）
+  const { entrance } = connections
+  const rooms = placesOf(layouts).filter(
+    ({ depth, room }) => depth === bottom && !(entrance.depth === depth && isInside(room, entrance)),
+  )
   const closable = rooms.filter((place) => doorsOf(place) !== undefined)
   const goal = dice.pick({ kind: 'GoalRoom' }, closable.length > 0 ? closable : rooms)
+  if (count === 0) return { goalRoom: goal.room, gates: [] }
   const goalDoors = doorsOf(goal)
 
   /** 入口から目的の部屋まで必ず通る下り階段の組と、そのある部屋。入口に近い順 */
@@ -50,10 +55,10 @@ export function placeGates(
   const last = goalDoors ?? itemAt(itemAt(steps, steps.length - 1), 0)
   const between = goalDoors ? steps : steps.slice(0, -1)
   const chosen = shuffle({ kind: 'GateStep' }, [...between.keys()], dice)
-    .slice(0, Math.max(0, count - 1))
+    .slice(0, count - 1)
     .toSorted((a, b) => a - b)
     .map((step) => dice.pick({ kind: 'GateKind' }, itemAt(between, step)))
-  const gates = count === 0 ? [] : [...chosen, last]
+  const gates = [...chosen, last]
   if (gates.length !== count) throw new Error('通行条件を付ける下り階段が足りない')
   return { goalRoom: goal.room, gates }
 }

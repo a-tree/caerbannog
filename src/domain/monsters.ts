@@ -19,7 +19,7 @@ import { freeCells } from './vacancy.ts'
  */
 export function placeMonsters(
   dungeon: Dungeon,
-  { letterMap, goal }: DeepReadonly<Scenario>,
+  { letterMap, goal, commission }: DeepReadonly<Scenario>,
   context: DungeonContext,
 ): Dungeon {
   const { dice, rules, tables } = context
@@ -29,18 +29,28 @@ export function placeMonsters(
   const areas = mapAreas(dungeon)
   const boss =
     goal.boss?.defeated === false ? rowOf(tables.scenarioParts.goals, goal.definitionId).boss : null
+  const target =
+    goal.target?.defeated === false && commission?.target
+      ? { letter: goal.target.letter, formation: commission.target.formation }
+      : null
+  /** 目的の場所に置く組（REQ-242, 309） */
+  const createLair = (): MonsterParty[] => {
+    if (boss) return [createBossParty(nextId++, dungeon.goalAt, boss, context)]
+    if (!target) return []
+    const party = createParty(nextId++, dungeon.goalAt, { ...target, strongWanderer: false }, context)
+    return [{ ...party, target: true }]
+  }
   const floors = dungeon.floors.map((floor): Floor => {
     const { depth, doors } = floor
     const here = letterMap.filter((row) => row.depth === depth)
     const rows = here.filter(({ strongWanderer }) => !strongWanderer)
     const strong = here.filter(({ strongWanderer }) => strongWanderer)
-    const isLair = boss !== null && depth === dungeon.goalAt.depth
-    const lair = isLair ? [createBossParty(nextId++, dungeon.goalAt, boss, context)] : []
+    const lair = depth === dungeon.goalAt.depth ? createLair() : []
     if (rows.length === 0) return { ...floor, monsters: lair }
     const beside = ({ x, y }: Cell) => SIDES.map(({ dx, dy }) => ({ depth, x: x + dx, y: y + dy }))
     const barriers = barriersOf(floor, tables).flatMap(beside)
     const blocked = new Set(
-      [dungeon.entrance, ...(isLair ? [dungeon.goalAt] : []), ...barriers].map((position) =>
+      [dungeon.entrance, ...(lair.length > 0 ? [dungeon.goalAt] : []), ...barriers].map((position) =>
         areas.at(position),
       ),
     )
@@ -76,7 +86,7 @@ function barriersOf({ traps, repeatableEvents }: Floor, { traps: { floorTraps } 
 function createParty(
   id: number,
   { x, y }: Cell,
-  { letter, formation, strongWanderer }: DeepReadonly<LetterAssignment>,
+  { letter, formation, strongWanderer }: Omit<DeepReadonly<LetterAssignment>, 'depth'>,
   { dice, rules, tables }: DungeonContext,
 ): MonsterParty {
   // 強い徘徊者は、必ず起きている
@@ -138,7 +148,7 @@ export function decideFriendly(
 ): DungeonView {
   const hasGood = membersOf(party).some(({ alignment }) => alignment === 'Good')
   const isFriendly = (monsters: DeepReadonly<MonsterParty>): boolean => {
-    const percent = hasGood && !monsters.boss ? friendlyPercent(monsters, tables) : 0
+    const percent = hasGood && !monsters.boss && !monsters.target ? friendlyPercent(monsters, tables) : 0
     return percent > 0 && dice.chance({ kind: 'Friendly', monsterParty: monsters.id }, percent / 100)
   }
   return {

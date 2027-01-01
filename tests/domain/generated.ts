@@ -62,7 +62,7 @@ const NEEDED = [...ELEMENTS, GRANTED] as const
  */
 export const scenarios = fc
   .record({
-    floorCount: fc.integer({ min: rules.floor.minCount, max: rules.floor.maxCount }),
+    floorCount: fc.integer({ min: 1, max: 10 }),
     requires: fc.array(fc.uniqueArray(fc.constantFrom(...NEEDED), { minLength: 1, maxLength: 3 }), {
       maxLength: rules.generation.maxConditions,
     }),
@@ -70,9 +70,14 @@ export const scenarios = fc
     owned: fc.uniqueArray(fc.constantFrom(...ELEMENTS)),
     achieved: fc.boolean(),
     warps: fc.integer({ min: 0, max: rules.limits.warpSlots }),
+    /** 収集品ごとの、もう拾ったか。全て拾うと目的を果たすので、1つ目は必ず残す */
+    taken: fc.array(fc.boolean(), { maxLength: 8 }),
   })
-  .map(({ floorCount, requires, goal, owned, achieved, warps }): Scenario => {
-    const conditions = Object.fromEntries(requires.map((ids, i) => [`c${i + 1}`, ids]))
+  .map(({ floorCount, requires, goal, owned, achieved, warps, taken }): Scenario => {
+    // INV-37: 条件は、階の間の数まで
+    const conditions = Object.fromEntries(
+      requires.slice(0, floorCount - 1).map((ids, i) => [`c${i + 1}`, ids]),
+    )
     const scenario = scenarioWith(conditions, { goal, grants: { e1: [GRANTED] } })
     const has = new Set<string>([...owned, ...(owned.includes('e1') ? [GRANTED] : [])])
     const done = new Set(
@@ -87,6 +92,9 @@ export const scenarios = fc
       keyItems: scenario.keyItems.map((item) => ({
         ...item,
         state: used.has(item.id) ? 'Used' : has.has(item.id) ? 'Held' : 'NotFound',
+      })),
+      collectionItems: taken.map((isTaken, i) => ({
+        ...{ id: `i${i + 1}`, definitionId: 'herb', taken: isTaken && i > 0 },
       })),
       events: scenario.events.map((event) => ({ ...event, occurred: has.has(event.id) })),
       conditions: scenario.conditions.map((c) => ({ ...c, achieved: done.has(c.id) })),
@@ -135,7 +143,8 @@ export const gatesOf = ({ floors }: Dungeon) =>
   ])
 export const placesOf = ({ floors }: Dungeon) =>
   new Map(
-    floors.flatMap(({ depth, keyItems, oneTimeEvents }) => [
+    floors.flatMap(({ depth, keyItems, collectionItems, oneTimeEvents }) => [
+      ...collectionItems.map(({ x, y, collectionItemId }) => [collectionItemId, { depth, x, y }] as const),
       ...keyItems.map(({ x, y, keyItemId }) => [keyItemId, { depth, x, y }] as const),
       ...oneTimeEvents.map(({ x, y, eventId }) => [eventId, { depth, x, y }] as const),
     ]),

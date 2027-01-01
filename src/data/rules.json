@@ -8,9 +8,7 @@
   },
   "floor": {
     "width": 80,
-    "height": 24,
-    "minCount": 5,
-    "maxCount": 10
+    "height": 24
   },
   "generation": {
     "maxAttempts": 30,
@@ -105,7 +103,11 @@
     "lostSightTurns": 20,
     "formations": 8,
     "asleepPercent": 50,
-    "speedPercent": { "Slow": 50, "Normal": 100, "Fast": 150 }
+    "speedPercent": {
+      "Slow": 50,
+      "Normal": 100,
+      "Fast": 150
+    }
   },
   "combat": {
     "poisonDamage": 1,
@@ -181,18 +183,157 @@
     "maxWarps": 2
   },
   "guild": {
-    "recommendedLevel": 13,
-    "strengthRange": {
-      "shallowest": 1,
-      "deepest": 10
+    "main": {
+      "recommendedLevel": 13,
+      "floors": {
+        "min": 5,
+        "max": 10
+      },
+      "strengthRange": {
+        "shallowest": 1,
+        "deepest": 10
+      },
+      "gold": {
+        "min": 10,
+        "max": 20,
+        "unit": 100
+      },
+      "minItems": 1,
+      "maxItems": 2
     },
-    "gold": {
-      "min": 10,
-      "max": 20,
-      "unit": 100
-    },
-    "minItems": 1,
-    "maxItems": 2
+    "minor": [
+      {
+        "recommendedLevel": 1,
+        "floors": {
+          "min": 1,
+          "max": 1
+        },
+        "strengthRange": {
+          "shallowest": 1,
+          "deepest": 1
+        },
+        "gold": {
+          "min": 5,
+          "max": 8,
+          "unit": 100
+        },
+        "minItems": 1,
+        "maxItems": 1
+      },
+      {
+        "recommendedLevel": 3,
+        "floors": {
+          "min": 1,
+          "max": 2
+        },
+        "strengthRange": {
+          "shallowest": 1,
+          "deepest": 2
+        },
+        "gold": {
+          "min": 8,
+          "max": 12,
+          "unit": 100
+        },
+        "minItems": 1,
+        "maxItems": 1
+      },
+      {
+        "recommendedLevel": 5,
+        "floors": {
+          "min": 2,
+          "max": 2
+        },
+        "strengthRange": {
+          "shallowest": 2,
+          "deepest": 3
+        },
+        "gold": {
+          "min": 10,
+          "max": 15,
+          "unit": 100
+        },
+        "minItems": 1,
+        "maxItems": 1
+      },
+      {
+        "recommendedLevel": 7,
+        "floors": {
+          "min": 2,
+          "max": 3
+        },
+        "strengthRange": {
+          "shallowest": 3,
+          "deepest": 4
+        },
+        "gold": {
+          "min": 12,
+          "max": 18,
+          "unit": 100
+        },
+        "minItems": 1,
+        "maxItems": 1
+      },
+      {
+        "recommendedLevel": 9,
+        "floors": {
+          "min": 3,
+          "max": 3
+        },
+        "strengthRange": {
+          "shallowest": 4,
+          "deepest": 6
+        },
+        "gold": {
+          "min": 15,
+          "max": 22,
+          "unit": 100
+        },
+        "minItems": 1,
+        "maxItems": 2
+      },
+      {
+        "recommendedLevel": 11,
+        "floors": {
+          "min": 3,
+          "max": 4
+        },
+        "strengthRange": {
+          "shallowest": 5,
+          "deepest": 8
+        },
+        "gold": {
+          "min": 18,
+          "max": 26,
+          "unit": 100
+        },
+        "minItems": 1,
+        "maxItems": 2
+      },
+      {
+        "recommendedLevel": 13,
+        "floors": {
+          "min": 4,
+          "max": 4
+        },
+        "strengthRange": {
+          "shallowest": 7,
+          "deepest": 10
+        },
+        "gold": {
+          "min": 20,
+          "max": 30,
+          "unit": 100
+        },
+        "minItems": 1,
+        "maxItems": 2
+      }
+    ],
+    "collection": {
+      "min": 3,
+      "max": 5,
+      "perFloor": 1
+    }
   },
   "colors": {
     "normal": "#ffffff",

@@ -54,7 +54,7 @@ import {
   type Reason,
   type Rejected,
 } from './result.ts'
-import { settleBoss } from './scenario.ts'
+import { settleQuarry } from './scenario.ts'
 import {
   backstabOf,
   coverProblem,
@@ -219,7 +219,7 @@ function resolve(game: Game, actions: Actions, context: Context): Accepted | Arr
     const result = act(current)
     // 呪文で抜けたので、残りの者は行動しない
     if ('next' in result) return { ...result, events: [...events, ...result.events] }
-    const settled = settleBoss(result.game)
+    const settled = settleQuarry(result.game)
     current = revealDown(settled.game)
     events.push(...result.events, ...settled.events)
   }
