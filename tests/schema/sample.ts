@@ -107,7 +107,7 @@ export function character(id: number, name: string): Character {
 /** キャンプ中の、形式も不変条件も正しいセーブデータ。値そのものに意味はない */
 export function sampleSave(): SaveData {
   return {
-    formatVersion: 4,
+    formatVersion: 5,
     settings: { messageSeconds: 1 },
     game: {
       mode: 'Camp',
@@ -121,8 +121,13 @@ export function sampleSave(): SaveData {
         activeEffects: [{ spell: 'milwa', duration: 'LongTurns', remainingTurns: 200 }],
       },
       shopStock: [{ definitionId: 'staff', quantity: null }],
+      // ギルドができる前に始めて、まだギルドを開いていない。依頼のあるデータは tests/domain/commissions.ts
+      commissionBoard: [],
+      guildTrust: { reports: 0 },
       scenario: {
         status: 'Active',
+        commission: null,
+        honors: true,
         floorCount: 5,
         goal: {
           definitionId: 'captive-princess',

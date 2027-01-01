@@ -30,6 +30,7 @@
     "experience",
     "boss",
     "scenario",
+    "guild",
     "colors"
   ],
   "properties": {
@@ -1032,6 +1033,78 @@
           "minimum": 0,
           "maximum": 8,
           "description": "ワープ先の最多の数"
+        }
+      }
+    },
+    "guild": {
+      "type": "object",
+      "description": "冒険者ギルドの依頼（REQ-306, 307）",
+      "additionalProperties": false,
+      "required": ["recommendedLevel", "strengthRange", "gold", "minItems", "maxItems"],
+      "properties": {
+        "recommendedLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "依頼の目安のレベル。今は保存するだけで、画面には示さない（Issue #184）"
+        },
+        "strengthRange": {
+          "type": "object",
+          "description": "依頼の強さの範囲。原典の10段階で数える。報酬の品は、最も深い値に当たる T-13 の段階から選ぶ",
+          "additionalProperties": false,
+          "required": ["shallowest", "deepest"],
+          "properties": {
+            "shallowest": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "最も浅い値"
+            },
+            "deepest": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "最も深い値"
+            }
+          }
+        },
+        "gold": {
+          "type": "object",
+          "description": "報酬のお金。min〜max の乱数を1回振り、依頼の階数と unit を掛ける",
+          "additionalProperties": false,
+          "required": ["min", "max", "unit"],
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "乱数の最小"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "乱数の最大"
+            },
+            "unit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "単位"
+            }
+          }
+        },
+        "minItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "報酬の品の最少の数"
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "報酬の品の最多の数。limits.inventory を超えると、誰も受け取れない"
         }
       }
     },

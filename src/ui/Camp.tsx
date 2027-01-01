@@ -17,7 +17,7 @@ import { warpTargets } from '../domain/warp.ts'
 import { RemoveWarps } from './WarpMenus.tsx'
 
 interface Props extends TownProps {
-  readonly onScenario: () => void
+  readonly onCommission: () => void
   readonly onSystem: () => void
   /** 移動画面のメッセージ */
   readonly log: readonly string[]
@@ -34,7 +34,7 @@ interface Props extends TownProps {
 
 /** キャンプ（REQ-49） */
 export function Camp(props: Props) {
-  const { game, session, tables, onMessage, onScenario, onSystem, log, onLog, onNotice, onPlay, onLand } =
+  const { game, session, tables, onMessage, onCommission, onSystem, log, onLog, onNotice, onPlay, onLand } =
     props
   const trail = useContext(TrailContext)
   const [place, setPlace] = useState<'Camp' | keyof typeof SCREENS>('Camp')
@@ -93,14 +93,14 @@ export function Camp(props: Props) {
             disabled: warpTargets(game).length === 0 ? 'MALOR の行き先はありません' : undefined,
           },
           reorderItem(game.party.members),
-          SCENARIO,
+          COMMISSION,
           SYSTEM,
           LEAVE,
         ]}
         onBack={leave}
         onChoose={(id) => {
           if (id === 'leave') leave()
-          else if (id === 'scenario') onScenario()
+          else if (id === 'commission') onCommission()
           else if (id === 'system') onSystem()
           else go(id)
         }}
@@ -130,6 +130,6 @@ const MEMBERS: MenuItem<'Members'> = {
 const SPELLS: MenuItem<'Spells'> = { id: 'Spells', key: 'z', label: '呪文を唱える' }
 const EFFECTS: MenuItem<'Effects'> = { id: 'Effects', key: 'e', label: '呪文の効果を消す' }
 const WARPS: MenuItem<'Warps'> = { id: 'Warps', key: 'w', label: 'MALOR の行き先を消す' }
-const SCENARIO: MenuItem<'scenario'> = { id: 'scenario', key: 'n', label: 'シナリオ' }
+const COMMISSION: MenuItem<'commission'> = { id: 'commission', key: 'n', label: '依頼の進み具合' }
 const SYSTEM: MenuItem<'system'> = { id: 'system', key: 's', label: 'システム' }
 const LEAVE: MenuItem<'leave'> = { id: 'leave', key: 'q', label: 'キャンプをたたむ', goesBack: true }

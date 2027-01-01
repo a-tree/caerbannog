@@ -159,7 +159,7 @@ test('街に戻ったときは、きっかけ、帰還、達成の順に知ら�
   expect(lines).toEqual([
     'town-warpの文',
     '街に戻りました',
-    'シナリオを達成した！',
+    '依頼を果たした！ 冒険者ギルドに報告しましょう',
     expect.stringContaining('ABRIEL'),
   ])
 })

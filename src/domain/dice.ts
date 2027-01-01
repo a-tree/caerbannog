@@ -29,11 +29,21 @@ export type Question =
   | {
       readonly kind: 'BonusPoints' | 'ExtraBonusPoints' | 'StartingAge' | 'StartingHpReduced' | 'StartingGold'
     }
+  // 依頼の生成。GoalOrder は目的の並び、RewardItemGroup は T-13 の区分（確率の合計まで）
+  | {
+      readonly kind:
+        | 'GoalOrder'
+        | 'FloorCount'
+        | 'Client'
+        | 'Background'
+        | 'RewardGold'
+        | 'RewardItemCount'
+        | 'RewardItemGroup'
+        | 'RewardItem'
+    }
   // シナリオの生成
   | {
       readonly kind:
-        | 'ScenarioGoal'
-        | 'FloorCount'
         | 'ConditionCount'
         | 'WarpCount'
         | 'PartOrder'

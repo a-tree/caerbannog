@@ -7,6 +7,7 @@ import type { CharacterClass } from '../generated/save-data.ts'
 import { classChangeLines } from './classChange.ts'
 import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
+import { Guild } from './Guild.tsx'
 import { InnRoom } from './InnRoom.tsx'
 import { classNameOf, peopleOf } from './labels.ts'
 import { Members } from './Members.tsx'
@@ -31,7 +32,6 @@ interface Props extends TownProps {
   readonly onLog: (log: readonly string[]) => void
   /** ダンジョンに入った。着いたマスのメニュー（REQ-176）を出せるようにする */
   readonly onLand: () => void
-  readonly onScenario: () => void
   readonly onSystem: () => void
 }
 
@@ -47,6 +47,7 @@ type Place =
         | 'Shop'
         | 'Temple'
         | 'Inn'
+        | 'Guild'
         | 'Rest'
         | 'Add'
         | 'Remove'
@@ -61,7 +62,7 @@ type Place =
   | { readonly at: 'ConfirmChange'; readonly target: number; readonly to: CharacterClass }
 
 export function Town(props: Props) {
-  const { game, session, tables, onMessage, onScenario, onSystem, onLog, onLand } = props
+  const { game, session, tables, onMessage, onSystem, onLog, onLand } = props
   const [place, setPlace] = useState<Place>({ at: 'Town' })
   const go = (next: Place) => {
     onMessage('')
@@ -132,7 +133,8 @@ export function Town(props: Props) {
       case 'Town':
         return menu('街', TOWN_ITEMS, (id) => {
           if (id === 'system') onSystem()
-          else if (id === 'scenario') onScenario()
+          // 一覧がなければ、ここで1回だけ作る（REQ-285）
+          else if (id === 'guild') perform({ type: 'OpenGuild' }, '', { at: 'Guild' })
           else go({ at: PLACES[id] })
         })
       case 'Tavern':
@@ -190,6 +192,7 @@ export function Town(props: Props) {
       case 'View':
       case 'Shop':
       case 'Temple':
+      case 'Guild':
       case 'Rest': {
         const [Screen, back] = SCREENS[place.at]
         return (
@@ -368,6 +371,7 @@ const SCREENS = {
   View: [RosterViewer, 'Training'],
   Shop: [Shop, 'Town'],
   Temple: [Temple, 'Town'],
+  Guild: [Guild, 'Town'],
   Rest: [InnRoom, 'Inn'],
 } as const
 const PLACES = {
@@ -377,12 +381,12 @@ const PLACES = {
   tavern: 'Tavern',
   outskirts: 'Outskirts',
 } as const
-const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 'scenario' | 'system'>[] = [
+const TOWN_ITEMS: MenuItem<'shop' | 'temple' | 'inn' | 'tavern' | 'outskirts' | 'guild' | 'system'>[] = [
+  { id: 'guild', key: 'g', label: '冒険者ギルド' },
   { id: 'shop', key: 'b', label: '商店' },
   { id: 'temple', key: 'p', label: '寺院' },
   { id: 'inn', key: 'i', label: '宿屋' },
   { id: 'tavern', key: 't', label: '酒場' },
   { id: 'outskirts', key: 'e', label: '町外れ' },
-  { id: 'scenario', key: 'n', label: 'シナリオ' },
   { id: 'system', key: 's', label: 'システム' },
 ]

@@ -1,19 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ScenarioParts",
-  "description": "T-14 シナリオの部品（REQ-103, 139）。シナリオを作るたびに、ここから選ぶ。行を足す・変えるだけで題材を替えられる",
+  "description": "T-14 シナリオの部品（REQ-103, 139）。目的・依頼者・背景は依頼の一覧を作るときに、ほかは依頼を受けたときに選ぶ。行を足す・変えるだけで題材を替えられる",
   "type": "object",
   "additionalProperties": false,
-  "required": ["goals", "treasures", "keyItems", "events", "repeatableEvents", "warpDestinations"],
+  "required": ["clients", "goals", "treasures", "keyItems", "events", "repeatableEvents", "warpDestinations"],
   "properties": {
-    "goals": {
+    "clients": {
       "type": "array",
-      "description": "目的。ボスのいるものと、いないものがある",
-      "minItems": 1,
+      "description": "依頼者（REQ-282）",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "request", "fulfilled", "treasure", "boss", "sources"],
+        "required": ["id", "name", "sources"],
         "properties": {
           "id": {
             "type": "string",
@@ -25,19 +24,99 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "目的の名前"
+            "description": "依頼文に示す名前"
+          },
+          "sources": {
+            "$ref": "#/$defs/Sources"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "goals": {
+      "type": "array",
+      "description": "目的。ボスのいるものと、いないものがある。依頼の一覧に、違う目的を3件並べる（REQ-306）",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "clients",
+          "backgrounds",
+          "request",
+          "fulfilled",
+          "thanks",
+          "treasure",
+          "boss",
+          "sources"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "セーブデータに入るので、公開した後は変えない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "目的の名前。依頼の題名になる"
+          },
+          "clients": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9-]+$"
+            },
+            "description": "この目的を頼む依頼者（clients の ID）。依頼ごとに1人を選ぶ"
+          },
+          "backgrounds": {
+            "type": "array",
+            "minItems": 1,
+            "description": "背景。依頼ごとに1つを選ぶ。どの依頼者とも、食い違わない文にする",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "text"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9-]+$",
+                  "description": "セーブデータに入るので、公開した後は変えない"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "description": "背景の文"
+                }
+              }
+            }
           },
           "request": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "始めるときに示す依頼の文"
+            "description": "依頼文で、してほしいことを示す文"
           },
           "fulfilled": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
             "description": "果たしたときの文"
+          },
+          "thanks": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "報告したときの、感謝の文（REQ-287）"
           },
           "treasure": {
             "anyOf": [

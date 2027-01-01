@@ -7,12 +7,12 @@ import { createDice } from '../../src/domain/dice.ts'
 import type { CombatState, Game } from '../../src/domain/game.ts'
 import { createDungeon } from '../../src/domain/generation.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
-import { createScenario } from '../../src/domain/scenario.ts'
 import { spellOf } from '../../src/domain/spellEffects.ts'
 import { rowOf, type Tables } from '../../src/domain/tables.ts'
-import { advance, execute } from '../../src/domain/turn.ts'
+import { advance } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty, Scenario } from '../../src/generated/save-data.ts'
 import type { ScenarioParts } from '../../src/generated/t14-scenario-parts.ts'
+import { drawScenario, takeCommission } from './commissions.ts'
 import {
   DEFEND,
   FIGHT,
@@ -38,7 +38,7 @@ const bossGoals = (realParts as ScenarioParts).goals.filter(({ boss }) => boss !
 /** ボスのいる目的だけの、本番の題材 */
 const BOSSES: Tables = { ...tables, scenarioParts: { ...(realParts as ScenarioParts), goals: bossGoals } }
 const make = (seed: readonly number[]): Scenario =>
-  createScenario({ rules, tables: BOSSES, dice: createDice(seed) })
+  drawScenario({ rules, tables: BOSSES, dice: createDice(seed) })
 const shape = (scenario: Scenario, seed: readonly number[]) =>
   createDungeon(scenario, { rules, tables: BOSSES, dice: createDice(seed), nextId: 1 })
 const partiesOf = (dungeon: ReturnType<typeof shape>) => dungeon.floors.flatMap(({ monsters }) => monsters)
@@ -747,11 +747,10 @@ test('REQ-246: 召喚で、ボスと、宝箱に化けるモンスターは来�
   expect(askedFor(asked, 'SummonedKind')).toEqual([able.length])
 })
 
-test('REQ-103: 街から、ボスのいるシナリオを始められる', () => {
+test('REQ-103: 街から、ボスのいる依頼を受けられる', () => {
   const { game } = walkIn(['----', '|<>|', '|@.|', '----'], () => undefined, { mode: 'Town' })
   const context = { rules, tables: BOSSES, dice: createDice([1, 2, 3, 4]), createDungeon }
-  const started = execute({ ...game, scenario: null, dungeon: null }, { type: 'StartScenario' }, context)
-  if (started.type === 'Rejected') throw new Error(started.reason)
-  expect(started.game.scenario?.goal.boss?.defeated).toBe(false)
-  expect(findViolations(started.game, context)).toEqual([])
+  const taken = takeCommission(game, context)
+  expect(taken.scenario?.goal.boss?.defeated).toBe(false)
+  expect(findViolations(taken, context)).toEqual([])
 })

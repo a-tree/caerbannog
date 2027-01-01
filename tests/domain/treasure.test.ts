@@ -5,9 +5,9 @@ import { createDungeon } from '../../src/domain/generation.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { returnToTown } from '../../src/domain/homecoming.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
-import { execute } from '../../src/domain/turn.ts'
 import { rollContents, placeChests, tierAt } from '../../src/domain/treasure.ts'
 import type { Dungeon } from '../../src/generated/save-data.ts'
+import { takeCommission } from './commissions.ts'
 import { always, chain, create, passed } from './generated.ts'
 import { gameIn, queuedDice, rules, tables } from './games.ts'
 import { seeds, spread } from './seeds.ts'
@@ -178,11 +178,10 @@ test('INV-04, REQ-26, 121, 122, 258: シナリオを始めても街に戻って�
   await fc.assert(
     fc.property(seeds, (seed) => {
       const context = { rules, tables, dice: createDice(seed), createDungeon }
-      const before = { ...gameIn('Town'), scenario: null, dungeon: null }
-      const started = execute(before, { type: 'StartScenario' }, context)
-      if (started.type !== 'Accepted') throw new Error(started.reason)
-      check(started.game, before.nextId)
-      check(returnToTown(started.game, context).game, started.game.nextId)
+      const before = gameIn('Town')
+      const taken = takeCommission(before, context)
+      check(taken, before.nextId)
+      check(returnToTown(taken, context).game, taken.nextId)
     }),
     { numRuns: 30 },
   )

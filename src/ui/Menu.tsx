@@ -8,7 +8,7 @@ interface Props<Id extends string> {
   /** 戻ったときに前の位置から始めるための、画面ごとに違う名前。省くと、いつも先頭から始める */
   readonly name?: string
   /** 初めて開いたときに合わせておく項目。省くと先頭 */
-  readonly initial?: Id | undefined
+  readonly initial?: Id | typeof BACK | undefined
   /** 省くと、見出しを出さない */
   readonly title?: string | undefined
   readonly items: readonly MenuItem<Id>[]

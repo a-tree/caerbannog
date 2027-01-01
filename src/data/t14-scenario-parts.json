@@ -1,10 +1,134 @@
 {
+  "clients": [
+    {
+      "id": "royal-library",
+      "name": "王立図書館の司書",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "merchant-guild",
+      "name": "商人組合の長",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "lord-chamberlain",
+      "name": "王家の侍従長",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "royal-guard",
+      "name": "近衛隊の隊長",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "high-priest",
+      "name": "寺院の神官長",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "pilgrims",
+      "name": "寺院の巡礼者たち",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "order-of-knights",
+      "name": "騎士団の生き残り",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "village-chief",
+      "name": "近くの村の村長",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "court-advisor",
+      "name": "宮廷の顧問官",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "border-lord",
+      "name": "辺境の領主",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自"
+        }
+      ]
+    }
+  ],
   "goals": [
     {
       "id": "hidden-treasure",
       "name": "隠された財宝を手に入れる",
+      "clients": ["royal-library", "merchant-guild"],
+      "backgrounds": [
+        {
+          "id": "old-map",
+          "text": "古い地図が見つかり、財宝の言い伝えは作り話ではないと分かった"
+        },
+        {
+          "id": "rivals",
+          "text": "よその国の者も、財宝の言い伝えを調べ始めたらしい。先を越されるわけにはいかない"
+        }
+      ],
       "request": "洞窟の最も深い所に、古い王の財宝が眠っているという。見つけ出して持ち帰れ",
       "fulfilled": "ついに財宝を見つけた！ 街へ持ち帰ろう",
+      "thanks": "言い伝えは本当だったのか！ よくぞ見つけ出してくれた。この財宝は、大切に守ろう",
       "treasure": "old-kings-treasure",
       "boss": null,
       "sources": [
@@ -12,14 +136,31 @@
           "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
+        },
+        {
+          "fields": ["clients", "backgrounds", "thanks"],
+          "kind": "new",
+          "note": "依頼文の部品（Issue #183）。本作独自"
         }
       ]
     },
     {
       "id": "captive-princess",
       "name": "囚われた姫を助ける",
+      "clients": ["lord-chamberlain", "royal-guard"],
+      "backgrounds": [
+        {
+          "id": "empty-carriage",
+          "text": "姫の乗った馬車が、洞窟の近くで、空のまま見つかった"
+        },
+        {
+          "id": "hair-ornament",
+          "text": "姫の髪飾りが、洞窟の入口に落ちていた"
+        }
+      ],
       "request": "姫がさらわれ、洞窟の最も深い所に囚われている。助け出して連れ帰れ",
       "fulfilled": "囚われていた姫を助け出した！ 街へ連れ帰ろう",
+      "thanks": "姫はご無事だ！ 城の者は皆、涙を流して喜んでいる。本当にありがとう",
       "treasure": null,
       "boss": null,
       "sources": [
@@ -27,14 +168,31 @@
           "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
+        },
+        {
+          "fields": ["clients", "backgrounds", "thanks"],
+          "kind": "new",
+          "note": "依頼文の部品（Issue #183）。本作独自"
         }
       ]
     },
     {
       "id": "stolen-relic",
       "name": "盗まれた秘宝を取り戻す",
+      "clients": ["high-priest", "pilgrims"],
+      "backgrounds": [
+        {
+          "id": "festival-night",
+          "text": "祭りの夜が明けると、祭壇から秘宝が消えていた。足跡は洞窟へ続いている"
+        },
+        {
+          "id": "dry-spring",
+          "text": "秘宝がなくなってから、寺院の泉が枯れ始めた"
+        }
+      ],
       "request": "寺院の秘宝が盗まれ、洞窟の最も深い所に隠された。取り戻して持ち帰れ",
       "fulfilled": "盗まれた秘宝を取り戻した！ 街へ持ち帰ろう",
+      "thanks": "秘宝が祭壇に戻った。寺院に集う者は皆、あなた方のために祈るだろう",
       "treasure": "temple-relic",
       "boss": null,
       "sources": [
@@ -42,14 +200,31 @@
           "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "docs/request.md と段階1で挙がった目的。文は本作独自"
+        },
+        {
+          "fields": ["clients", "backgrounds", "thanks"],
+          "kind": "new",
+          "note": "依頼文の部品（Issue #183）。本作独自"
         }
       ]
     },
     {
       "id": "cave-beast",
       "name": "洞窟の怪物を退治する",
+      "clients": ["order-of-knights", "village-chief"],
+      "backgrounds": [
+        {
+          "id": "few-returned",
+          "text": "討伐に向かった騎士団は、ほとんど戻らなかった"
+        },
+        {
+          "id": "gnawing",
+          "text": "夜ごと、洞窟から骨をかじる音が聞こえてくる"
+        }
+      ],
       "request": "洞窟の最も深い所に、騎士たちを一噛みで倒した怪物がいるという。見た目に惑わされず、退治せよ",
       "fulfilled": "白い怪物は、二度と動かなくなった！ 街へ知らせに戻ろう",
+      "thanks": "あの怪物を倒したのか！ これで、死んだ騎士たちも安らかに眠れるだろう",
       "treasure": null,
       "boss": {
         "monster": "caerbannog-rabbit",
@@ -68,14 +243,31 @@
           "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "目的とボスは人間が決めた（2026-12-27、Issue #127）。文と名前は本作独自"
+        },
+        {
+          "fields": ["clients", "backgrounds", "thanks"],
+          "kind": "new",
+          "note": "依頼文の部品（Issue #183）。本作独自"
         }
       ]
     },
     {
       "id": "stolen-amulet",
       "name": "奪われた護符を奪い返す",
+      "clients": ["lord-chamberlain", "court-advisor"],
+      "backgrounds": [
+        {
+          "id": "dazed-guards",
+          "text": "護符を守っていた衛兵は誰も、何が起きたのかを覚えていない"
+        },
+        {
+          "id": "ailing-king",
+          "text": "護符が奪われてから、王は病に伏している"
+        }
+      ],
       "request": "大魔道士が王家の護符を奪い、洞窟の最も深い所に立てこもった。倒して取り返せ",
       "fulfilled": "大魔道士を倒し、護符を奪い返した！ 街へ持ち帰ろう",
+      "thanks": "確かに王家の護符だ。よくぞ、あの大魔道士から取り返してくれた",
       "treasure": "royal-amulet",
       "boss": {
         "monster": "great-wizard",
@@ -94,14 +286,31 @@
           "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "目的とボスは人間が決めた（2026-12-27、Issue #127）。文と名前は本作独自"
+        },
+        {
+          "fields": ["clients", "backgrounds", "thanks"],
+          "kind": "new",
+          "note": "依頼文の部品（Issue #183）。本作独自"
         }
       ]
     },
     {
       "id": "ancient-dragon",
       "name": "古竜を退治する",
+      "clients": ["village-chief", "border-lord"],
+      "backgrounds": [
+        {
+          "id": "refugees",
+          "text": "焼け出された人々が、街の広場に身を寄せている"
+        },
+        {
+          "id": "growl",
+          "text": "夜になると、洞窟の奥から低いうなり声が響いてくる"
+        }
+      ],
       "request": "洞窟の最も深い所で、村々を焼いた古竜が眠りから覚めた。再び飛び立つ前に退治せよ",
       "fulfilled": "古竜を倒した！ 街へ知らせに戻ろう",
+      "thanks": "古竜が倒れた！ これで、皆が村に帰り、家を建て直せる",
       "treasure": null,
       "boss": {
         "monster": "ancient-dragon",
@@ -120,6 +329,11 @@
           "fields": ["name", "request", "fulfilled", "treasure", "boss"],
           "kind": "new",
           "note": "目的とボスは人間が決めた（2026-12-27、Issue #127）。文と名前は本作独自"
+        },
+        {
+          "fields": ["clients", "backgrounds", "thanks"],
+          "kind": "new",
+          "note": "依頼文の部品（Issue #183）。本作独自"
         }
       ]
     }

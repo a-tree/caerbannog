@@ -407,6 +407,11 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
   }
   const treasures = parts.treasures.map(({ id }) => id)
   for (const { id, treasure } of parts.goals) if (treasure !== null) expect(treasures, id).toContain(treasure)
+  const clients = parts.clients.map(({ id }) => id)
+  for (const { id, clients: fitting, backgrounds } of parts.goals) {
+    expect(clients, id).toEqual(expect.arrayContaining(fitting))
+    expect(new Set(backgrounds.map((row) => row.id)).size, id).toBe(backgrounds.length)
+  }
   const known = monsters.monsters.map(({ id }) => id)
   const bosses = parts.goals.flatMap(({ boss }) => boss ?? [])
   expect(new Set(bosses.map(({ letter }) => letter)).size).toBe(bosses.length)
@@ -425,6 +430,15 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
 test('rules.json: モンスターの数と、強い徘徊者の深さは、最少が最多を超えない', () => {
   expect(rules.placement.minMonsters).toBeLessThanOrEqual(rules.placement.maxMonsters)
   expect(rules.strongWanderer.minDeeper).toBeLessThanOrEqual(rules.strongWanderer.maxDeeper)
+})
+
+test('rules.json: 依頼の数の範囲が逆さでなく、報酬の品を1人で持てる', () => {
+  const { guild, limits } = rules
+  expect(guild.strengthRange.shallowest).toBeLessThanOrEqual(guild.strengthRange.deepest)
+  expect(guild.strengthRange.deepest).toBeLessThanOrEqual(treasures.chests.length)
+  expect(guild.gold.min).toBeLessThanOrEqual(guild.gold.max)
+  expect(guild.minItems).toBeLessThanOrEqual(guild.maxItems)
+  expect(guild.maxItems).toBeLessThanOrEqual(limits.inventory)
 })
 
 test('T-14: どの抽選になっても、部品が足りる', () => {

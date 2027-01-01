@@ -642,7 +642,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
     case 'PartyWiped':
       return '全滅した……お金の半分を失った'
     case 'ScenarioCompleted':
-      return 'シナリオを達成した！'
+      return '依頼を果たした！ 冒険者ギルドに報告しましょう'
     case 'AbrielUnlocked':
       return `${nameOf(event.character)}は ABRIEL を使えるようになった`
     // ダンジョンでは起きない

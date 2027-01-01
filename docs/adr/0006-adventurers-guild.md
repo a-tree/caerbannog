@@ -45,6 +45,6 @@
 
 ## 影響
 
-- `spec.qnt` と `core.qnt` には `Reported` と報告の操作がない。段 A の実装と一緒に直し、トレースを作り直す。それまでトレースは作らない
+- `spec.qnt` と `core.qnt` に、`Reported` と、依頼を受ける・報告する・中止する操作を足し、トレースを作り直した（Issue #183）。報告の前後は `reportStep` で 2,000 本 × 40 ステップ調べ、違反はなかった。一覧と報酬は `guild.qnt` にだけあり、実装では `tests/domain/guild.test.ts` で確かめる
 - セーブデータの版を上げ、`Completed` の変換をテストで確かめる
 - 階数が 1〜10 に広がるので、[ADR 0001](0001-dungeon-validity.md) の判定を段 B で見直す

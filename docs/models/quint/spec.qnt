@@ -625,7 +625,8 @@ module spec {
   // [REQ-16][REQ-17]
   pure def enterReason(g: Game): Reason =
     if (ableIn(g) == Set()) NoAbleMember
-    else if (g.scenario.status != Active) NoActiveScenario
+    else if (g.scenario.status == Completed) NotReported
+    else if (g.scenario.status != Active) NoActiveCommission
     else Pass
   // 着いたマスの罠とイベントは起きず、物も拾わない [REQ-166][REQ-173]
   action enterDungeon: bool = all {
@@ -634,25 +635,39 @@ module spec {
   }
   action rejectEnterDungeon: bool = all { inTown, reject("EnterDungeon", enterReason(game)) }
 
-  // [REQ-25][REQ-103][REQ-106][REQ-145]
-  pure def startReason(g: Game): Reason = if (g.scenario.status == Active) ScenarioActive else Pass
-  action startScenario(layout: int): bool = all {
-    inTown, startReason(game) == Pass,
-    done("StartScenario", regenerate({ ...game, scenario: newScenario(game.scenario.id + 1) }, layout)),
+  /** 受けている依頼があるか。報告待ちを含む [INV-33] */
+  pure def isOngoing(g: Game): bool = Set(Active, GoalMet, Completed).contains(g.scenario.status)
+  // [REQ-25][REQ-103][REQ-106][REQ-145][REQ-286]
+  pure def acceptReason(g: Game): Reason = if (isOngoing(g)) CommissionAccepted else Pass
+  action acceptCommission(layout: int): bool = all {
+    inTown, acceptReason(game) == Pass,
+    done("AcceptCommission", regenerate({ ...game, scenario: newScenario(game.scenario.id + 1) }, layout)),
   }
-  action rejectStartScenario: bool = all { inTown, reject("StartScenario", startReason(game)) }
+  action rejectAcceptCommission: bool = all { inTown, reject("AcceptCommission", acceptReason(game)) }
+
+  // [REQ-106][REQ-288][REQ-290] 報酬のお金と品は guild.qnt で扱い、ここでは状態だけを変える
+  pure def reportReason(g: Game): Reason =
+    if (not(isOngoing(g))) NothingToReport
+    else if (g.scenario.status != Completed) NotCompleted
+    else if (g.party == []) NobodyInParty
+    else Pass
+  action reportCommission: bool = all {
+    inTown, reportReason(game) == Pass,
+    done("ReportCommission", { ...game, scenario: { ...game.scenario, status: Reported } }),
+  }
+  action rejectReportCommission: bool = all { inTown, reject("ReportCommission", reportReason(game)) }
 
   // [REQ-144]
   pure def abandonReason(g: Game, confirmed: bool): Reason =
-    if (g.scenario.status != Active) NoActiveScenario
+    if (g.scenario.status != Active) NoActiveCommission
     else if (not(confirmed)) NeedsConfirmation
     else Pass
-  action abandonScenario: bool = all {
+  action abandonCommission: bool = all {
     inTown, abandonReason(game, true) == Pass,
-    done("AbandonScenario", { ...game, scenario: { ...game.scenario, status: Abandoned } }),
+    done("AbandonCommission", { ...game, scenario: { ...game.scenario, status: Abandoned } }),
   }
-  action rejectAbandonScenario(confirmed: bool): bool = all {
-    inTown, reject("AbandonScenario", abandonReason(game, confirmed)) }
+  action rejectAbandonCommission(confirmed: bool): bool = all {
+    inTown, reject("AbandonCommission", abandonReason(game, confirmed)) }
 
   // ===========================================================================
   // 移動の操作
@@ -1204,10 +1219,10 @@ module spec {
       nondet flag = Set(true, false).oneOf()
       nondet k = CLASSES.oneOf()
       any {
-        enterDungeon, enterDungeon, enterDungeon, startScenario(layout),
+        enterDungeon, enterDungeon, enterDungeon, acceptCommission(layout),
         any {
           addToParty(c), removeFromParty(c), buyItem(c, flag), healAtTemple(c, payer, flag), restAtInn(c),
-          changeClass(c, k), abandonScenario,
+          changeClass(c, k), abandonCommission, reportCommission,
         },
       }
     },
@@ -1370,7 +1385,7 @@ module spec {
     nondet op = Set("EnterDungeon", "Move", "PlaceMarker", "ResolveRound").oneOf()
     any {
       rejectAddToParty(other), rejectBuyItem(c), rejectHealAtTemple(other, c), rejectRestAtInn(c),
-      rejectEnterDungeon, rejectStartScenario, rejectAbandonScenario(flag),
+      rejectEnterDungeon, rejectAcceptCommission, rejectAbandonCommission(flag), rejectReportCommission,
       rejectMove(dir),
       rejectUseStairs(flag), rejectRangedAttack(c), rejectCastSpell(c), rejectEnterCamp, rejectPickUp,
       rejectPlaceMarker(c), rejectRemoveWarp(w), rejectCastMalor(c), rejectCastLoktofeit(c), rejectCastAbriel(c),
@@ -1425,8 +1440,21 @@ module spec {
         { nondet target = game.combat.participants.oneOf()
           resolveRound(game.party[0], Strike, target, true, false, false, game.party[0], NoHarm, layout) } },
       all { game.scenario.status == GoalMet, any { useStairs(false, layout), enterCamp, saveGame } },
-      all { game.scenario.status == Completed, any { saveGame, loadGame } },
+      all { game.scenario.status == Completed, any { saveGame, loadGame, reportCommission } },
+      all { game.scenario.status == Reported, any { saveGame, loadGame, rejectReportCommission } },
       turnStep, warpStep,
+    }
+  }
+
+  /** 目的を果たした後の、報告と次の依頼までを重点的に調べる（--init=initNearBoss --step=reportStep）。goalStep のトレースは変えない */
+  action reportStep = {
+    nondet layout = LAYOUTS.oneOf()
+    nondet c = CHARACTERS.oneOf()
+    any {
+      all { game.party != [], goalStep },
+      all { inTown, any {
+        acceptCommission(layout), rejectAcceptCommission, rejectReportCommission, rejectEnterDungeon,
+        addToParty(c), removeFromParty(c), changeClass(c, Priest) } },
     }
   }
 
@@ -1484,10 +1512,12 @@ module spec {
     any {
       turnStep, warpStep,
       all { inTown, any {
-        enterDungeon, enterDungeon, addToParty(c), removeFromParty(c), buyItem(c, flag), rejectAbandonScenario(flag),
-        rejectStartScenario, rejectHealAtTemple(c, c), rejectAddToParty(c) } },
+        enterDungeon, enterDungeon, addToParty(c), removeFromParty(c), buyItem(c, flag), rejectAbandonCommission(flag),
+        rejectAcceptCommission, rejectReportCommission, rejectHealAtTemple(c, c), rejectAddToParty(c) } },
       all { exploring, any {
-        enterCamp, rejectEnterCamp,
+        enterCamp, rejectEnterCamp, rejectPickUp,
+        { nondet dir = DIRS.oneOf()
+          rejectMove(dir) },
         { nondet m = hereOf(game).filter(m => adjacent(game.position, game.monsters.get(m).position)).oneOf()
           moveIntoMonster(m) },
         rest(layout),
@@ -1681,7 +1711,7 @@ module spec {
   // [REQ-63][REQ-69][REQ-70] 弾は、買うと 1 増え、命中で 1 減り、外れなら床に移る。作り直しで床の分が消える
   pure def ammoHeld(g: Game): int = CHARACTERS.fold(0, (n, c) => n + g.roster.get(c).ammo)
   pure def ammoTotal(g: Game): int = CELLS.fold(ammoHeld(g), (n, c) => n + g.dungeon.itemOnFloor.get(c))
-  invariant req69 = (continues and not(cameToTown) and lastAction != "StartScenario") implies
+  invariant req69 = (continues and not(cameToTown) and lastAction != "AcceptCommission") implies
     ammoTotal(game) == ammoTotal(prev)
       + (if (rejected) 0 else if (lastAction == "BuyAmmo") 1 else if (lastAction == "RangedHit") -1 else 0)
   // [REQ-98] LOKTOFEIT では何も失わない
@@ -1730,8 +1760,16 @@ module spec {
     game.mode == Town implies game.scenario.status != GoalMet,
     cameToTown implies (hist.before.scenario.status == GoalMet) == (game.scenario.status == Completed),
   }
-  // [REQ-106][REQ-145] 新しいシナリオ
-  invariant req145 = (lastAction == "StartScenario" and not(rejected)) implies and {
+  // [INV-34][REQ-106] 報告待ちは、報告でだけ終わる。報告できるのは、報告待ちのときだけ
+  invariant inv34 = continues implies and {
+    (prev.scenario.status == Completed and game.scenario.status != Completed) implies
+      (lastAction == "ReportCommission" and game.scenario == { ...prev.scenario, status: Reported }),
+    (prev.scenario.status != Reported and game.scenario.status == Reported) implies prev.scenario.status == Completed,
+    (lastAction == "ReportCommission" and not(rejected)) implies
+      (game.roster == prev.roster and game.party == prev.party and game.dungeon == prev.dungeon),
+  }
+  // [REQ-106][REQ-145] 新しく受けた依頼
+  invariant req145 = (lastAction == "AcceptCommission" and not(rejected)) implies and {
     keyItemsOwned(game.scenario) == Set(), game.scenario.registeredWarps == Set(),
     game.scenario.occurredEvents == Set(), game.scenario.achieved == Set(),
     game.roster == prev.roster, game.party == prev.party,
@@ -1806,7 +1844,7 @@ module spec {
   }
   // [REQ-173][REQ-37] 歩くか入れ替えるか `,` のときだけ拾う。拾えば、キーアイテムは残らない
   pure val PICKS = Set("Move", "PassFriendly", "PickUp")
-  invariant req173 = (continues and not(rejected) and not(cameToTown) and lastAction != "StartScenario") implies and {
+  invariant req173 = (continues and not(rejected) and not(cameToTown) and lastAction != "AcceptCommission") implies and {
     not(PICKS.contains(lastAction)) implies and {
       keyItemsOwned(game.scenario) == keyItemsOwned(prev.scenario),
       CELLS.forall(c => game.dungeon.itemOnFloor.get(c) >= prev.dungeon.itemOnFloor.get(c)),
@@ -1822,7 +1860,7 @@ module spec {
     game.combat.participants.exclude(prev.combat.participants).forall(m => not(isRepelled(prev, m)))
   // [REQ-165]
   invariant req165 = (lastAction == "NewGame" and not(rejected)) implies and {
-    game.mode == Town, game.turn == 0, game.party.length() == 0, enterReason(game) != Pass, startReason(game) == Pass,
+    game.mode == Town, game.turn == 0, game.party.length() == 0, enterReason(game) != Pass, acceptReason(game) == Pass,
   }
 
   // ===========================================================================
@@ -1886,8 +1924,10 @@ module spec {
   }
   observation reachGoalMet = game.scenario.status == GoalMet
   observation reachCompleted = game.scenario.status == Completed                              // [REQ-143]
-  observation reachNextScenario = lastAction == "StartScenario" and ok and prev.scenario.status == Completed  // [REQ-106]
-  observation reachNextAfterAbandon = lastAction == "StartScenario" and ok and prev.scenario.status == Abandoned
+  observation reachNextScenario = lastAction == "AcceptCommission" and ok and prev.scenario.status == Reported  // [REQ-106]
+  observation reachReportWithNobody = lastResult == Rejected(NobodyInParty)                     // [REQ-290]
+  observation reachEnterBeforeReport = lastResult == Rejected(NotReported)                      // [REQ-17]
+  observation reachNextAfterAbandon = lastAction == "AcceptCommission" and ok and prev.scenario.status == Abandoned
   observation reachAbriel = lastAction == "CastAbriel" and ok                                   // [REQ-141]
   observation reachAbrielAfterClassChange = chars.exists(c => c.abrielUnlocked and c.class != Mage)  // [INV-25]
   observation reachWarpEvict = lastAction == "RegisterWarpEvict"                                // [REQ-161]
@@ -1929,7 +1969,7 @@ module spec {
   observation reachPassRejected = lastAction == "PassFriendly" and rejected                   // [REQ-131]
   observation reachBossMutualKill = hist.end == Wiped and hist.before.mode == Combat          // [REQ-143]
     and game.scenario.status == Completed
-  observation reachNewGameStarts = lastAction == "StartScenario" and not(rejected) and prev.scenario.status == NoScenario  // [REQ-165]
+  observation reachNewGameStarts = lastAction == "AcceptCommission" and not(rejected) and prev.scenario.status == NoScenario  // [REQ-165]
 
   // 3回目の検証で加えた規則
   /** 直前の MonsterTurn で目覚めた参加中の敵 */

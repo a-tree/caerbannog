@@ -18,7 +18,10 @@ export function upgradeSave(data: unknown): unknown {
       return upgradeSave({ ...data, formatVersion: 3, settings: DEFAULT_SETTINGS })
     // 版4で、称号を足した（Issue #12）。前に達成した者は分からないので、誰も持っていないことにする
     case 3:
-      return { ...data, formatVersion: 4, game: addHonors(data.game) }
+      return upgradeSave({ ...data, formatVersion: 4, game: addHonors(data.game) })
+    // 版5で、冒険者ギルドを足した（Issue #183）
+    case 4:
+      return { ...data, formatVersion: 5, game: addGuild(data.game) }
     default:
       return data
   }
@@ -28,6 +31,28 @@ function addHonors(game: unknown): unknown {
   if (!isFields(game) || !Array.isArray(game.roster)) return game
   const roster = game.roster.map((c: unknown) => (isFields(c) ? { ...c, honored: false } : c))
   return { ...game, roster }
+}
+
+/**
+ * 一覧はまだなく、依頼者と報酬は、街でギルドを開いたときに決まる。前に達成したシナリオは、報告済みとみなす。
+ * 前はどのシナリオでも称号と ABRIEL を得られたので、途中のものも得られる
+ */
+function addGuild(game: unknown): unknown {
+  if (!isFields(game)) return game
+  const { scenario } = game
+  return {
+    ...game,
+    commissionBoard: [],
+    guildTrust: { reports: 0 },
+    scenario: isFields(scenario)
+      ? {
+          ...scenario,
+          status: scenario.status === 'Completed' ? 'Reported' : scenario.status,
+          commission: null,
+          honors: true,
+        }
+      : scenario,
+  }
 }
 
 /**

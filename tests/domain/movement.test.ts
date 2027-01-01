@@ -363,7 +363,7 @@ describe('REQ-16, 17, 158, 173: ダンジョンに入る', () => {
     expectRejected(
       inTown(({ scenario }) => (scenario.status = 'Abandoned')),
       ENTER,
-      'NoActiveScenario',
+      'NoActiveCommission',
     )
     expectRejected(
       inTown(({ save }) => {
@@ -371,7 +371,7 @@ describe('REQ-16, 17, 158, 173: ダンジョンに入る', () => {
         save.dungeon = null
       }),
       ENTER,
-      'NoActiveScenario',
+      'NoActiveCommission',
     )
   })
 })

@@ -12,14 +12,14 @@ import { Help } from './Help.tsx'
 import { COMMAND_PAGE } from './helpPages.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
+import { CommissionStatus } from './CommissionStatus.tsx'
 import { messageOf, saveMessageOf } from './messages.ts'
 import { NoticeDialog } from './NoticeDialog.tsx'
-import { Scenario } from './Scenario.tsx'
 import { Town } from './Town.tsx'
 import { createTrail, TrailContext } from './trail.ts'
 
 /** 上に重ねて開いている画面 */
-type Overlay = 'None' | 'Scenario' | 'System' | 'ConfirmNew' | 'ConfirmLoad' | 'SystemHelp' | 'FieldHelp'
+type Overlay = 'None' | 'Commission' | 'System' | 'ConfirmNew' | 'ConfirmLoad' | 'SystemHelp' | 'FieldHelp'
 
 /** アプリ全体。どの画面を出すかだけを決め、操作の可否は session に聞く */
 export function App({ session, tables }: { readonly session: Session; readonly tables: Tables }) {
@@ -142,10 +142,10 @@ export function App({ session, tables }: { readonly session: Session; readonly t
             onMessage={setMessage}
           />
         )
-      case 'Scenario':
+      case 'Commission':
         return (
-          <Scenario
-            {...{ game, session, tables }}
+          <CommissionStatus
+            {...{ game, tables }}
             onMessage={setMessage}
             onClose={() => {
               open('None')
@@ -176,8 +176,8 @@ export function App({ session, tables }: { readonly session: Session; readonly t
             messageSeconds={settings.messageSeconds}
             onLog={setLog}
             onMessage={setMessage}
-            onScenario={() => {
-              open('Scenario')
+            onCommission={() => {
+              open('Commission')
             }}
             onSystem={() => {
               open('System')
@@ -230,7 +230,7 @@ interface GameScreenProps {
   readonly log: readonly string[]
   readonly messageSeconds: MessageSeconds
   readonly onLog: (log: readonly string[]) => void
-  readonly onScenario: () => void
+  readonly onCommission: () => void
   readonly onSystem: () => void
   readonly onHelp: () => void
   readonly onMessage: (text: string) => void

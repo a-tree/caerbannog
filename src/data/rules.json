@@ -180,6 +180,20 @@
     "minWarps": 1,
     "maxWarps": 2
   },
+  "guild": {
+    "recommendedLevel": 13,
+    "strengthRange": {
+      "shallowest": 1,
+      "deepest": 10
+    },
+    "gold": {
+      "min": 10,
+      "max": 20,
+      "unit": 100
+    },
+    "minItems": 1,
+    "maxItems": 2
+  },
   "colors": {
     "normal": "#ffffff",
     "hurt": "#ffe14d",

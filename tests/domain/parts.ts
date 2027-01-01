@@ -10,15 +10,39 @@ const event = (id: string, givesKeyItem: boolean) => ({
 })
 const named = (id: string, name = `${id}の名前`) => ({ id, name, sources })
 
+/** 目的ごとに違う依頼者にして、取り違えると分かるようにする */
+const clientsOf = (id: string) => [`${id}-guard`, `${id}-chief`]
+const GOALS = ['captive-princess', 'stolen-relic', 'lost-child', 'old-tomb']
+
+/** 依頼文の部品 */
+const letter = (id: string) => ({
+  clients: clientsOf(id),
+  backgrounds: ['rumor', 'plea'].map((kind) => ({ id: `${id}-${kind}`, text: `${id}の${kind}` })),
+  thanks: `${id}のお礼`,
+})
+
 export const testParts: ScenarioParts = {
+  clients: GOALS.flatMap(clientsOf).map((id) => named(id)),
   goals: [
     {
       ...named('captive-princess', '姫を助ける'),
+      ...letter('captive-princess'),
       ...{ request: '姫の依頼', fulfilled: '姫を助けた', treasure: null, boss: null },
     },
     {
       ...named('stolen-relic', '秘宝を取り戻す'),
+      ...letter('stolen-relic'),
       ...{ request: '秘宝の依頼', fulfilled: '秘宝を見つけた', treasure: 'temple-relic', boss: null },
+    },
+    {
+      ...named('lost-child', '迷子を捜す'),
+      ...letter('lost-child'),
+      ...{ request: '迷子の依頼', fulfilled: '迷子を見つけた', treasure: null, boss: null },
+    },
+    {
+      ...named('old-tomb', '古い墓を調べる'),
+      ...letter('old-tomb'),
+      ...{ request: '墓の依頼', fulfilled: '墓を調べた', treasure: null, boss: null },
     },
   ],
   treasures: [named('temple-relic', '寺院の秘宝')],
