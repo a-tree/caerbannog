@@ -4,7 +4,7 @@ import { goodsOf, sellPrice, uncursePrice } from '../domain/shop.ts'
 import type { Command } from '../domain/turn.ts'
 import type { Items } from '../generated/t05-items.ts'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
-import { itemLabel, KINDS, listKey, peopleOf, rangeLabel } from './labels.ts'
+import { itemLabel, KINDS, listKey, partyItems, rangeLabel } from './labels.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { disabledBy, messageOf } from './messages.ts'
@@ -97,7 +97,7 @@ export function Shop(props: TownProps & { readonly onClose: () => void }) {
         : undefined
     return menu(
       '誰が取引しますか？',
-      peopleOf(game, tables, game.party.members, cannotTrade),
+      partyItems(game, tables, game.party.members, cannotTrade),
       (id) => {
         go({ at: 'Counter', customer: Number(id) })
       },

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { stayResult, suggestedWeeks, weeksToHeal, type RoomId } from '../domain/inn.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
 import type { Command } from '../domain/turn.ts'
-import { peopleOf } from './labels.ts'
+import { partyItems } from './labels.ts'
 import { levelUpLines } from './levelUp.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
@@ -44,7 +44,7 @@ export function InnRoom(props: TownProps & { readonly onClose: () => void }) {
   const who = () =>
     menu(
       '誰が泊まりますか？',
-      peopleOf(game, tables, game.party.members, (id) => disabledBy(session.check(stay(id, 'stables', 0)))),
+      partyItems(game, tables, game.party.members, (id) => disabledBy(session.check(stay(id, 'stables', 0)))),
       (id) => {
         go({ at: 'Room', guest: Number(id) })
       },

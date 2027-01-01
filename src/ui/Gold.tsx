@@ -1,4 +1,4 @@
-import { peopleWithGold } from './labels.ts'
+import { partyItems } from './labels.ts'
 import { Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf } from './messages.ts'
@@ -27,7 +27,7 @@ export function Gold({ game, session, tables, onMessage, action, onClose }: Prop
           ? '誰に集めますか？'
           : '誰のお金を全員に配りますか？（同じ額にするには、先に集めてください）'
       }
-      items={peopleWithGold(game, tables, game.party.members)}
+      items={partyItems(game, tables, game.party.members)}
       onChoose={(id) => {
         const result = session.dispatch({ type: action, character: Number(id) })
         const name = purse(id)?.name ?? ''
