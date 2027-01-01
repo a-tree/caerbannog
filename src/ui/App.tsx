@@ -9,6 +9,7 @@ import { nextSeconds, secondsLabel, shiftSeconds, type MessageSeconds } from './
 import { addLines } from './news.ts'
 import { Exploration } from './Exploration.tsx'
 import { Help } from './Help.tsx'
+import { COMMAND_PAGE } from './helpPages.ts'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
 import type { MenuItem } from './menu.ts'
 import { messageOf, saveMessageOf } from './messages.ts'
@@ -152,10 +153,14 @@ export function App({ session, tables }: { readonly session: Session; readonly t
           />
         )
       case 'SystemHelp':
-        return <Help onClose={onBack} />
+        return <Help key={overlay} tables={tables} onMessage={setMessage} onClose={onBack} />
       case 'FieldHelp':
         return (
           <Help
+            key={overlay}
+            tables={tables}
+            start={COMMAND_PAGE}
+            onMessage={setMessage}
             onClose={() => {
               open('None')
             }}

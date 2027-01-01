@@ -170,22 +170,36 @@ main:has(.exploration) > [role='status']:empty {
 .hint {
   opacity: 0.6;
 }
-.help .columns {
-  display: flex;
-  gap: 2rem;
+/* ヘルプ。ページをめくっても、窓の幅と、本文の欄の高さを変えない */
+.help .book .text {
+  width: min(42rem, 100vw - 5rem);
+  height: max(12rem, 100vh - 14.5rem);
+  max-height: none;
 }
-.help dl {
-  margin: 0;
+.help .text > :is(p, ul, ol, dl) {
+  margin: 0 0 0.75rem;
 }
-.help dl div {
-  display: flex;
+.help .text > :is(ul, ol) {
+  padding-left: 3ch;
 }
-.help dt {
-  flex: none;
-  width: 5ch;
+.help .text > ul {
+  list-style: '・';
 }
-.help dd {
-  margin: 0;
+.help .text > h3,
+.menu li h3 {
+  margin: 0.5rem 0 0.25rem;
+  color: #8fc7ff;
+  font-size: 1rem;
+  font-weight: normal;
+}
+.window:not(:last-child) .menu h3 {
+  color: inherit;
+}
+.help .book dt {
+  width: 13ch;
+}
+.help .pages {
+  margin-bottom: 0.5rem;
 }
 
 /* 戦闘画面。左に周辺の地図とキャラクターの一覧、右に敵とコマンド */

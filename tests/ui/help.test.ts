@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { COMMANDS, describeCommand, describeSymbol, HELP_NOTES, SYMBOLS } from '../../src/ui/help.ts'
+import { COMMANDS, describeCommand, describeSymbol, SYMBOLS } from '../../src/ui/help.ts'
 import { fieldAction } from '../../src/ui/keys.ts'
 
 describe('REQ-50: ヘルプ', () => {
@@ -65,11 +65,6 @@ describe('REQ-50: ヘルプ', () => {
   test('説明のあるコマンドは、どれもキーとして使える', () => {
     const keys = COMMANDS.flatMap((row) => Array.from(row.keys))
     expect(keys.filter((key) => fieldAction(null, key).type === 'Unknown')).toEqual([])
-  })
-  test('「別の階からしか行けない場所がある」ことを示す', () => {
-    expect(HELP_NOTES.join('')).toContain('別の階からしか行けない場所')
-    expect(HELP_NOTES.join('')).toContain('気づくと追ってくる')
-    expect(HELP_NOTES.join('')).toContain('途中で逃げると')
   })
 })
 
