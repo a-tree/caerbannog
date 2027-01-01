@@ -8,8 +8,7 @@
 
 ## 次にやること
 
-- 冒険者ギルドの段 A を作る（[#183](https://github.com/a-tree/caerbannog/issues/183)）。続けて段 B（[#184](https://github.com/a-tree/caerbannog/issues/184)）、段 C（[#185](https://github.com/a-tree/caerbannog/issues/185)）
-- その後、攻略本を作るかを人間と考える
+- 冒険者ギルドの段 A を作る（[#183](https://github.com/a-tree/caerbannog/issues/183)）。続けて段 B（[#184](https://github.com/a-tree/caerbannog/issues/184)）、段 C（[#185](https://github.com/a-tree/caerbannog/issues/185)）。その後、攻略本を作るかを人間と考える
 
 ## 注意点
 
