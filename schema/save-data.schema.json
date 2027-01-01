@@ -7,7 +7,7 @@
   "required": ["formatVersion", "settings", "game"],
   "properties": {
     "formatVersion": {
-      "const": 6,
+      "const": 7,
       "description": "形式の版。互換性のない変更で増やす"
     },
     "settings": {
@@ -1659,15 +1659,61 @@
         },
         "guildTrust": {
           "type": "object",
-          "description": "ギルドの信頼",
+          "description": "ギルドの信頼（REQ-295）",
           "additionalProperties": false,
-          "required": ["reports"],
+          "required": ["stage", "reports", "solvedOmens"],
           "properties": {
+            "stage": {
+              "$ref": "#/$defs/TrustStage"
+            },
             "reports": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1000000000,
-              "description": "報告した依頼の数"
+              "type": "object",
+              "description": "報告した依頼の数。予兆は solvedOmens で数える",
+              "additionalProperties": false,
+              "required": ["minor", "main", "evilWizard", "rabbitSlaying", "beastSlaying"],
+              "properties": {
+                "minor": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "小さな依頼と、格を持たない依頼"
+                },
+                "main": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "メイン依頼"
+                },
+                "evilWizard": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "悪い魔法使いの討伐"
+                },
+                "rabbitSlaying": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "キラーラビット討伐"
+                },
+                "beastSlaying": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "Legendary Black Beast of Arrrghhh 討伐"
+                }
+              }
+            },
+            "solvedOmens": {
+              "type": "array",
+              "maxItems": 100,
+              "uniqueItems": true,
+              "description": "報告した予兆の目的の ID（T-14）。報告した順に並べる（REQ-297, 298）",
+              "items": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9-]+$"
+              }
             }
           }
         },
@@ -1701,6 +1747,7 @@
       "additionalProperties": false,
       "required": [
         "goalId",
+        "rank",
         "clientId",
         "backgroundId",
         "floorCount",
@@ -1717,6 +1764,17 @@
           "maxLength": 64,
           "pattern": "^[a-z0-9-]+$",
           "description": "目的の ID（T-14）。一覧の中で重ならないので、依頼を見分けるのにも使う"
+        },
+        "rank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommissionRank"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "依頼の格。版6までに受けた依頼は持たず、null。報告すると、小さな依頼として数える"
         },
         "clientId": {
           "type": "string",
@@ -1842,6 +1900,16 @@
           "description": "倒す相手（REQ-304）。普通のモンスターの討伐でなければ null"
         }
       }
+    },
+    "CommissionRank": {
+      "type": "string",
+      "enum": ["Minor", "Main", "Omen", "EvilWizard", "RabbitSlaying", "BeastSlaying"],
+      "description": "依頼の格"
+    },
+    "TrustStage": {
+      "type": "string",
+      "enum": ["Newcomer", "Trusted", "Omens", "WizardHunt", "RabbitHunt", "BeastHunt", "Legend"],
+      "description": "信頼の段階。この順に進み、下がらない（INV-40）"
     }
   }
 }

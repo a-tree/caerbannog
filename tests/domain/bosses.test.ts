@@ -8,7 +8,7 @@ import type { CombatState, Game } from '../../src/domain/game.ts'
 import { createDungeon } from '../../src/domain/generation.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { spellOf } from '../../src/domain/spellEffects.ts'
-import { rowOf, type Tables } from '../../src/domain/tables.ts'
+import { reservedIds, rowOf, type Tables } from '../../src/domain/tables.ts'
 import { advance } from '../../src/domain/turn.ts'
 import type { Character, MonsterParty, Scenario } from '../../src/generated/save-data.ts'
 import type { ScenarioParts } from '../../src/generated/t14-scenario-parts.ts'
@@ -34,7 +34,10 @@ import { floorOf, monster, scenarioWithMonsters, walkIn } from './walks.ts'
 
 // ボスの配置、待ち方、倒れたとき、ABRIEL（REQ-142, 242〜246）
 
-const bossGoals = (realParts as ScenarioParts).goals.filter(({ boss }) => boss !== null)
+/** ボスのいる目的。一覧の1件目に出るように、どれもメイン依頼にする */
+const bossGoals = (realParts as ScenarioParts).goals
+  .filter(({ boss }) => boss !== null)
+  .map((goal) => ({ ...goal, rank: 'Main' as const, omen: null }))
 /** ボスのいる目的だけの、本番の題材 */
 const minors = (realParts as ScenarioParts).goals.filter(({ rank }) => rank === 'Minor')
 const BOSSES: Tables = {
@@ -331,7 +334,8 @@ describe('REQ-142, REQ-245: ボスの ABRIEL', () => {
     expect(after.roster.slice(0, 3).map(({ silenced }) => silenced)).toEqual([true, true, false])
   })
   test('悪魔を呼ぶ: 1体が、新しいグループとして加わる。ボスは選ばれない', () => {
-    const demons = tables.monsters.monsters.filter(({ kind }) => kind === 'Demon')
+    const reserved = reservedIds(USING)
+    const demons = tables.monsters.monsters.filter(({ id, kind }) => kind === 'Demon' && !reserved.has(id))
     const hp = rowOf(tables.monsters.monsters, demons[0]?.id ?? '').hp
     const { game, events, asked } = cast(facing(full()), {
       ...{ WishGranted: [0], DemonCalled: [0], MonsterHp: Array.from({ length: hp.count }, () => 1) },
@@ -734,7 +738,14 @@ test('REQ-246: 召喚で、ボスと、宝箱に化けるモンスターは来�
   const game = fighting([summoner], { groups: [group(8, ['Asleep'])], using: tables })
   const kinds = ['Demon', 'Dragon', 'Enchanted', 'Mythical']
   // 古竜はレベル 16 の竜で、ミミックも呼べる種類なので、除かなければ候補に入る
-  const reserved = ['ancient-dragon', 'mimic', 'greater-mimic']
+  const reserved = [
+    'ancient-dragon',
+    'mimic',
+    'greater-mimic',
+    'legendary-black-beast',
+    'arch-demon',
+    'cave-hydra',
+  ]
   const able = using.monsters.monsters.filter(
     ({ id, kind, hp }) => !reserved.includes(id) && kinds.includes(kind) && hp.count >= 8 && hp.count <= 16,
   )
@@ -753,7 +764,11 @@ test('REQ-246: 召喚で、ボスと、宝箱に化けるモンスターは来�
 
 test('REQ-103: 街から、ボスのいる依頼を受けられる', () => {
   const { game } = walkIn(['----', '|<>|', '|@.|', '----'], () => undefined, { mode: 'Town' })
-  const context = { rules, tables: BOSSES, dice: createDice([1, 2, 3, 4]), createDungeon }
+  // 1つの依頼にだけ現れるボスは、メイン依頼にすると INV-42 に反するので除く
+  const shared = bossGoals.filter(({ id }) => ['sealing-amulet', 'woken-dragon'].includes(id))
+  const scenarioParts = { ...BOSSES.scenarioParts, goals: [...shared, ...minors] }
+  const using = { ...BOSSES, scenarioParts }
+  const context = { rules, tables: using, dice: createDice([1, 2, 3, 4]), createDungeon }
   const taken = takeCommission(game, context)
   expect(taken.scenario?.goal.boss?.defeated).toBe(false)
   expect(findViolations(taken, context)).toEqual([])

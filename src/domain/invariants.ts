@@ -9,10 +9,10 @@ import { isValidName, normalizeName } from './name.ts'
 import { isDead, isDown, isWiped, membersOf } from './party.ts'
 import type { Context } from './result.ts'
 import { defiesPoison } from './poison.ts'
-import { BOARD_SIZE, isOngoing } from './guild.ts'
+import { BOARD_RANKS, BOARD_SIZE, isOngoing, LEGACY_BOARD_RANKS, STAGES } from './guild.ts'
 import { missingForGoal } from './scenario.ts'
 import { usedSlots } from './warp.ts'
-import { hasTarget } from './tables.ts'
+import { beastTierIds, hasTarget } from './tables.ts'
 
 export interface Violation {
   /**
@@ -265,7 +265,8 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
 }
 
 /** 依頼の一覧と、受けた依頼 */
-function checkGuild({ commissionBoard, scenario }: Game, { rules, tables }: Data, report: Report): void {
+function checkGuild(game: Game, { rules, tables }: Data, report: Report): void {
+  const { commissionBoard, scenario } = game
   const accepted = scenario?.commission ?? null
   if (commissionBoard.length !== 0 && commissionBoard.length !== BOARD_SIZE) {
     report('INV-35', `依頼の一覧が ${commissionBoard.length} 件ある`)
@@ -292,6 +293,77 @@ function checkGuild({ commissionBoard, scenario }: Game, { rules, tables }: Data
   for (const commission of [...commissionBoard, ...(accepted ? [accepted] : [])]) {
     checkCommission(commission, { rules, tables }, report)
   }
+  checkTrust(game, tables, report)
+  if (scenario) checkExclusive(game, scenario, tables, report)
+}
+
+/** 出たら、いつも1件ずつ載せる討伐と、載り始める段階（INV-43） */
+const LASTING = [
+  ['EvilWizard', 'WizardHunt'],
+  ['RabbitSlaying', 'RabbitHunt'],
+  ['BeastSlaying', 'BeastHunt'],
+] as const
+
+/** 一覧が信頼の段階に合うか（REQ-295、INV-41, 43）と、解決した予兆（REQ-297） */
+function checkTrust(
+  { commissionBoard, guildTrust, scenario }: Game,
+  { scenarioParts }: Data['tables'],
+  report: Report,
+): void {
+  const { stage, solvedOmens } = guildTrust
+  if (commissionBoard.length === BOARD_SIZE) {
+    const listed = commissionBoard.map(({ rank }) => rank)
+    const count = (ranks: readonly unknown[], rank: unknown) => ranks.filter((other) => other === rank).length
+    const reached = (from: Game['guildTrust']['stage']) => STAGES.indexOf(stage) >= STAGES.indexOf(from)
+    // 格を持たない依頼があるのは、古いセーブデータから続けている間だけ。段階はまだ進んでいない
+    const isLegacy = listed.includes(null)
+    const expected = isLegacy ? LEGACY_BOARD_RANKS : BOARD_RANKS[stage]
+    if (
+      (isLegacy && stage !== 'Newcomer') ||
+      [...listed, ...expected].some((rank) => count(listed, rank) !== count(expected, rank))
+    )
+      report('REQ-295', `一覧が、信頼の段階 ${stage} の表に合わない`)
+    const [next] = BOARD_RANKS[stage]
+    if (
+      !(scenario && isOngoing(scenario)) &&
+      reached('Trusted') &&
+      !reached('Legend') &&
+      count(listed, next) !== 1
+    )
+      report('INV-41', '次の段階へ進む依頼が、一覧にちょうど1件ない')
+    if (!reached('BeastHunt') && !listed.includes('Minor')) report('INV-43', '小さな依頼が、一覧にない')
+    for (const [rank, from] of LASTING)
+      if (count(listed, rank) !== (reached(from) ? 1 : 0))
+        report('INV-43', `段階 ${stage} の一覧に、${rank} が ${count(listed, rank)} 件ある`)
+  }
+  for (const id of duplicates(solvedOmens)) report('REQ-297', `予兆 ${id} を、2回以上解決している`)
+  for (const id of solvedOmens)
+    if (!scenarioParts.goals.some((goal) => goal.id === id)) report('REF', `解決した予兆 ${id} が表にない`)
+  for (const { goalId } of commissionBoard)
+    if (solvedOmens.includes(goalId)) report('REQ-297', `解決した予兆 ${goalId} が、一覧にある`)
+}
+
+/** 1つの依頼にだけ現れるモンスターが、ほかの依頼にいないか（INV-42）。格を持たない古い依頼では調べない */
+function checkExclusive(
+  { dungeon }: Game,
+  { commission, goal, letterMap }: ScenarioView,
+  tables: Data['tables'],
+  report: Report,
+): void {
+  const rank = commission?.rank
+  if (!rank) return
+  const owners = new Map<string, string>([
+    ...tables.scenarioParts.goals.flatMap(({ rank: owner, boss }) =>
+      boss && (owner === 'EvilWizard' || owner === 'RabbitSlaying' || owner === 'BeastSlaying')
+        ? [[boss.monster, owner] as const]
+        : [],
+    ),
+    ...beastTierIds(tables).map((id) => [id, 'BeastSlaying'] as const),
+  ])
+  for (const id of monsterIdsIn({ goal, letterMap }, dungeon)) {
+    const owner = owners.get(id)
+    if (owner !== undefined && owner !== rank) report('INV-42', `${id} が、${owner} でない依頼にいる`)
+  }
 }
 
 type CommissionView = DeepReadonly<Commission>
@@ -310,6 +382,7 @@ const same = <T>(a: T, b: T): boolean => a === b
 /** 項目を増やしたら、ここに足さないと型エラーになる */
 const SAME: Same<CommissionView> = {
   goalId: same,
+  rank: same,
   clientId: same,
   backgroundId: same,
   floorCount: same,
@@ -334,7 +407,7 @@ const sameCommission = (a: CommissionView, b: CommissionView): boolean => {
 }
 
 function checkCommission(
-  { goalId, clientId, backgroundId, strengthRange, reward, collection, target }: CommissionView,
+  { goalId, rank, clientId, backgroundId, strengthRange, reward, collection, target }: CommissionView,
   { rules, tables }: Data,
   report: Report,
 ): void {
@@ -344,6 +417,7 @@ function checkCommission(
   else if (!goal.backgrounds.some(({ id }) => id === backgroundId)) {
     report('REF', `依頼の背景 ${backgroundId} が表にない`)
   }
+  if (goal && rank !== null && rank !== goal.rank) report('INV-36', '依頼の格が、目的と合わない')
   if (goal && (collection !== null) !== (goal.collects !== null))
     report('INV-36', '集める品の有無が、目的と合わない')
   if (goal && (target !== null) !== hasTarget(goal)) report('INV-36', '標的の有無が、目的と合わない')
@@ -396,7 +470,16 @@ function checkMonsterIds(
   report: Report,
 ): void {
   const known = new Set(monsters.monsters.map(({ id }) => id))
-  const used = new Set([
+  for (const id of monsterIdsIn({ goal, letterMap }, dungeon))
+    if (!known.has(id)) report('REF', `モンスター ${id} が表にない`)
+}
+
+/** 依頼の中身と形状に現れる、全てのモンスターの ID */
+const monsterIdsIn = (
+  { goal, letterMap }: Pick<ScenarioView, 'goal' | 'letterMap'>,
+  dungeon: Game['dungeon'],
+): ReadonlySet<string> =>
+  new Set([
     ...(goal.boss ? [goal.boss.monsterId] : []),
     ...(goal.target ? [goal.target.monsterId] : []),
     ...letterMap.flatMap(({ formation }) => formation.map(({ monsterId }) => monsterId)),
@@ -405,8 +488,6 @@ function checkMonsterIds(
     ),
     ...(dungeon?.floors ?? []).flatMap(({ chests }) => chests.flatMap(({ mimic }) => mimic ?? [])),
   ])
-  for (const id of used) if (!known.has(id)) report('REF', `モンスター ${id} が表にない`)
-}
 
 const letterKey = (depth: number, letter: string) => `${depth}:${letter}`
 

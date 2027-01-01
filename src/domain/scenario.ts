@@ -38,8 +38,8 @@ export function createScenario(
   return {
     status: 'Active',
     commission: copyOf(commission),
-    // 1階だけの依頼では、称号と ABRIEL を得られない
-    honors: floorCount > 1,
+    // 称号と ABRIEL を得られるのは、悪い魔法使いの討伐だけ（REQ-141, 256）
+    honors: commission.rank === 'EvilWizard',
     floorCount,
     goal: {
       definitionId: goal.id,
@@ -48,7 +48,11 @@ export function createScenario(
       target: quarry,
       treasure: goal.treasure === null ? null : { definitionId: goal.treasure, taken: false },
     },
-    letterMap: createLetterMap({ floorCount, commission }, context, quarry ? [quarry.letter] : []),
+    letterMap: createLetterMap({ floorCount, commission }, context, {
+      taken: quarry ? [quarry.letter] : [],
+      // この依頼にだけ現れる編成を、全ての階で使う（REQ-305）
+      only: commission.rank === 'BeastSlaying' ? tables.monsters.beastTier : undefined,
+    }),
     keyItems,
     collectionItems: collection
       ? Array.from({ length: collection.count }, (_, i) => ({

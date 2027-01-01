@@ -59,6 +59,7 @@
           "request",
           "fulfilled",
           "thanks",
+          "omen",
           "collects",
           "treasure",
           "boss",
@@ -79,8 +80,8 @@
           },
           "rank": {
             "type": "string",
-            "enum": ["Minor", "Main"],
-            "description": "Minor = 小さな依頼、Main = そのほかの依頼。受けた依頼には保存しない"
+            "enum": ["Minor", "Main", "Omen", "EvilWizard", "RabbitSlaying", "BeastSlaying", "Retired"],
+            "description": "依頼の格。小さな依頼 / メイン依頼 / 予兆 / 悪い魔法使いの討伐 / キラーラビット討伐 / Legendary Black Beast of Arrrghhh 討伐。Retired は、もう新しい依頼に使わない、古いセーブデータのための行"
           },
           "kind": {
             "type": "string",
@@ -139,6 +140,33 @@
             "minLength": 1,
             "maxLength": 100,
             "description": "報告したときの、感謝の文（REQ-287）。request と同じ印を使える"
+          },
+          "omen": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["clue", "deed"],
+                "properties": {
+                  "clue": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "報告したときに示す、黒幕につながる手がかり（REQ-297）"
+                  },
+                  "deed": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "悪い魔法使いの討伐の依頼文で、仕業として挙げる言葉。「〜こと」で終える（REQ-298）"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "予兆の依頼だけが持つ、黒幕とのつながり。Omen でなければ null"
           },
           "collects": {
             "anyOf": [

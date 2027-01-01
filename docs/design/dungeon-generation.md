@@ -113,6 +113,7 @@ flowchart TD
 
 - 最上階は、依頼の強さの範囲の最も浅い値、最下階は最も深い値とし、間を均等に割り当てる（端数は四捨五入）。1階だけなら、最も浅い値
 - 強い徘徊者は `strongWanderer` の `minDeeper`〜`maxDeeper`、その報酬と、化けたモンスターの報酬は、それぞれの `treasureDeeper` だけ、さらに深くする（[rules.json](../../src/data/rules.json)）。依頼の `capsStrength` が true（小さな依頼）なら範囲の上限、false なら 10 で止める
+- 「Legendary Black Beast of Arrrghhh 討伐」だけは、敵の編成を、強さによらず、全ての階で T-09 の `beastTier` から作る（REQ-305）。強い徘徊者も同じ
 - ギルドができる前に始めて、依頼の中身が決まっていないシナリオでは、範囲は 1〜10
 
 ### 宝箱の配置

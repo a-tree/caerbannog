@@ -41,11 +41,16 @@ export function rowOf<Id extends string, Row extends { readonly id: Id }>(rows: 
   return row
 }
 
-/** ボスと、宝箱に化けるモンスターの ID。編成と召喚には使わない（REQ-246） */
-export const reservedIds = ({ scenarioParts, treasures }: Tables): ReadonlySet<string> =>
+/** Legendary Black Beast of Arrrghhh 討伐の編成にだけ現れるモンスターの ID（REQ-305） */
+export const beastTierIds = ({ monsters }: Pick<Tables, 'monsters'>): string[] =>
+  monsters.beastTier.encounters.flatMap((row) => row.monsters)
+
+/** ボスと、宝箱に化けるモンスターと、1つの依頼にだけ現れるモンスターの ID。ほかの編成と召喚には使わない（REQ-246） */
+export const reservedIds = ({ scenarioParts, treasures, monsters }: Tables): ReadonlySet<string> =>
   new Set([
     ...scenarioParts.goals.flatMap(({ boss }) => boss?.monster ?? []),
     ...treasures.chests.flatMap(({ mimic }) => mimic ?? []),
+    ...beastTierIds({ monsters }),
   ])
 
 /** 倒す標的の組がいる目的か。ボスのいない討伐（REQ-304） */

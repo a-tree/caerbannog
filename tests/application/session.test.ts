@@ -6,7 +6,7 @@ import type { Command } from '../../src/domain/turn.ts'
 import type { SaveData } from '../../src/generated/save-data.ts'
 import { gameIn, MODES, rules, tables } from '../domain/games.ts'
 import { walkIn } from '../domain/walks.ts'
-import { sampleSave as savedGame } from '../schema/sample.ts'
+import { sampleSave as savedGame, trustOf } from '../schema/sample.ts'
 
 /** 見本に、今の版の在庫を全て入れたもの */
 function sampleSave(): SaveData {
@@ -62,7 +62,7 @@ describe('REQ-165, REQ-116: 始め方', () => {
     expect(session.newGame({ confirmed: false })).toEqual(ACCEPTED)
     expect(session.getState().game).toMatchObject({
       ...{ mode: 'Town', turn: 0, rngState: [1, 2, 3, 4], roster: [] },
-      ...{ scenario: null, commissionBoard: [], guildTrust: { reports: 0 } },
+      ...{ scenario: null, commissionBoard: [], guildTrust: trustOf('Newcomer') },
     })
   })
 

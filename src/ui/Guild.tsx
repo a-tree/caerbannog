@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { canReceive, isOngoing, reportObstacle } from '../domain/guild.ts'
 import type { Command } from '../domain/turn.ts'
-import { commissionLines, commissionTitle, paidLines, thanksLines } from './guildText.ts'
+import { commissionLines, commissionTitle, paidLines, stageNews, thanksLines } from './guildText.ts'
 import { partyItems } from './labels.ts'
 import { Lines } from './Lines.tsx'
 import { CONFIRM_ITEMS, Menu } from './Menu.tsx'
@@ -20,7 +20,11 @@ type Place =
 const accept = (commission: string): Command => ({ type: 'AcceptCommission', commission })
 const abandon = (confirmed: boolean): Command => ({ type: 'AbandonCommission', confirmed })
 
-/** 冒険者ギルド（REQ-280〜290）。一覧は、街のメニューで選んだときに、もう作ってある */
+/** メイン依頼に進むのに、レベルだけが足りない（REQ-296） */
+const TRAINING =
+  'ギルドの主人「仕事ぶりは見事だ。だが、大きな仕事を任せるには、まだ早い。もっと腕を上げてから来てくれ」'
+
+/** 冒険者ギルド（REQ-280〜290, 295〜301）。一覧は、街のメニューで選んだときに、もう作ってある */
 export function Guild(props: TownProps & { readonly onClose: () => void }) {
   const { game, session, tables, onMessage, onClose } = props
   const [place, setPlace] = useState<Place>({ at: 'Guild' })
@@ -72,7 +76,10 @@ export function Guild(props: TownProps & { readonly onClose: () => void }) {
     const name = after.roster.find(({ id }) => id === receiver)?.name
     setPlace({
       ...{ at: 'Notice', title: '報酬を受け取りました' },
-      lines: paidLines(game, after, commission, name, tables),
+      lines: [
+        ...paidLines(game, after, commission, name, tables),
+        ...stageNews(game.guildTrust, after.guildTrust),
+      ],
     })
   }
   const refusalOf = (result: Parameters<typeof messageOf>[0]) =>
@@ -82,7 +89,12 @@ export function Guild(props: TownProps & { readonly onClose: () => void }) {
 
   switch (place.at) {
     case 'Guild':
-      return main()
+      return (
+        <>
+          {main()}
+          {session.needsTraining() && <Lines lines={[TRAINING]} />}
+        </>
+      )
     case 'Notice':
       return (
         <>
@@ -135,7 +147,7 @@ export function Guild(props: TownProps & { readonly onClose: () => void }) {
             // 一覧からの Enter の連打で、読む前に受けてしまわないように
             BACK,
           )}
-          <Lines lines={commissionLines(commission, tables)} />
+          <Lines lines={commissionLines(commission, tables, game.guildTrust)} />
         </>
       )
     }

@@ -9553,6 +9553,890 @@
           "note": "宝箱に化ける。本作独自の仮の値で、遊んで見直す（Issue #140）"
         }
       ]
+    },
+    {
+      "id": "dark-priest",
+      "name": "闇の司祭",
+      "unidentifiedName": "僧侶",
+      "originalName": "DARK PRIEST",
+      "kind": "Priest",
+      "hp": {
+        "count": 13,
+        "sides": 1,
+        "bonus": 97
+      },
+      "ac": -5,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 6,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 6,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 6,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Paralyze"],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 7,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 60,
+      "resists": [],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Normal",
+      "xp": 12000,
+      "count": {
+        "count": 1,
+        "sides": 1,
+        "bonus": 0
+      },
+      "companion": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "ボス。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "legendary-black-beast",
+      "name": "Legendary Black Beast of Arrrghhh",
+      "unidentifiedName": "黒い獣",
+      "originalName": "LEGENDARY BLACK BEAST OF ARRRGHHH",
+      "kind": "Mythical",
+      "hp": {
+        "count": 20,
+        "sides": 1,
+        "bonus": 330
+      },
+      "ac": -10,
+      "attacks": [
+        {
+          "count": 3,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 3,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 3,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 3,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 3,
+          "sides": 8,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Poison", "Petrify", "CriticalHit"],
+      "drain": 1,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 5,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 90,
+      "resists": ["Fire", "Cold"],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Fast",
+      "xp": 30000,
+      "count": {
+        "count": 1,
+        "sides": 1,
+        "bonus": 0
+      },
+      "companion": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "ボス。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "black-knight",
+      "name": "黒騎士",
+      "unidentifiedName": "鎧を着た男",
+      "originalName": "BLACK KNIGHT",
+      "kind": "Fighter",
+      "hp": {
+        "count": 20,
+        "sides": 10,
+        "bonus": 0
+      },
+      "ac": -5,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 12,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 12,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 12,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 12,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["CriticalHit"],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 30,
+      "resists": [],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Normal",
+      "xp": 9000,
+      "count": {
+        "count": 1,
+        "sides": 3,
+        "bonus": 0
+      },
+      "companion": {
+        "percent": 30,
+        "monster": "black-knight"
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "three-headed-knight",
+      "name": "三つ首の騎士",
+      "unidentifiedName": "鎧を着た男",
+      "originalName": "THREE-HEADED KNIGHT",
+      "kind": "Fighter",
+      "hp": {
+        "count": 24,
+        "sides": 10,
+        "bonus": 0
+      },
+      "ac": -4,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        }
+      ],
+      "onHit": [],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 30,
+      "resists": [],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Slow",
+      "xp": 11000,
+      "count": {
+        "count": 1,
+        "sides": 2,
+        "bonus": 0
+      },
+      "companion": {
+        "percent": 50,
+        "monster": "black-knight"
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "knight-of-ni",
+      "name": "ニッの騎士",
+      "unidentifiedName": "背の高い人影",
+      "originalName": "KNIGHT OF NI",
+      "kind": "Mage",
+      "hp": {
+        "count": 18,
+        "sides": 8,
+        "bonus": 0
+      },
+      "ac": -2,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        }
+      ],
+      "onHit": [],
+      "drain": 0,
+      "mageSpells": 6,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 50,
+      "resists": [],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Normal",
+      "xp": 8500,
+      "count": {
+        "count": 1,
+        "sides": 4,
+        "bonus": 0
+      },
+      "companion": {
+        "percent": 30,
+        "monster": "knight-of-ni"
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "bridge-keeper",
+      "name": "死の橋の番人",
+      "unidentifiedName": "老人",
+      "originalName": "BRIDGEKEEPER",
+      "kind": "Mage",
+      "hp": {
+        "count": 22,
+        "sides": 4,
+        "bonus": 40
+      },
+      "ac": -4,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 6,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Paralyze"],
+      "drain": 0,
+      "mageSpells": 7,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 60,
+      "resists": [],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Normal",
+      "xp": 10000,
+      "count": {
+        "count": 1,
+        "sides": 1,
+        "bonus": 0
+      },
+      "companion": {
+        "percent": 60,
+        "monster": "three-headed-knight"
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "cave-hydra",
+      "name": "洞窟のヒドラ",
+      "unidentifiedName": "ドラゴン",
+      "originalName": "CAVE HYDRA",
+      "kind": "Dragon",
+      "hp": {
+        "count": 22,
+        "sides": 8,
+        "bonus": 0
+      },
+      "ac": -3,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 8,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Poison"],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": "Poison",
+      "regeneration": 5,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 40,
+      "resists": ["Poison"],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Slow",
+      "xp": 10000,
+      "count": {
+        "count": 1,
+        "sides": 2,
+        "bonus": 0
+      },
+      "companion": {
+        "percent": 30,
+        "monster": "vorpal-hare"
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "arch-demon",
+      "name": "アークデーモン",
+      "unidentifiedName": "悪魔",
+      "originalName": "ARCH DEMON",
+      "kind": "Demon",
+      "hp": {
+        "count": 18,
+        "sides": 8,
+        "bonus": 20
+      },
+      "ac": -6,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 12,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 12,
+          "bonus": 0
+        },
+        {
+          "count": 1,
+          "sides": 8,
+          "bonus": 0
+        },
+        {
+          "count": 1,
+          "sides": 8,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Poison", "Paralyze"],
+      "drain": 0,
+      "mageSpells": 6,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 3,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 90,
+      "resists": ["Fire"],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Normal",
+      "xp": 15000,
+      "count": {
+        "count": 1,
+        "sides": 2,
+        "bonus": 0
+      },
+      "companion": {
+        "percent": 30,
+        "monster": "death-lord"
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "vorpal-hare",
+      "name": "ボーパルヘア",
+      "unidentifiedName": "ウサギ",
+      "originalName": "VORPAL HARE",
+      "kind": "Animal",
+      "hp": {
+        "count": 12,
+        "sides": 8,
+        "bonus": 0
+      },
+      "ac": -6,
+      "attacks": [
+        {
+          "count": 1,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 1,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 1,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 1,
+          "sides": 10,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["CriticalHit"],
+      "drain": 0,
+      "mageSpells": 0,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 0,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 20,
+      "resists": ["Cold"],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Fast",
+      "xp": 5000,
+      "count": {
+        "count": 2,
+        "sides": 2,
+        "bonus": 0
+      },
+      "companion": {
+        "percent": 30,
+        "monster": "vorpal-hare"
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "death-lord",
+      "name": "死の王",
+      "unidentifiedName": "正体不明の存在",
+      "originalName": "DEATH LORD",
+      "kind": "Undead",
+      "hp": {
+        "count": 20,
+        "sides": 8,
+        "bonus": 0
+      },
+      "ac": -5,
+      "attacks": [
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        },
+        {
+          "count": 2,
+          "sides": 10,
+          "bonus": 0
+        }
+      ],
+      "onHit": ["Paralyze"],
+      "drain": 4,
+      "mageSpells": 5,
+      "priestSpells": 0,
+      "breath": null,
+      "regeneration": 3,
+      "flees": false,
+      "callsHelp": false,
+      "spellImmunity": 60,
+      "resists": ["Cold", "Poison", "LevelDrain", "Petrify"],
+      "sleepable": false,
+      "canBeFriendly": false,
+      "invisible": false,
+      "speed": "Normal",
+      "xp": 12000,
+      "count": {
+        "count": 1,
+        "sides": 2,
+        "bonus": 0
+      },
+      "companion": {
+        "percent": 30,
+        "monster": "knight-of-ni"
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "unidentifiedName",
+            "originalName",
+            "kind",
+            "hp",
+            "ac",
+            "attacks",
+            "onHit",
+            "drain",
+            "mageSpells",
+            "priestSpells",
+            "breath",
+            "regeneration",
+            "flees",
+            "callsHelp",
+            "spellImmunity",
+            "resists",
+            "sleepable",
+            "canBeFriendly",
+            "invisible",
+            "speed",
+            "xp",
+            "count",
+            "companion"
+          ],
+          "kind": "new",
+          "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+        }
+      ]
     }
   ],
   "floors": [
@@ -10389,5 +11273,32 @@
         }
       ]
     }
-  ]
+  ],
+  "beastTier": {
+    "id": "beast",
+    "maxGroups": 4,
+    "maxCount": 5,
+    "encounters": [
+      {
+        "percent": 100,
+        "monsters": [
+          "black-knight",
+          "three-headed-knight",
+          "knight-of-ni",
+          "bridge-keeper",
+          "cave-hydra",
+          "arch-demon",
+          "vorpal-hare",
+          "death-lord"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "fields": ["encounters", "maxGroups", "maxCount"],
+        "kind": "new",
+        "note": "Legendary Black Beast of Arrrghhh 討伐にだけ現れる（REQ-305）。本作独自の仮の値で、遊んで見直す（Issue #185）"
+      }
+    ]
+  }
 }

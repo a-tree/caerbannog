@@ -1032,10 +1032,48 @@
       "type": "object",
       "description": "冒険者ギルドの依頼（REQ-25, 306〜308）",
       "additionalProperties": false,
-      "required": ["main", "minor", "collection"],
+      "required": [
+        "advance",
+        "minor",
+        "main",
+        "omen",
+        "evilWizard",
+        "rabbitSlaying",
+        "beastSlaying",
+        "collection"
+      ],
       "properties": {
-        "main": {
-          "$ref": "#/$defs/Difficulty"
+        "advance": {
+          "type": "object",
+          "description": "信頼の段階が進む条件（REQ-295）",
+          "additionalProperties": false,
+          "required": ["minorReports", "masterLevel", "mainReports", "omenReports"],
+          "properties": {
+            "minorReports": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "メイン依頼に進むまでに報告する、小さな依頼の数"
+            },
+            "masterLevel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "メイン依頼に進むのに、パーティの1人以上が要るレベル"
+            },
+            "mainReports": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "予兆に進むまでに報告する、メイン依頼の数"
+            },
+            "omenReports": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "悪い魔法使いの討伐に進むまでに報告する、予兆の数。T-14 の予兆の数まで"
+            }
+          }
         },
         "minor": {
           "type": "array",
@@ -1044,6 +1082,26 @@
           "items": {
             "$ref": "#/$defs/Difficulty"
           }
+        },
+        "main": {
+          "$ref": "#/$defs/Difficulty",
+          "description": "メイン依頼の難易度"
+        },
+        "omen": {
+          "$ref": "#/$defs/Difficulty",
+          "description": "予兆の依頼の難易度"
+        },
+        "evilWizard": {
+          "$ref": "#/$defs/Difficulty",
+          "description": "悪い魔法使いの討伐の難易度"
+        },
+        "rabbitSlaying": {
+          "$ref": "#/$defs/Difficulty",
+          "description": "キラーラビット討伐の難易度。階数は決まっている（REQ-300）"
+        },
+        "beastSlaying": {
+          "$ref": "#/$defs/Difficulty",
+          "description": "Legendary Black Beast of Arrrghhh 討伐の難易度。階数は決まっている（REQ-301）"
         },
         "collection": {
           "type": "object",

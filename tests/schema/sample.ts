@@ -108,7 +108,7 @@ export function character(id: number, name: string): Character {
 /** キャンプ中の、形式も不変条件も正しいセーブデータ。値そのものに意味はない */
 export function sampleSave(): SaveData {
   return {
-    formatVersion: 6,
+    formatVersion: 7,
     settings: { messageSeconds: 1 },
     game: {
       mode: 'Camp',
@@ -124,7 +124,7 @@ export function sampleSave(): SaveData {
       shopStock: [{ definitionId: 'staff', quantity: null }],
       // ギルドができる前に始めて、まだギルドを開いていない。依頼のあるデータは tests/domain/commissions.ts
       commissionBoard: [],
-      guildTrust: { reports: 0 },
+      guildTrust: trustOf('Newcomer'),
       scenario: {
         status: 'Active',
         commission: null,
@@ -159,4 +159,14 @@ export function sampleSave(): SaveData {
       },
     },
   }
+}
+
+/** ギルドの信頼。数は、その段階に進んだばかりのものとは限らない */
+export function trustOf(
+  stage: SaveData['game']['guildTrust']['stage'],
+  reports: Partial<SaveData['game']['guildTrust']['reports']> = {},
+  solvedOmens: readonly string[] = [],
+): SaveData['game']['guildTrust'] {
+  const none = { minor: 0, main: 0, evilWizard: 0, rabbitSlaying: 0, beastSlaying: 0 }
+  return { stage, reports: { ...none, ...reports }, solvedOmens: [...solvedOmens] }
 }

@@ -45,6 +45,7 @@ const HUNTS: Tables = {
       ...tables.scenarioParts.goals.filter(({ rank }) => rank === 'Main'),
       PESTS,
       { ...PESTS, id: 'pests-too' },
+      { ...PESTS, id: 'pests-again' },
     ],
   },
 }
@@ -197,7 +198,7 @@ const facing = (
   const commission = commissionOf('pests', { target: { formation, isLarge: false } })
   return {
     ...game,
-    commissionBoard: [commission, commissionOf('herbs'), commissionOf('old-tomb')],
+    commissionBoard: [commission, commissionOf('herbs'), commissionOf('lost-ring')],
     scenario: { ...scenario, commission, goal: { ...scenario.goal, definitionId: 'pests', target } },
     dungeon: {
       ...dungeon,
