@@ -5,8 +5,7 @@
  * ダンジョンとシナリオの中身は domain.als にあり、ここでは使わない。
  * 段階が進むこと、一覧の作り直し、報酬の支払いは時間の流れなので、Quint で扱う。
  *
- * run / check の expect の読み方は assertions.als と同じ。名前が hole_ で始まるものは、仕様に残っている穴を示す。
- * 仕様を直したら、expect も見直す
+ * run / check の expect の読み方は assertions.als と同じ。見つかった穴は仕様で直した（ADR 0006）ので、hole_ はない
  */
 module guild
 
@@ -22,11 +21,12 @@ one sig RabbitSlaying, BeastSlaying extends Epilogue {}
 abstract sig CommissionStatus {}
 one sig Offered, Active, GoalMet, Completed, Reported, Abandoned extends CommissionStatus {}
 
-sig Commission { rank: one CommissionRank, status: one CommissionStatus }
+sig Commission { rank: lone CommissionRank, status: one CommissionStatus }
 /** 中身のシナリオがワープ先を持つ（domain.als の Scenario.warpDestinations） */
 sig WithWarpDestinations in Commission {}
-/** 格と信頼ができる前（作る順番の C より前、またはギルドができる前）に作った依頼 */
+/** 格と信頼ができる前（作る順番の C より前、またはギルドができる前）に作った依頼。格を持たない */
 sig LegacyCommission in Commission {}
+fact LegacyHasNoRank { all c: Commission | no c.rank iff c in LegacyCommission }
 
 sig CommissionBoard { commissions: set Commission }
 
@@ -57,6 +57,7 @@ fun table: TrustStage -> CommissionRank -> Int {
 
 pred boardFollowsTable {
   some Game.commissionBoard
+  no listed & LegacyCommission
   all r: CommissionRank | #listedOf[r] = (some table[Game.guildTrust][r] implies table[Game.guildTrust][r] else 0)
 }
 
@@ -72,12 +73,7 @@ fun advancing: TrustStage -> CommissionRank {
 
 pred inv33 { lone accepted }  // [INV-33]
 
-pred inv35 {  // [INV-35] 文面どおり。一覧が未作成でも、受けている依頼は一覧の中にある
-  some Game.commissionBoard implies #listed = 3
-  accepted in listed
-}
-/** INV-35 の2文目を「作成済みの一覧には」と読む */
-pred inv35WhenCreated {
+pred inv35 {  // [INV-35] 一覧が未作成なら、受けている依頼があってもよい
   some Game.commissionBoard implies #listed = 3 and accepted in listed
 }
 
@@ -94,6 +90,9 @@ pred inv43 {  // [INV-43]
     from[WizardHunt] implies one listedOf[EvilWizard]
     from[RabbitHunt] implies one listedOf[RabbitSlaying]
     from[BeastHunt] implies one listedOf[BeastSlaying]
+    some listedOf[EvilWizard] implies from[WizardHunt]
+    some listedOf[RabbitSlaying] implies from[RabbitHunt]
+    some listedOf[BeastSlaying] implies from[BeastHunt]
   }
 }
 
@@ -129,24 +128,14 @@ check tableGivesAdvancingWhileAccepted {
 check invariantsGiveTableFromRabbitHunt {
   some Game.commissionBoard and inv35 and inv43 and from[RabbitHunt] implies boardFollowsTable
 } for 5 but 1 CommissionBoard, 4 Int expect 0
-/** それより前の段階では決まらない。表は不変条件より細かい */
-check hole_invariantsLooserThanTable {
+/** それより前の段階では決まらない。表は不変条件より細かいので、実装は表も確かめる */
+check tableIsFinerThanInvariants {
   some Game.commissionBoard and boardInvariants implies boardFollowsTable
 } for 5 but 1 CommissionBoard, 4 Int expect 1
-/** 特に、まだ出てはいけない討伐が一覧にあることを、どの不変条件も禁じていない（表だけが禁じる） */
-check hole_earlyBossCommission {
-  some Game.commissionBoard and boardInvariants implies {
-    some listedOf[EvilWizard] implies from[WizardHunt]
-    some listedOf[RabbitSlaying] implies from[RabbitHunt]
-    some listedOf[BeastSlaying] implies from[BeastHunt]
-  }
-} for 5 but 1 CommissionBoard, 4 Int expect 1
 
-/** 古いセーブデータ: 受けている依頼があり、一覧は未作成（REQ-285）。文面どおりの INV-35 では、あり得ない状態になる */
+/** 古いセーブデータ: 受けている依頼があり、一覧は未作成（REQ-285） */
 pred oldSave { no Game.commissionBoard and one accepted and Game.guildTrust = Newcomer }
-run hole_oldSaveBreaksInv35 { oldSave and inv35 } for 3 but 1 CommissionBoard, 4 Int expect 0
-/** 2文目を「作成済みの一覧には」と読めば成り立つ */
-run oldSaveWithInv35WhenCreated { oldSave and inv35WhenCreated and inv33 and inv41 and inv43 }
+run oldSaveIsValid { oldSave and boardInvariants }
   for 3 but 1 CommissionBoard, 4 Int expect 1
 
 /** 前からの依頼（ワープ先を持つ）を受けたまま、一覧ができている */
@@ -154,11 +143,11 @@ pred legacyOnBoard {
   Game.guildTrust = Newcomer and some Game.commissionBoard
   one accepted and accepted in LegacyCommission & WithWarpDestinations
 }
-/** その依頼の格は決まっていない。表のとおり（小さな依頼 3）にすると INV-38 に反する */
-run hole_legacyRankAgainstTable { legacyOnBoard and boardInvariants and inv38 and boardFollowsTable }
+/** その依頼は格を持たないので、一覧の表の対象にできない */
+run legacyIsOutsideTable { legacyOnBoard and boardFollowsTable }
   for 3 but 1 CommissionBoard, 4 Int expect 0
-/** 小さな依頼でない格にすれば、表とは違うが、不変条件は全て成り立つ */
-run legacyRankNotMinor { legacyOnBoard and boardInvariants and inv38 and no rank.Minor & LegacyCommission }
+/** 残りの2件を小さな依頼にすれば、不変条件は全て成り立つ（REQ-285） */
+run legacyWithTwoMinors { legacyOnBoard and boardInvariants and inv38 and #listedOf[Minor] = 2 }
   for 3 but 1 CommissionBoard, 4 Int expect 1
 /** 必要性: A か B の版で作った一覧の、受けていない依頼を捨てて作り直さないと、INV-43 に反する */
 run needs_dropOldOffers { legacyOnBoard and boardInvariants and listed in LegacyCommission and no listedOf[Minor] }
