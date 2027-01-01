@@ -9,7 +9,7 @@ import type { Commission, SaveData, Scenario } from '../../src/generated/save-da
 import { findViolations } from '../../src/domain/invariants.ts'
 import { data } from '../domain/games.ts'
 import { giveCommission } from '../domain/commissions.ts'
-import { sampleSave } from '../schema/sample.ts'
+import { sampleSave, trustOf } from '../schema/sample.ts'
 
 const broken = (problem: string) => ({ type: 'Broken', problem })
 
@@ -27,9 +27,9 @@ test('REQ-114: 大きすぎるファイルは、中身を読まずに拒否す�
 test.each([
   ['空', '', 'NotJson'],
   ['途中で切れた JSON', JSON.stringify(sampleSave()).slice(0, -10), 'NotJson'],
-  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 7 }), 'UnsupportedVersion'],
+  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 8 }), 'UnsupportedVersion'],
   // 版が違えば中身の形も違うはずなので、版の違いとして伝える
-  ['中身の形も違う新しい版', '{"formatVersion":7}', 'UnsupportedVersion'],
+  ['中身の形も違う新しい版', '{"formatVersion":8}', 'UnsupportedVersion'],
   ['版がない', '{}', 'WrongFormat'],
   ['古すぎる版', '{"formatVersion":0}', 'UnsupportedVersion'],
   ['版が数でない', '{"formatVersion":"1"}', 'WrongFormat'],
@@ -60,10 +60,24 @@ const without = <T extends object, K extends keyof T>(row: T, ...keys: K[]): Omi
   for (const key of keys) Reflect.deleteProperty(rest, key)
   return rest
 }
-const beforeCaps = (row: Commission) => without(row, 'capsStrength', 'collection', 'target')
+/** 版6までの形。信頼の段階と、依頼の格がなかった */
+function beforeTrust({ game }: SaveData) {
+  const { scenario, commissionBoard, guildTrust, ...rest } = game
+  const { stage, reports, solvedOmens } = guildTrust
+  const { minor, ...others } = reports
+  expect([stage, solvedOmens, ...Object.values(others)]).toEqual(['Newcomer', [], 0, 0, 0, 0])
+  const unranked = (row: Commission) => without(row, 'rank')
+  return {
+    ...rest,
+    guildTrust: { reports: minor },
+    commissionBoard: commissionBoard.map(unranked),
+    scenario: scenario && { ...scenario, commission: scenario.commission && unranked(scenario.commission) },
+  }
+}
+const beforeCaps = (row: Omit<Commission, 'rank'>) => without(row, 'capsStrength', 'collection', 'target')
 /** 版5までの形。小さな依頼と、収集品と標的がなかった */
-function beforeMinors({ game }: SaveData) {
-  const { scenario, dungeon, commissionBoard, ...rest } = game
+function beforeMinors(save: SaveData) {
+  const { scenario, dungeon, commissionBoard, ...rest } = beforeTrust(save)
   return {
     ...rest,
     commissionBoard: commissionBoard.map(beforeCaps),
@@ -124,6 +138,33 @@ test('版1〜3の Completed も、報告済みとして読む', async () => {
   scenario.status = 'Reported'
   for (const old of files) expect(await parseSaveFile(fileOf(old))).toEqual({ type: 'Parsed', save })
 })
+describe('信頼の段階のない版6のファイル（古いセーブデータの扱い）', () => {
+  const load = (save: SaveData) =>
+    parseSaveFile(fileOf({ ...save, formatVersion: 6, game: beforeTrust(save) }))
+  test.each(['Active', 'GoalMet', 'Completed', 'Reported', 'Abandoned'] as const)(
+    '%s の依頼は、状態も中身も報酬も変えずに続け、格を持たない。報告した数は、小さな依頼として引き継ぐ',
+    async (status) => {
+      for (const [capsStrength, honors] of [
+        [true, true],
+        [true, false],
+        [false, true],
+      ] as const) {
+        const save = sampleSave()
+        giveCommission(save.game)
+        const { scenario } = save.game
+        if (!scenario?.commission) throw new Error('見本に依頼がない')
+        scenario.status = status
+        Object.assign(scenario.commission, { rank: null, capsStrength })
+        // 受けたときに決めた、称号を得られるかは変わらない
+        scenario.honors = honors
+        save.game.guildTrust = trustOf('Newcomer', { minor: 7 })
+        const old = structuredClone(save)
+        save.game.commissionBoard = []
+        expect(await load(old)).toEqual({ type: 'Parsed', save })
+      }
+    },
+  )
+})
 describe('小さな依頼のない版5のファイル', () => {
   const load = (save: SaveData) =>
     parseSaveFile(fileOf({ ...save, formatVersion: 5, game: beforeMinors(save) }))
@@ -131,7 +172,10 @@ describe('小さな依頼のない版5のファイル', () => {
   const taken = (status: Scenario['status']) => {
     const save = sampleSave()
     giveCommission(save.game)
-    if (save.game.scenario) save.game.scenario.status = status
+    save.game.guildTrust = trustOf('Newcomer', { minor: 4 })
+    const { scenario } = save.game
+    if (scenario?.commission) scenario.commission.rank = null
+    if (scenario) scenario.status = status
     return save
   }
   test.each(['Active', 'Completed', 'Reported', 'Abandoned'] as const)(

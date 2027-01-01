@@ -4,7 +4,7 @@
   "description": "T-09 モンスター（REQ-31, 81, 131, 132）",
   "type": "object",
   "additionalProperties": false,
-  "required": ["kinds", "monsters", "floors"],
+  "required": ["kinds", "monsters", "floors", "beastTier"],
   "properties": {
     "kinds": {
       "type": "array",
@@ -29,6 +29,10 @@
       "items": {
         "$ref": "#/$defs/FloorTier"
       }
+    },
+    "beastTier": {
+      "$ref": "#/$defs/FloorTier",
+      "description": "「Legendary Black Beast of Arrrghhh 討伐」の全ての階で使う出現階（REQ-305）。ここに現れるモンスターは、ほかの依頼には出さない（INV-42）"
     }
   },
   "$defs": {

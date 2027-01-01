@@ -153,6 +153,50 @@
           "note": "本作独自（Issue #184）"
         }
       ]
+    },
+    {
+      "id": "cardinal",
+      "name": "枢機卿",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "explorers-guild",
+      "name": "探検家の組合長",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "tim",
+      "name": "エンチャンター ティム",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "kingdom",
+      "name": "国",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
     }
   ],
   "goals": [
@@ -175,6 +219,7 @@
       "request": "洞窟の最も深い所に、古い王の財宝が眠っているという。見つけ出して持ち帰れ",
       "fulfilled": "ついに財宝を見つけた！ 街へ持ち帰ろう",
       "thanks": "言い伝えは本当だったのか！ よくぞ見つけ出してくれた。この財宝は、大切に守ろう",
+      "omen": null,
       "collects": null,
       "treasure": "old-kings-treasure",
       "boss": null,
@@ -193,6 +238,11 @@
           "fields": ["rank", "kind", "collects"],
           "kind": "new",
           "note": "依頼の格と種類（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -215,6 +265,7 @@
       "request": "姫がさらわれ、洞窟の最も深い所に囚われている。助け出して連れ帰れ",
       "fulfilled": "囚われていた姫を助け出した！ 街へ連れ帰ろう",
       "thanks": "姫はご無事だ！ 城の者は皆、涙を流して喜んでいる。本当にありがとう",
+      "omen": null,
       "collects": null,
       "treasure": null,
       "boss": null,
@@ -233,6 +284,11 @@
           "fields": ["rank", "kind", "collects"],
           "kind": "new",
           "note": "依頼の格と種類（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -255,6 +311,7 @@
       "request": "寺院の秘宝が盗まれ、洞窟の最も深い所に隠された。取り戻して持ち帰れ",
       "fulfilled": "盗まれた秘宝を取り戻した！ 街へ持ち帰ろう",
       "thanks": "秘宝が祭壇に戻った。寺院に集う者は皆、あなた方のために祈るだろう",
+      "omen": null,
       "collects": null,
       "treasure": "temple-relic",
       "boss": null,
@@ -273,13 +330,18 @@
           "fields": ["rank", "kind", "collects"],
           "kind": "new",
           "note": "依頼の格と種類（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
     {
       "id": "cave-beast",
       "name": "洞窟の怪物を退治する",
-      "rank": "Main",
+      "rank": "Retired",
       "kind": "Slaying",
       "clients": ["order-of-knights", "village-chief"],
       "backgrounds": [
@@ -295,6 +357,7 @@
       "request": "洞窟の最も深い所に、騎士たちを一噛みで倒した怪物がいるという。見た目に惑わされず、退治せよ",
       "fulfilled": "白い怪物は、二度と動かなくなった！ 街へ知らせに戻ろう",
       "thanks": "あの怪物を倒したのか！ これで、死んだ騎士たちも安らかに眠れるだろう",
+      "omen": null,
       "collects": null,
       "treasure": null,
       "boss": {
@@ -324,13 +387,18 @@
           "fields": ["rank", "kind", "collects"],
           "kind": "new",
           "note": "依頼の格と種類（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
     {
       "id": "stolen-amulet",
       "name": "奪われた護符を奪い返す",
-      "rank": "Main",
+      "rank": "Retired",
       "kind": "Slaying",
       "clients": ["lord-chamberlain", "court-advisor"],
       "backgrounds": [
@@ -346,6 +414,7 @@
       "request": "大魔道士が王家の護符を奪い、洞窟の最も深い所に立てこもった。倒して取り返せ",
       "fulfilled": "大魔道士を倒し、護符を奪い返した！ 街へ持ち帰ろう",
       "thanks": "確かに王家の護符だ。よくぞ、あの大魔道士から取り返してくれた",
+      "omen": null,
       "collects": null,
       "treasure": "royal-amulet",
       "boss": {
@@ -375,13 +444,18 @@
           "fields": ["rank", "kind", "collects"],
           "kind": "new",
           "note": "依頼の格と種類（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
     {
       "id": "ancient-dragon",
       "name": "古竜を退治する",
-      "rank": "Main",
+      "rank": "Retired",
       "kind": "Slaying",
       "clients": ["village-chief", "border-lord"],
       "backgrounds": [
@@ -397,6 +471,7 @@
       "request": "洞窟の最も深い所で、村々を焼いた古竜が眠りから覚めた。再び飛び立つ前に退治せよ",
       "fulfilled": "古竜を倒した！ 街へ知らせに戻ろう",
       "thanks": "古竜が倒れた！ これで、皆が村に帰り、家を建て直せる",
+      "omen": null,
       "collects": null,
       "treasure": null,
       "boss": {
@@ -426,6 +501,11 @@
           "fields": ["rank", "kind", "collects"],
           "kind": "new",
           "note": "依頼の格と種類（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -448,6 +528,7 @@
       "request": "洞窟に生える月影草を、{count}本集めてきてほしい",
       "fulfilled": "月影草が{count}本揃った！ 街へ持ち帰ろう",
       "thanks": "これだけあれば、大勢の人を治せる。本当に助かったよ",
+      "omen": null,
       "collects": "moonwort",
       "treasure": null,
       "boss": null,
@@ -468,6 +549,11 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -490,6 +576,7 @@
       "request": "洞窟に散らばった写本のページを、{count}枚集めてきてほしい",
       "fulfilled": "写本のページが{count}枚揃った！ 街へ持ち帰ろう",
       "thanks": "1枚も欠けていない！ これでまた、この本を読むことができる",
+      "omen": null,
       "collects": "manuscript-page",
       "treasure": null,
       "boss": null,
@@ -510,6 +597,11 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -532,6 +624,7 @@
       "request": "洞窟で倒れた騎士たちの紋章を、{count}個集めてきてほしい",
       "fulfilled": "騎士の紋章が{count}個揃った！ 街へ持ち帰ろう",
       "thanks": "勇敢な騎士たちが、やっと帰ってきた。心から礼を言う",
+      "omen": null,
       "collects": "knight-crest",
       "treasure": null,
       "boss": null,
@@ -552,6 +645,11 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -574,6 +672,7 @@
       "request": "洞窟の奥で、大切な指輪をなくした。見つけてきてほしい",
       "fulfilled": "なくした指輪を見つけた！ 街へ持ち帰ろう",
       "thanks": "この指輪に間違いない！ もう二度と、手放さないよ",
+      "omen": null,
       "collects": null,
       "treasure": "keepsake-ring",
       "boss": null,
@@ -594,6 +693,11 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -616,6 +720,7 @@
       "request": "店の帳簿が、洞窟の奥に隠された。探し出してほしい",
       "fulfilled": "消えた帳簿を見つけた！ 街へ持ち帰ろう",
       "thanks": "この帳簿だ！ これで、店をたたまずに済む",
+      "omen": null,
       "collects": null,
       "treasure": "merchant-ledger",
       "boss": null,
@@ -636,6 +741,11 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -658,6 +768,7 @@
       "request": "見習いが、洞窟の奥で道に迷ったらしい。見つけて連れ帰ってほしい",
       "fulfilled": "迷っていた見習いを見つけた！ 街へ連れ帰ろう",
       "thanks": "無事だったか！ あとで、たっぷり叱っておくよ。本当にありがとう",
+      "omen": null,
       "collects": null,
       "treasure": null,
       "boss": null,
@@ -678,6 +789,11 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -700,6 +816,7 @@
       "request": "鉱夫が、洞窟の奥に閉じ込められている。助け出してほしい",
       "fulfilled": "閉じ込められていた鉱夫を助け出した！ 街へ連れ帰ろう",
       "thanks": "よく連れ帰ってくれた！ あいつの家族も、大喜びしているよ",
+      "omen": null,
       "collects": null,
       "treasure": null,
       "boss": null,
@@ -720,6 +837,11 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -742,6 +864,7 @@
       "request": "洞窟の奥をねぐらにしている{target}を、全て退治してほしい",
       "fulfilled": "ねぐらの{target}を、全て退治した！ 街へ知らせに戻ろう",
       "thanks": "{target}がいなくなったのか！ これで、安心して眠れるよ",
+      "omen": null,
       "collects": null,
       "treasure": null,
       "boss": null,
@@ -762,6 +885,11 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
         }
       ]
     },
@@ -784,6 +912,7 @@
       "request": "街道を襲う{target}が、洞窟の奥に隠れている。全て倒してほしい",
       "fulfilled": "隠れていた{target}を、全て倒した！ 街へ知らせに戻ろう",
       "thanks": "{target}を倒してくれたか！ これで、また街道を使える",
+      "omen": null,
       "collects": null,
       "treasure": null,
       "boss": null,
@@ -804,6 +933,513 @@
           ],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        },
+        {
+          "fields": ["omen"],
+          "kind": "new",
+          "note": "予兆の依頼ではない（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "lost-expedition",
+      "name": "消えた探検隊を救い出す",
+      "rank": "Main",
+      "kind": "Rescue",
+      "clients": ["explorers-guild", "royal-guard"],
+      "backgrounds": [
+        {
+          "id": "silence",
+          "text": "探検隊からの知らせが、10日前に途絶えた"
+        },
+        {
+          "id": "torn-journal",
+          "text": "探検隊の日誌が、破れた姿で洞窟の入口に落ちていた"
+        }
+      ],
+      "request": "洞窟の最も深い所を目指した探検隊が、帰ってこない。見つけて連れ帰れ",
+      "fulfilled": "探検隊の生き残りを見つけた！ 街へ連れ帰ろう",
+      "thanks": "皆、生きていたのか！ あなた方は、探検隊の命の恩人だ",
+      "omen": null,
+      "collects": null,
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "deep-menace",
+      "name": "深層の{target}を討伐する",
+      "rank": "Main",
+      "kind": "Slaying",
+      "clients": ["royal-guard", "border-lord"],
+      "backgrounds": [
+        {
+          "id": "climbing",
+          "text": "洞窟の深い所の怪物が、少しずつ上の階へ上がってきている"
+        },
+        {
+          "id": "lost-patrol",
+          "text": "洞窟を見回っていた兵士たちが、1人も戻らない"
+        }
+      ],
+      "request": "洞窟の最も深い所に、{target}が集まっている。地上に出てくる前に、全て討伐せよ",
+      "fulfilled": "集まっていた{target}を、全て討伐した！ 街へ知らせに戻ろう",
+      "thanks": "{target}を討ち果たしたか！ これで、街の守りも固め直せる",
+      "omen": null,
+      "collects": null,
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "cardinals-daughter",
+      "name": "枢機卿の娘を救い出す",
+      "rank": "Omen",
+      "kind": "Rescue",
+      "clients": ["cardinal"],
+      "backgrounds": [
+        {
+          "id": "locked-room",
+          "text": "娘は、鍵のかかった部屋から、煙のように消えた"
+        },
+        {
+          "id": "black-feather",
+          "text": "娘の寝台には、黒い羽根が1枚残されていた"
+        }
+      ],
+      "request": "枢機卿の娘がさらわれ、洞窟の最も深い所に囚われている。救い出して連れ帰れ",
+      "fulfilled": "枢機卿の娘を救い出した！ 街へ連れ帰ろう",
+      "thanks": "娘が帰ってきた！ 神と、あなた方に感謝する",
+      "omen": {
+        "clue": "娘をさらった者たちは「あの方の儀式に、高貴な血が要る」と話していた",
+        "deed": "枢機卿の娘がさらわれたこと"
+      },
+      "collects": null,
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "sealing-amulet",
+      "name": "奪われたアミュレットを奪還する",
+      "rank": "Omen",
+      "kind": "Slaying",
+      "clients": ["high-priest", "court-advisor"],
+      "backgrounds": [
+        {
+          "id": "trusted-priest",
+          "text": "アミュレットを持ち去ったのは、寺院で長く信頼されていた司祭だった"
+        },
+        {
+          "id": "broken-seal",
+          "text": "アミュレットが失われてから、古い封印がきしむ音を立てている"
+        }
+      ],
+      "request": "闇に堕ちた司祭が、封印のアミュレットを奪い、洞窟の最も深い所に隠れた。倒して奪還せよ",
+      "fulfilled": "闇の司祭を倒し、アミュレットを奪還した！ 街へ持ち帰ろう",
+      "thanks": "確かに、封印のアミュレットだ。これがなければ、国は滅びていただろう",
+      "omen": {
+        "clue": "司祭の懐に、「封印を解け」と命じる、署名のない手紙があった",
+        "deed": "封印のアミュレットが奪われたこと"
+      },
+      "collects": null,
+      "treasure": "sealing-amulet",
+      "boss": {
+        "monster": "dark-priest",
+        "letter": "P",
+        "minions": {
+          "monster": "high-priest-b",
+          "count": 2
+        },
+        "agility": 16,
+        "reachesBack": false,
+        "dodgePercent": 25,
+        "castsAbriel": false
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "woken-dragon",
+      "name": "目覚めたドラゴンを討伐する",
+      "rank": "Omen",
+      "kind": "Slaying",
+      "clients": ["border-lord", "village-chief"],
+      "backgrounds": [
+        {
+          "id": "strange-light",
+          "text": "ドラゴンが目覚める前の夜、洞窟の上の空が紫に光った"
+        },
+        {
+          "id": "burnt-field",
+          "text": "一夜のうちに、麦畑が全て焼き払われた"
+        }
+      ],
+      "request": "数百年の眠りについていたドラゴンが、洞窟の最も深い所で目を覚ました。国が焼かれる前に討伐せよ",
+      "fulfilled": "目覚めたドラゴンを倒した！ 街へ知らせに戻ろう",
+      "thanks": "あのドラゴンを倒すとは！ 国中の者が、あなた方の名を語り継ぐだろう",
+      "omen": {
+        "clue": "ドラゴンの首には、眠りを破る呪文を刻んだ、新しい首輪がはめられていた",
+        "deed": "眠っていたドラゴンが目覚めたこと"
+      },
+      "collects": null,
+      "treasure": null,
+      "boss": {
+        "monster": "ancient-dragon",
+        "letter": "D",
+        "minions": {
+          "monster": "wyvern",
+          "count": 3
+        },
+        "agility": 18,
+        "reachesBack": false,
+        "dodgePercent": 0,
+        "castsAbriel": true
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "forbidden-book",
+      "name": "盗まれた禁書を取り戻す",
+      "rank": "Omen",
+      "kind": "Search",
+      "clients": ["royal-library", "old-scholar"],
+      "backgrounds": [
+        {
+          "id": "sealed-shelf",
+          "text": "禁書の棚の錠は、外からではなく、中から破られていた"
+        },
+        {
+          "id": "burnt-page",
+          "text": "焼け焦げた禁書のページが1枚、洞窟から風に乗って飛んできた"
+        }
+      ],
+      "request": "読む者を狂わせる禁書が盗まれ、洞窟の最も深い所に運ばれた。中を読まずに取り戻せ",
+      "fulfilled": "盗まれた禁書を取り戻した！ 街へ持ち帰ろう",
+      "thanks": "禁書は、元の棚に戻した。もう誰にも触れさせない",
+      "omen": {
+        "clue": "禁書の、願いをかなえる呪文の章に、新しい書き込みが残っていた",
+        "deed": "禁書が盗まれたこと"
+      },
+      "collects": null,
+      "treasure": "forbidden-book",
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "missing-guards",
+      "name": "消えた近衛兵を救い出す",
+      "rank": "Omen",
+      "kind": "Rescue",
+      "clients": ["royal-guard", "lord-chamberlain"],
+      "backgrounds": [
+        {
+          "id": "night-watch",
+          "text": "城の夜の見張りが、武器を残したまま、全員いなくなった"
+        },
+        {
+          "id": "sleepwalkers",
+          "text": "近衛兵たちが、眠ったまま洞窟へ歩いていくのを、羊飼いが見た"
+        }
+      ],
+      "request": "近衛兵たちが操られ、洞窟の最も深い所へ連れ去られた。救い出して連れ帰れ",
+      "fulfilled": "操られていた近衛兵たちを救い出した！ 街へ連れ帰ろう",
+      "thanks": "皆、正気に戻った。あなた方がいなければ、城は守りを失うところだった",
+      "omen": {
+        "clue": "近衛兵たちは皆、夢の中で、ローブを着た男の声を聞いていた",
+        "deed": "近衛兵が連れ去られたこと"
+      },
+      "collects": null,
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "evil-wizard",
+      "name": "悪い魔法使いを討伐する",
+      "rank": "EvilWizard",
+      "kind": "Slaying",
+      "clients": ["lord-chamberlain", "court-advisor"],
+      "backgrounds": [
+        {
+          "id": "name-revealed",
+          "text": "集めた手がかりは、どれも同じ1人の魔法使いを指していた"
+        },
+        {
+          "id": "final-ritual",
+          "text": "洞窟の奥で、最後の儀式の準備が進んでいる"
+        }
+      ],
+      "request": "全ての事件を裏で操っていた悪い魔法使いが、洞窟の最も深い所にいる。討伐して、国を救え",
+      "fulfilled": "悪い魔法使いを倒した！ 街へ知らせに戻ろう",
+      "thanks": "悪い魔法使いは倒れた！ 国を救った勇者たちに、心からの感謝を",
+      "omen": null,
+      "collects": null,
+      "treasure": null,
+      "boss": {
+        "monster": "great-wizard",
+        "letter": "W",
+        "minions": {
+          "monster": "vampire",
+          "count": 2
+        },
+        "agility": 18,
+        "reachesBack": false,
+        "dodgePercent": 0,
+        "castsAbriel": true
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "killer-rabbit",
+      "name": "キラーラビット討伐",
+      "rank": "RabbitSlaying",
+      "kind": "Slaying",
+      "clients": ["tim"],
+      "backgrounds": [
+        {
+          "id": "warning",
+          "text": "ただのウサギだと思った騎士は、皆、首を失った。警告はしたぞ！"
+        }
+      ],
+      "request": "洞窟の奥に、恐ろしい牙を持つ獣がいる。見た目に惑わされず、討伐してみせよ",
+      "fulfilled": "キラーラビットは、二度と動かなくなった！ 街へ知らせに戻ろう",
+      "thanks": "倒しただと！？ だから言っただろう、あれは、ただのウサギではないと",
+      "omen": null,
+      "collects": null,
+      "treasure": null,
+      "boss": {
+        "monster": "caerbannog-rabbit",
+        "letter": "R",
+        "minions": {
+          "monster": "vorpal-bunny",
+          "count": 4
+        },
+        "agility": 30,
+        "reachesBack": true,
+        "dodgePercent": 50,
+        "castsAbriel": false
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "legendary-black-beast",
+      "name": "Legendary Black Beast of Arrrghhh 討伐",
+      "rank": "BeastSlaying",
+      "kind": "Slaying",
+      "clients": ["kingdom"],
+      "backgrounds": [
+        {
+          "id": "last-words",
+          "text": "洞窟の壁に、最後の言葉が刻まれていた。「その獣の名は……Arrrghhh」"
+        }
+      ],
+      "request": "洞窟の最も深い所に、伝説の黒い獣がいる。今までの敵とは、比べものにならない。国の全てを懸けて頼む",
+      "fulfilled": "伝説の黒い獣を倒した！ 街へ知らせに戻ろう",
+      "thanks": "伝説は終わった。そして今日から、あなた方が伝説だ",
+      "omen": null,
+      "collects": null,
+      "treasure": null,
+      "boss": {
+        "monster": "legendary-black-beast",
+        "letter": "B",
+        "minions": {
+          "monster": "black-knight",
+          "count": 3
+        },
+        "agility": 24,
+        "reachesBack": true,
+        "dodgePercent": 50,
+        "castsAbriel": false
+      },
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "omen",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
         }
       ]
     }
@@ -861,6 +1497,28 @@
           "fields": ["name"],
           "kind": "new",
           "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "sealing-amulet",
+      "name": "封印のアミュレット",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
+        }
+      ]
+    },
+    {
+      "id": "forbidden-book",
+      "name": "禁書",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #185）"
         }
       ]
     }

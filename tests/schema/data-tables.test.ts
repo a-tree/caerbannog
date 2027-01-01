@@ -418,6 +418,7 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
     fulfilled,
     thanks,
     backgrounds,
+    omen,
   } of parts.goals) {
     expect(collects !== null, id).toBe(kind === 'Collection')
     if (collects !== null) expect(collected, id).toContain(collects)
@@ -429,12 +430,23 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
     if (kind === 'Collection') expect(request, id).toContain('{count}')
     if (kind === 'Slaying' && boss === null)
       for (const text of [name, request]) expect(text, id).toContain('{target}')
-    if (rank === 'Minor') expect(boss, id).toBeNull()
+    if (rank === 'Minor' || rank === 'Main') expect(boss, id).toBeNull()
+    expect(omen !== null, id).toBe(rank === 'Omen')
+    // 「〜も、〜も、全て悪い魔法使いの仕業だった」と続ける（REQ-298）
+    if (omen) expect(omen.deed, id).toMatch(/こと$/)
   }
-  // 一覧に、違う目的の小さな依頼を2件、そのほかを1件並べる（INV-35）。受けている1件を残して選び直すこともある
+  // 一覧に、違う目的の小さな依頼を3件まで並べる（INV-35）
   const count = (rank: string) => parts.goals.filter((goal) => goal.rank === rank).length
   expect(count('Minor')).toBeGreaterThanOrEqual(3)
   expect(count('Main')).toBeGreaterThanOrEqual(1)
+  // 解決した予兆は出ないので、次の段階に進む数だけ要る（REQ-297）
+  expect(count('Omen')).toBeGreaterThanOrEqual(rules.guild.advance.omenReports)
+  for (const rank of ['EvilWizard', 'RabbitSlaying', 'BeastSlaying']) expect(count(rank), rank).toBe(1)
+  // 最後の3つのボスは、ほかの新しい依頼に出ない（INV-42）
+  const active = parts.goals
+    .filter(({ rank }) => rank !== 'Retired')
+    .flatMap(({ boss }) => boss?.monster ?? [])
+  expect(new Set(active).size).toBe(active.length)
   for (const { id, treasure } of parts.goals) if (treasure !== null) expect(treasures, id).toContain(treasure)
   const clients = parts.clients.map(({ id }) => id)
   for (const { id, clients: fitting, backgrounds } of parts.goals) {
@@ -443,7 +455,10 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
   }
   const known = monsters.monsters.map(({ id }) => id)
   const bosses = parts.goals.flatMap(({ boss }) => boss ?? [])
-  expect(new Set(bosses.map(({ letter }) => letter)).size).toBe(bosses.length)
+  // 同じボスは、どの行でも同じ文字。違うボスは、違う文字
+  const pairs = new Set(bosses.map(({ monster, letter }) => `${monster}/${letter}`))
+  for (const of of ['monster', 'letter'] as const)
+    expect(new Set(bosses.map((row) => row[of])).size).toBe(pairs.size)
   for (const { monster, minions } of bosses) {
     expect(known).toEqual(expect.arrayContaining([monster, minions.monster]))
     // ボスは種類で見分ける
@@ -463,8 +478,16 @@ test('rules.json: モンスターの数と、強い徘徊者の深さは、最�
 
 test('rules.json: 依頼の数の範囲が逆さでなく、報酬の品を1人で持てる', () => {
   const { guild, limits } = rules
-  const { main, minor, collection } = guild
-  for (const { strengthRange, gold, floors, minItems, maxItems } of [main, ...minor]) {
+  const { minor, collection } = guild
+  const { main, omen, evilWizard, rabbitSlaying, beastSlaying } = guild
+  for (const { strengthRange, gold, floors, minItems, maxItems } of [
+    main,
+    omen,
+    evilWizard,
+    rabbitSlaying,
+    beastSlaying,
+    ...minor,
+  ]) {
     expect(strengthRange.shallowest).toBeLessThanOrEqual(strengthRange.deepest)
     expect(strengthRange.deepest).toBeLessThanOrEqual(treasures.chests.length)
     expect(gold.min).toBeLessThanOrEqual(gold.max)
@@ -475,7 +498,7 @@ test('rules.json: 依頼の数の範囲が逆さでなく、報酬の品を1人�
   expect(collection.min).toBeLessThanOrEqual(collection.max)
 })
 test('rules.json: 小さな依頼の難易度は、目安のレベルの低い順で、最初は 1。階数は 1〜4（INV-07）', () => {
-  const { main, minor } = rules.guild
+  const { main, omen, evilWizard, rabbitSlaying, beastSlaying, minor } = rules.guild
   const levels = minor.map(({ recommendedLevel }) => recommendedLevel)
   expect(levels[0]).toBe(1)
   expect(levels).toEqual([...new Set(levels)].sort((a, b) => a - b))
@@ -483,6 +506,12 @@ test('rules.json: 小さな依頼の難易度は、目安のレベルの低い�
   expect([main.floors, main.strengthRange]).toEqual([
     { min: 5, max: 10 },
     { shallowest: 1, deepest: 10 },
+  ])
+  // 階数は 5〜10、おまけは決まっている（REQ-300, 301）
+  for (const { floors } of [omen, evilWizard]) expect(floors).toEqual({ min: 5, max: 10 })
+  expect([rabbitSlaying.floors, beastSlaying.floors]).toEqual([
+    { min: 3, max: 3 },
+    { min: 6, max: 6 },
   ])
 })
 
@@ -715,6 +744,18 @@ test('T-09, REQ-246: ID が重複せず、後続と出現階の参照先があ�
   )
   for (const { companion } of monsters.monsters) if (companion) appearing.add(companion.monster)
   const bosses = new Set(parts.goals.flatMap(({ boss }) => boss?.monster ?? []))
+  // Legendary Black Beast of Arrrghhh 討伐の編成は、後続も含めて、ほかの編成と重ならない（INV-42）
+  const special = new Set(monsters.beastTier.encounters.flatMap((e) => e.monsters))
+  for (const { id, companion } of monsters.monsters)
+    if (companion && id !== companion.monster)
+      expect(special.has(companion.monster), id).toBe(special.has(id))
+  expect([...special].filter((id) => bosses.has(id))).toEqual([])
+  for (const { id, rank, boss } of parts.goals)
+    if (boss && rank !== 'Retired' && rank !== 'BeastSlaying')
+      expect(special.has(boss.minions.monster) || bosses.has(boss.minions.monster), id).toBe(false)
+  const ordinary = monsters.floors.flatMap(({ encounters }) => encounters.flatMap((e) => e.monsters))
+  expect(ordinary.filter((id) => special.has(id))).toEqual([])
+  for (const id of special) appearing.add(id)
   const mimics = new Set(treasures.chests.flatMap(({ mimic }) => mimic ?? []))
   expect([...mimics]).toEqual(['mimic', 'greater-mimic'])
   expect([...appearing].sort()).toEqual(ids.filter((id) => !bosses.has(id) && !mimics.has(id)).sort())
@@ -826,16 +867,20 @@ test('T-09: 原典の値と同じ（特徴の違うモンスターを抜き出�
   })
   expect(byId.get('flack')).toMatchObject({ breath: 'Cold', canBeFriendly: false })
   // 原典で友好的にならない4種
-  const bosses = parts.goals.flatMap(({ boss }) => boss?.monster ?? [])
-  expect(monsters.monsters.filter((m) => !m.canBeFriendly).map(({ id }) => id)).toEqual([
-    'bubbly-slime',
-    'kobold',
-    'bleeb',
-    'flack',
-    // 本作独自
-    ...bosses,
-    ...['mimic', 'greater-mimic'],
-  ])
+  const bosses = new Set(parts.goals.flatMap(({ boss }) => boss?.monster ?? []))
+  const special = monsters.beastTier.encounters.flatMap((e) => e.monsters)
+  expect(new Set(monsters.monsters.filter((m) => !m.canBeFriendly).map(({ id }) => id))).toEqual(
+    new Set([
+      'bubbly-slime',
+      'kobold',
+      'bleeb',
+      'flack',
+      // 本作独自
+      ...bosses,
+      ...special,
+      ...['mimic', 'greater-mimic'],
+    ]),
+  )
 })
 
 test('REQ-131: 種類ごとの友好的になる確率が、原典と同じ', () => {
@@ -854,7 +899,7 @@ test('REQ-81: 透明なのは、正体の分からない霊の7体（Issue #65 �
   )
 })
 
-test('REQ-268: 遅い16種と速い11種（Issue #165 の決定。ミミックは #140）', () => {
+test('REQ-268: 遅い18種と速い13種（Issue #165 の決定。ミミックは #140、特別なモンスターは #185）', () => {
   const idsOf = (speed: string) =>
     new Set(monsters.monsters.filter((m) => m.speed === speed).map(({ id }) => id))
   expect(idsOf('Slow')).toEqual(
@@ -862,13 +907,14 @@ test('REQ-268: 遅い16種と速い11種（Issue #165 の決定。ミミック�
       ...['bubbly-slime', 'creeping-crud', 'gas-cloud', 'creeping-coin', 'zombie', 'undead-kobold'],
       ...['rotting-corpse', 'boring-beetle', 'giant-toad', 'dragon-zombie'],
       ...['earth-giant', 'fire-giant', 'frost-giant', 'poison-giant'],
-      ...['mimic', 'greater-mimic'],
+      ...['mimic', 'greater-mimic', 'three-headed-knight', 'cave-hydra'],
     ]),
   )
   expect(idsOf('Fast')).toEqual(
     new Set([
       ...['coyote', 'attack-dog', 'killer-wolf', 'gaze-hound', 'werewolf', 'weretiger', 'vorpal-bunny'],
       ...['dragon-fly', 'wyvern', 'will-o-wisp', 'caerbannog-rabbit'],
+      ...['vorpal-hare', 'legendary-black-beast'],
     ]),
   )
 })

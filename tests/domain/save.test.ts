@@ -11,7 +11,7 @@ describe('REQ-111, REQ-112, INV-21: 保存して読み込むと同じ状態に�
   test.each([
     ['Town', () => gameIn('Town')],
     ['Camp', () => gameIn('Camp')],
-    ['依頼のある Town', () => withCommission('Completed', (g) => (g.guildTrust.reports = 4))],
+    ['依頼のある Town', () => withCommission('Completed', (g) => (g.guildTrust.reports.minor = 4))],
     ['始めたばかり', () => newGame([1, 2, 3, 4], tables)],
   ])('%s', (_name, create) => {
     const game = create()

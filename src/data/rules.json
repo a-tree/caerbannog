@@ -183,23 +183,11 @@
     "maxWarps": 2
   },
   "guild": {
-    "main": {
-      "recommendedLevel": 13,
-      "floors": {
-        "min": 5,
-        "max": 10
-      },
-      "strengthRange": {
-        "shallowest": 1,
-        "deepest": 10
-      },
-      "gold": {
-        "min": 10,
-        "max": 20,
-        "unit": 100
-      },
-      "minItems": 1,
-      "maxItems": 2
+    "advance": {
+      "minorReports": 5,
+      "masterLevel": 13,
+      "mainReports": 2,
+      "omenReports": 3
     },
     "minor": [
       {
@@ -329,6 +317,96 @@
         "maxItems": 2
       }
     ],
+    "main": {
+      "recommendedLevel": 13,
+      "floors": {
+        "min": 5,
+        "max": 10
+      },
+      "strengthRange": {
+        "shallowest": 1,
+        "deepest": 10
+      },
+      "gold": {
+        "min": 10,
+        "max": 20,
+        "unit": 100
+      },
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "omen": {
+      "recommendedLevel": 15,
+      "floors": {
+        "min": 5,
+        "max": 10
+      },
+      "strengthRange": {
+        "shallowest": 3,
+        "deepest": 10
+      },
+      "gold": {
+        "min": 15,
+        "max": 25,
+        "unit": 100
+      },
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "evilWizard": {
+      "recommendedLevel": 17,
+      "floors": {
+        "min": 5,
+        "max": 10
+      },
+      "strengthRange": {
+        "shallowest": 4,
+        "deepest": 10
+      },
+      "gold": {
+        "min": 25,
+        "max": 35,
+        "unit": 100
+      },
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "rabbitSlaying": {
+      "recommendedLevel": 19,
+      "floors": {
+        "min": 3,
+        "max": 3
+      },
+      "strengthRange": {
+        "shallowest": 8,
+        "deepest": 10
+      },
+      "gold": {
+        "min": 60,
+        "max": 80,
+        "unit": 100
+      },
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "beastSlaying": {
+      "recommendedLevel": 25,
+      "floors": {
+        "min": 6,
+        "max": 6
+      },
+      "strengthRange": {
+        "shallowest": 10,
+        "deepest": 10
+      },
+      "gold": {
+        "min": 60,
+        "max": 80,
+        "unit": 100
+      },
+      "minItems": 3,
+      "maxItems": 4
+    },
     "collection": {
       "min": 3,
       "max": 5,

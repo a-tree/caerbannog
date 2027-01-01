@@ -50,7 +50,7 @@ describe('セーブデータのスキーマ', () => {
   })
 
   test.each<[string, (s: ReturnType<typeof sampleSave>) => unknown]>([
-    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 7 })],
+    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 8 })],
     ['REQ-254: 設定の不足', (s) => Reflect.deleteProperty(s, 'settings')],
     ['REQ-254: 範囲の外の表示時間', (s) => (s.settings.messageSeconds = 11)],
     ['REQ-254: 負の表示時間', (s) => (s.settings.messageSeconds = -1)],
@@ -69,7 +69,12 @@ describe('セーブデータのスキーマ', () => {
     ['INV-35: 4件の一覧', (s) => (s.game.commissionBoard = Array.from({ length: 4 }, () => offer()))],
     ['INV-36: 依頼の項目の不足', (s) => (s.game.commissionBoard = [offer((c) => delete c.clientId)])],
     ['負の報酬', (s) => (s.game.commissionBoard = [offer((c) => (c.reward = { gold: -1, items: [] }))])],
-    ['負の報告の数', (s) => (s.game.guildTrust.reports = -1)],
+    ['知らない信頼の段階', (s) => Object.assign(s.game.guildTrust, { stage: 'Hero' })],
+    [
+      '依頼の格に、もう使わない行の印',
+      (s) => (s.game.commissionBoard = [offer((c) => Object.assign(c, { rank: 'Retired' }))]),
+    ],
+    ['負の報告の数', (s) => (s.game.guildTrust.reports.minor = -1)],
     ['INV-02: 重複したパーティ', (s) => (s.game.party.members = [1, 1])],
     ['INV-03: 負の hp', (s) => (first(s).hp = -1)],
     ['INV-06: 負のお金', (s) => (first(s).gold = -1)],

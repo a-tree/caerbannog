@@ -1,6 +1,7 @@
 import { spellRange } from '../domain/fieldSpells.ts'
 import { itemRange } from '../domain/itemUse.ts'
 import { missileOf, type Missile } from '../domain/shooting.ts'
+import { needsTraining } from '../domain/guild.ts'
 import { isFading } from '../domain/spells.ts'
 import { createDice } from '../domain/dice.ts'
 import { newGame, type DeepReadonly, type Game } from '../domain/game.ts'
@@ -74,6 +75,8 @@ export interface Session {
   readonly missileOf: (member: Game['roster'][number]) => Missile | undefined
   /** 続く効果が、もうすぐ切れるか（REQ-94） */
   readonly isFading: (effect: { readonly remainingTurns: number | null }) => boolean
+  /** レベルだけが足りず、メイン依頼に進めないでいるか（REQ-296） */
+  readonly needsTraining: () => boolean
   readonly newGame: (options: { readonly confirmed: boolean }) => SessionResult
   /** 設定を変える。ゲームの状態は変わらない */
   readonly configure: (settings: DeepReadonly<Settings>) => SessionResult
@@ -140,6 +143,7 @@ export function createSession(ports: Ports, data: GameData, game: Game | null = 
       return typeof missile === 'string' ? undefined : missile
     },
     isFading: (effect) => isFading(effect, data.rules),
+    needsTraining: () => state.game !== null && needsTraining(state.game, data.rules),
     check: (command) => {
       if (loading) return 'Busy'
       if (!state.game) return 'WrongMode'

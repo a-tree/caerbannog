@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { findViolations } from '../../src/domain/invariants.ts'
 import type { Floor, SaveData, Scenario } from '../../src/generated/save-data.ts'
+import { trustOf } from '../schema/sample.ts'
 import { achieveGoal, commissionOf, giveKeyItem, openPassage, withCommission } from './commissions.ts'
 import { addMember, data, freeze, gameIn, MODES } from './games.ts'
 
@@ -701,11 +702,62 @@ describe('破られた規則を見つける', () => {
         const rulesOf = (edit: (g: Saved) => void) =>
           findViolations(withCommission(status, edit, undefined, mode), data).map((v) => v.rule)
         expect(rulesOf(() => undefined)).toEqual([])
-        expect(rulesOf((g) => (g.commissionBoard[0] = commissionOf('old-tomb')))).toEqual(['INV-35'])
+        expect(rulesOf((g) => (g.commissionBoard[0] = commissionOf('stolen-relic')))).toEqual(['INV-35'])
         expect(rulesOf((g) => (scenario(g).commission = null))).toEqual(['INV-35'])
         expect(rulesOf((g) => (offer(g).reward.gold += 1))).toEqual(['INV-36'])
       },
     )
+    test.each<[string, string, (g: Saved) => unknown]>([
+      ['INV-36', '格', (g) => (accepted(g).rank = null)],
+      ['INV-36', '目的の行と違う格', (g) => (offer(g, 1).rank = 'Main')],
+      ['REQ-295', '小さな依頼が足りない', (g) => (g.commissionBoard[1] = commissionOf('old-tomb'))],
+      ['REQ-295', '早すぎる予兆', (g) => (g.commissionBoard[1] = commissionOf('omen-raven'))],
+      [
+        'REQ-295',
+        '古い依頼を受けているのに、段階が進んでいる',
+        (g) => {
+          offer(g).rank = null
+          accepted(g).rank = null
+        },
+      ],
+      ['INV-43', '早すぎる悪い魔法使い', (g) => (g.commissionBoard[1] = commissionOf('wizard-hunt'))],
+      ['INV-43', '早すぎるウサギ', (g) => (g.commissionBoard[1] = commissionOf('rabbit-hunt'))],
+      ['INV-43', '早すぎる獣', (g) => (g.commissionBoard[1] = commissionOf('beast-hunt'))],
+      ['INV-43', '出し続ける討伐がない', (g) => (g.guildTrust.stage = 'WizardHunt')],
+      [
+        'INV-43',
+        '小さな依頼が1件もない',
+        (g) => {
+          g.commissionBoard = [offer(g), commissionOf('old-tomb'), commissionOf('stolen-relic')]
+        },
+      ],
+      ['REF', '表にない予兆', (g) => (g.guildTrust.solvedOmens = ['nothing'])],
+      [
+        'REQ-297',
+        '解決した予兆の依頼',
+        (g) => {
+          g.guildTrust = trustOf('Omens', {}, ['omen-raven'])
+          g.commissionBoard = [offer(g), commissionOf('omen-raven'), commissionOf('herbs')]
+        },
+      ],
+      ['REQ-297', '同じ予兆を2回解決した', (g) => (g.guildTrust.solvedOmens = ['omen-raven', 'omen-raven'])],
+    ])('%s: %s', (rule, _name, edit) => {
+      expect(rulesWith(edit)).toContain(rule)
+    })
+    test('INV-41: 依頼を受けていなければ、次へ進む依頼が一覧に要る', () => {
+      const advance = (g: Saved) => (g.guildTrust.stage = 'Omens')
+      for (const status of ['Reported', 'Abandoned'] as const)
+        expect(rulesWith(advance, status), status).toContain('INV-41')
+      expect(rulesWith(advance, 'Active')).not.toContain('INV-41')
+    })
+    test('古い依頼を受けている間の一覧は、残りが小さな依頼なら正しい', () => {
+      const old = (g: Saved) => {
+        g.guildTrust = trustOf('Newcomer', { minor: 9 })
+        offer(g).rank = null
+        accepted(g).rank = null
+      }
+      for (const status of ['Active', 'Completed'] as const) expect(rulesWith(old, status)).toEqual([])
+    })
     test('REQ-307: 呪われた品は、報酬にできない', () => {
       const cursed = must(data.tables.items.items.find((row) => row.cursed)).id
       expect(rulesWith((g) => (offer(g, 1).reward.items = [cursed]))).toEqual(['REQ-307'])

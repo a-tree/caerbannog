@@ -49,23 +49,24 @@ export function pickTargetLetter(
   )
 }
 
-/** taken は、標的の文字。どの階の編成にも使わない */
+/** taken は、標的の文字で、どの階の編成にも使わない。only があれば、強さによらず、全ての階をその出現階の編成にする */
 export function createLetterMap(
   graded: Graded,
   { dice, rules, tables }: Pick<Context, 'dice' | 'rules' | 'tables'>,
-  taken: readonly string[] = [],
+  { taken = [], only }: { readonly taken?: readonly string[]; readonly only?: FloorTier | undefined } = {},
 ): LetterAssignment[] {
   const { minDeeper, maxDeeper, formations: strongCount } = rules.strongWanderer
   const reserved = new Set([...reservedLetters(tables), ...taken])
+  const tierOf = (strength: number) => only ?? tierFor(strength, tables)
   const floors = Array.from({ length: graded.floorCount }, (_, i) => {
-    const tier = tierFor(strengthAt(graded, i + 1), tables)
+    const tier = tierOf(strengthAt(graded, i + 1))
     return createFormations(tier, rules.monster.formations, tables, dice)
   })
   return floors.flatMap((own, i) => {
     const depth = i + 1
     // 強い徘徊者は、深い出現階の編成。階でなく出現階で数えるのは、階数が少ないときに、強くなりすぎないようにするため
     const tiers = Array.from({ length: strongCount > 0 ? maxDeeper - minDeeper + 1 : 0 }, (_, j) =>
-      tierFor(strengthAt(graded, depth, minDeeper + j), tables),
+      tierOf(strengthAt(graded, depth, minDeeper + j)),
     )
     const deeper = [...new Set(tiers)].flatMap((tier) =>
       createFormations(tier, rules.monster.formations, tables, dice),

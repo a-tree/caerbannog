@@ -3,19 +3,26 @@ import { createBoard } from '../../src/domain/guild.ts'
 import { createScenario } from '../../src/domain/scenario.ts'
 import { execute, type Context } from '../../src/domain/turn.ts'
 import type { Commission, Floor, SaveData, Scenario } from '../../src/generated/save-data.ts'
+import { trustOf } from '../schema/sample.ts'
 import { gameIn, tables } from './games.ts'
 
 // 冒険者ギルドの依頼の見本
 
-/** 一覧を作り、小さな依頼でない、最後の1件の中身を作る */
+/** 段階が Trusted の一覧を作り、1件目のメイン依頼の中身を作る */
 export const drawScenario = (context: Pick<Context, 'dice' | 'rules' | 'tables'>): Scenario =>
-  createScenario(must(createBoard(gameIn('Town'), context).at(-1)), context)
+  createScenario(must(createBoard(trusted(gameIn('Town')), context)[0]), context)
 
-/** ギルドを開いて、一覧の最後の、小さな依頼でない1件を受ける */
+const trusted = (game: Game): Game => ({ ...game, guildTrust: trustOf('Trusted') })
+
+/** 段階が Trusted のギルドを開いて、1件目のメイン依頼を受ける */
 export function takeCommission(before: Game, context: Context): Game {
-  const opened = execute({ ...before, scenario: null, dungeon: null }, { type: 'OpenGuild' }, context)
+  const opened = execute(
+    { ...trusted(before), scenario: null, dungeon: null },
+    { type: 'OpenGuild' },
+    context,
+  )
   if (opened.type === 'Rejected') throw new Error(opened.reason)
-  const commission = must(opened.game.commissionBoard.at(-1)).goalId
+  const commission = must(opened.game.commissionBoard[0]).goalId
   const taken = execute(opened.game, { type: 'AcceptCommission', commission }, context)
   if (taken.type === 'Rejected') throw new Error(taken.reason)
   return taken.game
@@ -60,9 +67,20 @@ function quarryOf(goalId: string): Pick<Commission, 'collection' | 'target'> {
     target: isHunt ? { formation, isLarge: false } : null,
   }
 }
+/** 依頼の格。もう使わない行の依頼は、格を持たない */
+function rankOf(goalId: string): Commission['rank'] {
+  const rank = tables.scenarioParts.goals.find(({ id }) => id === goalId)?.rank
+  return rank === undefined || rank === 'Retired' ? null : rank
+}
 /** 一覧に載せる依頼 */
 export const commissionOf = (goalId: string, change: Partial<Commission> = {}): Commission => ({
-  ...{ goalId, clientId: `${goalId}-guard`, backgroundId: `${goalId}-rumor`, floorCount: 5 },
+  ...{
+    goalId,
+    rank: rankOf(goalId),
+    clientId: `${goalId}-guard`,
+    backgroundId: `${goalId}-rumor`,
+    floorCount: 5,
+  },
   ...{ strengthRange: { shallowest: 1, deepest: 10 }, recommendedLevel: 13 },
   ...{ capsStrength: false, ...quarryOf(goalId) },
   reward: { gold: 100, items: ['staff'] },
@@ -72,8 +90,8 @@ export const commissionOf = (goalId: string, change: Partial<Commission> = {}): 
 /** 受けている依頼と、それを含む一覧を持たせる */
 export function giveCommission(g: Saved): void {
   scenario(g).commission = commissionOf('captive-princess')
-  g.commissionBoard = ['captive-princess', 'stolen-relic', 'lost-child'].map((goal) => commissionOf(goal))
-  g.guildTrust = { reports: 4 }
+  g.commissionBoard = ['captive-princess', 'lost-ring', 'stray-miner'].map((goal) => commissionOf(goal))
+  g.guildTrust = trustOf('Trusted', { minor: 5, main: 1 })
 }
 
 /** 一覧があり、その1件目を受けて status になったゲーム。Reported と Abandoned でも、一覧に残しておく */
@@ -88,6 +106,7 @@ export const withCommission = (
     scenario(g).status = status
     const taken = () => commissionOf('captive-princess', { reward: structuredClone(reward) })
     scenario(g).commission = taken()
-    g.commissionBoard = [taken(), commissionOf('stolen-relic'), commissionOf('lost-child')]
+    g.commissionBoard = [taken(), commissionOf('lost-ring'), commissionOf('stray-miner')]
+    g.guildTrust = trustOf('Trusted', { minor: 5 })
     edit(g)
   })

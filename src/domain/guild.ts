@@ -12,10 +12,11 @@ import { shareAmongAll } from './shop.ts'
 import { strengthAt } from './strength.ts'
 import { hasTarget, rowOf } from './tables.ts'
 
-// 冒険者ギルド（ADR 0006）。依頼の一覧を作り、依頼を受け、報告して報酬を受け取る
+// 冒険者ギルド（ADR 0006）。依頼の一覧を作り、依頼を受け、報告して報酬を受け取る。報告を重ねると、信頼の段階が進む。
+// 遷移のモデルは docs/models/quint/guild.qnt
 
 export type GuildCommand =
-  /** 一覧がなければ作る（REQ-285）。ギルドに入るときに1回だけ行う */
+  /** 一覧がなければ作り、条件を満たしていれば信頼の段階を進める（REQ-285, 295）。ギルドに入るときに1回だけ行う */
   | { readonly type: 'OpenGuild' }
   /** commission は、目的の ID。一覧の中で重ならない */
   | { readonly type: 'AcceptCommission'; readonly commission: string }
@@ -23,6 +24,24 @@ export type GuildCommand =
   | { readonly type: 'ReportCommission'; readonly receiver: number | null }
   | { readonly type: 'AbandonCommission'; readonly confirmed: boolean }
 
+type Trust = Game['guildTrust']
+type Stage = Trust['stage']
+type Rank = NonNullable<Commission['rank']>
+
+/** 段階ごとの一覧の依頼の格（glossary の「信頼の段階」）。1件目が、次の段階へ進むための依頼 */
+export const BOARD_RANKS: Readonly<Record<Stage, readonly Rank[]>> = {
+  Newcomer: ['Minor', 'Minor', 'Minor'],
+  Trusted: ['Main', 'Minor', 'Minor'],
+  Omens: ['Omen', 'Main', 'Minor'],
+  WizardHunt: ['EvilWizard', 'Main', 'Minor'],
+  RabbitHunt: ['RabbitSlaying', 'EvilWizard', 'Minor'],
+  BeastHunt: ['BeastSlaying', 'RabbitSlaying', 'EvilWizard'],
+  Legend: ['BeastSlaying', 'RabbitSlaying', 'EvilWizard'],
+}
+/** 信頼の段階。進む順（INV-40） */
+export const STAGES = Object.keys(BOARD_RANKS) as readonly Stage[]
+/** 格を持たない古い依頼を受けている間の一覧（REQ-285） */
+export const LEGACY_BOARD_RANKS: readonly (Rank | null)[] = [null, 'Minor', 'Minor']
 /** 一覧に載せる依頼の数（INV-35） */
 export const BOARD_SIZE = 3
 
@@ -39,7 +58,7 @@ export function executeGuild(game: Game, command: GuildCommand, context: Context
   const { scenario } = game
   switch (command.type) {
     case 'OpenGuild':
-      return accept(game.commissionBoard.length > 0 ? game : openBoard(game, context))
+      return accept(open(game, context))
     // キーアイテムとワープ先はシナリオが持つので、置き換えれば前のものは消える（REQ-145）
     case 'AcceptCommission': {
       if (scenario && isOngoing(scenario)) return reject('CommissionAccepted')
@@ -63,59 +82,163 @@ export function executeGuild(game: Game, command: GuildCommand, context: Context
 
 type Difficulty = Drawing['rules']['guild']['main']
 
-// --- 一覧 ----------------------------------------------------------------------
-
-/** 一覧に並べる、小さな依頼の数。1件目は、今のパーティに合わせる（REQ-308） */
-const MINOR_COUNT = 2
-
-/** 新しい一覧（REQ-306, 308）。小さな依頼と、そのほかの依頼を並べる。kept があれば、そのほかの依頼の代わりに残す */
-export function createBoard(
-  game: Game,
-  context: Drawing,
-  kept?: DeepReadonly<Commission>,
-): DeepReadonly<Commission>[] {
-  const { dice, rules, tables } = context
-  const drawGoals = (rank: 'Minor' | 'Main', count: number) => {
-    const goals = tables.scenarioParts.goals.filter((goal) => goal.rank === rank && goal.id !== kept?.goalId)
-    return shuffle({ kind: 'GoalOrder' }, goals, dice).slice(0, count)
+/** ギルドを開く。依頼を受けている間は、段階を進めない（REQ-295） */
+function open(game: Game, context: Drawing): Game {
+  const { scenario, commissionBoard } = game
+  if (scenario && isOngoing(scenario)) {
+    return commissionBoard.length > 0 ? game : openAround(game, scenario, context)
   }
-  const { main, minor } = rules.guild
-  const minors = drawGoals('Minor', MINOR_COUNT).map(({ id }, i) =>
-    createCommission(
-      id,
-      i === 0 ? suitedFor(game, minor) : dice.pick({ kind: 'Difficulty' }, minor),
-      context,
-    ),
-  )
-  if (kept) return [kept, ...minors]
-  return [...minors, ...drawGoals('Main', 1).map(({ id }) => createCommission(id, main, context))]
+  const advanced = advance(game, context.rules)
+  if (advanced === game && commissionBoard.length > 0) return game
+  return { ...advanced, commissionBoard: createBoard(advanced, context) }
 }
 
-/** パーティで最も高いレベル以下の、最も高い難易度（REQ-308）。死亡や Lost の者も数え、誰もいなければ 1 とする */
+// --- 信頼 ----------------------------------------------------------------------
+
+/** 次の段階に進むのに要る報告が、揃っているか */
+function hasEnoughReports({ stage, reports, solvedOmens }: Trust, { guild }: Drawing['rules']): boolean {
+  const { minorReports, mainReports, omenReports } = guild.advance
+  switch (stage) {
+    case 'Newcomer':
+      return reports.minor >= minorReports
+    case 'Trusted':
+      return reports.main >= mainReports
+    case 'Omens':
+      return solvedOmens.length >= omenReports
+    case 'WizardHunt':
+      return reports.evilWizard > 0
+    case 'RabbitHunt':
+      return reports.rabbitSlaying > 0
+    case 'BeastHunt':
+      return reports.beastSlaying > 0
+    case 'Legend':
+      return false
+  }
+}
+
+const NEXT: Readonly<Record<Stage, Stage>> = {
+  ...({ Newcomer: 'Trusted', Trusted: 'Omens', Omens: 'WizardHunt' } as const),
+  ...({ WizardHunt: 'RabbitHunt', RabbitHunt: 'BeastHunt' } as const),
+  ...({ BeastHunt: 'Legend', Legend: 'Legend' } as const),
+}
+
+/** パーティで最も高いレベル。死亡や Lost の者も数え、誰もいなければ 1 とする（REQ-295, 308） */
+const highestLevel = (game: Game): number => Math.max(1, ...membersInOrder(game).map(({ level }) => level))
+
+/** レベルを調べるのは、メイン依頼に進むときだけ */
+const isSkilled = (game: Game, { guild }: Drawing['rules']): boolean =>
+  game.guildTrust.stage !== 'Newcomer' || highestLevel(game) >= guild.advance.masterLevel
+
+/** 条件を満たしていれば、段階を1つ進める（REQ-295）。一覧は呼ぶ側が作り直す */
+function advance(game: Game, rules: Drawing['rules']): Game {
+  const { guildTrust } = game
+  if (!hasEnoughReports(guildTrust, rules) || !isSkilled(game, rules)) return game
+  return { ...game, guildTrust: { ...guildTrust, stage: NEXT[guildTrust.stage] } }
+}
+
+/** レベルだけが足りず、メイン依頼に進めないでいるか。依頼を受けている間は促さない（REQ-296） */
+export const needsTraining = (game: Game, rules: Drawing['rules']): boolean =>
+  !(game.scenario && isOngoing(game.scenario)) &&
+  hasEnoughReports(game.guildTrust, rules) &&
+  !isSkilled(game, rules)
+
+/** 報告を数える。格を持たない古い依頼は、小さな依頼とみなす */
+function countReport(
+  { reports, solvedOmens, stage }: Trust,
+  { rank, goalId }: DeepReadonly<Commission>,
+): Trust {
+  if (rank === 'Omen') return { stage, reports, solvedOmens: [...solvedOmens, goalId] }
+  const key = REPORT_KEYS[rank ?? 'Minor']
+  return { stage, reports: { ...reports, [key]: reports[key] + 1 }, solvedOmens }
+}
+const REPORT_KEYS = {
+  ...({ Minor: 'minor', Main: 'main', EvilWizard: 'evilWizard' } as const),
+  ...({ RabbitSlaying: 'rabbitSlaying', BeastSlaying: 'beastSlaying' } as const),
+}
+
+// --- 一覧 ----------------------------------------------------------------------
+
+/** 今の段階の、新しい一覧（REQ-284, 299〜301, 306） */
+export const createBoard = (game: Game, context: Drawing): DeepReadonly<Commission>[] =>
+  drawCommissions(game, BOARD_RANKS[game.guildTrust.stage], context)
+
+/** 格ごとに、違う目的を選ぶ。taken は、一覧に残す依頼の目的で、重ねて選ばない（REQ-306）。小さな依頼の1件目は、今のパーティに合わせる（REQ-308） */
+function drawCommissions(
+  game: Game,
+  ranks: readonly Rank[],
+  context: Drawing,
+  taken?: string,
+): DeepReadonly<Commission>[] {
+  const { dice, rules, tables } = context
+  const { solvedOmens } = game.guildTrust
+  const drawn = new Map<Rank, string[]>()
+  const nextGoal = (rank: Rank): string => {
+    const fitting = tables.scenarioParts.goals.filter(
+      (goal) => goal.rank === rank && !solvedOmens.includes(goal.id) && goal.id !== taken,
+    )
+    const ids = drawn.get(rank) ?? shuffle({ kind: 'GoalOrder' }, fitting, dice).map(({ id }) => id)
+    drawn.set(rank, ids.slice(1))
+    const [id] = ids
+    if (id === undefined) throw new Error(`T-14 に、格が ${rank} の目的が足りない`)
+    return id
+  }
+  return ranks.map((rank, i) => {
+    const goalId = nextGoal(rank)
+    if (rank !== 'Minor') return createCommission(goalId, rank, difficultyOf(rank, rules), context)
+    const { minor } = rules.guild
+    const isFirst = ranks.indexOf('Minor') === i
+    return createCommission(
+      goalId,
+      rank,
+      isFirst ? suitedFor(game, minor) : dice.pick({ kind: 'Difficulty' }, minor),
+      context,
+    )
+  })
+}
+
+function difficultyOf(rank: Exclude<Rank, 'Minor'>, { guild }: Drawing['rules']): DeepReadonly<Difficulty> {
+  switch (rank) {
+    case 'Main':
+      return guild.main
+    case 'Omen':
+      return guild.omen
+    case 'EvilWizard':
+      return guild.evilWizard
+    case 'RabbitSlaying':
+      return guild.rabbitSlaying
+    case 'BeastSlaying':
+      return guild.beastSlaying
+  }
+}
+
+/** パーティで最も高いレベル以下の、最も高い難易度（REQ-308） */
 function suitedFor(game: Game, difficulties: DeepReadonly<Difficulty[]>): DeepReadonly<Difficulty> {
-  const highest = Math.max(1, ...membersInOrder(game).map(({ level }) => level))
+  const highest = highestLevel(game)
   const suited = difficulties.findLast(({ recommendedLevel }) => recommendedLevel <= highest)
   if (!suited) throw new Error('rules.json に、目安のレベルが 1 の難易度がない')
   return suited
 }
 
-/** 最初の一覧を作る。受けている依頼があれば残す。ギルドができる前に受けたものなら、依頼者と報酬を決める（REQ-285） */
-function openBoard(game: Game, context: Drawing): Game {
-  const { scenario } = game
-  if (!scenario || !isOngoing(scenario)) return { ...game, commissionBoard: createBoard(game, context) }
+/**
+ * 受けている依頼を1件に含めて、一覧を作る（REQ-285）。一覧がないのは古いセーブデータだけなので、残りは小さな依頼にする。
+ * ギルドができる前に受けたものなら、依頼者と報酬もここで決める
+ */
+function openAround(game: Game, scenario: DeepReadonly<Scenario>, context: Drawing): Game {
   const { goal, floorCount } = scenario
   const commission =
-    scenario.commission ?? createCommission(goal.definitionId, context.rules.guild.main, context, floorCount)
+    scenario.commission ??
+    createCommission(goal.definitionId, null, context.rules.guild.main, context, floorCount)
   return {
     ...game,
     scenario: { ...scenario, commission },
-    commissionBoard: createBoard(game, context, commission),
+    commissionBoard: [commission, ...drawCommissions(game, ['Minor', 'Minor'], context, commission.goalId)],
   }
 }
 
-/** 依頼文に示すことを、全て決める（REQ-25, 283, 306）。floorCount は、階数が決まっているとき */
+/** 依頼文に示すことを、全て決める（REQ-25, 283, 306）。ギルドができる前に受けたものは、格を持たない。floorCount は、階数が決まっているとき */
 function createCommission(
   goalId: string,
+  rank: Rank | null,
   { floors, gold, minItems, maxItems, strengthRange, recommendedLevel }: DeepReadonly<Difficulty>,
   context: Drawing,
   floorCount = context.dice.roll({ kind: 'FloorCount' }, floors.min, floors.max),
@@ -124,7 +247,7 @@ function createCommission(
   const goal = rowOf(tables.scenarioParts.goals, goalId)
   const count = dice.roll({ kind: 'RewardItemCount' }, minItems, maxItems)
   // 小さな依頼では、強い徘徊者も深い報酬も、範囲の上限で止める（REQ-293）
-  const capsStrength = goal.rank === 'Minor'
+  const capsStrength = rank === 'Minor'
   const { min, max, perFloor } = rules.guild.collection
   const more = (floorCount - 1) * perFloor
   // 標的は、最下階より1段深い編成。どの依頼でも、範囲の上限まで（REQ-304）
@@ -135,6 +258,7 @@ function createCommission(
   )
   return {
     goalId,
+    rank,
     clientId: dice.pick({ kind: 'Client' }, goal.clients),
     backgroundId: dice.pick({ kind: 'Background' }, goal.backgrounds).id,
     floorCount,
@@ -205,11 +329,12 @@ function report(game: Game, receiver: number | null, context: Context): Accepted
     equipped: false,
   }))
   const supplied = withCharacters(game, { ...chosen, inventory: [...chosen.inventory, ...received] })
-  return accept({
+  const reported: Game = {
     ...shareAmongAll(supplied, gold, chosen.id),
     nextId: game.nextId + items.length,
     scenario: { ...scenario, status: 'Reported' },
-    guildTrust: { reports: game.guildTrust.reports + 1 },
-    commissionBoard: createBoard(game, context),
-  })
+    guildTrust: countReport(game.guildTrust, scenario.commission),
+  }
+  const advanced = advance(reported, context.rules)
+  return accept({ ...advanced, commissionBoard: createBoard(advanced, context) })
 }

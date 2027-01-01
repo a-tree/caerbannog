@@ -24,7 +24,10 @@ export function upgradeSave(data: unknown): unknown {
       return upgradeSave({ ...data, formatVersion: 5, game: addGuild(data.game) })
     // 版6で、小さな依頼と、収集品と標的を足した（Issue #184）
     case 5:
-      return { ...data, formatVersion: 6, game: addMinorCommissions(data.game) }
+      return upgradeSave({ ...data, formatVersion: 6, game: addMinorCommissions(data.game) })
+    // 版7で、信頼の段階と、依頼の格を足した（Issue #185）
+    case 6:
+      return { ...data, formatVersion: 7, game: addTrust(data.game) }
     default:
       return data
   }
@@ -87,6 +90,30 @@ function addMinorCommissions(game: unknown): unknown {
             ),
           }
         : dungeon,
+  }
+}
+
+/**
+ * 受けている依頼は、中身も報酬も、称号を得られるかも変えずに残し、格は持たせない。一覧は、次にギルドを開いたときに作り直す。
+ * 報告した数は、全て小さな依頼として引き継ぐ
+ */
+function addTrust(game: unknown): unknown {
+  if (!isFields(game)) return game
+  const { scenario, guildTrust } = game
+  return {
+    ...game,
+    commissionBoard: [],
+    guildTrust: isFields(guildTrust)
+      ? {
+          stage: 'Newcomer',
+          reports: { minor: guildTrust.reports, main: 0, evilWizard: 0, rabbitSlaying: 0, beastSlaying: 0 },
+          solvedOmens: [],
+        }
+      : guildTrust,
+    scenario:
+      isFields(scenario) && isFields(scenario.commission)
+        ? { ...scenario, commission: { ...scenario.commission, rank: null } }
+        : scenario,
   }
 }
 

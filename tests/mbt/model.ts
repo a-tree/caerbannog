@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import type { Game } from '../../src/domain/game.ts'
 import type { Character, Floor, LifeStatus, MonsterMode, Position } from '../../src/generated/save-data.ts'
 import { commissionOf } from '../domain/commissions.ts'
-import { character } from '../schema/sample.ts'
+import { character, trustOf } from '../schema/sample.ts'
 
 // traces のほかは、場面を絞ったもの（task quint:traces:files など）
 const DIRS = ['traces', 'traces-files', 'traces-goal', 'traces-combat', 'traces-escape'].map(
@@ -13,7 +13,7 @@ const DIRS = ['traces', 'traces-files', 'traces-goal', 'traces-combat', 'traces-
 /** モデルは、依頼の一覧と報酬を持たない（guild.qnt にある）。1件目を受けていて、報酬はないことにする */
 const unpaid = (goal: string) => commissionOf(goal, { reward: { gold: 0, items: [] } })
 const ACCEPTED = unpaid('captive-princess')
-const COMMISSIONS = [ACCEPTED, unpaid('stolen-relic'), unpaid('lost-child')]
+const COMMISSIONS = [ACCEPTED, unpaid('lost-ring'), unpaid('stray-miner')]
 
 // --- モデルの型（docs/models/quint/types.qnt のうち、使うものだけ） ---
 type Tagged<T extends string = string> = { tag: T; value: unknown }
@@ -446,7 +446,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
         .toSorted(bySpell),
     },
     commissionBoard: COMMISSIONS,
-    guildTrust: { reports: 0 },
+    guildTrust: trustOf('Trusted'),
     shopStock: ['marker', 'ammo'].map((definitionId) => ({ definitionId, quantity: null })),
     scenario:
       status === 'NoScenario'

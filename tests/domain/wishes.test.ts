@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { CombatAction } from '../../src/domain/combat.ts'
 import type { Game } from '../../src/domain/game.ts'
 import { currentArmorClass } from '../../src/domain/memberEffects.ts'
-import type { Tables } from '../../src/domain/tables.ts'
+import { reservedIds, type Tables } from '../../src/domain/tables.ts'
 import { advance, execute } from '../../src/domain/turn.ts'
 import type { Character } from '../../src/generated/save-data.ts'
 import {
@@ -512,7 +512,9 @@ describe('敵への願い（REQ-235）', () => {
   })
   test('SummonDemon は、術者のレベルによらず、最も強い悪魔を呼び出す', () => {
     const using = only('abriel', 'SummonDemon')
-    const demons = using.monsters.monsters.filter(({ kind }) => kind === 'Demon')
+    const demons = using.monsters.monsters.filter(
+      ({ id, kind }) => kind === 'Demon' && !reservedIds(using).has(id),
+    )
     const strongest = demons.reduce((a, b) => (b.hp.count > a.hp.count ? b : a))
     const game = fighting([{ ...CASTER, level: 2 }], { groups: [still(90)], using })
     const answers: Answers = {

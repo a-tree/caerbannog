@@ -107,7 +107,7 @@ describe('REQ-291: 最後の収集品で、その場で目的を果たす', () =
     const scenario = { ...collecting([true], 'GoalMet'), commission, honors: false }
     const game = start(scenario, {}, ({ save, at }) => {
       save.party.position = at('<')
-      save.commissionBoard = [commission, commissionOf('lost-ring'), commissionOf('old-tomb')]
+      save.commissionBoard = [commission, commissionOf('lost-ring'), commissionOf('stray-miner')]
     })
     const shape = { ...game.dungeon, markers: [] } as never
     const home = accepted(

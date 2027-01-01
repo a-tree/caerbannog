@@ -8,6 +8,7 @@ import { classChangeLines } from './classChange.ts'
 import { AllocateBonus, startCreation, StartCreation } from './Creation.tsx'
 import { Gold, GOLD_ITEMS } from './Gold.tsx'
 import { Guild } from './Guild.tsx'
+import { stageNews } from './guildText.ts'
 import { InnRoom } from './InnRoom.tsx'
 import { classNameOf, peopleOf } from './labels.ts'
 import { Members } from './Members.tsx'
@@ -74,6 +75,13 @@ export function Town(props: Props) {
     if (result.type === 'Accepted') setPlace(next)
     onMessage(result.type === 'Accepted' ? done : messageOf(result))
   }
+  /** 一覧がなければ作り、信頼の段階が進むなら、ここで1回だけ進める（REQ-285, 295） */
+  const openGuild = () => {
+    perform({ type: 'OpenGuild' }, '', { at: 'Guild' })
+    const { game: after } = session.getState()
+    const [news] = after ? stageNews(game.guildTrust, after.guildTrust) : []
+    if (news !== undefined) onMessage(news)
+  }
   /** 入口がふさがっていると、階段・エレベーター・宝箱のマスに着くことがある（REQ-158, 167） */
   const enter = () => {
     const result = session.dispatch({ type: 'EnterDungeon' })
@@ -133,8 +141,7 @@ export function Town(props: Props) {
       case 'Town':
         return menu('街', TOWN_ITEMS, (id) => {
           if (id === 'system') onSystem()
-          // 一覧がなければ、ここで1回だけ作る（REQ-285）
-          else if (id === 'guild') perform({ type: 'OpenGuild' }, '', { at: 'Guild' })
+          else if (id === 'guild') openGuild()
           else go({ at: PLACES[id] })
         })
       case 'Tavern':

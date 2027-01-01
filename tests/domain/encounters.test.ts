@@ -20,7 +20,7 @@ const make = (floorCount: number, seed: readonly number[], changes: Partial<type
 const noStrong = { strongWanderer: { ...rules.strongWanderer, formations: 0 } }
 /** 本番の T-14 の、ボスの文字。規則のテストの部品にはボスがいないので、足して調べる */
 const goals = (realParts as ScenarioParts).goals
-const BOSS_LETTERS = goals.flatMap(({ boss }) => boss?.letter ?? [])
+const BOSS_LETTERS = [...new Set(goals.flatMap(({ boss }) => boss?.letter ?? []))]
 const MIMIC_LETTER = tables.treasures.mimic.letter
 const withBosses = { ...tables, scenarioParts: { ...tables.scenarioParts, goals } }
 const isSmall = ({ letter }: LetterAssignment) => letter === letter.toLowerCase()
@@ -147,10 +147,13 @@ describe('REQ-30: 文字の割り当て', () => {
   test('INV-13: 標的の文字は、どの階の編成にも使わない', () => {
     for (const seed of spread.slice(0, 50)) {
       const dice = createDice(seed)
-      const letters = createLetterMap({ floorCount: 4, commission: null }, { rules, tables, dice }, [
-        'a',
-        'B',
-      ])
+      const letters = createLetterMap(
+        { floorCount: 4, commission: null },
+        { rules, tables, dice },
+        {
+          taken: ['a', 'B'],
+        },
+      )
       expect(letters.map(({ letter }) => letter)).not.toContain('a')
       expect(letters.map(({ letter }) => letter)).not.toContain('B')
     }
