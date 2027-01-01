@@ -147,6 +147,8 @@ export function newGame(rngState: readonly number[], tables: Tables): Game {
     roster: [],
     party: { members: [], position: null, activeEffects: [] },
     shopStock: initialStock(tables),
+    commissionBoard: [],
+    guildTrust: { reports: 0 },
     scenario: null,
     dungeon: null,
   }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Command } from '../../src/domain/turn.ts'
 import type { Dungeon, Character } from '../../src/generated/save-data.ts'
+import { giveCommission } from './commissions.ts'
 import { addMember, noDice, queuedDice, rules } from './games.ts'
 import { accepted, find } from './operate.ts'
 import { walkIn, type Parts } from './walks.ts'
@@ -141,6 +142,15 @@ describe('REQ-108, 110: 戦闘以外での全滅', () => {
     expect(after).toMatchObject({ mode: 'Town', scenario: { status: 'Completed' } })
     // REQ-256: 全滅から戻った者は Ok なので、称号も付く
     expect(find(after, 1)).toMatchObject({ status: 'Ok', honored: true })
+  })
+  test('INV-20, 36: 全滅しても、受けている依頼、一覧、報告の数は変わらない', () => {
+    const { game, using } = party({ hp: damage, poisoned: true, gold: 100 }, undefined, ({ save }) => {
+      giveCommission(save)
+    })
+    const after = accepted(game, WAIT, noDice, using, [died(1), wiped])
+    const { scenario, commissionBoard, guildTrust } = game
+    expect(after).toMatchObject({ mode: 'Town', scenario, commissionBoard, guildTrust })
+    expect(find(after, 1).gold).toBe(50)
   })
   test('上り階段で街に戻るターンには、毒のダメージを受けない', () => {
     const { game, using } = party({ hp: damage, poisoned: true }, undefined, ({ save, at }) => {

@@ -117,6 +117,19 @@ const savedFile = (state: ModelState) =>
 /** モデルの、パーティの人数の上限（spec.qnt の MAX_PARTY） */
 const MAX_PARTY = 2
 
+const ACCEPT: Command = { type: 'AcceptCommission', commission: 'captive-princess' }
+const REPORT: Command = { type: 'ReportCommission', receiver: null }
+/** 依頼の一覧を作り直す操作。一覧と報告の数は、モデルにない（guild.qnt にある）ので、比べる前に元に戻す */
+function redrawn(before: Game, command: Command): Step {
+  const { result, game } = run(before, command, {
+    ...context,
+    tables: realTables,
+    dice: createDice([1, 2, 3, 4]),
+  })
+  const { commissionBoard, guildTrust } = before
+  return { result, game: { ...game, commissionBoard, guildTrust } }
+}
+
 /** action 名と実装の操作の対応。ここにないものは PLANNED に、作る Issue の番号を書く */
 const ACTIONS: Record<string, Run> = {
   addToParty: ({ game }, after) =>
@@ -155,20 +168,19 @@ const ACTIONS: Record<string, Run> = {
     return run(toGame(game), { type: 'HealAtTemple', target, payer })
   },
   // 生成の中身は tests/domain/scenario.test.ts で確かめる。形状はモデルのものを使う
-  startScenario: ({ game }, after) => {
+  acceptCommission: ({ game }, after) => {
     const { dungeon } = toGame(after.game)
     const using = { ...context, tables: realTables, dice: createDice([1, 2, 3, 4]) }
-    return run(
-      toGame(game),
-      { type: 'StartScenario' },
-      { ...using, createDungeon: () => structuredClone(dungeon) as Dungeon },
-    )
+    return run(toGame(game), ACCEPT, { ...using, createDungeon: () => structuredClone(dungeon) as Dungeon })
   },
-  rejectStartScenario: ({ game }) => run(toGame(game), { type: 'StartScenario' }),
-  abandonScenario: ({ game }) => run(toGame(game), { type: 'AbandonScenario', confirmed: true }),
-  rejectAbandonScenario: (before, after) =>
+  rejectAcceptCommission: ({ game }) => run(toGame(game), ACCEPT),
+  // 報酬と一覧の作り直しは tests/domain/guild.test.ts で確かめる
+  reportCommission: ({ game }) => redrawn(toGame(game), REPORT),
+  rejectReportCommission: ({ game }) => run(toGame(game), REPORT),
+  abandonCommission: ({ game }) => redrawn(toGame(game), { type: 'AbandonCommission', confirmed: true }),
+  rejectAbandonCommission: (before, after) =>
     run(toGame(before.game), {
-      type: 'AbandonScenario',
+      type: 'AbandonCommission',
       confirmed: reasonOf(after) !== 'NeedsConfirmation',
     }),
   // 友好的かどうかの抽選は、モデルの結果に合わせる（REQ-131）
@@ -677,6 +689,7 @@ function hasFoeBeyondWall({ game }: ModelState, { picks: { dest } }: ModelState)
  * 街と移動画面の操作が、比べられないか。tests/domain で確かめる
  * - 宿屋は、HP が上限の者なら、実装ではお金がかからない（REQ-15）
  * - モデルは、8方向の線の上にいない相手や、ほかの組の向こうの相手も狙える。実装では、手前の組に当たる
+ * - モデルの罠は、toGame の地図にない。歩いて、罠で毒か麻痺を受ける場合
  * - 射撃が当たって相手が残る場合、モデルでは経験値が入らず、実装では倒した分が入る
  */
 const PLAIN_ACTIONS: Record<string, (before: ModelState, after: ModelState) => boolean> = {
@@ -687,6 +700,13 @@ const PLAIN_ACTIONS: Record<string, (before: ModelState, after: ModelState) => b
   rangedAttack: ({ game }, after) =>
     isOffLine(game, after.picks.target) || (after.picks.hit && hpOf(after.game, after.picks.target) > 0),
   castSpellInField: ({ game }, { picks: { target } }) => isOffLine(game, target),
+  move: hasTrapAilment,
+}
+function hasTrapAilment({ game }: ModelState, { game: next }: ModelState): boolean {
+  return game.party.some((id) => {
+    const [old, now] = [game.roster.get(id), next.roster.get(id)]
+    return (now?.poisoned && !old?.poisoned) || (now?.status.tag === 'Paralyzed' && old?.status.tag === 'Ok')
+  })
 }
 function isOffLine({ position, monsters }: ModelState['game'], id: number): boolean {
   const to = monsters.get(id)?.position
@@ -1016,8 +1036,8 @@ describe('モデルと同じ結果になる', () => {
         party: [],
         scenario: { status: { tag: 'NoScenario' } },
       })
-    } else if (after.action === 'startScenario') {
-      // モデルのシナリオは、決まった品とイベントだけを持つ
+    } else if (after.action === 'acceptCommission') {
+      // モデルの依頼の中身は、決まった品とイベントだけを持つ
       const expected = toGame(after.game)
       expect(game.scenario?.status).toBe(expected.scenario?.status)
       expect({ ...forgetUnmodeled(game), scenario: null }).toEqual({ ...expected, scenario: null })

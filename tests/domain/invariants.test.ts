@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { findViolations } from '../../src/domain/invariants.ts'
 import type { Floor, SaveData, Scenario } from '../../src/generated/save-data.ts'
+import { achieveGoal, commissionOf, giveKeyItem, openPassage, withCommission } from './commissions.ts'
 import { addMember, data, freeze, gameIn, MODES } from './games.ts'
 
 type Saved = SaveData['game']
@@ -29,18 +30,6 @@ test.each(MODES)('正しい状態には違反がない: %s', (mode) => {
   expect(findViolations(freeze(gameIn(mode)), data)).toEqual([])
 })
 
-/** イベントA が起きて、与えられたキーアイテムを持っている */
-function giveKeyItem(g: Saved): void {
-  must(scenario(g).events[0]).occurred = true
-  floor(g).oneTimeEvents = []
-  must(scenario(g).keyItems[0]).state = 'Held'
-}
-/** 通行条件を達成して、キーアイテムを使った */
-function openPassage(g: Saved): void {
-  giveKeyItem(g)
-  must(scenario(g).keyItems[0]).state = 'Used'
-  must(scenario(g).conditions[0]).achieved = true
-}
 function addDoor(g: Saved): void {
   floor(g).terrain[1] = '|..+...|'
   floor(g).doors.push({ x: 3, y: 1, hidden: false, locked: false, conditionId: null })
@@ -48,14 +37,6 @@ function addDoor(g: Saved): void {
 const townWarp = (x: number) => ({
   ...{ x, y: 1, definitionId: 'town-warp', effect: 'TownWarp' as const, warpDestinationId: null },
 })
-/** ボスを倒して、目的を果たした */
-function achieveGoal(g: Saved): void {
-  openPassage(g)
-  floor(g, 5).monsters.pop()
-  must(scenario(g).goal.boss).defeated = true
-  scenario(g).status = 'GoalMet'
-}
-
 describe('冒険の途中の、正しい状態を違反にしない', () => {
   test.each<[string, (g: Saved) => unknown]>([
     [
@@ -567,6 +548,7 @@ describe('破られた規則を見つける', () => {
     ['REQ-96', '毒が残っている', (g) => (hero(g).poisoned = true)],
     ['REQ-96', '沈黙が残っている', (g) => (hero(g).silenced = true)],
     ['REQ-143', 'ボスを倒していないのに達成', (g) => (scenario(g).status = 'Completed')],
+    ['REQ-143', 'ボスを倒していないのに報告済み', (g) => (scenario(g).status = 'Reported')],
     ['INV-14', '位置がある', (g) => (g.party.position = { depth: 1, x: 1, y: 1 })],
     [
       'INV-22',
@@ -625,6 +607,7 @@ describe('破られた規則を見つける', () => {
 
   test.each([
     ['Completed', achieveGoal],
+    ['Reported', achieveGoal],
     ['Abandoned', () => undefined],
   ] as const)('%s のシナリオは街でだけ正しい', (status, prepare) => {
     const edit = (g: Saved) => {
@@ -633,6 +616,78 @@ describe('破られた規則を見つける', () => {
     }
     expect(findViolations(gameIn('Town', edit), data)).toEqual([])
     expect(findViolations(gameIn('Camp', edit), data)).not.toEqual([])
+  })
+
+  describe('冒険者ギルド（INV-35, 36）', () => {
+    const rulesWith = (edit: (g: Saved) => void, status: Scenario['status'] = 'Active') =>
+      findViolations(withCommission(status, edit), data).map((v) => v.rule)
+    const offer = (g: Saved, index = 0) => must(g.commissionBoard[index])
+    const accepted = (g: Saved) => must(scenario(g).commission)
+    test('一覧があり、依頼を受けている状態は正しい', () => {
+      for (const status of ['Active', 'Completed', 'Reported', 'Abandoned'] as const)
+        expect(
+          rulesWith(() => undefined, status),
+          status,
+        ).toEqual([])
+    })
+    test.each<[string, string, (g: Saved) => unknown]>([
+      ['INV-35', '一覧が2件', (g) => g.commissionBoard.pop()],
+      ['INV-35', '一覧が空なのに、依頼を受けている', (g) => (g.commissionBoard = [])],
+      ['INV-36', '依頼者', (g) => (offer(g).clientId = 'old-tomb-guard')],
+      ['INV-36', '背景', (g) => (offer(g).backgroundId = 'captive-princess-plea')],
+      ['INV-36', '階数', (g) => (offer(g).floorCount = 6)],
+      ['INV-36', '強さの範囲の浅い方', (g) => (offer(g).strengthRange.shallowest = 2)],
+      ['INV-36', '強さの範囲の深い方', (g) => (offer(g).strengthRange.deepest = 9)],
+      ['INV-36', '目安のレベル', (g) => (offer(g).recommendedLevel = 12)],
+      ['INV-36', '報酬のお金', (g) => (offer(g).reward.gold += 1)],
+      ['INV-36', '報酬の品', (g) => (offer(g).reward.items = ['dagger'])],
+      ['INV-36', '報酬の品の数', (g) => offer(g).reward.items.push('staff')],
+      [
+        'INV-36',
+        '受けた依頼の目的が、中身と違う',
+        (g) => {
+          g.commissionBoard[0] = commissionOf('old-tomb')
+          scenario(g).commission = commissionOf('old-tomb')
+        },
+      ],
+      [
+        'INV-36',
+        '受けた依頼の階数が、中身と違う',
+        (g) => {
+          offer(g).floorCount = 6
+          accepted(g).floorCount = 6
+        },
+      ],
+      ['REQ-306', '同じ目的が2件', (g) => (g.commissionBoard[2] = offer(g, 1))],
+      ['REF', '表にない目的', (g) => (offer(g, 1).goalId = 'nothing')],
+      ['REF', '表にない依頼者', (g) => (offer(g, 1).clientId = 'nobody')],
+      ['REF', '目的にない背景', (g) => (offer(g, 1).backgroundId = 'nothing')],
+      ['REF', '表にない報酬の品', (g) => (offer(g, 1).reward.items = ['nothing'])],
+      ['SHAPE', '逆さの強さの範囲', (g) => (offer(g, 1).strengthRange = { shallowest: 3, deepest: 2 })],
+    ])('%s: %s', (rule, _name, edit) => {
+      expect([...new Set(rulesWith(edit))]).toEqual([rule])
+    })
+    test.each(['Active', 'GoalMet', 'Completed'] as const)(
+      'INV-33, 35: %s の依頼は、一覧に要る',
+      (status) => {
+        // GoalMet は、街に戻るまでの間だけ
+        const mode = status === 'GoalMet' ? 'Camp' : 'Town'
+        const rulesOf = (edit: (g: Saved) => void) =>
+          findViolations(withCommission(status, edit, undefined, mode), data).map((v) => v.rule)
+        expect(rulesOf(() => undefined)).toEqual([])
+        expect(rulesOf((g) => (g.commissionBoard[0] = commissionOf('old-tomb')))).toEqual(['INV-35'])
+        expect(rulesOf((g) => (scenario(g).commission = null))).toEqual(['INV-35'])
+        expect(rulesOf((g) => (offer(g).reward.gold += 1))).toEqual(['INV-36'])
+      },
+    )
+    test('REQ-307: 呪われた品は、報酬にできない', () => {
+      const cursed = must(data.tables.items.items.find((row) => row.cursed)).id
+      expect(rulesWith((g) => (offer(g, 1).reward.items = [cursed]))).toEqual(['REQ-307'])
+    })
+    test('報告か中止の後は、受けた依頼が一覧になくてよい', () => {
+      for (const status of ['Reported', 'Abandoned'] as const)
+        expect(rulesWith((g) => (g.commissionBoard[0] = commissionOf('old-tomb')), status)).toEqual([])
+    })
   })
 
   test('INV-07: 階の番号が順番どおりでない', () => {

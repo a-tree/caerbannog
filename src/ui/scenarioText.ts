@@ -2,15 +2,17 @@ import { knownConditions } from '../domain/conditions.ts'
 import { ownedParts } from '../domain/elements.ts'
 import type { DeepReadonly, Game } from '../domain/game.ts'
 import { rowOf, type Tables } from '../domain/tables.ts'
+import { clientName, rewardText } from './guildText.ts'
 import type { Position, ScenarioStatus } from '../generated/save-data.ts'
 
-// シナリオの表示に使う文。題材の名前は T-14
+// 受けた依頼の進み具合を示す文。題材の名前は T-14
 
 const STATUS: Record<ScenarioStatus, string> = {
   Active: '進行中',
-  GoalMet: '目的を果たした。街に戻れば達成',
-  Completed: '達成',
-  Abandoned: '中断',
+  GoalMet: '目的を果たした。街に戻って報告しよう',
+  Completed: '目的を果たした。ギルドに報告しよう',
+  Reported: '報告済み',
+  Abandoned: '中止',
 }
 
 /** シナリオ内の ID から、キーアイテムかイベントA の名前を引く。イベントは、持ってくる品と間違えないように添え書きする */
@@ -34,10 +36,10 @@ export function warpName(id: string, { dungeon, scenario }: Game, { scenarioPart
 export const markerName = ({ depth, x, y }: DeepReadonly<Position>): string =>
   `目印（地下${depth}階の ${x}, ${y}）`
 
-/** シナリオの画面の文。まだ見つけていない条件は明かさない */
+/** 依頼の進み具合（REQ-289）。まだ見つけていない条件は明かさない */
 export function scenarioLines(game: Game, tables: Tables): string[] {
   const { scenario, dungeon } = game
-  if (!scenario) return ['まだシナリオを始めていません']
+  if (!scenario) return ['依頼を受けていません']
   const goal = rowOf(tables.scenarioParts.goals, scenario.goal.definitionId)
   const owned = ownedParts(scenario)
   const needs = (ids: readonly string[]) =>
@@ -50,6 +52,9 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
   }
   const { treasure } = scenario.goal
   const items = scenario.keyItems.filter(({ state }) => state !== 'NotFound')
+  const events = scenario.events
+    .filter(({ occurred }) => occurred)
+    .map(({ definitionId }) => rowOf(tables.scenarioParts.events, definitionId).name)
   const warps = [
     ...(dungeon?.markers ?? []).map(markerName),
     ...scenario.warpDestinations
@@ -59,6 +64,13 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
   return [
     `目的: ${goal.name}（${STATUS[scenario.status]}）`,
     goal.request,
+    // ギルドができる前に始めたものは、ギルドを開くまで決まっていない
+    ...(scenario.commission
+      ? [
+          `依頼者: ${clientName(scenario.commission, tables)}`,
+          `報酬: ${rewardText(scenario.commission, tables)}`,
+        ]
+      : []),
     `階数: 地下${scenario.floorCount}階まで`,
     ...(scenario.goal.requires.length > 0
       ? [`目的を果たすのに必要なもの: ${needs(scenario.goal.requires)}`]
@@ -67,6 +79,7 @@ export function scenarioLines(game: Game, tables: Tables): string[] {
       ? [`手に入れた宝: ${rowOf(tables.scenarioParts.treasures, treasure.definitionId).name}`]
       : []),
     `キーアイテム: ${items.map(({ id }) => partName(id, game, tables)).join('、') || 'なし'}`,
+    `起きたイベント: ${events.join('、') || 'なし'}`,
     ...scenario.conditions.flatMap(({ id, achieved, requires }, i) =>
       known.has(id) ? [`通行条件${i + 1}: ${needs(requires)}${progress(achieved, requires)}`] : [],
     ),

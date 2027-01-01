@@ -1,4 +1,4 @@
-import type { Item, Position, Scenario } from '../generated/save-data.ts'
+import type { Commission, Item, Position, Scenario } from '../generated/save-data.ts'
 import { mapAreas } from './areas.ts'
 import type { Cell, DungeonView, FloorView } from './cells.ts'
 import { engaged } from './engagement.ts'
@@ -9,6 +9,7 @@ import { isValidName, normalizeName } from './name.ts'
 import { isDead, isDown, isWiped, membersOf } from './party.ts'
 import type { Context } from './result.ts'
 import { defiesPoison } from './poison.ts'
+import { BOARD_SIZE, isOngoing } from './guild.ts'
 import { missingForGoal } from './scenario.ts'
 import { usedSlots } from './warp.ts'
 
@@ -44,6 +45,7 @@ export function findViolations(game: Game, { rules, tables }: Data): Violation[]
     checkParts(scenario, dungeon, tables, report)
     checkMonsterIds(scenario, dungeon, tables, report)
   }
+  checkGuild(game, { rules, tables }, report)
   if (dungeon && !scenario) report('REF', 'シナリオがないのに形状がある')
   if (dungeon && scenario) {
     checkFloors(dungeon, scenario, report)
@@ -225,7 +227,7 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
     }
   }
 
-  if (scenario.status === 'GoalMet' || scenario.status === 'Completed') {
+  if (scenario.status === 'GoalMet' || scenario.status === 'Completed' || scenario.status === 'Reported') {
     const { boss, treasure } = goal
     const met = (!boss || boss.defeated) && (!treasure || treasure.taken)
     if (!met || missingForGoal(scenario).some((id) => obtainable.has(id))) {
@@ -240,6 +242,76 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
     if (formation.some(({ min, max }) => min > max)) {
       report('SHAPE', `文字 ${letterKey(depth, letter)} の編成の数の範囲がおかしい`)
     }
+  }
+}
+
+/** 依頼の一覧と、受けた依頼 */
+function checkGuild({ commissionBoard, scenario }: Game, { rules, tables }: Data, report: Report): void {
+  const accepted = scenario?.commission ?? null
+  if (commissionBoard.length !== 0 && commissionBoard.length !== BOARD_SIZE) {
+    report('INV-35', `依頼の一覧が ${commissionBoard.length} 件ある`)
+  }
+  for (const id of duplicates(commissionBoard.map(({ goalId }) => goalId))) {
+    report('REQ-306', `目的 ${id} の依頼が、一覧に2件以上ある`)
+  }
+  if (
+    scenario &&
+    accepted &&
+    (accepted.goalId !== scenario.goal.definitionId || accepted.floorCount !== scenario.floorCount)
+  ) {
+    report('INV-36', '受けた依頼の目的か階数が、中身と違う')
+  }
+  if (scenario && isOngoing(scenario) && (accepted || commissionBoard.length > 0)) {
+    const listed = commissionBoard.find(({ goalId }) => goalId === accepted?.goalId)
+    if (!listed) report('INV-35', '受けている依頼が、一覧にない')
+    else if (accepted && !sameCommission(listed, accepted)) {
+      report('INV-36', '受けている依頼が、一覧で示した内容と違う')
+    }
+  }
+  for (const commission of [...commissionBoard, ...(accepted ? [accepted] : [])]) {
+    checkCommission(commission, { rules, tables }, report)
+  }
+}
+
+type CommissionView = DeepReadonly<Commission>
+
+type Same<T> = { readonly [K in keyof T]: (a: T[K], b: T[K]) => boolean }
+const same = <T>(a: T, b: T): boolean => a === b
+/** 項目を増やしたら、ここに足さないと型エラーになる */
+const SAME: Same<CommissionView> = {
+  goalId: same,
+  clientId: same,
+  backgroundId: same,
+  floorCount: same,
+  strengthRange: (a, b) => a.shallowest === b.shallowest && a.deepest === b.deepest,
+  recommendedLevel: same,
+  reward: (a, b) =>
+    a.gold === b.gold && a.items.length === b.items.length && a.items.every((id, i) => id === b.items[i]),
+}
+const sameCommission = (a: CommissionView, b: CommissionView): boolean => {
+  const isSame = (key: keyof CommissionView) =>
+    (SAME[key] as (x: unknown, y: unknown) => boolean)(a[key], b[key])
+  return (Object.keys(SAME) as (keyof CommissionView)[]).every(isSame)
+}
+
+function checkCommission(
+  { goalId, clientId, backgroundId, strengthRange, reward }: CommissionView,
+  { rules, tables }: Data,
+  report: Report,
+): void {
+  const { goals, clients } = tables.scenarioParts
+  const goal = goals.find(({ id }) => id === goalId)
+  if (!goal) report('REF', `依頼の目的 ${goalId} が表にない`)
+  else if (!goal.backgrounds.some(({ id }) => id === backgroundId)) {
+    report('REF', `依頼の背景 ${backgroundId} が表にない`)
+  }
+  if (!clients.some(({ id }) => id === clientId)) report('REF', `依頼者 ${clientId} が表にない`)
+  if (strengthRange.shallowest > strengthRange.deepest) report('SHAPE', '依頼の強さの範囲が逆さ')
+  if (reward.items.length > rules.limits.inventory) report('LIMIT', '報酬の品が、1人で持てる数より多い')
+  for (const id of reward.items) {
+    const definition = tables.items.items.find((row) => row.id === id)
+    if (!definition) report('REF', `報酬の品 ${id} が表にない`)
+    else if (definition.cursed) report('REQ-307', `報酬の品 ${id} が呪われている`)
   }
 }
 

@@ -60,7 +60,10 @@ describe('REQ-165, REQ-116: 始め方', () => {
   test('ゲームがなければ、確認なしで始められる', () => {
     const { session } = start()
     expect(session.newGame({ confirmed: false })).toEqual(ACCEPTED)
-    expect(session.getState().game).toMatchObject({ mode: 'Town', turn: 0, rngState: [1, 2, 3, 4] })
+    expect(session.getState().game).toMatchObject({
+      ...{ mode: 'Town', turn: 0, rngState: [1, 2, 3, 4], roster: [] },
+      ...{ scenario: null, commissionBoard: [], guildTrust: { reports: 0 } },
+    })
   })
 
   test.each(MODES)('進行中（%s）は、確認するまで上書きしない', async (mode) => {

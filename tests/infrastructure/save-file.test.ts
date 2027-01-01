@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   downloadSave,
   MAX_FILE_BYTES,
@@ -24,15 +24,17 @@ test('REQ-114: 大きすぎるファイルは、中身を読まずに拒否す�
 test.each([
   ['空', '', 'NotJson'],
   ['途中で切れた JSON', JSON.stringify(sampleSave()).slice(0, -10), 'NotJson'],
-  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 5 }), 'UnsupportedVersion'],
+  ['新しい版', JSON.stringify({ ...sampleSave(), formatVersion: 6 }), 'UnsupportedVersion'],
   // 版が違えば中身の形も違うはずなので、版の違いとして伝える
-  ['中身の形も違う新しい版', '{"formatVersion":5}', 'UnsupportedVersion'],
+  ['中身の形も違う新しい版', '{"formatVersion":6}', 'UnsupportedVersion'],
   ['版がない', '{}', 'WrongFormat'],
   ['古すぎる版', '{"formatVersion":0}', 'UnsupportedVersion'],
   ['版が数でない', '{"formatVersion":"1"}', 'WrongFormat'],
   ['null', 'null', 'WrongFormat'],
   ['配列', '[]', 'WrongFormat'],
-  ['項目の不足', '{"formatVersion":4}', 'WrongFormat'],
+  ['項目の不足', '{"formatVersion":5}', 'WrongFormat'],
+  ['版4の、項目の不足', '{"formatVersion":4}', 'WrongFormat'],
+  ['版4の、形の違うシナリオ', '{"formatVersion":4,"game":{"scenario":1}}', 'WrongFormat'],
   ['版3の、項目の不足', '{"formatVersion":3}', 'WrongFormat'],
   ['版3の、形の違う名簿', '{"formatVersion":3,"game":{"roster":[null,1]}}', 'WrongFormat'],
   ['版2の、項目の不足', '{"formatVersion":2}', 'WrongFormat'],
@@ -42,8 +44,66 @@ test.each([
   expect(await parseSaveFile(new File([text], 'save.json'))).toEqual(broken(problem))
 })
 
+const fileOf = (save: unknown) => new File([JSON.stringify(save)], 'save.json')
+
+/** 版4までの形。冒険者ギルドがなかった */
+function beforeGuild({ game }: SaveData) {
+  const { commissionBoard, guildTrust, scenario, ...rest } = game
+  expect([commissionBoard, guildTrust]).toEqual([[], { reports: 0 }])
+  if (!scenario) return { ...rest, scenario }
+  const { commission, honors, ...old } = scenario
+  expect([commission, honors]).toEqual([null, true])
+  return { ...rest, scenario: old }
+}
+describe('ギルドのない版4のファイル（古いセーブデータの扱い）', () => {
+  const load = (save: SaveData) =>
+    parseSaveFile(fileOf({ ...save, formatVersion: 4, game: beforeGuild(save) }))
+  test.each(['Active', 'GoalMet', 'Abandoned'] as const)(
+    '%s のシナリオは、そのまま続ける',
+    async (status) => {
+      const save = sampleSave()
+      if (save.game.scenario) save.game.scenario.status = status
+      expect(await load(save)).toEqual({ type: 'Parsed', save })
+    },
+  )
+  test('REQ-143: Completed は、報告済みとして読む', async () => {
+    const save = sampleSave()
+    const { scenario } = save.game
+    if (!scenario) throw new Error('見本にシナリオがない')
+    scenario.status = 'Completed'
+    const old = structuredClone(save)
+    scenario.status = 'Reported'
+    expect(await load(old)).toEqual({ type: 'Parsed', save })
+  })
+  test('シナリオがなければ、依頼を受けていない', async () => {
+    const save = sampleSave()
+    Object.assign(save.game, { mode: 'Town', scenario: null, dungeon: null })
+    expect(await load(save)).toEqual({ type: 'Parsed', save })
+  })
+})
+test('版1〜3の Completed も、報告済みとして読む', async () => {
+  const save = sampleSave()
+  const { scenario } = save.game
+  if (!scenario) throw new Error('見本にシナリオがない')
+  scenario.status = 'Completed'
+  const game = withoutHonors(save)
+  const files = [
+    firstVersion(save),
+    { formatVersion: 2, game },
+    { formatVersion: 3, settings: save.settings, game },
+  ]
+  scenario.status = 'Reported'
+  for (const old of files) expect(await parseSaveFile(fileOf(old))).toEqual({ type: 'Parsed', save })
+})
+test('版5の Completed は、報告待ちのまま読む', async () => {
+  const save = sampleSave()
+  if (save.game.scenario) save.game.scenario.status = 'Completed'
+  expect(await parseSaveFile(fileOf(save))).toEqual({ type: 'Parsed', save })
+})
+
 /** 版3までの形。称号がなかった */
-function withoutHonors({ game }: SaveData) {
+function withoutHonors(save: SaveData) {
+  const game = beforeGuild(save)
   const roster = game.roster.map((c) => {
     const old: Partial<typeof c> = { ...c }
     delete old.honored
@@ -60,7 +120,7 @@ test('REQ-256: 称号のない版3のファイルは、誰も持っていない�
 
 /** 版1の形。続けて休憩した回数があり、強い徘徊者の印が fromRest だった */
 function firstVersion(save: SaveData) {
-  const { scenario } = save.game
+  const { scenario } = beforeGuild(save)
   const letterMap = scenario?.letterMap.map(({ strongWanderer, ...row }) => ({
     ...row,
     fromRest: strongWanderer,

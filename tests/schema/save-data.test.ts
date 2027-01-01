@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest'
+import type { Commission } from '../../src/generated/save-data.ts'
 import validate from '../../src/generated/validate-save-data.js'
+import { toSaveData } from '../../src/domain/save.ts'
+import { commissionOf, withCommission } from '../domain/commissions.ts'
 import { character, sampleSave } from './sample.ts'
 
 /** 正しいデータの一部を書き換えて検証する */
@@ -14,11 +17,23 @@ const first = (save: ReturnType<typeof sampleSave>) => {
   return c
 }
 
+/** 一部を壊した依頼 */
+const offer = (edit: (commission: Partial<Commission>) => unknown = () => undefined): Commission => {
+  const commission = commissionOf('old-tomb')
+  edit(commission)
+  return commission
+}
+
 describe('セーブデータのスキーマ', () => {
   test('REQ-112: 正しいデータを受け入れ、JSON にして戻しても変わらない', () => {
     const restored: unknown = JSON.parse(JSON.stringify(sampleSave()))
     expect(validate(restored), JSON.stringify(validate.errors)).toBe(true)
     expect(restored).toEqual(sampleSave())
+  })
+
+  test('REQ-111: 依頼の一覧、受けた依頼、報酬、報告の数を持つデータを受け入れる', () => {
+    const save: unknown = toSaveData(withCommission('Completed'), { messageSeconds: 1 })
+    expect(validate(save), JSON.stringify(validate.errors)).toBe(true)
   })
 
   test('REQ-165: シナリオのない、始めたばかりのゲームも受け入れる', () => {
@@ -35,7 +50,7 @@ describe('セーブデータのスキーマ', () => {
   })
 
   test.each<[string, (s: ReturnType<typeof sampleSave>) => unknown]>([
-    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 5 })],
+    ['REQ-114: 未対応の版', (s) => Object.assign(s, { formatVersion: 6 })],
     ['REQ-254: 設定の不足', (s) => Reflect.deleteProperty(s, 'settings')],
     ['REQ-254: 範囲の外の表示時間', (s) => (s.settings.messageSeconds = 11)],
     ['REQ-254: 負の表示時間', (s) => (s.settings.messageSeconds = -1)],
@@ -51,6 +66,10 @@ describe('セーブデータのスキーマ', () => {
       'INV-01: 21人の名簿',
       (s) => (s.game.roster = Array.from({ length: 21 }, (_, i) => character(i + 1, `c${i}`))),
     ],
+    ['INV-35: 4件の一覧', (s) => (s.game.commissionBoard = Array.from({ length: 4 }, () => offer()))],
+    ['INV-36: 依頼の項目の不足', (s) => (s.game.commissionBoard = [offer((c) => delete c.clientId)])],
+    ['負の報酬', (s) => (s.game.commissionBoard = [offer((c) => (c.reward = { gold: -1, items: [] }))])],
+    ['負の報告の数', (s) => (s.game.guildTrust.reports = -1)],
     ['INV-02: 重複したパーティ', (s) => (s.game.party.members = [1, 1])],
     ['INV-03: 負の hp', (s) => (first(s).hp = -1)],
     ['INV-06: 負のお金', (s) => (first(s).gold = -1)],

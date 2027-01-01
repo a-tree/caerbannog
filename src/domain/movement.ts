@@ -40,7 +40,9 @@ export type MovementCommand =
 /** 呼ぶ側が、街の入力待ちであることを確かめておく。着いたマスでは、罠もイベントも起きず、拾わない（REQ-166, 173） */
 export function enterDungeon(game: Game, context: Context): Accepted | Rejected {
   if (!hasAbleMember(game)) return reject('NoAbleMember')
-  if (game.scenario?.status !== 'Active') return reject('NoActiveScenario')
+  // 報酬を受け取るまで、次の依頼も受けられない（REQ-17）
+  if (game.scenario?.status === 'Completed') return reject('NotReported')
+  if (game.scenario?.status !== 'Active') return reject('NoActiveCommission')
   if (!game.dungeon) throw new Error('進行中のシナリオの形状がない')
   const position = landingAt(game.dungeon, game.dungeon.entrance)
   const entered: Game = {

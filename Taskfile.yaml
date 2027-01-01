@@ -159,7 +159,7 @@ tasks:
       N: '{{.N | default "10"}}'
       STEPS: '{{.STEPS | default "20"}}'
       # 比べたい操作がどれも出てくる seed（docs/process/model-based-testing.md）
-      SEED: '{{.SEED | default "215"}}'
+      SEED: '{{.SEED | default "14"}}'
     cmds:
       - mkdir -p tmp
       - |
@@ -192,7 +192,7 @@ tasks:
     desc: 戦闘（打撃、増援、逃走、全滅）に絞ったトレースを traces-combat/ に生成する
     cmds:
       - task: quint:traces
-        vars: { TRACES_DIR: docs/models/quint/traces-combat, SEED: '{{.SEED | default "3"}}', N: '16', STEPS: '20', STEP: skirmishStep, INIT: initSkirmish }
+        vars: { TRACES_DIR: docs/models/quint/traces-combat, SEED: '{{.SEED | default "10"}}', N: '16', STEPS: '20', STEP: skirmishStep, INIT: initSkirmish }
 
   quint:traces:escape:
     desc: 呪文で抜けることと、既定のトレースに現れにくい操作に絞ったトレースを traces-escape/ に生成する

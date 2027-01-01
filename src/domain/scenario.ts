@@ -1,46 +1,36 @@
-import type { KeyItem, OneTimeEvent, PassageCondition, Scenario } from '../generated/save-data.ts'
+import type { Commission, KeyItem, OneTimeEvent, PassageCondition, Scenario } from '../generated/save-data.ts'
 import { shuffle } from './dice.ts'
 import { ownedParts } from './elements.ts'
 import { createLetterMap } from './encounters.ts'
 import type { DeepReadonly, Game } from './game.ts'
-import { renewDungeon } from './renewal.ts'
-import { accept, reject, type Accepted, type Context, type Rejected } from './result.ts'
+import { accept, type Accepted, type Context } from './result.ts'
+import { rowOf } from './tables.ts'
 
-// シナリオの生成、開始と中断、目的の達成。題材は T-14 から選ぶ
+// 依頼の中身であるシナリオの生成と、目的の達成。題材は T-14 から選ぶ。受けるのと中止は guild.ts
 
-export type ScenarioCommand =
-  { readonly type: 'StartScenario' } | { readonly type: 'AbandonScenario'; readonly confirmed: boolean }
-
-/** 呼ぶ側が、街の入力待ちであることを確かめておく */
-export function executeScenario(game: Game, command: ScenarioCommand, context: Context): Accepted | Rejected {
-  const isActive = game.scenario?.status === 'Active'
-  switch (command.type) {
-    // キーアイテムとワープ先はシナリオが持つので、置き換えれば前のものは消える（REQ-145）
-    case 'StartScenario': {
-      if (isActive) return reject('ScenarioActive')
-      const scenario = createScenario(context)
-      return accept({ ...game, scenario, ...renewDungeon(game, scenario, context) })
-    }
-    case 'AbandonScenario':
-      if (!game.scenario || !isActive) return reject('NoActiveScenario')
-      if (!command.confirmed) return reject('NeedsConfirmation')
-      return accept({ ...game, scenario: { ...game.scenario, status: 'Abandoned' } })
-  }
-}
-
-/** 新しいシナリオ（REQ-25, 30, 103） */
-export function createScenario(context: Pick<Context, 'dice' | 'rules' | 'tables'>): Scenario {
+/** 依頼の中身（REQ-30, 103）。目的と階数は、依頼で示したものにする */
+export function createScenario(
+  commission: DeepReadonly<Commission>,
+  context: Pick<Context, 'dice' | 'rules' | 'tables'>,
+): Scenario {
   const { dice, rules, tables } = context
   const { warpDestinations } = tables.scenarioParts
-  const goal = dice.pick({ kind: 'ScenarioGoal' }, tables.scenarioParts.goals)
+  const { floorCount } = commission
+  const goal = rowOf(tables.scenarioParts.goals, commission.goalId)
   const { keyItems, events, conditions, goalNeeds } = createConditions(
     { canNeedPart: goal.boss === null },
     context,
   )
   const warps = dice.roll({ kind: 'WarpCount' }, rules.scenario.minWarps, rules.scenario.maxWarps)
-  const floorCount = dice.roll({ kind: 'FloorCount' }, rules.floor.minCount, rules.floor.maxCount)
   return {
     status: 'Active',
+    commission: {
+      ...commission,
+      strengthRange: { ...commission.strengthRange },
+      reward: { ...commission.reward, items: [...commission.reward.items] },
+    },
+    // どの依頼でも、称号と ABRIEL を得られる。強さで変えるのは Issue #184
+    honors: true,
     floorCount,
     goal: {
       definitionId: goal.id,

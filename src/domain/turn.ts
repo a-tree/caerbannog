@@ -19,6 +19,7 @@ import { executeEquipment, wieldWeapon, type EquipmentCommand, type WieldCommand
 import { reorder, type FormationCommand } from './formation.ts'
 import { castInField, type FieldSpellCommand } from './fieldSpells.ts'
 import type { DeepReadonly, Game, Phase } from './game.ts'
+import { executeGuild, type GuildCommand } from './guild.ts'
 import { returnToTown } from './homecoming.ts'
 import { executeInn, type InnCommand } from './inn.ts'
 import { enterDungeon, executeMovement, swapWith, type MovementCommand } from './movement.ts'
@@ -29,7 +30,6 @@ import { isRepelled } from './repel.ts'
 import { rest } from './rest.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
 import { executeCreation, executeRoster, type CreationCommand, type RosterCommand } from './roster.ts'
-import { executeScenario, type ScenarioCommand } from './scenario.ts'
 import { search } from './search.ts'
 import { shoot, type ShootCommand } from './shooting.ts'
 import { executeShop, type ShopCommand } from './shop.ts'
@@ -68,7 +68,7 @@ export type Command =
   | DisarmCommand
   | ChestCommand
   | MovementCommand
-  | ScenarioCommand
+  | GuildCommand
   | WarpCommand
   | MarkerCommand
   | RosterCommand
@@ -137,9 +137,11 @@ export function execute(game: Game, command: Command, context: Context): Accepte
       return endTurn(rest(game, context), deadMembers(game), context, { kind: 'MonsterPhase', rested: true })
     case 'EnterDungeon':
       return game.mode === 'Town' ? enterDungeon(game, context) : reject('WrongMode')
-    case 'StartScenario':
-    case 'AbandonScenario':
-      return game.mode === 'Town' ? executeScenario(game, command, context) : reject('WrongMode')
+    case 'OpenGuild':
+    case 'AcceptCommission':
+    case 'ReportCommission':
+    case 'AbandonCommission':
+      return game.mode === 'Town' ? executeGuild(game, command, context) : reject('WrongMode')
     case 'Move':
     case 'PickUp':
     case 'UseStairs':

@@ -1,9 +1,24 @@
 import { expect, test } from 'vitest'
 import { scenarioLines } from '../../src/ui/scenarioText.ts'
+import { withCommission } from '../domain/commissions.ts'
 import { gameIn, tables } from '../domain/games.ts'
 
 const linesOf = (...args: Parameters<typeof gameIn>) => scenarioLines(gameIn(...args), tables)
 
+test('REQ-289: 起きたイベントを、名前で示す', () => {
+  const textWith = (occurred: boolean) =>
+    linesOf('Town', ({ scenario }) => {
+      scenario?.events.forEach((event) => (event.occurred = occurred))
+    })
+  expect(textWith(true)).toContain('起きたイベント: old-hermitの名前')
+  expect(textWith(false)).toContain('起きたイベント: なし')
+})
+test('依頼者と報酬を示す。ギルドができる前に始めて、まだ決まっていなければ示さない', () => {
+  const text = scenarioLines(withCommission('Active'), tables).join()
+  expect(text).toContain('依頼者: captive-princess-guardの名前')
+  expect(text).toContain('報酬: 100 G')
+  expect(linesOf('Camp').join()).not.toMatch(/依頼者|報酬/)
+})
 test('始める前は、そのことだけを示す', () => {
   expect(scenarioLines({ ...gameIn('Town'), scenario: null, dungeon: null }, tables)).toHaveLength(1)
 })

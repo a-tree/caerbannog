@@ -112,16 +112,23 @@ module core {
     mode' = Exploration, phase' = phase, elapsed' = 0, status' = status, roster' = roster,
     enemies' = SPAWN, friendly' = isFriendly, keepCombat, keepWarps, note("EnterDungeon", false, roster), realDead' = realDead,
   }
-  action startScenario: bool = all {                       // [REQ-106][REQ-145]
-    ready, mode == Town, status != Active,
+  action acceptCommission: bool = all {                    // [REQ-106][REQ-145][REQ-286]
+    ready, mode == Town, not(Set(Active, GoalMet, Completed).contains(status)),
     mode' = mode, phase' = phase, elapsed' = 0, status' = Active, roster' = roster,
     enemies' = enemies, friendly' = friendly, keepCombat, markers' = 0, warps' = 0,
-    note("StartScenario", false, roster), realDead' = realDead,
+    note("AcceptCommission", false, roster), realDead' = realDead,
   }
-  action abandonScenario: bool = all {                                     // [REQ-144]
+  action abandonCommission: bool = all {                                     // [REQ-144]
     ready, mode == Town, status == Active,
     mode' = mode, phase' = phase, elapsed' = 0, status' = Abandoned, roster' = roster,
-    enemies' = enemies, friendly' = friendly, keepCombat, keepWarps, note("AbandonScenario", false, roster), realDead' = realDead,
+    enemies' = enemies, friendly' = friendly, keepCombat, keepWarps, note("AbandonCommission", false, roster), realDead' = realDead,
+  }
+
+  /** 報酬は guild.qnt で扱う。ここでは状態だけを変える */
+  action reportCommission: bool = all {                                    // [REQ-106][REQ-288]
+    ready, mode == Town, status == Completed,
+    mode' = mode, phase' = phase, elapsed' = 0, status' = Reported, roster' = roster,
+    enemies' = enemies, friendly' = friendly, keepCombat, keepWarps, note("ReportCommission", false, roster), realDead' = realDead,
   }
 
   // --- 移動とキャンプ -------------------------------------------------------
@@ -309,7 +316,7 @@ module core {
   action townStep = all {
     ready, mode == Town,
     { nondet isFriendly = Set(true, false).oneOf()
-      any { enterDungeon(isFriendly), startScenario, abandonScenario } },
+      any { enterDungeon(isFriendly), acceptCommission, reportCommission, abandonCommission } },
   }
   action fieldStep = all {
     ready, mode == Exploration or mode == Camp,

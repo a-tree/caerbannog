@@ -131,12 +131,16 @@ function gatherGold(game: Game, holder: Member): Game {
 }
 
 /** 1人のお金を全員に等しく分ける。端数はその者に残る（REQ-183） */
-function shareGold(game: Game, holder: Member): Game {
+const shareGold = (game: Game, holder: Member): Game =>
+  shareAmongAll(withCharacters(game, { ...holder, gold: 0 }), holder.gold, holder.id)
+
+/** お金を、戦闘不能の者も含むパーティの全員に等しく分ける。端数は restTo の者が受け取る */
+export function shareAmongAll(game: Game, amount: number, restTo: number): Game {
   const members = partyOf(game)
-  const share = Math.floor(holder.gold / members.length)
-  const rest = holder.gold - share * members.length
+  const share = Math.floor(amount / members.length)
+  const rest = amount - share * members.length
   return withCharacters(
     game,
-    ...members.map((c) => ({ ...c, gold: share + (c.id === holder.id ? rest : c.gold) })),
+    ...members.map((c) => ({ ...c, gold: c.gold + share + (c.id === restTo ? rest : 0) })),
   )
 }

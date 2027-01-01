@@ -9,9 +9,9 @@ import { returnToTown } from '../../src/domain/homecoming.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
 import { placeMonsters } from '../../src/domain/monsters.ts'
 import { rowOf } from '../../src/domain/tables.ts'
-import { execute } from '../../src/domain/turn.ts'
 import { visibleMonsters } from '../../src/domain/vision.ts'
 import type { Dungeon, Floor, MonsterParty, Position, Scenario } from '../../src/generated/save-data.ts'
+import { takeCommission } from './commissions.ts'
 import { draw } from './dungeons.ts'
 import { chain, create, passed, scenarios } from './generated.ts'
 import { gameIn, noDice, queuedDice, rules, scriptedDice, tables } from './games.ts'
@@ -258,11 +258,9 @@ describe('REQ-31: モンスターの配置', () => {
     await fc.assert(
       fc.property(seeds, (seed) => {
         const context = { rules, tables, dice: createDice(seed), createDungeon }
-        const before = { ...gameIn('Town'), scenario: null, dungeon: null }
-        const started = execute(before, { type: 'StartScenario' }, context)
-        if (started.type !== 'Accepted') throw new Error(started.reason)
-        const { game } = returnToTown(started.game, context)
-        expect(game.scenario?.letterMap).toEqual(started.game.scenario?.letterMap)
+        const taken = takeCommission(gameIn('Town'), context)
+        const { game } = returnToTown(taken, context)
+        expect(game.scenario?.letterMap).toEqual(taken.scenario?.letterMap)
         expect(game.dungeon?.floors.some(({ monsters }) => monsters.length > 0)).toBe(true)
         expect(findViolations(game, { rules, tables })).toEqual([])
       }),

@@ -3,6 +3,7 @@ import type { Game } from '../../src/domain/game.ts'
 import type { Context } from '../../src/domain/result.ts'
 import { advance, canAdvance, execute, type Command, type GameEvent } from '../../src/domain/turn.ts'
 import type { Character, Dungeon, Position, Scenario } from '../../src/generated/save-data.ts'
+import { giveCommission } from './commissions.ts'
 import { digPit, draw, floorAt, lock, putEvent, putKeyItem, scenarioWith } from './dungeons.ts'
 import { addMember, freeze, noDice, noDungeon, rules, tables } from './games.ts'
 import { accepted, expectRejected, find } from './operate.ts'
@@ -601,6 +602,27 @@ describe('街への帰還', () => {
       [{ type: 'ScenarioCompleted' }],
     )
     expect(after.roster.map((c) => c.honored)).toEqual([true, true, false, false, false, true, false])
+  })
+  test('REQ-143, INV-34, 36: 目的を果たして戻っても、報酬はまだ渡さず、依頼の内容と一覧は変わらない', () => {
+    const scenario = { ...scenarioWith({}), status: 'GoalMet' as const }
+    const { game, after } = home(
+      ({ save, first }) => {
+        first.class = 'Fighter'
+        giveCommission(save)
+      },
+      scenario,
+      [{ type: 'ScenarioCompleted' }],
+    )
+    const { commissionBoard, guildTrust, nextId } = game
+    expect(after).toMatchObject({ commissionBoard, guildTrust, nextId })
+    expect(after.scenario).toEqual({ ...game.scenario, status: 'Completed' })
+    expect(after.roster).toEqual(game.roster.map((c) => ({ ...c, honored: true })))
+  })
+  test('REQ-141, 256: 称号と ABRIEL を得られない依頼では、どちらも得ない', () => {
+    const scenario = { ...scenarioWith({}), status: 'GoalMet' as const, honors: false }
+    const { after } = home(({ first }) => (first.class = 'Mage'), scenario, [{ type: 'ScenarioCompleted' }])
+    expect(after.scenario?.status).toBe('Completed')
+    expect(find(after, 1)).toMatchObject({ honored: false, abrielUnlocked: false })
   })
   test('REQ-256: 目的を果たしていなければ、称号は付かない', () => {
     expect(find(home().after, 1).honored).toBe(false)

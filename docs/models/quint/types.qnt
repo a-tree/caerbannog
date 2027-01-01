@@ -40,8 +40,9 @@ module types {
     warpAt: int -> Cell, registrationAt: int -> Cell,
     monsterAt: int -> Cell, friendly: Set[int], asleep: Set[int]
   }
+  // シナリオは依頼の中身。Completed は報告待ち、Reported は報酬を受け取った後。依頼の一覧と報酬は guild.qnt で扱う [REQ-143][REQ-288]
   // NoScenario は、新しいゲームでまだシナリオがないこと（用語集の状態にはない）[REQ-165]
-  type ScenarioStatus = NoScenario | Active | GoalMet | Completed | Abandoned
+  type ScenarioStatus = NoScenario | Active | GoalMet | Completed | Reported | Abandoned
   type Scenario = {
     id: int, status: ScenarioStatus,
     heldKeyItems: Set[str], usedKeyItems: Set[str],
@@ -92,7 +93,8 @@ module types {
   type Reason = Pass
     | WrongMode | Busy | Blocked | NotOnStairs | ConditionUnmet
     | PartyFull | AlreadyInParty | NoGold | NoRoom | NotTreatable | NotOk
-    | NoAbleMember | NoActiveScenario | ScenarioActive
+    | NoAbleMember | NoActiveCommission | NotReported | CommissionAccepted
+    | NothingToReport | NotCompleted | NobodyInParty
     | CannotAct | NoAmmo | NoMp | WrongClass | SeenByHostile
     | NothingToPick | NoMarker | WarpSlotsFull | AlreadyPlaced | NoDestination | NothingToRemove
     | NotUnlocked | NotHidden | AlreadyHidden

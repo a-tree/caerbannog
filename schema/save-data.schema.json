@@ -7,7 +7,7 @@
   "required": ["formatVersion", "settings", "game"],
   "properties": {
     "formatVersion": {
-      "const": 4,
+      "const": 5,
       "description": "形式の版。互換性のない変更で増やす"
     },
     "settings": {
@@ -89,9 +89,9 @@
       "enum": ["IdleAsleep", "IdleWandering", "Hostile"]
     },
     "ScenarioStatus": {
-      "description": "シナリオの状態",
+      "description": "依頼の中身であるシナリオの状態。Completed は報告待ち、Reported は報告して報酬を受け取った後",
       "type": "string",
-      "enum": ["Active", "GoalMet", "Completed", "Abandoned"]
+      "enum": ["Active", "GoalMet", "Completed", "Reported", "Abandoned"]
     },
     "Attributes": {
       "type": "object",
@@ -678,10 +678,12 @@
     },
     "Scenario": {
       "type": "object",
-      "description": "シナリオの状態。形状を作り直しても変わらない（INV-11）",
+      "description": "依頼の中身。形状を作り直しても変わらない（INV-11）",
       "additionalProperties": false,
       "required": [
         "status",
+        "commission",
+        "honors",
         "floorCount",
         "goal",
         "letterMap",
@@ -693,6 +695,21 @@
       "properties": {
         "status": {
           "$ref": "#/$defs/ScenarioStatus"
+        },
+        "commission": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Commission"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "受けた依頼。一覧が新しくなっても残る。ギルドができる前に始めたものは、街でギルドを開くまで null"
+        },
+        "honors": {
+          "type": "boolean",
+          "description": "果たすと、称号と ABRIEL を得られるか（REQ-141, 256）。受けたときに決める"
         },
         "floorCount": {
           "type": "integer",
@@ -1487,6 +1504,8 @@
         "roster",
         "party",
         "shopStock",
+        "commissionBoard",
+        "guildTrust",
         "scenario",
         "dungeon"
       ],
@@ -1535,6 +1554,28 @@
           },
           "maxItems": 1000
         },
+        "commissionBoard": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Commission"
+          },
+          "description": "依頼の一覧。未作成なら空、作成済みなら3件（INV-35）"
+        },
+        "guildTrust": {
+          "type": "object",
+          "description": "ギルドの信頼",
+          "additionalProperties": false,
+          "required": ["reports"],
+          "properties": {
+            "reports": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "description": "報告した依頼の数"
+            }
+          }
+        },
         "scenario": {
           "anyOf": [
             {
@@ -1544,7 +1585,7 @@
               "type": "null"
             }
           ],
-          "description": "最初のシナリオを始める前は null"
+          "description": "最初の依頼を受ける前は null"
         },
         "dungeon": {
           "anyOf": [
@@ -1556,6 +1597,92 @@
             }
           ],
           "description": "scenario が null なら null"
+        }
+      }
+    },
+    "Commission": {
+      "type": "object",
+      "description": "冒険者ギルドの依頼。一覧に載せるときに、示す内容を全て決める（REQ-306）",
+      "additionalProperties": false,
+      "required": [
+        "goalId",
+        "clientId",
+        "backgroundId",
+        "floorCount",
+        "strengthRange",
+        "recommendedLevel",
+        "reward"
+      ],
+      "properties": {
+        "goalId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "目的の ID（T-14）。一覧の中で重ならないので、依頼を見分けるのにも使う"
+        },
+        "clientId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "依頼者の ID（T-14）"
+        },
+        "backgroundId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "背景の ID（T-14 の目的の backgrounds）"
+        },
+        "floorCount": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 10
+        },
+        "strengthRange": {
+          "type": "object",
+          "description": "強さの範囲。原典の10段階で数えた、敵の出現階（T-09）と宝箱の段階（T-13）",
+          "additionalProperties": false,
+          "required": ["shallowest", "deepest"],
+          "properties": {
+            "shallowest": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "deepest": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            }
+          }
+        },
+        "recommendedLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "目安のレベル"
+        },
+        "reward": {
+          "type": "object",
+          "description": "報酬。依頼が Reported なら、支払い済み",
+          "additionalProperties": false,
+          "required": ["gold", "items"],
+          "properties": {
+            "gold": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 8,
+              "description": "品の ID（T-05）。番号は、渡すときに付ける",
+              "items": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          }
         }
       }
     }

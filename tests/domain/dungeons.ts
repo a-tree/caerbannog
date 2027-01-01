@@ -122,6 +122,8 @@ export function scenarioWith(
   ])
   return {
     status: 'Active',
+    commission: null,
+    honors: true,
     floorCount: 5,
     goal: { definitionId: 'captive-princess', requires: goal, boss: null, treasure: null },
     letterMap: [],

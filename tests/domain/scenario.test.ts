@@ -2,25 +2,18 @@ import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { knownConditions } from '../../src/domain/conditions.ts'
 import { createDice } from '../../src/domain/dice.ts'
-import type { Game } from '../../src/domain/game.ts'
-import { createDungeon } from '../../src/domain/generation.ts'
-import { findViolations } from '../../src/domain/invariants.ts'
-import { createScenario } from '../../src/domain/scenario.ts'
-import { execute, type Command, type Context, type GameEvent } from '../../src/domain/turn.ts'
-import realParts from '../../src/data/t14-scenario-parts.json' with { type: 'json' }
+import { type Command, type Context, type GameEvent } from '../../src/domain/turn.ts'
 import { rowOf } from '../../src/domain/tables.ts'
-import type { ScenarioParts } from '../../src/generated/t14-scenario-parts.ts'
-import type { Dungeon, Scenario } from '../../src/generated/save-data.ts'
+import type { Scenario } from '../../src/generated/save-data.ts'
+import { drawScenario } from './commissions.ts'
 import { lock, putEvent, putKeyItem, scenarioWith } from './dungeons.ts'
-import { gameIn, MODES, noDice, rules, tables } from './games.ts'
-import { accepted, expectRejected } from './operate.ts'
+import { noDice, rules, tables } from './games.ts'
+import { accepted } from './operate.ts'
 import { seeds, spread } from './seeds.ts'
 import { monster, walkIn, type Parts } from './walks.ts'
 
-const START: Command = { type: 'StartScenario' }
-const abandon = (confirmed: boolean): Command => ({ type: 'AbandonScenario', confirmed })
 const make = (seed: readonly number[], changes: Partial<Pick<Context, 'rules' | 'tables'>> = {}): Scenario =>
-  createScenario({ rules, tables, ...changes, dice: createDice(seed) })
+  drawScenario({ rules, tables, ...changes, dice: createDice(seed) })
 const odds = (changes: Partial<typeof rules.scenario>) => ({
   rules: { ...rules, scenario: { ...rules.scenario, ...changes } },
 })
@@ -65,17 +58,6 @@ describe('REQ-103: シナリオの生成', () => {
         const all = [...keyItems, ...events.filter(({ grants }) => grants.length === 0)].map(({ id }) => id)
         expect([...seen].sort()).toEqual(all.sort())
       }),
-    )
-  })
-  test('INV-08〜10, 24: 本物の T-14 から作ったシナリオで、不変条件を満たす形状ができる', async () => {
-    await fc.assert(
-      fc.property(seeds, (seed) => {
-        const before = { ...gameIn('Town'), scenario: null, dungeon: null }
-        const using = { rules, tables: { ...tables, scenarioParts: realParts as ScenarioParts } }
-        const { game } = accept(execute(before, START, { ...using, dice: createDice(seed), createDungeon }))
-        expect(findViolations(game, using)).toEqual([])
-      }),
-      { numRuns: 30 },
     )
   })
   test('品を渡すイベント、品の使い回し、目的だけに要るものも出てくる', () => {
@@ -129,61 +111,6 @@ describe('REQ-103: シナリオの生成', () => {
     expect(scenario.conditions).toHaveLength(1)
   })
 })
-const accept = (result: ReturnType<typeof execute>) => {
-  if (result.type === 'Rejected') throw new Error(result.reason)
-  return result
-}
-
-describe('REQ-106, 145: シナリオを始める', () => {
-  const start = (before: Game) => {
-    const { dungeon } = gameIn('Town')
-    if (!dungeon) throw new Error('見本に形状がない')
-    const context = {
-      rules,
-      tables,
-      dice: createDice([1, 2, 3, 4]),
-      createDungeon: () => structuredClone(dungeon) as Dungeon,
-    }
-    return { result: accept(execute(before, START, context)), dungeon }
-  }
-  test('前のシナリオの品とワープ先が消え、形状ができる。名簿、パーティ、お金、turn は変わらない', () => {
-    for (const status of ['Completed', 'Abandoned'] as const) {
-      const before = gameIn('Town', ({ scenario }) => {
-        if (!scenario) throw new Error('見本にシナリオがない')
-        scenario.status = status
-        scenario.keyItems.forEach((item) => (item.state = 'Held'))
-        scenario.warpDestinations.forEach((warp) => (warp.registered = true))
-      })
-      const { result, dungeon } = start(before)
-      const { scenario, ...rest } = result.game
-      expect(rest).toEqual({ ...before, scenario: undefined, dungeon })
-      expect(scenario?.status).toBe('Active')
-      expect(scenario?.keyItems.every(({ state }) => state === 'NotFound')).toBe(true)
-      expect(scenario?.warpDestinations.some(({ registered }) => registered)).toBe(false)
-    }
-  })
-  test('進行中なら拒否する。街でなければ使えない', () => {
-    expectRejected(gameIn('Town'), START, 'ScenarioActive')
-    for (const mode of MODES.filter((m) => m !== 'Town')) expectRejected(gameIn(mode), START, 'WrongMode')
-  })
-})
-
-describe('REQ-144: シナリオの中断', () => {
-  test('確認すると中断になり、ほかは変わらない。ダンジョンには入れず、新しく始められる', () => {
-    const before = gameIn('Town')
-    const after = accepted(before, abandon(true))
-    expect(after).toEqual({ ...before, scenario: { ...before.scenario, status: 'Abandoned' } })
-    expectRejected(after, { type: 'EnterDungeon' }, 'NoActiveScenario')
-    expectRejected(after, abandon(true), 'NoActiveScenario')
-  })
-  test('確認していないか、進行中のシナリオがないか、街でなければ拒否する', () => {
-    expectRejected(gameIn('Town'), abandon(false), 'NeedsConfirmation')
-    expectRejected({ ...gameIn('Town'), scenario: null, dungeon: null }, abandon(true), 'NoActiveScenario')
-    for (const mode of MODES.filter((m) => m !== 'Town'))
-      expectRejected(gameIn(mode), abandon(true), 'WrongMode')
-  })
-})
-
 describe('REQ-187: 目的の場所に着く', () => {
   const ROWS = ['-------', '|<@.>.|', '-------']
   const SPOT = { depth: 1, x: 3, y: 1 }
