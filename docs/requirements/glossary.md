@@ -111,18 +111,19 @@
 | 識別子 | 日本語名 | 概要・主な属性 | 状態 | Alloy / Quint の対応 |
 | --- | --- | --- | --- | --- |
 | `AdventurersGuild` | 冒険者ギルド | 街の施設。依頼を見る、受ける、結果を報告する、報酬を受け取る、中止する | - | - |
-| `Commission` | 依頼 | client（依頼者）, title, background（背景）, kind, rank, difficulty, reward。受けると、中身として `Scenario` を1つ持つ | [依頼の状態](#依頼の状態) | - |
-| `CommissionBoard` | 依頼の一覧 | 3件の `Commission`。受けている依頼も含む | 未作成 / 作成済み | - |
+| `Commission` | 依頼 | client（依頼者）, title, background（背景）, kind, rank, difficulty, goal（目的と、標的か収集品）, reward。受けると、中身として `Scenario` を1つ持つ | [依頼の状態](#依頼の状態) | `Commission` |
+| `CommissionBoard` | 依頼の一覧 | 3件の `Commission`。受けている依頼も含む | 未作成 / 作成済み | `CommissionBoard`、`Game.commissionBoard`（空なら未作成） |
 | `CommissionKind` | 依頼の種類 | `Collection`（収集）/ `Search`（捜索）/ `Rescue`（救出）/ `Slaying`（討伐） | - | - |
-| `CommissionRank` | 依頼の格 | `Minor`（小さな依頼）/ `Main`（メイン依頼）/ `Omen`（予兆）/ `EvilWizard`（悪い魔法使いの討伐）/ `Epilogue`（おまけ） | - | - |
+| `CommissionRank` | 依頼の格 | `Minor`（小さな依頼）/ `Main`（メイン依頼）/ `Omen`（予兆）/ `EvilWizard`（悪い魔法使いの討伐）/ `Epilogue`（おまけ）。C より前に受けた依頼は格を持たない | - | `CommissionRank`（おまけは `RabbitSlaying` と `BeastSlaying`）、`MinorScenario` |
 | `Difficulty` | 難易度 | recommendedLevel（目安のレベル）, floorCount, strengthRange | - | - |
-| `StrengthRange` | 強さの範囲 | 敵の出現階（T-09）と宝箱の段階（T-13）の、最も浅い値と最も深い値。階数とは別に持つ | - | - |
+| `StrengthRange` | 強さの範囲 | 敵の出現階（T-09）と宝箱の段階（T-13）の、最も浅い値と最も深い値。どちらも原典の10段階なので、1組の値で両方を表す。階数とは別に持つ | - | - |
 | `Reward` | 報酬 | gold, items | 未払い / 支払い済み | - |
-| `CollectionItem` | 収集品 | 収集の依頼で集める品。キーアイテムと同じ専用枠に入る。通行条件には使わず、必要なものの数の上限（ADR 0005）にも数えない | 未入手 / 所持 | - |
-| `GuildTrust` | ギルドの信頼 | ゲームに1つ。段階、報告した依頼の数、解決した予兆 | [信頼の段階](#信頼の段階) | - |
+| `CollectionItem` | 収集品 | 収集の依頼で集める品。キーアイテムと同じ専用枠に入る。通行条件には使わず、必要なものの数の上限（ADR 0005）にも数えない。イベントAが渡すことはなく、床に置く | 未入手 / 所持 | `CollectionItem`、`heldCollectionItems`、`collectionItemAt` |
+| `GuildTrust` | ギルドの信頼 | ゲームに1つ。段階、報告した依頼の数、解決した予兆 | [信頼の段階](#信頼の段階) | `TrustStage`、`Game.guildTrust` |
 
 - **普通の依頼**: 小さな依頼とメイン依頼
-- **マスターレベル**: レベル 13
+- **マスターレベル**: レベル 13 以上
+- **標的**: 普通のモンスターの討伐で、倒す相手。`Boss` ではなく、ボスの耐性や性質を持たない（REQ-304）
 
 ### 依頼の状態
 
@@ -150,7 +151,7 @@ stateDiagram-v2
 
 ### 信頼の段階
 
-段階は上から順に進み、下がらない。進む条件は報告のときに調べる（REQ-295）。件数は [rules.json](../../src/data/rules.json) の `guild` が正。
+段階は上から順に進み、下がらない。進む条件は、報告のときと、ギルドを開いたときに調べる（REQ-295）。件数は [rules.json](../../src/data/rules.json) の `guild` が正。
 
 | 段階 | 次へ進む条件 | 一覧の3件 |
 | --- | --- | --- |

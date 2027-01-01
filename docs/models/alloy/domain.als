@@ -29,6 +29,7 @@ sig Dungeon {
   floors: some Floor,
   entrance: one Room,                       // 地下1階の入口。上り階段もここにあり、街へ出る [REQ-16][REQ-44]
   keyItemAt: KeyItem -> lone Room,          // キーアイテムの置き場所
+  collectionItemAt: CollectionItem -> lone Room,  // 収集品の置き場所
   eventAt: OneTimeEvent -> lone Room,       // イベントA のマスがある区画
   goalAt: lone Room,                        // 目的を果たす場所（ボスや宝の居場所）
   repeatableAt: RepeatableEvent -> Room,    // イベントB のマスがある区画
@@ -75,7 +76,7 @@ fact DungeonStructure {
     all disj f, f2: d.floors | f.depth != f2.depth
     all x: d.floors.depth | depths/prevs[x] in d.floors.depth
     floorOf[d.entrance].depth = depths/first
-    d.entrance + KeyItem.(d.keyItemAt) + OneTimeEvent.(d.eventAt)
+    d.entrance + KeyItem.(d.keyItemAt) + CollectionItem.(d.collectionItemAt) + OneTimeEvent.(d.eventAt)
       + d.goalAt + RepeatableEvent.(d.repeatableAt) + WarpDestination.(d.warpAt) in roomsOf[d]
   }
 }
@@ -101,6 +102,8 @@ fact LinkStructure {
 
 abstract sig ScenarioElement {}
 sig KeyItem extends ScenarioElement {}
+/** 収集品。キーアイテムと違って使用済みにはならない。通行条件に使わないことは INV-39 で調べる */
+sig CollectionItem extends ScenarioElement {}
 /** grants: イベントがキーアイテムを与える */
 sig OneTimeEvent extends ScenarioElement { grants: set KeyItem }
 
@@ -112,14 +115,15 @@ sig WarpRegistration extends RepeatableEvent { registers: one WarpDestination } 
 /** needs の全てが揃うと達成できる。【仮定】複数あるときは「かつ」。キーアイテムとイベント以外の条件はない */
 sig PassageCondition { needs: some ScenarioElement }
 
-/** 目的を果たすのに必要な品やイベント。【仮定】INV-10 を調べるために置いた。空でもよい */
+/** 目的を果たすのに必要なキーアイテムやイベント。【仮定】INV-10 を調べるために置いた。空でもよい。
+ *  収集の依頼では使わず、Scenario.collectionItems を全て集めることが目的になる [REQ-291] */
 sig ScenarioGoal { goalNeeds: set ScenarioElement }
 
 /** シナリオのワープ先。目印（Marker）は含まない */
 sig WarpDestination {}
 
 abstract sig ScenarioStatus {}
-one sig Active, GoalMet, Completed, Abandoned extends ScenarioStatus {}
+one sig Active, GoalMet, Completed, Reported, Abandoned extends ScenarioStatus {}
 
 sig Letter {}
 sig Formation {}
@@ -129,10 +133,14 @@ sig Scenario {
   lastDepth: one Depth,                     // floorCount。最も深い階で表す
   letterMap: Depth -> Letter -> Formation,  // 1対1かどうかは INV-13 で調べる
   keyItems: set KeyItem,
+  collectionItems: set CollectionItem,      // 空でなければ、収集（CommissionKind = Collection）の依頼
   events: set OneTimeEvent,
   conditions: set PassageCondition,
   warpDestinations: set WarpDestination
 }
+
+/** 小さな依頼（CommissionRank = Minor）の中身。依頼そのものと一覧は guild.als で扱う */
+sig MinorScenario in Scenario {}
 
 /** 通行条件の部分集合。INV-24 と REQ-124 で「どの条件を達成した状態か」を列挙するための道具。
  *  全ての部分集合が1つずつある。スコープは 2^(条件の数) にする */
@@ -146,13 +154,15 @@ fact AllConditionSets {
 
 fact ScenarioStructure {
   all x: KeyItem | one keyItems.x
+  all x: CollectionItem | one collectionItems.x
   all x: OneTimeEvent | one events.x
   all x: PassageCondition | one conditions.x
   all x: WarpDestination | one warpDestinations.x
   all x: ScenarioGoal | one goal.x
   all s: Scenario {
-    s.conditions.needs + s.goal.goalNeeds in s.keyItems + s.events
-    s.events.grants in s.keyItems
+    s.conditions.needs in s.keyItems + s.events + s.collectionItems  // 収集品を除くことは INV-39
+    s.goal.goalNeeds in s.keyItems + s.events
+    s.events.grants in s.keyItems           // 【仮定】イベントは収集品を与えない
   }
 }
 
@@ -211,6 +221,7 @@ sig Game {
   scenarioStatus: one ScenarioStatus,
   heldKeyItems: set KeyItem,                // 所持
   usedKeyItems: set KeyItem,                // 使用済み
+  heldCollectionItems: set CollectionItem,  // 所持している収集品
   occurredEvents: set OneTimeEvent,         // 発生済み
   achieved: set PassageCondition,           // 達成済みの条件
   registeredWarps: set WarpDestination,     // 登録済みのワープ先
@@ -225,7 +236,8 @@ sig Game {
   itemInChest: Item -> Chest,
   markerPlacedAt: Item -> Cell,
   abrielUnlocked: set Character,
-  mageAtCompletion: set Character,          // 達成したパーティに MAGE としていた者（履歴。検証用）
+  mageAtCompletion: set Character,          // 悪い魔法使いの討伐を果たしたパーティに MAGE としていた者と、
+                                            // 規則を変える前のシナリオで使えるようになった者（履歴。検証用）
 
   -- モンスター・戦闘・効果
   monsters: set MonsterParty,               // 今いる階のモンスターパーティ
@@ -261,6 +273,7 @@ fact GameStructure {
     -- 形状の通行条件・品・イベント・ワープ先は、そのシナリオのもの
     conditionsIn[g.dungeon] in g.scenario.conditions
     g.dungeon.keyItemAt.Room in g.scenario.keyItems
+    g.dungeon.collectionItemAt.Room in g.scenario.collectionItems
     g.dungeon.eventAt.Room in g.scenario.events
     g.dungeon.warpAt.Room + (g.dungeon.repeatableAt.Room & WarpRegistration).registers
       in g.scenario.warpDestinations
@@ -291,11 +304,13 @@ fun movesOf[ls: set Link, es: set Elevator, A: set PassageCondition]: Room -> Ro
 
 /** 品やイベント x を得られる区画。イベントが与える品は、そのイベントの区画 */
 fun sitesOf[d: Dungeon, x: ScenarioElement]: set Room {
-  d.keyItemAt[x] + d.eventAt[x] + d.eventAt[grants.x]
+  d.keyItemAt[x] + d.collectionItemAt[x] + d.eventAt[x] + d.eventAt[grants.x]
 }
 
 /** すでに満たしている品とイベント。使用済みの品も数える [REQ-103] */
-fun owned[g: Game]: set ScenarioElement { g.heldKeyItems + g.usedKeyItems + g.occurredEvents }
+fun owned[g: Game]: set ScenarioElement {
+  g.heldKeyItems + g.usedKeyItems + g.heldCollectionItems + g.occurredEvents
+}
 
 /** 区画 R を全て訪れたときに揃う品とイベント */
 fun collected[g: Game, own: set ScenarioElement, R: set Room]: set ScenarioElement {
@@ -336,10 +351,16 @@ pred converged[g: Game, own: set ScenarioElement, start: Room] {
     expand[g, own, PassageCondition, linksOf[g.dungeon], start, R] = R
 }
 
-/** 目的を果たせる: 目的の場所へ行け、必要なものも揃う */
+/** 収集の依頼（目的の場所はなく、最後の収集品を手に入れたその場で目的を果たす [REQ-291]） */
+pred isCollection[g: Game] { some g.scenario.collectionItems }
+
+/** 目的を果たせる: 目的の場所へ行け、必要なものも揃う。収集の依頼では、残りの収集品が全て揃う */
 pred goalReachable[g: Game, own: set ScenarioElement, R: set Room] {
-  some g.dungeon.goalAt and g.dungeon.goalAt in R
-  g.scenario.goal.goalNeeds in collected[g, own, R]
+  isCollection[g] implies g.scenario.collectionItems in collected[g, own, R]
+  else {
+    some g.dungeon.goalAt and g.dungeon.goalAt in R
+    g.scenario.goal.goalNeeds in collected[g, own, R]
+  }
 }
 
 -------------------------------------------------------------------------------
@@ -351,9 +372,9 @@ fun firstDepth: Depth { depths/first }
 fun depthsBelow[x: set Depth]: set Depth { depths/nexts[x] }
 fun depthsUpTo[x: Depth]: set Depth { x + depths/prevs[x] }
 
-pred inv07[g: Game] {  // [INV-07] 階数は 5〜10。5 Int 以上で使う
+pred inv07[g: Game] {  // [INV-07] 階数は 1〜10。5 Int 以上で使う
   g.dungeon.floors.depth = depthsUpTo[g.scenario.lastDepth]
-  #depthsUpTo[g.scenario.lastDepth] >= 5
+  #depthsUpTo[g.scenario.lastDepth] >= 1
   #depthsUpTo[g.scenario.lastDepth] <= 10
 }
 
@@ -370,11 +391,12 @@ pred inv10[g: Game] {  // [INV-10] 入口から始めて目的を果たせる
   g.scenarioStatus = Active implies goalReachable[g, owned[g], solvable[g]]
 }
 
-pred inv11[g, g2: Game] {  // [INV-11] 作り直しの前後。文面に挙がっている6項目
-  g2.scenario = g.scenario                 // 目的、文字の割り当て
+pred inv11[g, g2: Game] {  // [INV-11] 作り直しの前後。文面に挙がっている項目
+  g2.scenario = g.scenario                 // 目的、文字の割り当て、強さの範囲（モデルでは表さない）
   g2.scenarioStatus = g.scenarioStatus
   g2.heldKeyItems = g.heldKeyItems
   g2.usedKeyItems = g.usedKeyItems
+  g2.heldCollectionItems = g.heldCollectionItems
   g2.occurredEvents = g.occurredEvents
   g2.achieved = g.achieved
   g2.registeredWarps = g.registeredWarps
@@ -482,13 +504,27 @@ fact AnalysisDefinition {
 }
 
 pred inv26[g, g2: Game] {  // [INV-26] 同じシナリオの間、入手済みの品はなくならない
-  g2.scenario = g.scenario implies
+  g2.scenario = g.scenario implies {
     g.heldKeyItems + g.usedKeyItems in g2.heldKeyItems + g2.usedKeyItems
+    g.heldCollectionItems in g2.heldCollectionItems
+  }
 }
 
 pred inv27[g: Game] {  // [INV-27] 5 Int 以上で使う
   plus[#g.markerPlacedAt, #g.registeredWarps] <= 8
   g.mode = Town implies no g.markerPlacedAt
+}
+
+pred inv37[g: Game] {  // [INV-37] 通行条件の数は階数 - 1 以下。5 Int 以上で使う
+  plus[#g.scenario.conditions, 1] <= #depthsUpTo[g.scenario.lastDepth]
+}
+
+pred inv38[g: Game] {  // [INV-38] 小さな依頼は、シナリオのワープ先を持たない
+  g.scenario in MinorScenario implies no g.scenario.warpDestinations
+}
+
+pred inv39[g: Game] {  // [INV-39] 収集品は、通行条件に必要なものに含まれない
+  no g.scenario.conditions.needs & CollectionItem
 }
 
 -------------------------------------------------------------------------------
@@ -548,8 +584,9 @@ pred req124Draft[g: Game] {
   no c: pendingConditions[g], s, x: roomsOf[g.dungeon] | walkNeeds[g, c, s, x]
 }
 
-/** [REQ-145] 前のシナリオのキーアイテムも登録済みのワープ先も残っていない */
+/** [REQ-145] 前の依頼のキーアイテムも収集品も登録済みのワープ先も残っていない */
 pred req145[g: Game] {
+  g.heldCollectionItems in g.scenario.collectionItems
   g.heldKeyItems + g.usedKeyItems in g.scenario.keyItems
   g.registeredWarps in g.scenario.warpDestinations
 }
@@ -569,12 +606,12 @@ pred recordsConsistent[g: Game] {
   g.achieved.needs in owned[g]
 }
 
-/** [REQ-155] 未入手の品と未発生のイベントA は1か所ずつ置き、入手・発生済みのものは置かない。
+/** [REQ-155] 未入手の品（キーアイテムと収集品）と未発生のイベントA は1か所ずつ置き、入手・発生済みのものは置かない。
  *  イベントが与える品は、そのイベントの場所に置かれていると数える */
 pred req155[g: Game] {
   let d = g.dungeon {
-    all k: g.scenario.keyItems - owned[g] | one sitesOf[d, k]
-    no d.keyItemAt[KeyItem & owned[g]]
+    all k: g.scenario.(keyItems + collectionItems) - owned[g] | one sitesOf[d, k]
+    no d.(keyItemAt + collectionItemAt)[owned[g]]
     d.eventAt.Room = g.scenario.events - g.occurredEvents
   }
 }
@@ -595,6 +632,11 @@ fun loktofeitTargets[g: Game, x: ConditionSet, f: Floor]: set Room {
   returnPoints[g, f] & (x.(safeTargetIn[g]) + g.dungeon.repeatableAt[TownWarp])
 }
 
+/** [REQ-294] 小さな依頼では、シナリオのワープ先と、それを登録するイベントB を置かない */
+pred req294[g: Game] {
+  g.scenario in MinorScenario implies no g.dungeon.warpAt and no g.dungeon.repeatableAt.Room & WarpRegistration
+}
+
 /** [REQ-157] どの階にも帰還手段があり、パーティがその階にいるどの時点でも（呪文で着いた後も）、1つ以上が REQ-163 を満たす */
 pred req157[g: Game] {
   req157Exists[g]
@@ -610,7 +652,8 @@ pred req157WithoutSpells[g: Game] {
   all x: ConditionSet, r: roomsOf[g.dungeon] | partyCanBe[g, x, r] implies some loktofeitTargets[g, x, floorOf[r]]
 }
 
-/** [REQ-33] 生成結果の合否。INV-07 は規模の問題なので別に見る */
+/** [REQ-33] 生成結果の合否。INV-07 と INV-37 は規模の問題なので別に見る。
+ *  INV-37〜39 は、形状ではなくシナリオを作るときに守る */
 pred validShape[g: Game] {
   inv08[g] and inv09[g] and inv10[g] and inv24[g] and req123[g] and req124[g]
   req155[g] and req156[g] and req157[g]
@@ -693,7 +736,7 @@ pred inv22[g: Game] {  // [INV-22]
   g.mode = Town implies no g.activeEffects
 }
 
-pred inv25[g: Game] { g.abrielUnlocked in g.mageAtCompletion }  // [INV-25] 達成した時点で MAGE だった者。今のクラスは問わない
+pred inv25[g: Game] { g.abrielUnlocked in g.mageAtCompletion }  // [INV-25] 討伐を果たして街に戻った時点で MAGE だった者。今のクラスは問わない
 
 pred inv28[g: Game] { no g.friendly & (g.monsterMode).Hostile }  // [INV-28]
 
