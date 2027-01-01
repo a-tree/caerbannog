@@ -92,6 +92,11 @@ export const isBossKind = (game: Game, monsterParty: number, monsterId: string):
   placeOf(game).floor.monsters.some(({ id, boss }) => id === monsterParty && boss) &&
   monsterId === game.scenario?.goal.boss?.monsterId
 
+/** 標的の種類か（REQ-310）。同じ組の、ほかの種類は含まない */
+export const isTargetKind = (game: Game, monsterParty: number, monsterId: string): boolean =>
+  placeOf(game).floor.monsters.some(({ id, target }) => id === monsterParty && target) &&
+  monsterId === game.scenario?.goal.target?.monsterId
+
 /** 今のシナリオのボスの、T-14 の行。ボスのいない目的なら undefined */
 export const bossRowOf = ({ scenario }: Game, { scenarioParts }: Tables) =>
   (scenario && rowOf(scenarioParts.goals, scenario.goal.definitionId).boss) ?? undefined

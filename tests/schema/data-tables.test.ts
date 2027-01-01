@@ -406,6 +406,35 @@ test('T-14: ID が重複せず、参照先があり、形状の生成が使う�
     expect(new Set(ids).size, name).toBe(ids.length)
   }
   const treasures = parts.treasures.map(({ id }) => id)
+  const collected = parts.collectionItems.map(({ id }) => id)
+  for (const {
+    id,
+    rank,
+    kind,
+    collects,
+    boss,
+    request,
+    name,
+    fulfilled,
+    thanks,
+    backgrounds,
+  } of parts.goals) {
+    expect(collects !== null, id).toBe(kind === 'Collection')
+    if (collects !== null) expect(collected, id).toContain(collects)
+    // 依頼文の印は、置き換えられる依頼でだけ使う
+    const texts = [name, request, fulfilled, thanks, ...backgrounds.map(({ text }) => text)].join()
+    expect(texts.includes('{count}') && kind !== 'Collection', id).toBe(false)
+    expect(texts.includes('{target}') && !(kind === 'Slaying' && boss === null), id).toBe(false)
+    expect(texts.replaceAll('{count}', '').replaceAll('{target}', ''), id).not.toMatch(/[{}]/)
+    if (kind === 'Collection') expect(request, id).toContain('{count}')
+    if (kind === 'Slaying' && boss === null)
+      for (const text of [name, request]) expect(text, id).toContain('{target}')
+    if (rank === 'Minor') expect(boss, id).toBeNull()
+  }
+  // 一覧に、違う目的の小さな依頼を2件、そのほかを1件並べる（INV-35）。受けている1件を残して選び直すこともある
+  const count = (rank: string) => parts.goals.filter((goal) => goal.rank === rank).length
+  expect(count('Minor')).toBeGreaterThanOrEqual(3)
+  expect(count('Main')).toBeGreaterThanOrEqual(1)
   for (const { id, treasure } of parts.goals) if (treasure !== null) expect(treasures, id).toContain(treasure)
   const clients = parts.clients.map(({ id }) => id)
   for (const { id, clients: fitting, backgrounds } of parts.goals) {
@@ -434,11 +463,27 @@ test('rules.json: モンスターの数と、強い徘徊者の深さは、最�
 
 test('rules.json: 依頼の数の範囲が逆さでなく、報酬の品を1人で持てる', () => {
   const { guild, limits } = rules
-  expect(guild.strengthRange.shallowest).toBeLessThanOrEqual(guild.strengthRange.deepest)
-  expect(guild.strengthRange.deepest).toBeLessThanOrEqual(treasures.chests.length)
-  expect(guild.gold.min).toBeLessThanOrEqual(guild.gold.max)
-  expect(guild.minItems).toBeLessThanOrEqual(guild.maxItems)
-  expect(guild.maxItems).toBeLessThanOrEqual(limits.inventory)
+  const { main, minor, collection } = guild
+  for (const { strengthRange, gold, floors, minItems, maxItems } of [main, ...minor]) {
+    expect(strengthRange.shallowest).toBeLessThanOrEqual(strengthRange.deepest)
+    expect(strengthRange.deepest).toBeLessThanOrEqual(treasures.chests.length)
+    expect(gold.min).toBeLessThanOrEqual(gold.max)
+    expect(floors.min).toBeLessThanOrEqual(floors.max)
+    expect(minItems).toBeLessThanOrEqual(maxItems)
+    expect(maxItems).toBeLessThanOrEqual(limits.inventory)
+  }
+  expect(collection.min).toBeLessThanOrEqual(collection.max)
+})
+test('rules.json: 小さな依頼の難易度は、目安のレベルの低い順で、最初は 1。階数は 1〜4（INV-07）', () => {
+  const { main, minor } = rules.guild
+  const levels = minor.map(({ recommendedLevel }) => recommendedLevel)
+  expect(levels[0]).toBe(1)
+  expect(levels).toEqual([...new Set(levels)].sort((a, b) => a - b))
+  for (const { floors } of minor) expect(floors.max).toBeLessThanOrEqual(4)
+  expect([main.floors, main.strengthRange]).toEqual([
+    { min: 5, max: 10 },
+    { shallowest: 1, deepest: 10 },
+  ])
 })
 
 test('T-14: どの抽選になっても、部品が足りる', () => {

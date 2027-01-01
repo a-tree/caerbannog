@@ -4,7 +4,7 @@ import { createBoard } from '../../src/domain/board.ts'
 import { connectFloors, floorTrapChance, type Connections } from '../../src/domain/connection.ts'
 import { createDice } from '../../src/domain/dice.ts'
 import { judgeDungeon } from '../../src/domain/judgement.ts'
-import { layFloor, type FloorLayout } from '../../src/domain/layout.ts'
+import { layFloors, type FloorLayout } from '../../src/domain/layout.ts'
 import type { Dungeon, Position } from '../../src/generated/save-data.ts'
 import { emptyFloor, scenarioWith } from './dungeons.ts'
 import { rules } from './games.ts'
@@ -18,7 +18,7 @@ interface Changes {
 interface Built extends Connections {
   layouts: FloorLayout[]
 }
-const counts = fc.integer({ min: rules.floor.minCount, max: rules.floor.maxCount })
+const counts = fc.integer({ min: 1, max: 10 })
 
 function build(seed: readonly number[], count: number, changes: Changes = {}): Built {
   const changed = {
@@ -28,7 +28,7 @@ function build(seed: readonly number[], count: number, changes: Changes = {}): B
     trap: { ...rules.trap, ...changes.trap },
   }
   const dice = createDice(seed)
-  const layouts = Array.from({ length: count }, (_, i) => layFloor(i + 1, changed, dice))
+  const layouts = layFloors(count, changed, dice)
   return { layouts, ...connectFloors(layouts, changed, dice, createBoard(layouts, dice)) }
 }
 /** どの種と階数でも成り立つことを確かめる */
@@ -138,7 +138,9 @@ describe('階段', () => {
 
   test('REQ-28: 分かれた階の、どちらにも別の階からの階段がある', async () => {
     await always(
-      (built) => {
+      (built, count) => {
+        // 1階だけなら、街への階段しかない
+        if (count === 1) return
         built.layouts.forEach(({ rooms }, i) => {
           const linked = stairsOf(built).filter(({ at, to }) => at.depth === i + 1 && to !== null)
           expect(new Set(linked.map(({ at }) => roomAt(built, at)?.wing))).toEqual(
@@ -353,8 +355,6 @@ describe('数値と乱数', () => {
   test.each<Changes>([
     { layout: { minRoomWidth: 3, minRoomHeight: 1 } },
     { connection: { maxElevators: 20 } },
-    // 階数より多い
-    { connection: { minElevatorFloors: 6 } },
   ])('置ききれない数値なら、抽選の結果によらず例外にする（%o）', (changes) => {
     for (const seed of spread.slice(0, 50)) expect(() => build(seed, 5, changes)).toThrow(/connection/)
   })

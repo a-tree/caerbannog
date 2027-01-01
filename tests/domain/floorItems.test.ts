@@ -4,6 +4,7 @@ import { createDice } from '../../src/domain/dice.ts'
 import type { Dungeon } from '../../src/generated/save-data.ts'
 import { always, chain, create, passed } from './generated.ts'
 import { queuedDice, rules, tables } from './games.ts'
+import { commissionOf } from './commissions.ts'
 import { spread } from './seeds.ts'
 
 // REQ-258: 階の床に置く消耗品（Issue #129 の決定）
@@ -48,7 +49,7 @@ describe('REQ-258: 床の品の配置', () => {
   })
   test('空いたマスがなければ、置かない', () => {
     const full = bare((row) => row.replaceAll('.', '#'))
-    const placed = placeFloorItems(full, { rules, tables, dice: createDice([1, 2, 3, 4]), nextId: 1 })
+    const placed = placeFloorItems(full, chain, { rules, tables, dice: createDice([1, 2, 3, 4]), nextId: 1 })
     expect(placed.floors.flatMap(({ items }) => items)).toEqual([])
   })
   test('種類の割合で選び、弾は 5〜10 本の束にする。番号は nextId から付ける', () => {
@@ -62,7 +63,7 @@ describe('REQ-258: 床の品の配置', () => {
       FloorItem: [0, 0, 0],
       FloorItemQuantity: [5, 10, 1],
     })
-    const [floor] = placeFloorItems(dungeon, { rules, tables, dice, nextId: 700 }).floors
+    const [floor] = placeFloorItems(dungeon, chain, { rules, tables, dice, nextId: 700 }).floors
     expect(floor?.items.map(({ item }) => item)).toEqual([
       { id: 700, definitionId: 'arrow', quantity: 5, curseKnown: false },
       { id: 701, definitionId: 'dart', quantity: 10, curseKnown: false },
@@ -76,16 +77,27 @@ describe('REQ-258: 床の品の配置', () => {
 })
 
 describe('T-13: 階と床の品の対応', () => {
-  const idsFor = (floorCount: number) =>
-    Array.from({ length: floorCount }, (_, i) => supplyFor(i + 1, floorCount, tables).id)
-  test('10 階なら、4 階までが浅い階、7 階までが中ほど', () => {
-    expect(idsFor(10)).toEqual([
+  test('強さが 4 までが浅い階、7 までが中ほど', () => {
+    expect(Array.from({ length: 10 }, (_, i) => supplyFor(i + 1, tables).id)).toEqual([
       ...Array<string>(4).fill('shallow'),
       ...Array<string>(3).fill('middle'),
       ...Array<string>(3).fill('deep'),
     ])
   })
-  test('5 階でも、最上階は浅い階、最下階は深い階になる', () => {
-    expect(idsFor(5)).toEqual(['shallow', 'shallow', 'middle', 'deep', 'deep'])
+  test('REQ-293: 置く品は、階数ではなく、依頼の強さの範囲で決まる', () => {
+    const kinds = (shallowest: number, deepest: number) => {
+      const commission = commissionOf('herbs', { strengthRange: { shallowest, deepest } })
+      const { dice } = queuedDice({
+        ...{ FloorItemCount: [1, 1], FloorItemCell: [0, 0], FloorItemKind: [56, 56] },
+        ...{ FloorItem: [0, 0], FloorItemQuantity: [1, 1] },
+      })
+      const shape = bare()
+      const two = { ...shape, floors: shape.floors.slice(0, 2) }
+      const scenario = { ...chain, floorCount: 2, commission }
+      const { floors } = placeFloorItems(two, scenario, { rules, tables, dice, nextId: 1 })
+      return floors.map(({ items }) => items[0]?.item.definitionId)
+    }
+    expect(kinds(1, 10)).toEqual(['dios-potion', 'katino-scroll'])
+    expect(kinds(6, 6)).toEqual(['latumofis-potion', 'latumofis-potion'])
   })
 })

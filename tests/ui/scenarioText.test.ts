@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { scenarioLines } from '../../src/ui/scenarioText.ts'
-import { withCommission } from '../domain/commissions.ts'
+import { commissionOf, withCommission } from '../domain/commissions.ts'
 import { gameIn, tables } from '../domain/games.ts'
 
 const linesOf = (...args: Parameters<typeof gameIn>) => scenarioLines(gameIn(...args), tables)
@@ -66,4 +66,35 @@ test('手に入れた宝を示す。まだなら示さない', () => {
     }).join('\n')
   expect(textWith(true)).toContain('手に入れた宝: 寺院の秘宝')
   expect(textWith(false)).not.toContain('寺院の秘宝')
+})
+test('REQ-289: 集めた数を示す', () => {
+  const lines = scenarioLines(
+    withCommission('Active', ({ scenario }) => {
+      if (!scenario) throw new Error('見本にシナリオがない')
+      scenario.goal = { ...scenario.goal, definitionId: 'herbs', boss: null, requires: [] }
+      scenario.commission = commissionOf('herbs', { collection: { definitionId: 'herb', count: 3 } })
+      scenario.collectionItems = [true, true, false].map((taken, i) => ({
+        ...{ id: `i${i + 1}`, definitionId: 'herb', taken },
+      }))
+    }),
+    tables,
+  )
+  expect(lines).toContain('薬草を3本')
+  expect(lines).toContain('集めた品: 薬草 2/3')
+})
+test('REQ-283, 289: 標的の名前を示す。階が1つだけなら、そう示す', () => {
+  const formation = [{ monsterId: 'orc', min: 1, max: 2 }]
+  const lines = scenarioLines(
+    withCommission('Active', ({ scenario }) => {
+      if (!scenario) throw new Error('見本にシナリオがない')
+      const target = { monsterId: 'orc', letter: 'q', defeated: false }
+      scenario.goal = { ...scenario.goal, definitionId: 'pests', boss: null, target, requires: [] }
+      scenario.commission = commissionOf('pests', { target: { formation, isLarge: false } })
+      scenario.floorCount = 1
+    }),
+    tables,
+  )
+  expect(lines[0]).toBe('目的: オークの退治（進行中）')
+  expect(lines).toContain('オークを全て')
+  expect(lines).toContain('階数: 地下1階だけ')
 })

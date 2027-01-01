@@ -5,6 +5,7 @@ import { addItem, definitionOf, hasCurseSense, stacksWith, withCharacters } from
 import type { DeepReadonly, Game } from './game.ts'
 import { membersInOrder } from './party.ts'
 import { accept, reject, type Accepted, type Context, type GameEvent, type Rejected } from './result.ts'
+import { settleCollection } from './scenario.ts'
 
 // 床の物を拾う
 
@@ -18,32 +19,45 @@ export function pickUp(game: Game, context: Context): Accepted | Rejected {
   return accept(achieved.game, [...taken.events, ...achieved.events])
 }
 
-/** 足元のキーアイテムと、持てるアイテムを全て拾う。持てない物は床に残す（REQ-37, 41） */
+/** 足元のキーアイテムと収集品と、持てるアイテムを全て拾う。持てない物は床に残す（REQ-37, 41）。収集品が揃えば、目的を果たす */
 export function takeItems(game: Game, context: Context): Accepted {
   const { dungeon, scenario, position, floor } = placeOf(game)
   const isHere = (cell: Cell) => isSameCell(cell, position)
   const found = floor.keyItems.filter(isHere).map(({ keyItemId }) => keyItemId)
-  const events: GameEvent[] = found.map((keyItem) => ({ type: 'KeyItemFound', keyItem }))
+  const collected = floor.collectionItems.filter(isHere).map(({ collectionItemId }) => collectionItemId)
+  const collectionItems = scenario.collectionItems.map((row) =>
+    collected.includes(row.id) ? { ...row, taken: true } : row,
+  )
+  const before = scenario.collectionItems.filter(({ taken }) => taken).length
+  const events: GameEvent[] = [
+    ...found.map((keyItem) => ({ type: 'KeyItemFound' as const, keyItem })),
+    ...collectionItems
+      .filter(({ id }) => collected.includes(id))
+      .map(({ definitionId }, i) => ({
+        ...{ type: 'CollectionItemFound' as const, definitionId },
+        ...{ taken: before + i + 1, total: collectionItems.length },
+      })),
+  ]
 
   const here = floor.items.filter(isHere).map(({ item }) => item)
   const { game: current, events: given, left } = giveItems(game, here, context)
   events.push(...given)
   if (events.length === 0) return accept(game)
-  return accept(
-    {
-      ...current,
-      scenario: {
-        ...scenario,
-        keyItems: scenario.keyItems.map((k) => (found.includes(k.id) ? { ...k, state: 'Held' } : k)),
-      },
-      dungeon: withFloor(dungeon, {
-        ...floor,
-        items: floor.items.filter((placed) => !isHere(placed) || left.includes(placed.item)),
-        keyItems: floor.keyItems.filter((placed) => !isHere(placed)),
-      }),
+  const settled = settleCollection({
+    ...current,
+    scenario: {
+      ...scenario,
+      collectionItems,
+      keyItems: scenario.keyItems.map((k) => (found.includes(k.id) ? { ...k, state: 'Held' } : k)),
     },
-    events,
-  )
+    dungeon: withFloor(dungeon, {
+      ...floor,
+      items: floor.items.filter((placed) => !isHere(placed) || left.includes(placed.item)),
+      keyItems: floor.keyItems.filter((placed) => !isHere(placed)),
+      collectionItems: floor.collectionItems.filter((placed) => !isHere(placed)),
+    }),
+  })
+  return accept(settled.game, [...events, ...settled.events])
 }
 
 /** 品を1つずつ、持てる者に渡す。left は、誰も持てなかった品 */

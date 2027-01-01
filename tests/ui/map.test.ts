@@ -41,6 +41,24 @@ describe('REQ-34: 今いる階を、用語集の記号で表示する', () => {
     ['鎧', ']', ({ floor }) => floor.items.push({ ...here, item: item('robes') })],
     ['その他のアイテム', '%', ({ floor }) => floor.items.push({ ...here, item: item('marker') })],
     ['キーアイテム', '"', ({ floor }) => floor.keyItems.push({ ...here, keyItemId: 'k1' })],
+    ['収集品', '"', ({ floor }) => floor.collectionItems.push({ ...here, collectionItemId: 'i1' })],
+    [
+      '収集の依頼に、目的の場所は出さない',
+      '.',
+      ({ dungeon, scenario }) => {
+        dungeon.goalAt = { depth: 1, ...here }
+        scenario.goal.definitionId = 'herbs'
+        scenario.collectionItems = [{ id: 'i1', definitionId: 'herb', taken: false }]
+      },
+    ],
+    [
+      '標的のいる目的の場所は床と同じ',
+      '.',
+      ({ dungeon, scenario }) => {
+        dungeon.goalAt = { depth: 1, ...here }
+        scenario.goal.target = { monsterId: 'm1', letter: 'q', defeated: false }
+      },
+    ],
     ['宝箱', '$', ({ floor }) => floor.chests.push(chest(false))],
     ['イベントA', '?', ({ floor }) => floor.oneTimeEvents.push({ ...here, eventId: 'e1' })],
     [

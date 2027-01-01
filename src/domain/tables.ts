@@ -13,7 +13,6 @@ import type { Treasures } from '../generated/t13-treasures.ts'
 import type { ScenarioParts } from '../generated/t14-scenario-parts.ts'
 import type { Exploration } from '../generated/t15-exploration.ts'
 import type { Priesthood } from '../generated/t16-priesthood.ts'
-import { itemAt } from './arrays.ts'
 import type { DeepReadonly } from './game.ts'
 
 /** 規則が使うデータ表（docs/design/data-tables.md）。使う表を作るたびに足す */
@@ -49,9 +48,9 @@ export const reservedIds = ({ scenarioParts, treasures }: Tables): ReadonlySet<s
     ...treasures.chests.flatMap(({ mimic }) => mimic ?? []),
   ])
 
-/** 浅い順に並んだ行から、その階の行を選ぶ。最上階は最初の行、最下階は最後の行とし、間を均等に割り当てる。deeper は、さらに深い行へずらす数 */
-export function rowForDepth<Row>(rows: readonly Row[], depth: number, floorCount: number, deeper = 0): Row {
-  const progress = floorCount > 1 ? (depth - 1) / (floorCount - 1) : 0
-  const last = rows.length - 1
-  return itemAt(rows, Math.min(last, Math.round(progress * last) + deeper))
-}
+/** 倒す標的の組がいる目的か。ボスのいない討伐（REQ-304） */
+export const hasTarget = ({
+  kind,
+  boss,
+}: Pick<Tables['scenarioParts']['goals'][number], 'kind' | 'boss'>): boolean =>
+  kind === 'Slaying' && boss === null

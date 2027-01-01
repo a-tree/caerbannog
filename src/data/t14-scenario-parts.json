@@ -109,12 +109,58 @@
           "note": "本作独自"
         }
       ]
+    },
+    {
+      "id": "apothecary",
+      "name": "街の薬師",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "innkeeper",
+      "name": "宿屋の主人",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "mine-foreman",
+      "name": "鉱山の親方",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "old-scholar",
+      "name": "老いた学者",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
     }
   ],
   "goals": [
     {
       "id": "hidden-treasure",
       "name": "隠された財宝を手に入れる",
+      "rank": "Main",
+      "kind": "Search",
       "clients": ["royal-library", "merchant-guild"],
       "backgrounds": [
         {
@@ -129,6 +175,7 @@
       "request": "洞窟の最も深い所に、古い王の財宝が眠っているという。見つけ出して持ち帰れ",
       "fulfilled": "ついに財宝を見つけた！ 街へ持ち帰ろう",
       "thanks": "言い伝えは本当だったのか！ よくぞ見つけ出してくれた。この財宝は、大切に守ろう",
+      "collects": null,
       "treasure": "old-kings-treasure",
       "boss": null,
       "sources": [
@@ -141,12 +188,19 @@
           "fields": ["clients", "backgrounds", "thanks"],
           "kind": "new",
           "note": "依頼文の部品（Issue #183）。本作独自"
+        },
+        {
+          "fields": ["rank", "kind", "collects"],
+          "kind": "new",
+          "note": "依頼の格と種類（Issue #184）"
         }
       ]
     },
     {
       "id": "captive-princess",
       "name": "囚われた姫を助ける",
+      "rank": "Main",
+      "kind": "Rescue",
       "clients": ["lord-chamberlain", "royal-guard"],
       "backgrounds": [
         {
@@ -161,6 +215,7 @@
       "request": "姫がさらわれ、洞窟の最も深い所に囚われている。助け出して連れ帰れ",
       "fulfilled": "囚われていた姫を助け出した！ 街へ連れ帰ろう",
       "thanks": "姫はご無事だ！ 城の者は皆、涙を流して喜んでいる。本当にありがとう",
+      "collects": null,
       "treasure": null,
       "boss": null,
       "sources": [
@@ -173,12 +228,19 @@
           "fields": ["clients", "backgrounds", "thanks"],
           "kind": "new",
           "note": "依頼文の部品（Issue #183）。本作独自"
+        },
+        {
+          "fields": ["rank", "kind", "collects"],
+          "kind": "new",
+          "note": "依頼の格と種類（Issue #184）"
         }
       ]
     },
     {
       "id": "stolen-relic",
       "name": "盗まれた秘宝を取り戻す",
+      "rank": "Main",
+      "kind": "Search",
       "clients": ["high-priest", "pilgrims"],
       "backgrounds": [
         {
@@ -193,6 +255,7 @@
       "request": "寺院の秘宝が盗まれ、洞窟の最も深い所に隠された。取り戻して持ち帰れ",
       "fulfilled": "盗まれた秘宝を取り戻した！ 街へ持ち帰ろう",
       "thanks": "秘宝が祭壇に戻った。寺院に集う者は皆、あなた方のために祈るだろう",
+      "collects": null,
       "treasure": "temple-relic",
       "boss": null,
       "sources": [
@@ -205,12 +268,19 @@
           "fields": ["clients", "backgrounds", "thanks"],
           "kind": "new",
           "note": "依頼文の部品（Issue #183）。本作独自"
+        },
+        {
+          "fields": ["rank", "kind", "collects"],
+          "kind": "new",
+          "note": "依頼の格と種類（Issue #184）"
         }
       ]
     },
     {
       "id": "cave-beast",
       "name": "洞窟の怪物を退治する",
+      "rank": "Main",
+      "kind": "Slaying",
       "clients": ["order-of-knights", "village-chief"],
       "backgrounds": [
         {
@@ -225,6 +295,7 @@
       "request": "洞窟の最も深い所に、騎士たちを一噛みで倒した怪物がいるという。見た目に惑わされず、退治せよ",
       "fulfilled": "白い怪物は、二度と動かなくなった！ 街へ知らせに戻ろう",
       "thanks": "あの怪物を倒したのか！ これで、死んだ騎士たちも安らかに眠れるだろう",
+      "collects": null,
       "treasure": null,
       "boss": {
         "monster": "caerbannog-rabbit",
@@ -248,12 +319,19 @@
           "fields": ["clients", "backgrounds", "thanks"],
           "kind": "new",
           "note": "依頼文の部品（Issue #183）。本作独自"
+        },
+        {
+          "fields": ["rank", "kind", "collects"],
+          "kind": "new",
+          "note": "依頼の格と種類（Issue #184）"
         }
       ]
     },
     {
       "id": "stolen-amulet",
       "name": "奪われた護符を奪い返す",
+      "rank": "Main",
+      "kind": "Slaying",
       "clients": ["lord-chamberlain", "court-advisor"],
       "backgrounds": [
         {
@@ -268,6 +346,7 @@
       "request": "大魔道士が王家の護符を奪い、洞窟の最も深い所に立てこもった。倒して取り返せ",
       "fulfilled": "大魔道士を倒し、護符を奪い返した！ 街へ持ち帰ろう",
       "thanks": "確かに王家の護符だ。よくぞ、あの大魔道士から取り返してくれた",
+      "collects": null,
       "treasure": "royal-amulet",
       "boss": {
         "monster": "great-wizard",
@@ -291,12 +370,19 @@
           "fields": ["clients", "backgrounds", "thanks"],
           "kind": "new",
           "note": "依頼文の部品（Issue #183）。本作独自"
+        },
+        {
+          "fields": ["rank", "kind", "collects"],
+          "kind": "new",
+          "note": "依頼の格と種類（Issue #184）"
         }
       ]
     },
     {
       "id": "ancient-dragon",
       "name": "古竜を退治する",
+      "rank": "Main",
+      "kind": "Slaying",
       "clients": ["village-chief", "border-lord"],
       "backgrounds": [
         {
@@ -311,6 +397,7 @@
       "request": "洞窟の最も深い所で、村々を焼いた古竜が眠りから覚めた。再び飛び立つ前に退治せよ",
       "fulfilled": "古竜を倒した！ 街へ知らせに戻ろう",
       "thanks": "古竜が倒れた！ これで、皆が村に帰り、家を建て直せる",
+      "collects": null,
       "treasure": null,
       "boss": {
         "monster": "ancient-dragon",
@@ -334,6 +421,389 @@
           "fields": ["clients", "backgrounds", "thanks"],
           "kind": "new",
           "note": "依頼文の部品（Issue #183）。本作独自"
+        },
+        {
+          "fields": ["rank", "kind", "collects"],
+          "kind": "new",
+          "note": "依頼の格と種類（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "gather-moonwort",
+      "name": "月影草を集める",
+      "rank": "Minor",
+      "kind": "Collection",
+      "clients": ["apothecary", "village-chief"],
+      "backgrounds": [
+        {
+          "id": "fever",
+          "text": "村で熱病がはやり、薬が足りなくなっている"
+        },
+        {
+          "id": "full-moon",
+          "text": "満月の夜に育った月影草は、今しか採れない"
+        }
+      ],
+      "request": "洞窟に生える月影草を、{count}本集めてきてほしい",
+      "fulfilled": "月影草が{count}本揃った！ 街へ持ち帰ろう",
+      "thanks": "これだけあれば、大勢の人を治せる。本当に助かったよ",
+      "collects": "moonwort",
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "gather-pages",
+      "name": "散らばった写本を集める",
+      "rank": "Minor",
+      "kind": "Collection",
+      "clients": ["royal-library", "old-scholar"],
+      "backgrounds": [
+        {
+          "id": "thief",
+          "text": "写本を盗んだ者は、洞窟で怪物に追われ、全てを投げ捨てて逃げた"
+        },
+        {
+          "id": "last-copy",
+          "text": "失われたのは、世に1冊しかない写本だった"
+        }
+      ],
+      "request": "洞窟に散らばった写本のページを、{count}枚集めてきてほしい",
+      "fulfilled": "写本のページが{count}枚揃った！ 街へ持ち帰ろう",
+      "thanks": "1枚も欠けていない！ これでまた、この本を読むことができる",
+      "collects": "manuscript-page",
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "gather-crests",
+      "name": "騎士の紋章を集める",
+      "rank": "Minor",
+      "kind": "Collection",
+      "clients": ["order-of-knights", "high-priest"],
+      "backgrounds": [
+        {
+          "id": "no-grave",
+          "text": "洞窟で倒れた騎士たちには、まだ墓がない"
+        },
+        {
+          "id": "families",
+          "text": "帰らない騎士たちの家族が、せめて形見をと願っている"
+        }
+      ],
+      "request": "洞窟で倒れた騎士たちの紋章を、{count}個集めてきてほしい",
+      "fulfilled": "騎士の紋章が{count}個揃った！ 街へ持ち帰ろう",
+      "thanks": "勇敢な騎士たちが、やっと帰ってきた。心から礼を言う",
+      "collects": "knight-crest",
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "lost-ring",
+      "name": "なくした指輪を探す",
+      "rank": "Minor",
+      "kind": "Search",
+      "clients": ["innkeeper", "merchant-guild"],
+      "backgrounds": [
+        {
+          "id": "shortcut",
+          "text": "近道をしようと洞窟を通ったとき、怪物に驚いて指輪を落とした"
+        },
+        {
+          "id": "keepsake",
+          "text": "その指輪は、亡くなった母親の形見だった"
+        }
+      ],
+      "request": "洞窟の奥で、大切な指輪をなくした。見つけてきてほしい",
+      "fulfilled": "なくした指輪を見つけた！ 街へ持ち帰ろう",
+      "thanks": "この指輪に間違いない！ もう二度と、手放さないよ",
+      "collects": null,
+      "treasure": "keepsake-ring",
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "lost-ledger",
+      "name": "消えた帳簿を探す",
+      "rank": "Minor",
+      "kind": "Search",
+      "clients": ["merchant-guild", "innkeeper"],
+      "backgrounds": [
+        {
+          "id": "fled-clerk",
+          "text": "使用人が帳簿を持ち出し、洞窟に隠したと白状した"
+        },
+        {
+          "id": "tax",
+          "text": "もうすぐ税の取り立てがあるのに、帳簿が見当たらない"
+        }
+      ],
+      "request": "店の帳簿が、洞窟の奥に隠された。探し出してほしい",
+      "fulfilled": "消えた帳簿を見つけた！ 街へ持ち帰ろう",
+      "thanks": "この帳簿だ！ これで、店をたたまずに済む",
+      "collects": null,
+      "treasure": "merchant-ledger",
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "lost-apprentice",
+      "name": "迷った見習いを助ける",
+      "rank": "Minor",
+      "kind": "Rescue",
+      "clients": ["apothecary", "old-scholar"],
+      "backgrounds": [
+        {
+          "id": "errand",
+          "text": "見習いは、使いに出たまま、3日も帰ってこない"
+        },
+        {
+          "id": "dare",
+          "text": "見習いは、度胸試しだと言って、洞窟に入っていった"
+        }
+      ],
+      "request": "見習いが、洞窟の奥で道に迷ったらしい。見つけて連れ帰ってほしい",
+      "fulfilled": "迷っていた見習いを見つけた！ 街へ連れ帰ろう",
+      "thanks": "無事だったか！ あとで、たっぷり叱っておくよ。本当にありがとう",
+      "collects": null,
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "trapped-miner",
+      "name": "閉じ込められた鉱夫を助ける",
+      "rank": "Minor",
+      "kind": "Rescue",
+      "clients": ["mine-foreman", "village-chief"],
+      "backgrounds": [
+        {
+          "id": "cave-in",
+          "text": "坑道が崩れ、鉱夫が1人、洞窟の側に取り残された"
+        },
+        {
+          "id": "tapping",
+          "text": "洞窟の奥から、つるはしで岩をたたく音が、かすかに聞こえる"
+        }
+      ],
+      "request": "鉱夫が、洞窟の奥に閉じ込められている。助け出してほしい",
+      "fulfilled": "閉じ込められていた鉱夫を助け出した！ 街へ連れ帰ろう",
+      "thanks": "よく連れ帰ってくれた！ あいつの家族も、大喜びしているよ",
+      "collects": null,
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "pest-hunt",
+      "name": "{target}を退治する",
+      "rank": "Minor",
+      "kind": "Slaying",
+      "clients": ["village-chief", "mine-foreman"],
+      "backgrounds": [
+        {
+          "id": "missing-sheep",
+          "text": "洞窟の近くで、家畜が何頭も襲われた"
+        },
+        {
+          "id": "fearful-nights",
+          "text": "夜になると怪物が洞窟から出てくるので、誰も外を歩けない"
+        }
+      ],
+      "request": "洞窟の奥をねぐらにしている{target}を、全て退治してほしい",
+      "fulfilled": "ねぐらの{target}を、全て退治した！ 街へ知らせに戻ろう",
+      "thanks": "{target}がいなくなったのか！ これで、安心して眠れるよ",
+      "collects": null,
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "road-guard",
+      "name": "街道を脅かす{target}を倒す",
+      "rank": "Minor",
+      "kind": "Slaying",
+      "clients": ["merchant-guild", "royal-guard"],
+      "backgrounds": [
+        {
+          "id": "burnt-wagons",
+          "text": "街道で、荷馬車が続けて襲われている"
+        },
+        {
+          "id": "closed-road",
+          "text": "街道を通る者がいなくなり、街の品物が足りなくなってきた"
+        }
+      ],
+      "request": "街道を襲う{target}が、洞窟の奥に隠れている。全て倒してほしい",
+      "fulfilled": "隠れていた{target}を、全て倒した！ 街へ知らせに戻ろう",
+      "thanks": "{target}を倒してくれたか！ これで、また街道を使える",
+      "collects": null,
+      "treasure": null,
+      "boss": null,
+      "sources": [
+        {
+          "fields": [
+            "name",
+            "rank",
+            "kind",
+            "clients",
+            "backgrounds",
+            "request",
+            "fulfilled",
+            "thanks",
+            "collects",
+            "treasure",
+            "boss"
+          ],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
         }
       ]
     }
@@ -369,6 +839,28 @@
           "fields": ["name"],
           "kind": "new",
           "note": "本作独自"
+        }
+      ]
+    },
+    {
+      "id": "keepsake-ring",
+      "name": "形見の指輪",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "merchant-ledger",
+      "name": "店の帳簿",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
         }
       ]
     }
@@ -449,6 +941,41 @@
           "work": "Wizardry I（ファミコン版、得物屋24時間の表）",
           "url": "https://emonoya.net/item/1/fc1i_6.html",
           "note": "元の表記は「ブル-リボン」。長音を直した"
+        }
+      ]
+    }
+  ],
+  "collectionItems": [
+    {
+      "id": "moonwort",
+      "name": "月影草",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "manuscript-page",
+      "name": "写本のページ",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
+        }
+      ]
+    },
+    {
+      "id": "knight-crest",
+      "name": "騎士の紋章",
+      "sources": [
+        {
+          "fields": ["name"],
+          "kind": "new",
+          "note": "本作独自（Issue #184）"
         }
       ]
     }

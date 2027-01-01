@@ -281,6 +281,7 @@ function toFloor(model: ModelState['saved'], depth: number): Floor {
           ]
         : []),
     ],
+    collectionItems: [],
     items: [...model.dungeon.itemOnFloor].flatMap(([key, count], index) => {
       const cell = JSON.parse(key) as Position
       if (cell.depth !== depth || count === 0) return []
@@ -459,6 +460,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
               definitionId: 'captive-princess',
               requires: [],
               boss: { monsterId: 'm4', defeated: (model.monsters.get(4)?.hp ?? 0) === 0 },
+              target: null,
               treasure: null,
             },
             letterMap: DEPTHS.flatMap((depth) =>
@@ -482,6 +484,7 @@ export function toGame(model: ModelState['saved'] & Partial<ModelGame>): Game {
                     : 'NotFound',
               },
             ],
+            collectionItems: [],
             events: [
               {
                 id: 'e1',

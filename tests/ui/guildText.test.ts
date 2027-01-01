@@ -21,10 +21,29 @@ test('REQ-282, 283: 依頼文は、依頼者、背景、目的と階数、報酬
     '依頼者: stolen-relic-guardの名前',
     '背景: stolen-relicのrumor',
     '目的: 秘宝の依頼（地下7階まで）',
+    '目安のレベル: 13',
     `報酬: 900 G と、${nameOf('staff')}、${nameOf('dagger')}`,
   ])
   const goldOnly = commissionOf('stolen-relic', { reward: { gold: 5, items: [] } })
   expect(commissionLines(goldOnly, tables)).toContain('報酬: 5 G')
+})
+test('1階だけの依頼は、そのことを示す', () => {
+  const only = commissionOf('lost-ring', { floorCount: 1, recommendedLevel: 1 })
+  expect(commissionLines(only, tables)).toEqual(
+    expect.arrayContaining(['目的: 指輪の依頼（地下1階だけ）', '目安のレベル: 1']),
+  )
+})
+test('REQ-283: 集める数と標的の名前を、依頼の中身から埋める', () => {
+  const herbs = commissionOf('herbs', { collection: { definitionId: 'herb', count: 4 } })
+  expect(commissionLines(herbs, tables)).toContain('目的: 薬草を4本（地下5階まで）')
+  const formation = [
+    { monsterId: 'orc', min: 1, max: 2 },
+    { monsterId: 'kobold', min: 1, max: 2 },
+  ]
+  const pests = commissionOf('pests', { target: { formation, isLarge: false } })
+  expect(commissionTitle(pests, false, tables)).toBe('オークの退治')
+  expect(commissionLines(pests, tables)).toContain('目的: オークを全て（地下5階まで）')
+  expect(thanksLines(pests, tables)[0]).toBe('pests-guardの名前「オークのお礼」')
 })
 test('REQ-287: 報告すると、依頼者の感謝の文と報酬を示す', () => {
   expect(thanksLines(relic, tables)).toEqual([

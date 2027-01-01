@@ -1,7 +1,10 @@
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
+import { mapAreas } from '../../src/domain/areas.ts'
 import { findViolations } from '../../src/domain/invariants.ts'
-import { judgeDungeon } from '../../src/domain/judgement.ts'
+import { graphOf, judgeDungeon } from '../../src/domain/judgement.ts'
+import type { Dungeon, Scenario } from '../../src/generated/save-data.ts'
+import { scenarioWith } from './dungeons.ts'
 import { data, gameIn } from './games.ts'
 import {
   always,
@@ -9,11 +12,13 @@ import {
   create,
   key,
   placeOnce,
+  placesOf,
   samples,
   scenarios,
   simple,
   townWarpsOf,
   trapsEverywhere,
+  walkable,
   type Changes,
 } from './generated.ts'
 import { seeds, spread } from './seeds.ts'
@@ -67,12 +72,21 @@ describe('INV-08〜10、INV-24、REQ-27、29、33、123、124、155〜157: ど�
         dungeon.goalAt,
         ...dungeon.warpPoints.map(({ position }) => position),
         ...dungeon.elevators.flatMap(({ stops }) => stops.map(({ position }) => position)),
-        ...dungeon.floors.flatMap(({ depth, stairs, traps, keyItems, oneTimeEvents, repeatableEvents }) => [
-          ...[...stairs, ...traps, ...keyItems, ...oneTimeEvents, ...repeatableEvents].map(({ x, y }) => ({
-            ...{ depth, x, y },
-          })),
-          ...traps.flatMap(({ dropsTo }) => dropsTo ?? []),
-        ]),
+        ...dungeon.floors.flatMap(
+          ({ depth, stairs, traps, keyItems, collectionItems, oneTimeEvents, repeatableEvents }) => [
+            ...[
+              ...stairs,
+              ...traps,
+              ...keyItems,
+              ...collectionItems,
+              ...oneTimeEvents,
+              ...repeatableEvents,
+            ].map(({ x, y }) => ({
+              ...{ depth, x, y },
+            })),
+            ...traps.flatMap(({ dropsTo }) => dropsTo ?? []),
+          ],
+        ),
       ]
       expect(new Set(spots.map(key)).size).toBe(spots.length)
       for (const { depth, x, y } of spots) expect(dungeon.floors[depth - 1]?.terrain[y]?.[x]).toBe('.')
@@ -104,9 +118,71 @@ describe('作り直し（REQ-33）', () => {
     }, simple)
   })
 
-  test('階段の数より条件が多くなる数値なら、抽選の結果によらず例外にする', () => {
-    const changes = { generation: { maxConditions: 5 } }
+  test('INV-37: 階の間の数より条件の多いシナリオなら、抽選の結果によらず例外にする', () => {
     for (const seed of spread.slice(0, 20))
-      expect(() => create(chain, seed, changes)).toThrow(/maxConditions/)
+      expect(() => create({ ...chain, floorCount: 4 }, seed)).toThrow(/通行条件/)
+  })
+})
+
+describe('REQ-308, 311, INV-07: 階の少ない形状', () => {
+  const bare = (floorCount: number, requires: Record<string, string[]> = {}): Scenario => ({
+    ...scenarioWith(requires),
+    floorCount,
+  })
+  /** REQ-311: 目的の部屋に、階段のある入口の部屋を選ばない */
+  const sameArea = (dungeon: Dungeon) => {
+    const areas = mapAreas(dungeon)
+    return areas.at(dungeon.goalAt) === areas.at(dungeon.entrance)
+  }
+  test.each([1, 2, 3, 4])('%i 階でも、どの乱数でも作れる。2階以下にはエレベーターがない', (floorCount) => {
+    for (const seed of spread) {
+      const dungeon = create(bare(floorCount), seed)
+      expect(dungeon.floors).toHaveLength(floorCount)
+      expect(judgeDungeon(dungeon, bare(floorCount))).toBeNull()
+      if (floorCount <= 2) expect(dungeon.elevators).toEqual([])
+      if (floorCount === 1) {
+        expect(sameArea(dungeon)).toBe(false)
+        expect(sameArea(create(bare(1), seed, simple))).toBe(false)
+        expect(dungeon.floors[0]?.stairs).toHaveLength(1)
+      }
+    }
+  })
+  test('REQ-311: 1階だけなら、どの部屋にも、道とドアで歩いて行ける', () => {
+    for (const seed of spread) {
+      const dungeon = create(bare(1), seed)
+      const { edges, entrance } = graphOf(dungeon, bare(1), mapAreas(dungeon))
+      const exits = Map.groupBy(edges, ({ from }) => from)
+      const reached = new Set([entrance])
+      for (const node of reached) for (const { to } of exits.get(node) ?? []) reached.add(to)
+      const areas = mapAreas(dungeon)
+      areas.kindOf.forEach((kind, area) => {
+        if (kind === 'Area') expect(reached.has(area)).toBe(true)
+      })
+    }
+  })
+  test('INV-37: 階の間の数まで条件を付けても、作れる', () => {
+    const all: Record<string, string[]> = { c1: ['k1'], c2: ['k2'], c3: ['k3'] }
+    for (const floorCount of [2, 3, 4]) {
+      const requires = Object.fromEntries(Object.entries(all).slice(0, floorCount - 1))
+      for (const seed of spread.slice(0, 60)) {
+        const dungeon = create(bare(floorCount, requires), seed)
+        expect(judgeDungeon(dungeon, bare(floorCount, requires))).toBeNull()
+      }
+    }
+  })
+  test('収集品は、どの条件の先にも手前にも置く', () => {
+    const scenario: Scenario = {
+      ...bare(3, { c1: ['k1'], c2: ['k2'] }),
+      collectionItems: Array.from({ length: 5 }, (_, i) => ({
+        ...{ id: `i${i + 1}`, definitionId: 'herb', taken: false },
+      })),
+    }
+    const walks = spread.slice(0, 40).map((seed) => {
+      const dungeon = create(scenario, seed)
+      const canWalk = walkable(dungeon, scenario, ['c1'])
+      return [...placesOf(dungeon)].filter(([id]) => id.startsWith('i')).map(([, at]) => canWalk(at))
+    })
+    for (const row of walks) expect(row).toHaveLength(5)
+    expect(new Set(walks.flat())).toEqual(new Set([true, false]))
   })
 })

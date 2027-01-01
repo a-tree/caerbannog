@@ -83,7 +83,7 @@ function placedThings(game: Game, tables: Tables): Map<string, string[]> {
     '^',
     floor.traps.filter(({ state }) => state === 'Discovered'),
   )
-  put('"', floor.keyItems)
+  put('"', [...floor.keyItems, ...floor.collectionItems])
   put(
     '$',
     floor.chests.filter(({ opened }) => !opened),

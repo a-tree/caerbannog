@@ -15,6 +15,7 @@ import { rowOf, type Tables } from '../domain/tables.ts'
 import { trapTextOf } from '../domain/traps.ts'
 import type { GameEvent } from '../domain/turn.ts'
 import { foeName } from './fight.ts'
+import { fillIn } from './guildText.ts'
 import { ATTRIBUTE_NAMES, classNameOf } from './labels.ts'
 import { partName, warpName } from './scenarioText.ts'
 
@@ -131,6 +132,7 @@ const IS_BLOW: Record<GameEvent['type'], boolean> = {
   ItemPickedUp: false,
   ItemLeft: false,
   KeyItemFound: false,
+  CollectionItemFound: false,
   ConditionAchieved: false,
   CurseDetected: false,
   TrapSprung: false,
@@ -300,6 +302,10 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       return `${itemOf(event.definitionId)}がある。持ち物が一杯で拾えない`
     case 'KeyItemFound':
       return `${partName(event.keyItem, game, tables)}を手に入れた`
+    case 'CollectionItemFound': {
+      const { name } = rowOf(tables.scenarioParts.collectionItems, event.definitionId)
+      return `${name}を手に入れた（${event.taken}/${event.total}）`
+    }
     case 'WeaponWielded':
       return event.definitionId === null
         ? `${nameOf(event.character)}は武器をはずし、素手になった`
@@ -347,7 +353,7 @@ function textOf(event: GameEvent, game: Game, tables: Tables): string | string[]
       const { definitionId, treasure } = game.scenario.goal
       const { goals, treasures } = tables.scenarioParts
       return [
-        rowOf(goals, definitionId).fulfilled,
+        fillIn(rowOf(goals, definitionId).fulfilled, game.scenario.commission, tables),
         ...(treasure ? [`${rowOf(treasures, treasure.definitionId).name}を手に入れた`] : []),
       ]
     }

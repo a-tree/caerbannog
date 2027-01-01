@@ -17,7 +17,7 @@ export function occupiedCells(
   { floors, elevators, warpPoints, goalAt, markers }: DungeonView,
   floor: FloorView,
 ): ReadonlySet<string> {
-  const { depth, stairs, traps, chests, items, keyItems, monsters } = floor
+  const { depth, stairs, traps, chests, items, keyItems, collectionItems, monsters } = floor
   const positions = [
     goalAt,
     ...markers,
@@ -26,7 +26,8 @@ export function occupiedCells(
     ...floors.flatMap((other) => other.traps.flatMap(({ dropsTo }) => dropsTo ?? [])),
   ].filter((position) => position.depth === depth)
   const things: readonly (readonly Cell[])[] = [
-    ...[stairs, traps, chests, items, keyItems, floor.oneTimeEvents, floor.repeatableEvents, monsters],
+    ...[stairs, traps, chests, items, keyItems, collectionItems, monsters],
+    ...[floor.oneTimeEvents, floor.repeatableEvents],
     positions,
   ]
   return new Set(things.flat().map(keyOf))

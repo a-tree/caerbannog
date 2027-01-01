@@ -12,6 +12,7 @@ import { defiesPoison } from './poison.ts'
 import { BOARD_SIZE, isOngoing } from './guild.ts'
 import { missingForGoal } from './scenario.ts'
 import { usedSlots } from './warp.ts'
+import { hasTarget } from './tables.ts'
 
 export interface Violation {
   /**
@@ -189,14 +190,18 @@ function checkMode(game: Game, report: Report): void {
 }
 
 function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Report): void {
-  const { goal, keyItems, events, conditions, warpDestinations, letterMap } = scenario
-  const parts = [...keyItems, ...events, ...conditions, ...warpDestinations].map((part) => part.id)
+  const { goal, keyItems, collectionItems, events, conditions, warpDestinations, letterMap } = scenario
+  const parts = [...keyItems, ...collectionItems, ...events, ...conditions, ...warpDestinations].map(
+    (part) => part.id,
+  )
   for (const id of duplicates(parts)) report('ID', `シナリオ内の ID ${id} が重複している`)
 
   const keyItemIds = new Set(keyItems.map((item) => item.id))
   const obtainable = new Set([...keyItemIds, ...events.map((event) => event.id)])
   const requires = [...goal.requires, ...conditions.flatMap((condition) => condition.requires)]
   for (const id of requires) if (!obtainable.has(id)) report('REF', `必要なもの ${id} がない`)
+  const collected = new Set(collectionItems.map(({ id }) => id))
+  if (requires.some((id) => collected.has(id))) report('INV-39', '収集品が、条件か目的に必要になっている')
   for (const id of events.flatMap((event) => event.grants)) {
     if (!keyItemIds.has(id)) report('REF', `イベントが与える ${id} がない`)
   }
@@ -216,6 +221,9 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
   const elements = new Set(requires.map((id) => grantedBy.get(id) ?? id))
   if (elements.size > rules.generation.maxElements) report('LIMIT', '必要な品とイベントが多すぎる')
   if (conditions.length > rules.generation.maxConditions) report('LIMIT', '通行条件が多すぎる')
+  if (conditions.length > scenario.floorCount - 1) report('INV-37', '通行条件が、階の間の数より多い')
+  if (scenario.commission?.capsStrength && warpDestinations.length > 0)
+    report('INV-38', '小さな依頼に、ワープ先がある')
 
   const obtained = new Set([
     ...keyItems.filter((item) => item.state === 'Used').map((item) => item.id),
@@ -228,12 +236,23 @@ function checkScenario(scenario: ScenarioView, rules: Data['rules'], report: Rep
   }
 
   if (scenario.status === 'GoalMet' || scenario.status === 'Completed' || scenario.status === 'Reported') {
-    const { boss, treasure } = goal
-    const met = (!boss || boss.defeated) && (!treasure || treasure.taken)
+    const { boss, target, treasure } = goal
+    const met =
+      (!boss || boss.defeated) &&
+      (!target || target.defeated) &&
+      (!treasure || treasure.taken) &&
+      collectionItems.every(({ taken }) => taken)
     if (!met || missingForGoal(scenario).some((id) => obtainable.has(id))) {
       report('REQ-143', '目的を果たしていないのに、果たしたことになっている')
     }
   }
+
+  if (
+    scenario.status === 'Active' &&
+    collectionItems.length > 0 &&
+    collectionItems.every(({ taken }) => taken)
+  )
+    report('REQ-291', '収集品が揃ったのに、果たしたことになっていない')
 
   for (const key of duplicates(letterMap.map(({ depth, letter }) => letterKey(depth, letter)))) {
     report('INV-13', `文字 ${key} に2つの編成がある`)
@@ -261,7 +280,9 @@ function checkGuild({ commissionBoard, scenario }: Game, { rules, tables }: Data
   ) {
     report('INV-36', '受けた依頼の目的か階数が、中身と違う')
   }
-  if (scenario && isOngoing(scenario) && (accepted || commissionBoard.length > 0)) {
+  if (scenario && accepted && !matchesQuarry(accepted, scenario))
+    report('INV-36', '受けた依頼の収集品か標的が、中身と違う')
+  if (scenario && isOngoing(scenario) && commissionBoard.length > 0) {
     const listed = commissionBoard.find(({ goalId }) => goalId === accepted?.goalId)
     if (!listed) report('INV-35', '受けている依頼が、一覧にない')
     else if (accepted && !sameCommission(listed, accepted)) {
@@ -275,6 +296,15 @@ function checkGuild({ commissionBoard, scenario }: Game, { rules, tables }: Data
 
 type CommissionView = DeepReadonly<Commission>
 
+/** 集める品と倒す相手が、依頼で示したとおりか */
+function matchesQuarry({ collection, target }: CommissionView, { goal, collectionItems }: ScenarioView) {
+  return (
+    collectionItems.length === (collection?.count ?? 0) &&
+    collectionItems.every(({ definitionId }) => definitionId === collection?.definitionId) &&
+    goal.target?.monsterId === target?.formation[0]?.monsterId
+  )
+}
+
 type Same<T> = { readonly [K in keyof T]: (a: T[K], b: T[K]) => boolean }
 const same = <T>(a: T, b: T): boolean => a === b
 /** 項目を増やしたら、ここに足さないと型エラーになる */
@@ -285,6 +315,15 @@ const SAME: Same<CommissionView> = {
   floorCount: same,
   strengthRange: (a, b) => a.shallowest === b.shallowest && a.deepest === b.deepest,
   recommendedLevel: same,
+  capsStrength: same,
+  collection: (a, b) => a?.definitionId === b?.definitionId && a?.count === b?.count,
+  target: (a, b) =>
+    a?.isLarge === b?.isLarge &&
+    a?.formation.length === b?.formation.length &&
+    (a?.formation ?? []).every(({ monsterId, min, max }, i) => {
+      const other = b?.formation[i]
+      return monsterId === other?.monsterId && min === other.min && max === other.max
+    }),
   reward: (a, b) =>
     a.gold === b.gold && a.items.length === b.items.length && a.items.every((id, i) => id === b.items[i]),
 }
@@ -295,15 +334,25 @@ const sameCommission = (a: CommissionView, b: CommissionView): boolean => {
 }
 
 function checkCommission(
-  { goalId, clientId, backgroundId, strengthRange, reward }: CommissionView,
+  { goalId, clientId, backgroundId, strengthRange, reward, collection, target }: CommissionView,
   { rules, tables }: Data,
   report: Report,
 ): void {
-  const { goals, clients } = tables.scenarioParts
+  const { goals, clients, collectionItems } = tables.scenarioParts
   const goal = goals.find(({ id }) => id === goalId)
   if (!goal) report('REF', `依頼の目的 ${goalId} が表にない`)
   else if (!goal.backgrounds.some(({ id }) => id === backgroundId)) {
     report('REF', `依頼の背景 ${backgroundId} が表にない`)
+  }
+  if (goal && (collection !== null) !== (goal.collects !== null))
+    report('INV-36', '集める品の有無が、目的と合わない')
+  if (goal && (target !== null) !== hasTarget(goal)) report('INV-36', '標的の有無が、目的と合わない')
+  if (collection && !collectionItems.some(({ id }) => id === collection.definitionId))
+    report('REF', `収集品 ${collection.definitionId} が表にない`)
+  for (const { monsterId, min, max } of target?.formation ?? []) {
+    if (!tables.monsters.monsters.some(({ id }) => id === monsterId))
+      report('REF', `標的の組の ${monsterId} が表にない`)
+    if (min > max) report('SHAPE', '標的の編成の数の範囲がおかしい')
   }
   if (!clients.some(({ id }) => id === clientId)) report('REF', `依頼者 ${clientId} が表にない`)
   if (strengthRange.shallowest > strengthRange.deepest) report('SHAPE', '依頼の強さの範囲が逆さ')
@@ -317,7 +366,7 @@ function checkCommission(
 
 /** 部品の ID が T-14 にあるか */
 function checkParts(
-  { goal, keyItems, events, warpDestinations }: ScenarioView,
+  { goal, keyItems, collectionItems, events, warpDestinations }: ScenarioView,
   dungeon: Game['dungeon'],
   { scenarioParts }: Data['tables'],
   report: Report,
@@ -332,6 +381,7 @@ function checkParts(
   check('目的', scenarioParts.goals, [goal])
   check('宝', scenarioParts.treasures, goal.treasure ? [goal.treasure] : [])
   check('キーアイテム', scenarioParts.keyItems, keyItems)
+  check('収集品', scenarioParts.collectionItems, collectionItems)
   check('イベントA', scenarioParts.events, events)
   check('ワープ先', scenarioParts.warpDestinations, warpDestinations)
   const repeatable = dungeon?.floors.flatMap((floor) => floor.repeatableEvents) ?? []
@@ -348,6 +398,7 @@ function checkMonsterIds(
   const known = new Set(monsters.monsters.map(({ id }) => id))
   const used = new Set([
     ...(goal.boss ? [goal.boss.monsterId] : []),
+    ...(goal.target ? [goal.target.monsterId] : []),
     ...letterMap.flatMap(({ formation }) => formation.map(({ monsterId }) => monsterId)),
     ...(dungeon?.floors ?? []).flatMap((floor) =>
       floor.monsters.flatMap(({ groups }) => groups.map(({ monsterId }) => monsterId)),
@@ -388,6 +439,7 @@ function checkFloors(dungeon: DungeonView, scenario: ScenarioView, report: Repor
     const contents = { 罠: floor.traps, 宝箱: floor.chests, 階段: floor.stairs, 床のアイテム: floor.items }
     const events = {
       キーアイテム: floor.keyItems,
+      収集品: floor.collectionItems,
       イベントA: floor.oneTimeEvents,
       イベントB: floor.repeatableEvents,
     }
@@ -500,6 +552,9 @@ function checkTraps({ floors }: DungeonView, { traps }: Data['tables'], report: 
 function checkPlacement(dungeon: DungeonView, scenario: ScenarioView, report: Report): void {
   const { floors, warpPoints } = dungeon
   const keyItems = countBy(floors.flatMap((floor) => floor.keyItems.map((placed) => placed.keyItemId)))
+  const collected = countBy(
+    floors.flatMap((floor) => floor.collectionItems.map((placed) => placed.collectionItemId)),
+  )
   const events = countBy(floors.flatMap((floor) => floor.oneTimeEvents.map((placed) => placed.eventId)))
 
   // 未入手の品は、置かれているか、これから起きるイベントが与えるかのどちらか
@@ -509,12 +564,17 @@ function checkPlacement(dungeon: DungeonView, scenario: ScenarioView, report: Re
     if ((keyItems.get(id) ?? 0) !== expected) report('REQ-155', `キーアイテム ${id} の置かれた数がおかしい`)
     keyItems.delete(id)
   }
+  for (const { id, taken } of scenario.collectionItems) {
+    if ((collected.get(id) ?? 0) !== (taken ? 0 : 1)) report('REQ-155', `収集品 ${id} の置かれた数がおかしい`)
+    collected.delete(id)
+  }
   for (const { id, occurred } of scenario.events) {
     if ((events.get(id) ?? 0) !== (occurred ? 0 : 1))
       report('REQ-155', `イベントA ${id} の置かれた数がおかしい`)
     events.delete(id)
   }
-  for (const id of [...keyItems.keys(), ...events.keys()]) report('REF', `置かれた ${id} がシナリオにない`)
+  for (const id of [...keyItems.keys(), ...collected.keys(), ...events.keys()])
+    report('REF', `置かれた ${id} がシナリオにない`)
 
   const points = countBy(warpPoints.map((point) => point.warpDestinationId))
   const registrations = new Set<string>()
@@ -583,6 +643,7 @@ function countBy(values: readonly string[]): Map<string, number> {
 
 function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView, report: Report): void {
   const { floors } = dungeon
+  const { boss, target } = scenario.goal
   const letters = new Set(scenario.letterMap.map(({ depth, letter }) => letterKey(depth, letter)))
   for (const floor of floors) {
     for (const party of floor.monsters) {
@@ -597,10 +658,12 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
       if (lastSeen && (party.mode !== 'Hostile' || !isPassable(floor, lastSeen))) {
         report('REQ-77', `${party.id} の最後に見た場所が、追跡していないのにあるか、通れないマスにある`)
       }
-      // ボスと、宝箱に化けていた組は、編成とは別に置き、編成に使っていない文字で表す。ボスが倒れた後も、残った手下はその文字のまま（REQ-244）
+      // ボスと標的と、宝箱に化けていた組は、編成とは別に置き、編成に使っていない文字で表す。ボスが倒れた後も、残った手下はその文字のまま（REQ-244）
       const isAssigned = letters.has(letterKey(floor.depth, party.letter))
-      const isLeft = !party.boss && scenario.goal.boss?.defeated === true
-      const isOwn = party.boss || party.mimic === true
+      const isLeft =
+        !party.boss &&
+        (boss?.defeated === true || (target?.defeated === true && target.letter === party.letter))
+      const isOwn = party.boss || party.target === true || party.mimic === true
       if (isAssigned ? isOwn : !isOwn && !isLeft) {
         report('INV-13', `${floor.depth} 階の文字 ${party.letter} が、編成の割り当てと合わない`)
       }
@@ -619,7 +682,6 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
     }
   }
 
-  const { boss } = scenario.goal
   // 倒した敵が階から消えるのは、戦闘が終わったとき
   const fighting = new Set(game.combat?.participants)
   const bosses = floors.flatMap((floor) => floor.monsters).filter((party) => party.boss)
@@ -629,6 +691,20 @@ function checkMonsters(game: Game, dungeon: DungeonView, scenario: ScenarioView,
   if (boss && !boss.defeated && scenario.status === 'Active' && bosses.length !== 1) {
     report('INV-10', '倒していないボスが、ちょうど1組いない')
   }
+
+  const targets = floors.flatMap((floor) => floor.monsters).filter((party) => party.target)
+  if ((!target || target.defeated) && targets.length > 0)
+    report('REQ-121', '倒した標的か、いないはずの標的がいる')
+  if (target && !target.defeated && scenario.status === 'Active') {
+    const [only] = targets
+    if (targets.length !== 1 || !only?.groups.some(({ monsterId }) => monsterId === target.monsterId))
+      report('INV-10', '倒していない標的が、ちょうど1組いない')
+  }
+  if (target && targets.some(({ letter }) => letter !== target.letter))
+    report('INV-13', '標的の組の文字が、決めたものと違う')
+  if (target && scenario.letterMap.some(({ letter }) => letter === target.letter))
+    report('INV-13', '標的の文字が、編成に使われている')
+  if (targets.some(({ friendly }) => friendly)) report('REQ-309', '標的の組が、友好的になっている')
 
   const hostile = new Set(
     floors.flatMap((floor) =>

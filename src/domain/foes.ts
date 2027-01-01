@@ -9,6 +9,7 @@ import {
   engaged,
   groupsOf,
   isBossKind,
+  isTargetKind,
   withHp,
   type FoeGroupView,
   type Target,
@@ -66,8 +67,9 @@ export function chooseFoeAction(
   if (
     flees &&
     outmatched &&
-    // ボスに逃げられると、目的を果たせない
+    // ボスか標的に逃げられると、目的を果たせない（REQ-309）
     !isBossKind(game, monsterParty, found.monsterId) &&
+    !isTargetKind(game, monsterParty, found.monsterId) &&
     dice.chance({ kind: 'MonsterRunsAway', monsterParty }, combat.runAway.percent / 100)
   )
     return { type: 'RunAway' }

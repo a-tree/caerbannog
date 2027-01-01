@@ -33,7 +33,10 @@ export type Question =
   | {
       readonly kind:
         | 'GoalOrder'
+        | 'Difficulty'
         | 'FloorCount'
+        | 'CollectionCount'
+        | 'TargetFormation'
         | 'Client'
         | 'Background'
         | 'RewardGold'
@@ -53,6 +56,7 @@ export type Question =
         | 'PartIsEvent'
         | 'PartIsGift'
         | 'GoalPart'
+        | 'TargetLetter'
     }
   // 階の部屋と道の生成
   | {
@@ -181,6 +185,7 @@ export type Purpose =
   | 'Landing'
   | 'Goal'
   | 'KeyItem'
+  | 'CollectionItem'
   | 'OneTimeEvent'
   | 'WarpPoint'
   | 'WarpRegistration'

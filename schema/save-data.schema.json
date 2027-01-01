@@ -7,7 +7,7 @@
   "required": ["formatVersion", "settings", "game"],
   "properties": {
     "formatVersion": {
-      "const": 5,
+      "const": 6,
       "description": "形式の版。互換性のない変更で増やす"
     },
     "settings": {
@@ -493,7 +493,7 @@
       "type": "object",
       "description": "目的",
       "additionalProperties": false,
-      "required": ["definitionId", "requires", "boss", "treasure"],
+      "required": ["definitionId", "requires", "boss", "treasure", "target"],
       "properties": {
         "definitionId": {
           "type": "string",
@@ -560,6 +560,35 @@
             }
           ],
           "description": "シナリオの宝がない目的なら null"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["monsterId", "letter", "defeated"],
+              "properties": {
+                "monsterId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9-]+$",
+                  "description": "標的のモンスターの ID（T-09）"
+                },
+                "letter": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z]$",
+                  "description": "移動画面で標的の組を表す文字。どの階の編成にも使わない（INV-13）"
+                },
+                "defeated": {
+                  "type": "boolean"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "普通のモンスターの討伐の標的（REQ-304, 309）。なければ null"
         }
       }
     },
@@ -585,6 +614,30 @@
           "description": "未入手 / 所持 / 使用済み",
           "type": "string",
           "enum": ["NotFound", "Held", "Used"]
+        }
+      }
+    },
+    "CollectionItem": {
+      "type": "object",
+      "description": "収集品（REQ-291）。通行条件には使わない（INV-39）",
+      "additionalProperties": false,
+      "required": ["id", "definitionId", "taken"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "シナリオ内の ID"
+        },
+        "definitionId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "部品の ID（T-14）"
+        },
+        "taken": {
+          "type": "boolean",
+          "description": "専用枠に入ったか"
         }
       }
     },
@@ -688,6 +741,7 @@
         "goal",
         "letterMap",
         "keyItems",
+        "collectionItems",
         "events",
         "conditions",
         "warpDestinations"
@@ -713,7 +767,7 @@
         },
         "floorCount": {
           "type": "integer",
-          "minimum": 5,
+          "minimum": 1,
           "maximum": 10
         },
         "goal": {
@@ -730,6 +784,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/KeyItem"
+          },
+          "maxItems": 20
+        },
+        "collectionItems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CollectionItem"
           },
           "maxItems": 20
         },
@@ -1161,6 +1222,10 @@
           "type": "boolean",
           "description": "最後のボスのいる組か。ボスが倒れたら、残った手下の組は false になる（REQ-244）"
         },
+        "target": {
+          "const": true,
+          "description": "討伐の標的のいる組か（REQ-309）。標的がいなくなったら、残った組から外す（REQ-310）。そうでなければ、この項目はない"
+        },
         "mimic": {
           "const": true,
           "description": "宝箱に化けていた組か（REQ-275）。文字が編成になく、報酬が良い。そうでなければ、この項目はない"
@@ -1219,6 +1284,7 @@
         "stairs",
         "items",
         "keyItems",
+        "collectionItems",
         "oneTimeEvents",
         "repeatableEvents",
         "monsters"
@@ -1350,6 +1416,34 @@
           },
           "maxItems": 20
         },
+        "collectionItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "置かれている収集品",
+            "additionalProperties": false,
+            "required": ["x", "y", "collectionItemId"],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "collectionItemId": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "収集品の ID",
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          },
+          "maxItems": 20
+        },
         "oneTimeEvents": {
           "type": "array",
           "items": {
@@ -1447,7 +1541,7 @@
           "items": {
             "$ref": "#/$defs/Floor"
           },
-          "minItems": 5,
+          "minItems": 1,
           "maxItems": 10
         },
         "elevators": {
@@ -1479,7 +1573,8 @@
           "maxItems": 1000
         },
         "goalAt": {
-          "$ref": "#/$defs/Position"
+          "$ref": "#/$defs/Position",
+          "description": "目的の場所。ボスか標的がいる目的では、その組を置いた所。収集の依頼には目的の場所がないので、使わない"
         },
         "markers": {
           "type": "array",
@@ -1611,7 +1706,10 @@
         "floorCount",
         "strengthRange",
         "recommendedLevel",
-        "reward"
+        "reward",
+        "capsStrength",
+        "collection",
+        "target"
       ],
       "properties": {
         "goalId": {
@@ -1634,7 +1732,7 @@
         },
         "floorCount": {
           "type": "integer",
-          "minimum": 5,
+          "minimum": 1,
           "maximum": 10
         },
         "strengthRange": {
@@ -1683,6 +1781,65 @@
               }
             }
           }
+        },
+        "capsStrength": {
+          "type": "boolean",
+          "description": "強い徘徊者の編成と、深い段階の報酬も、強さの範囲の上限で止めるか（REQ-293）。依頼を作るときに決める"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["definitionId", "count"],
+              "properties": {
+                "definitionId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9-]+$",
+                  "description": "収集品の ID（T-14）"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20,
+                  "description": "集める数"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "集める品。収集の依頼でなければ null"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["formation", "isLarge"],
+              "properties": {
+                "formation": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/FormationGroup"
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "description": "標的の組の編成。先頭の種類が標的"
+                },
+                "isLarge": {
+                  "type": "boolean",
+                  "description": "多数の編成か。多数なら大文字で表す"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "倒す相手（REQ-304）。普通のモンスターの討伐でなければ null"
         }
       }
     }

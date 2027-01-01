@@ -3,19 +3,19 @@ import { createBoard } from '../../src/domain/guild.ts'
 import { createScenario } from '../../src/domain/scenario.ts'
 import { execute, type Context } from '../../src/domain/turn.ts'
 import type { Commission, Floor, SaveData, Scenario } from '../../src/generated/save-data.ts'
-import { gameIn } from './games.ts'
+import { gameIn, tables } from './games.ts'
 
 // 冒険者ギルドの依頼の見本
 
-/** 一覧を作り、その1件目の依頼の中身を作る */
+/** 一覧を作り、小さな依頼でない、最後の1件の中身を作る */
 export const drawScenario = (context: Pick<Context, 'dice' | 'rules' | 'tables'>): Scenario =>
-  createScenario(must(createBoard(context)[0]), context)
+  createScenario(must(createBoard(gameIn('Town'), context).at(-1)), context)
 
-/** ギルドを開いて、一覧の1件目を受ける */
+/** ギルドを開いて、一覧の最後の、小さな依頼でない1件を受ける */
 export function takeCommission(before: Game, context: Context): Game {
   const opened = execute({ ...before, scenario: null, dungeon: null }, { type: 'OpenGuild' }, context)
   if (opened.type === 'Rejected') throw new Error(opened.reason)
-  const commission = must(opened.game.commissionBoard[0]).goalId
+  const commission = must(opened.game.commissionBoard.at(-1)).goalId
   const taken = execute(opened.game, { type: 'AcceptCommission', commission }, context)
   if (taken.type === 'Rejected') throw new Error(taken.reason)
   return taken.game
@@ -50,10 +50,21 @@ export function achieveGoal(g: Saved): void {
   scenario(g).status = 'GoalMet'
 }
 
+/** 集める品か倒す相手の要る依頼の、見本の値 */
+function quarryOf(goalId: string): Pick<Commission, 'collection' | 'target'> {
+  const goal = tables.scenarioParts.goals.find(({ id }) => id === goalId)
+  const isHunt = goal?.kind === 'Slaying' && goal.boss === null
+  const formation = [{ monsterId: 'm1', min: 1, max: 2 }]
+  return {
+    collection: goal?.collects ? { definitionId: goal.collects, count: 3 } : null,
+    target: isHunt ? { formation, isLarge: false } : null,
+  }
+}
 /** 一覧に載せる依頼 */
 export const commissionOf = (goalId: string, change: Partial<Commission> = {}): Commission => ({
   ...{ goalId, clientId: `${goalId}-guard`, backgroundId: `${goalId}-rumor`, floorCount: 5 },
   ...{ strengthRange: { shallowest: 1, deepest: 10 }, recommendedLevel: 13 },
+  ...{ capsStrength: false, ...quarryOf(goalId) },
   reward: { gold: 100, items: ['staff'] },
   ...change,
 })

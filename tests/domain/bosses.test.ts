@@ -36,7 +36,11 @@ import { floorOf, monster, scenarioWithMonsters, walkIn } from './walks.ts'
 
 const bossGoals = (realParts as ScenarioParts).goals.filter(({ boss }) => boss !== null)
 /** ボスのいる目的だけの、本番の題材 */
-const BOSSES: Tables = { ...tables, scenarioParts: { ...(realParts as ScenarioParts), goals: bossGoals } }
+const minors = (realParts as ScenarioParts).goals.filter(({ rank }) => rank === 'Minor')
+const BOSSES: Tables = {
+  ...tables,
+  scenarioParts: { ...(realParts as ScenarioParts), goals: [...bossGoals, ...minors] },
+}
 const make = (seed: readonly number[]): Scenario =>
   drawScenario({ rules, tables: BOSSES, dice: createDice(seed) })
 const shape = (scenario: Scenario, seed: readonly number[]) =>

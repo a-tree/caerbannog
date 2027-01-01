@@ -328,7 +328,7 @@ describe('REQ-06: check は、操作を試すだけで何も変えない', () =>
 
 test('できるかを調べるだけなら、街に戻る操作でも、形状を作り直さない', () => {
   // 作り直そうとすると例外になる規則
-  const impossible = { ...rules, generation: { ...rules.generation, maxConditions: rules.floor.minCount } }
+  const impossible = { ...rules, layout: { ...rules.layout, minColumns: 100 } }
   const { game } = walkIn(['------', '|<@.>|', '------'], ({ save, at }) => (save.party.position = at('<')))
   const session = createSession(
     {
@@ -342,5 +342,5 @@ test('できるかを調べるだけなら、街に戻る操作でも、形状�
   const goHome: Command = { type: 'UseStairs', direction: 'Up' }
   expect(session.check(goHome)).toBeNull()
   expect(session.getState().game).toBe(game)
-  expect(() => session.dispatch(goHome)).toThrow('maxConditions')
+  expect(() => session.dispatch(goHome)).toThrow('layout')
 })

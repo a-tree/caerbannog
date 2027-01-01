@@ -98,6 +98,7 @@ const ROLES: Record<GameEvent['type'], Role> = {
   ItemPickedUp: 'Own',
   ItemLeft: 'Own',
   KeyItemFound: 'Own',
+  CollectionItemFound: 'Own',
   ConditionAchieved: 'Own',
   CurseDetected: 'Own',
   TrapSprung: 'Own',

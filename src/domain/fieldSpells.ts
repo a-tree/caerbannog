@@ -197,7 +197,9 @@ function befriend(
     ...party.groups.map(({ monsterId }) => rowOf(tables.monsters.monsters, monsterId).hp.count),
   )
   const chance = charmChance(casterLevel, level, rules)
-  if (party.boss) return { left: react(party, false, position), xp: 0, events: told('Immune') }
+  // 標的も、友好的にならない（REQ-309）
+  if (party.boss || party.target)
+    return { left: react(party, false, position), xp: 0, events: told('Immune') }
   if (!dice.chance({ kind: 'FoeCharmed', monsterParty: party.id }, chance))
     return { left: react(party, false, position), xp: 0, events: told('Resisted') }
   const mode = party.mode === 'IdleAsleep' ? party.mode : 'IdleWandering'
