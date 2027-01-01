@@ -2,6 +2,8 @@ export interface MenuItem<Id extends string = string> {
   readonly id: Id
   readonly key: string
   readonly label: string
+  /** この項目の上に出す見出し */
+  readonly heading?: string | undefined
   /** 今は選べない理由。選べるなら undefined */
   readonly disabled?: string | undefined
   /** Esc と同じように、前に戻る項目か。あれば「戻る」を足さない */

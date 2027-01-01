@@ -101,15 +101,11 @@ export function Menu<Id extends string>(props: Props<Id>) {
   return (
     <section className="menu">
       {title !== undefined && <h2>{title}</h2>}
-      {pages && (
-        <p className="pages">
-          <PageButton page={pages.previous} before="← " />
-          <PageButton page={pages.next} after=" →" />
-        </p>
-      )}
+      {pages && <PageTurner {...pages} />}
       <ul ref={list}>
         {items.map((item, index) => (
           <li key={item.id}>
+            {item.heading !== undefined && <h3>{item.heading}</h3>}
             <button
               type="button"
               tabIndex={-1}
@@ -132,6 +128,16 @@ export function Menu<Id extends string>(props: Props<Id>) {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** 前後のページに移るボタン */
+export function PageTurner({ previous, next }: Pages) {
+  return (
+    <p className="pages">
+      <PageButton page={previous} before="← " />
+      <PageButton page={next} after=" →" />
+    </p>
   )
 }
 
