@@ -6,6 +6,7 @@ import type { Rules } from '../src/generated/rules.ts'
 import type { ResistanceCategory } from '../src/generated/t03-class-abilities.ts'
 import { SYMBOLS } from '../src/ui/help.ts'
 import { ALIGNMENTS, ATTRIBUTE_NAMES } from '../src/ui/labels.ts'
+import { MONSTER_NOTES } from './monsterNotes.ts'
 
 export interface BookData {
   readonly rules: Rules
@@ -18,10 +19,13 @@ export interface BookData {
     | 'experience'
     | 'exploration'
     | 'items'
+    | 'monsters'
+    | 'scenarioParts'
     | 'spellLearning'
     | 'spells'
     | 'townServices'
     | 'traps'
+    | 'treasures'
   >
 }
 type Table = (data: BookData) => string
@@ -675,6 +679,173 @@ const bareNinja: Table = ({ tables: { classAbilities } }) => {
   )
 }
 
+type Monster = BookData['tables']['monsters']['monsters'][number]
+
+/** 出会い始める頃。階の強さ（T-09 の floors の並び）の、その値までを、その名前で呼ぶ */
+const STAGES: readonly (readonly [number, string])[] = [
+  [2, '駆け出し'],
+  [4, '中堅'],
+  [7, '腕利き'],
+  [10, '古強者'],
+]
+const AFFLICTIONS: readonly (readonly [Monster['onHit'][number], string])[] = [
+  ['Poison', '毒'],
+  ['Paralyze', '麻痺'],
+  ['Petrify', '石化'],
+  ['CriticalHit', '首切り'],
+]
+const BREATHS: Readonly<Record<NonNullable<Monster['breath']>, string>> = {
+  Fire: '炎のブレス',
+  Cold: '冷気のブレス',
+  Poison: '毒のブレス',
+  LevelDrain: '死のブレス',
+  Petrify: '石のブレス',
+}
+
+/** ボスと、特別な討伐にだけ現れる怪物。本では名前も明かさない */
+export const secretMonsters = ({ tables: { monsters, scenarioParts } }: BookData): readonly Monster[] => {
+  const ids = new Set([
+    ...scenarioParts.goals.flatMap(({ boss }) => boss?.monster ?? []),
+    ...monsters.beastTier.encounters.flatMap((row) => row.monsters),
+  ])
+  return monsters.monsters.filter(({ id }) => ids.has(id))
+}
+
+interface Entry {
+  readonly name: string
+  readonly looks: string
+  /** 出会い始める階の強さ。宝箱に化けているものは null */
+  readonly strength: number | null
+  /** 同じ名前の者。強さが違うことがある */
+  readonly all: readonly Monster[]
+}
+
+/** 最も浅い、現れる階の強さ。用心棒としてだけ現れる者は、連れて来る者に合わせる */
+function strengthOf({ id }: Monster, { monsters }: BookData['tables']): number | null {
+  const floorOf = (monster: string): number =>
+    monsters.floors.findIndex(({ encounters }) => encounters.some((row) => row.monsters.includes(monster))) +
+    1
+  const leaders = monsters.monsters
+    .filter(({ companion }) => companion?.monster === id)
+    .map((leader) => leader.id)
+  const floors = [id, ...leaders].map(floorOf).filter((floor) => floor > 0)
+  return floors.length === 0 ? null : Math.min(...floors)
+}
+
+/** 載せる怪物。同じ名前と見た目の者は、1つにまとめる */
+export function bestiary(data: BookData): readonly Entry[] {
+  const secrets = new Set(secretMonsters(data).map(({ id }) => id))
+  const byName = Map.groupBy(
+    data.tables.monsters.monsters.filter(({ id }) => !secrets.has(id)),
+    ({ name, unidentifiedName }) => `${name}/${unidentifiedName}`,
+  )
+  return [...byName.values()].flatMap((all) => {
+    const [first] = all
+    if (!first) return []
+    const strengths = all.flatMap((monster) => strengthOf(monster, data.tables) ?? [])
+    return [
+      {
+        name: first.name,
+        looks: first.unidentifiedName,
+        strength: strengths.length === 0 ? null : Math.min(...strengths),
+        all,
+      },
+    ]
+  })
+}
+
+const stageOf = ({ strength }: Entry): string => {
+  if (strength === null) return '宝箱の中'
+  const stage = STAGES.find(([last]) => strength <= last)
+  if (!stage) throw new Error(`強さ ${strength} の呼び名がありません`)
+  return stage[1]
+}
+
+/** 危ないこと。数値は明かさず、あるかないかだけを示す。同じ名前の誰かが持っていれば挙げる */
+function dangersOf({ all }: Entry): string {
+  const some = (test: (monster: Monster) => boolean) => all.some(test)
+  const spell = Math.max(...all.map(({ mageSpells, priestSpells }) => Math.max(mageSpells, priestSpells)))
+  return (
+    [
+      ...AFFLICTIONS.filter(([effect]) => some(({ onHit }) => onHit.includes(effect))).map(
+        ([, name]) => name,
+      ),
+      ...(some(({ drain }) => drain > 0) ? ['レベルの低下'] : []),
+      ...new Set(all.flatMap(({ breath }) => (breath === null ? [] : [BREATHS[breath]]))),
+      ...(spell >= 5 ? ['強い呪文'] : spell > 0 ? ['呪文'] : []),
+      ...(some(({ callsHelp }) => callsHelp) ? ['仲間を呼ぶ'] : []),
+      ...(some(({ invisible }) => invisible) ? ['姿が見えない'] : []),
+      ...(some(({ regeneration }) => regeneration > 0) ? ['傷がふさがる'] : []),
+      ...(some(({ speed }) => speed === 'Fast') ? ['足が速い'] : []),
+    ].join('、') || '—'
+  )
+}
+
+/** 攻め方の手がかり。同じ名前で違うなら、眠りは「眠る者もいる」とし、ほかは誰かが持っていれば挙げる */
+function hintsOf({ all }: Entry): string {
+  const sleepers = all.filter(({ sleepable }) => sleepable).length
+  const immunity = Math.max(...all.map(({ spellImmunity }) => spellImmunity))
+  const resists = (element: 'Fire' | 'Cold') => all.some((monster) => monster.resists.includes(element))
+  return (
+    [
+      ...(sleepers === all.length ? ['眠る'] : sleepers > 0 ? ['眠る者もいる'] : []),
+      ...(all.every(({ speed }) => speed === 'Slow') ? ['足が遅い'] : []),
+      ...(all.some(({ flees }) => flees) ? ['逃げ出すことがある'] : []),
+      ...(resists('Fire') ? ['炎に強い'] : []),
+      ...(resists('Cold') ? ['冷気に強い'] : []),
+      ...(immunity >= 80
+        ? ['ダメージの呪文をほとんど弾く']
+        : immunity >= 40
+          ? ['ダメージの呪文をよく弾く']
+          : immunity > 0
+            ? ['ダメージの呪文をたまに弾く']
+            : []),
+    ].join('、') || '—'
+  )
+}
+
+const foeList =
+  (kind: Monster['kind']): Table =>
+  (data) =>
+    markdown(
+      ['名前', '見た目', '出会う頃', '危ないこと', '手がかり', 'ひとこと'],
+      bestiary(data)
+        .filter(({ all }) => all[0]?.kind === kind)
+        .toSorted((a, b) => (a.strength ?? Infinity) - (b.strength ?? Infinity))
+        .map((entry) => {
+          const note = MONSTER_NOTES[entry.name]
+          if (note === undefined) throw new Error(`${entry.name}: ひとことの紹介がありません`)
+          return [entry.name, entry.looks, stageOf(entry), dangersOf(entry), hintsOf(entry), note]
+        }),
+      ['left', 'left', 'center', 'left', 'left', 'left'],
+    )
+
+/** 見た目から、正体の候補を引く */
+const looksIndex: Table = (data) =>
+  markdown(
+    ['見た目', '正体かもしれない怪物'],
+    [...Map.groupBy(bestiary(data), ({ looks }) => looks)]
+      .toSorted(([, a], [, b]) => b.length - a.length)
+      .map(([looks, entries]) => [looks, entries.map(({ name }) => name).join('、')]),
+    ['left', 'left'],
+  )
+
+const FOE_LISTS: Readonly<Record<string, Table>> = {
+  'foes-fighter': foeList('Fighter'),
+  'foes-mage': foeList('Mage'),
+  'foes-priest': foeList('Priest'),
+  'foes-thief': foeList('Thief'),
+  'foes-animal': foeList('Animal'),
+  'foes-insect': foeList('Insect'),
+  'foes-were': foeList('Were'),
+  'foes-undead': foeList('Undead'),
+  'foes-giant': foeList('Giant'),
+  'foes-dragon': foeList('Dragon'),
+  'foes-demon': foeList('Demon'),
+  'foes-mythical': foeList('Mythical'),
+  'foes-enchanted': foeList('Enchanted'),
+}
+
 export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   races,
   generations,
@@ -699,6 +870,8 @@ export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   sneaking,
   ...SPELL_LISTS,
   outfits,
+  ...FOE_LISTS,
+  'foe-looks': looksIndex,
   'bare-ninja': bareNinja,
   'weapons-close': weaponList(({ back }) => back === 0),
   'weapons-pole': weaponList(({ front, back }) => back > 0 && front < 4),

@@ -290,4 +290,4 @@
 
 ---
 
-[← 6. 呪文の書](06-spells.md) | [目次](README.md)
+[← 6. 呪文の書](06-spells.md) | [目次](README.md) | [8. 怪物の記録 →](08-monsters.md)

@@ -8,9 +8,12 @@ import experience from '../src/data/t04-experience.json' with { type: 'json' }
 import items from '../src/data/t05-items.json' with { type: 'json' }
 import spellLearning from '../src/data/t07-spell-learning.json' with { type: 'json' }
 import spells from '../src/data/t08-spells.json' with { type: 'json' }
+import monsters from '../src/data/t09-monsters.json' with { type: 'json' }
 import traps from '../src/data/t10-traps.json' with { type: 'json' }
 import townServices from '../src/data/t11-town-services.json' with { type: 'json' }
 import combat from '../src/data/t12-combat.json' with { type: 'json' }
+import treasures from '../src/data/t13-treasures.json' with { type: 'json' }
+import scenarioParts from '../src/data/t14-scenario-parts.json' with { type: 'json' }
 import exploration from '../src/data/t15-exploration.json' with { type: 'json' }
 import { fillTables, type BookData } from './bookTables.ts'
 
@@ -25,10 +28,13 @@ const data = {
     experience,
     exploration,
     items,
+    monsters,
+    scenarioParts,
     spellLearning,
     spells,
     townServices,
     traps,
+    treasures,
   },
 } as BookData
 
