@@ -219,13 +219,13 @@ const FLEE_FAILURES: Record<FleeFailure, string> = {
   Held: 'トラバサミに挟まれていて、逃げられない！',
 }
 
-/** 吐く息の名前。毒や石化は起こさず、どれもダメージだけを与える（REQ-203） */
+/** ブレスの名前。毒や石化は起こさず、どれもダメージだけを与える（REQ-203） */
 const BREATHS: Record<Element, string> = {
-  Fire: '炎の息',
-  Cold: '冷気の息',
-  Poison: '毒の息',
-  LevelDrain: '死の息',
-  Petrify: '石の息',
+  Fire: '炎のブレス',
+  Cold: '冷気のブレス',
+  Poison: '毒のブレス',
+  LevelDrain: '死のブレス',
+  Petrify: '石のブレス',
 }
 
 const AFFLICTIONS: Record<SpellStatus | 'Charmed' | 'Sapped', string> = {
