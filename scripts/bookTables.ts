@@ -202,6 +202,10 @@ const minorCommissions: Table = ({ rules }) =>
     ]),
   )
 
+/** 品を装備したときの AC の変化。AC は小さいほど良いので、守りの固い品は負になる */
+const acChangeOf = ({ ac }: { readonly ac: number }): string =>
+  ac < 0 ? `+${-ac}` : ac === 0 ? '0' : `-${ac}`
+
 /** 「最初の買い物」に載せる値段の上限。作ったばかりの6人で買える品だけにする */
 const FIRST_PRICE = 100
 const SLOTS: Readonly<Record<string, string>> = { Weapon: '武器', Armor: '鎧', Shield: '盾', Helmet: '兜' }
@@ -220,7 +224,7 @@ const firstShopping: Table = ({ tables: { items, classRequirements } }) =>
           kind,
           damage
             ? `ダメージ ${span(damage.count + damage.bonus, damage.count * damage.sides + damage.bonus)}`
-            : `守り ${ac}`,
+            : `AC ${acChangeOf({ ac })}`,
           damage ? (range && range.back > 0 ? '届く' : '届かない') : '—',
           classes.length === classRequirements.classes.length
             ? '誰でも'
@@ -503,7 +507,6 @@ const stockMark = ({ stock }: Item): string => (stock === null ? '◎' : stock >
 const priceOf = ({ price }: Item): string => `${comma(price)} G`
 const damageOf = ({ damage }: Item): string =>
   damage ? span(damage.count + damage.bonus, damage.count * damage.sides + damage.bonus) : '—'
-const guardOf = ({ ac }: Item): string => (ac > 0 ? `+${ac}` : `${ac}`)
 
 /** 使った後の品 */
 function afterUse({ breaks, kind }: Item, { tables }: BookData): string {
@@ -523,7 +526,7 @@ function traitsOf(item: Item, data: BookData): string {
     ...(item.alignment === null ? [] : [`${ALIGNMENTS[item.alignment]}の者だけ`]),
     ...(ammo === null ? [] : [`${rowOf(data.tables.items.items, ammo).name}が要る`]),
     ...(throwing === null ? [] : [throwing === 'Returns' ? '投げても手元に戻る' : '投げられる']),
-    ...(slot === 'Weapon' && item.ac !== 0 ? [`守り ${guardOf(item)}`] : []),
+    ...(slot === 'Weapon' && item.ac !== 0 ? [`AC ${acChangeOf(item)}`] : []),
     ...(criticalHit ? ['首をはねることがある'] : []),
     ...(doubleDamageTo.length > 0 ? [`${kindNames(doubleDamageTo)}に2倍のダメージ`] : []),
     ...(protectsFrom.length > 0 ? [`${kindNames(protectsFrom)}の打撃を防ぐことがある`] : []),
@@ -567,12 +570,12 @@ const armorList =
   (...slots: readonly Item['slot'][]): Table =>
   (data) =>
     markdown(
-      ['品', '値段', '店', '守り', '職業', '持ち味'],
+      ['品', '値段', '店', 'AC', '職業', '持ち味'],
       byPrice(sound(data).filter(({ slot }) => slots.includes(slot))).map((item) => [
         item.name,
         priceOf(item),
         stockMark(item),
-        guardOf(item),
+        acChangeOf(item),
         wearers(item, data),
         traitsOf(item, data),
       ]),
@@ -618,7 +621,7 @@ const fakes: Table = ({ tables: { items } }) => {
     [
       ...(item.damage ? [`ダメージ ${damageOf(item)}`, `命中 ${item.hit > 0 ? '+' : ''}${item.hit}`] : []),
       ...(item.damage && item.attacks > 1 ? [`${item.attacks}回`] : []),
-      ...(item.slot === 'Weapon' || item.slot === 'Accessory' ? [] : [`守り ${guardOf(item)}`]),
+      ...(item.slot === 'Weapon' || item.slot === 'Accessory' ? [] : [`AC ${acChangeOf(item)}`]),
       ...(item.regeneration === 0 ? [] : [`HP が少しずつ${item.regeneration > 0 ? '戻る' : '減る'}`]),
     ].join('、')
   return markdown(
@@ -629,6 +632,46 @@ const fakes: Table = ({ tables: { items } }) => {
         if (item.looksLike === null) throw new Error(`${item.id}: 似ている本物がありません`)
         return [item.name, powerOf(rowOf(items.items, item.looksLike)), powerOf(item)]
       }),
+  )
+}
+
+/** AC の見本にする身なり */
+const OUTFITS: readonly (readonly string[])[] = [
+  ['robes'],
+  ['leather-armor', 'small-shield'],
+  ['chain-mail', 'large-shield'],
+  ['plate-mail', 'large-shield', 'helm'],
+  ['plate-mail-plus-1', 'shield-plus-1', 'helm', 'copper-gloves'],
+]
+const outfits: Table = ({ tables: { items, classAbilities } }) =>
+  markdown(
+    ['身なり', 'AC'],
+    [
+      ['何も身に着けていない', classAbilities.limits.baseAc],
+      ...OUTFITS.map((ids) => {
+        const worn = ids.map((id) => rowOf(items.items, id))
+        return [
+          worn.map(({ name }) => name).join('、'),
+          worn.reduce((ac, item) => ac - item.ac, classAbilities.limits.baseAc),
+        ]
+      }),
+    ],
+  )
+
+/** 何も装備していない忍者の AC */
+const bareNinja: Table = ({ tables: { classAbilities } }) => {
+  const { limits, unarmoredNinja } = classAbilities
+  const levels = [...SAMPLE_LEVELS, 21, 30]
+  return markdown(
+    ['レベル', ...levels.map(String)],
+    [
+      [
+        '何も装備していない忍者の AC',
+        ...levels.map(
+          (level) => limits.baseAc - unarmoredNinja.base - Math.floor(level / unarmoredNinja.levelDivisor),
+        ),
+      ],
+    ],
   )
 }
 
@@ -655,6 +698,8 @@ export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   'weapon-reach': weaponReach,
   sneaking,
   ...SPELL_LISTS,
+  outfits,
+  'bare-ninja': bareNinja,
   'weapons-close': weaponList(({ back }) => back === 0),
   'weapons-pole': weaponList(({ front, back }) => back > 0 && front < 4),
   'weapons-far': weaponList(({ front }) => front === 4),
