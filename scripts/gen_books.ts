@@ -1,0 +1,23 @@
+/** docs/books/ の本の表を、今のデータ表で作り直す（task books） */
+import { glob, readFile, writeFile } from 'node:fs/promises'
+import rules from '../src/data/rules.json' with { type: 'json' }
+import races from '../src/data/t01-races.json' with { type: 'json' }
+import classRequirements from '../src/data/t02-class-requirements.json' with { type: 'json' }
+import classAbilities from '../src/data/t03-class-abilities.json' with { type: 'json' }
+import experience from '../src/data/t04-experience.json' with { type: 'json' }
+import spellLearning from '../src/data/t07-spell-learning.json' with { type: 'json' }
+import { fillTables, type BookData } from './bookTables.ts'
+
+// 形は、tests/schema/data-tables.test.ts がスキーマで確かめている
+const data = {
+  rules,
+  tables: { races, classRequirements, classAbilities, experience, spellLearning },
+} as BookData
+
+for await (const file of glob('docs/books/**/*.md')) {
+  const before = await readFile(file, 'utf8')
+  const after = fillTables(before, data)
+  if (after === before) continue
+  await writeFile(file, after)
+  console.log(`更新 ${file}`)
+}

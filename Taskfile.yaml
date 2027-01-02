@@ -90,6 +90,12 @@ tasks:
     cmds:
       - node scripts/gen_schema.ts
 
+  books:
+    desc: docs/books/ の本の表を、今のデータ表で作り直す
+    deps: [gen]
+    cmds:
+      - node scripts/gen_books.ts
+
   init:
     desc: 雛形を新しいプロジェクト用に初期化する（人間だけが実行する。例 task init GITHUB=no）
     requires: { vars: [GITHUB] }
