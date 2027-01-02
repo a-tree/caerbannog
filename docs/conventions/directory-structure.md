@@ -27,6 +27,7 @@ project-root/
 │   │   ├── invariants.md       # 不変条件 (INV-01〜)
 │   │   └── requirements.md     # EARS 記法 ＋ DbC（事前・事後条件）
 │   ├── design/                 # アーキテクチャ設計
+│   ├── books/                  # ゲームとは独立して読む本。player-guide/ は攻略本。表は task books で作る
 │   ├── adr/                    # 設計判断の記録
 │   │   └── 0000-template.md
 │   └── models/                 # 形式仕様モデル（実行可能）
@@ -56,7 +57,7 @@ project-root/
 │   ├── schema/                 # スキーマのテスト
 │   ├── hooks/                  # .claude/hooks のテスト
 │   └── scripts/                # scripts/ のテスト
-├── scripts/                    # 雛形の初期化など、Taskfile から呼ぶスクリプト
+├── scripts/                    # 雛形の初期化や、本の表を作るなど、Taskfile から呼ぶスクリプト
 ├── template/init/              # 雛形の初期版（task init が配置する）
 ├── tmp/                        # .gitignore 対象。メモ・中間成果物・検証結果
 ├── log/                        # .gitignore 対象。ログ
