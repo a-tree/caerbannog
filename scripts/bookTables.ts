@@ -431,6 +431,31 @@ const sneaking: Table = ({ tables: { combat, classRequirements } }) => {
   )
 }
 
+const PLACES = { Combat: '戦闘', Exploration: '移動中', Camp: 'キャンプ' } as const
+const SPELL_LEVELS = [1, 2, 3, 4, 5, 6, 7]
+
+/** 1つの系統の、1つの呪文レベルの一覧。覚えられない呪文は載せない（最後に知る楽しみのため） */
+const spellList =
+  (school: keyof typeof SCHOOLS, level: number): Table =>
+  ({ tables: { spellLearning, spells } }) =>
+    markdown(
+      ['呪文', '使える場面', '効果'],
+      spellLearning.spells
+        .filter((row) => row.school === school && row.level === level && row.learnable)
+        .map(({ id, name }) => {
+          const { usableIn, summary } = rowOf(spells.spells, id)
+          return [name, usableIn.map((place) => PLACES[place]).join('・'), summary]
+        }),
+      ['left', 'left', 'left'],
+    )
+
+/** `mage-1`〜`mage-7` と `priest-1`〜`priest-7` */
+const SPELL_LISTS: Readonly<Record<string, Table>> = Object.fromEntries(
+  (['Mage', 'Priest'] as const).flatMap((school) =>
+    SPELL_LEVELS.map((level) => [`${school.toLowerCase()}-${level}`, spellList(school, level)]),
+  ),
+)
+
 export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   races,
   generations,
@@ -453,6 +478,7 @@ export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   'scouting-spells': scoutingSpells,
   'weapon-reach': weaponReach,
   sneaking,
+  ...SPELL_LISTS,
 }
 
 const OPEN = '<!-- table: '
