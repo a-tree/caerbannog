@@ -219,4 +219,4 @@ HP は戻りませんが、お金もかからず、年も取りません。傷�
 
 ---
 
-[← 2. 冒険者たち](02-adventurers.md) | [目次](README.md)
+[← 2. 冒険者たち](02-adventurers.md) | [目次](README.md) | [4. 洞窟の歩き方 →](04-cave.md)

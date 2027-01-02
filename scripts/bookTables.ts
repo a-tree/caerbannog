@@ -4,6 +4,7 @@ import { ATTRIBUTES } from '../src/domain/roster.ts'
 import { rowOf, type Tables } from '../src/domain/tables.ts'
 import type { Rules } from '../src/generated/rules.ts'
 import type { ResistanceCategory } from '../src/generated/t03-class-abilities.ts'
+import { SYMBOLS } from '../src/ui/help.ts'
 import { ALIGNMENTS, ATTRIBUTE_NAMES } from '../src/ui/labels.ts'
 
 export interface BookData {
@@ -14,9 +15,12 @@ export interface BookData {
     | 'classRequirements'
     | 'classAbilities'
     | 'experience'
+    | 'exploration'
     | 'items'
     | 'spellLearning'
+    | 'spells'
     | 'townServices'
+    | 'traps'
   >
 }
 type Table = (data: BookData) => string
@@ -35,10 +39,18 @@ const DANGERS: readonly (readonly [ResistanceCategory, string])[] = [
 
 const SCHOOLS = { Mage: '魔法使い', Priest: '僧侶' } as const
 
-/** 最初の列は左に、ほかは中央に揃える */
-function markdown(header: readonly string[], rows: readonly (readonly Cell[])[]): string {
+/** 何も決めなければ、最初の列は左に、ほかは中央に揃える */
+function markdown(
+  header: readonly string[],
+  rows: readonly (readonly Cell[])[],
+  aligns: readonly ('left' | 'center')[] = header.map((_, i) => (i === 0 ? 'left' : 'center')),
+): string {
   const line = (cells: readonly Cell[]) => `| ${cells.join(' | ')} |`
-  return [line(header), line(header.map((_, i) => (i === 0 ? '---' : ':-:'))), ...rows.map(line)].join('\n')
+  return [
+    line(header),
+    line(aligns.map((align) => (align === 'left' ? '---' : ':-:'))),
+    ...rows.map(line),
+  ].join('\n')
 }
 
 const stars = (count: number): string => (count === 0 ? '—' : '★'.repeat(count))
@@ -251,6 +263,133 @@ const rooms: Table = ({ tables: { townServices } }) =>
     ]),
   )
 
+/** `|` は、表の区切りと間違えないように逃がす */
+const symbols: Table = () =>
+  markdown(
+    ['記号', '意味'],
+    SYMBOLS.map(({ symbols: marks, text }) => [
+      marks === ' '
+        ? '（空白）'
+        : Array.from(marks)
+            .map((mark) => `\`${mark === '|' ? '\\|' : mark}\``)
+            .join(' '),
+      marks === '@' ? 'あなたたちのパーティ' : text,
+    ]),
+    ['left', 'left'],
+  )
+
+/** 効き方の例を示すレベルと素早さ */
+const SAMPLE_LEVELS = [1, 7, 13]
+const SAMPLE_AGILITY = 15
+
+const scouting: Table = ({ rules, tables: { exploration, classRequirements } }) => {
+  const { classes, disarming } = exploration
+  const experts = classes.filter(({ unlock }) => unlock !== null)
+  const [other, ...rest] = classes.filter(({ unlock }) => unlock === null)
+  if (!other) throw new Error('盗賊と忍者のほかの職業がありません')
+  const skillOf = ({ id: _id, sources: _sources, ...skill }: typeof other) => JSON.stringify(skill)
+  if (rest.some((row) => skillOf(row) !== skillOf(other))) {
+    throw new Error('ほかの職業の探索の力が同じではないので、1行にまとめられません')
+  }
+  const percent = (value: number) => `${Math.min(rules.exploration.maxPercent, Math.round(value))}%`
+  const growth = (valueAt: (level: number) => number) => SAMPLE_LEVELS.map((level) => percent(valueAt(level)))
+  const rows = [...experts, other].map((row) => {
+    const { sight, search, unlock, disarm, inspect } = row
+    const reach = (level: number) =>
+      1 + (search.levelsPerRange === null ? 0 : Math.floor(level / search.levelsPerRange))
+    return [
+      `${sight}マス`,
+      [...new Set(SAMPLE_LEVELS.map(reach))].join(' → ') + 'マス',
+      [...new Set(growth((level) => search.percent + search.perLevel * level))].join(' → '),
+      unlock === null ? '—' : growth((level) => unlock.percent + unlock.perLevel * level).join(' → '),
+      growth((level) => (100 * Math.max(0, level - 1 + disarm)) / disarming.die).join(' → '),
+      percent(SAMPLE_AGILITY * inspect),
+    ]
+  })
+  return markdown(
+    ['できること', ...experts.map(({ id }) => rowOf(classRequirements.classes, id).name), 'ほかの職業'],
+    [
+      '暗い所で見える広さ',
+      '罠と隠しドアを探す広さ',
+      '罠と隠しドアを見つける',
+      '鍵を開ける',
+      '罠を外す（1階）',
+      '宝箱の罠を見破る',
+    ].map((label, i) => [label, ...rows.map((row) => row[i] ?? '')]),
+  )
+}
+
+const fieldRange: Table = ({ rules: { range } }) =>
+  markdown(
+    ['攻撃', '届く距離'],
+    [
+      ['武器を投げる', `${range.throwing}マス`],
+      ['弓と石弓', `${range.shooting}マス`],
+      ...[...SAMPLE_LEVELS, 20].map((level) => [
+        `呪文や巻物（使う者がレベル ${level}）`,
+        `${range.spellBase + Math.floor(level / range.spellLevelDivisor)}マス`,
+      ]),
+    ],
+  )
+
+const FLOOR_TRAPS: Readonly<Record<string, string>> = {
+  pit: '下の階へ落ちます。けがはしませんが、帰り道が分からなくなります',
+  'shallow-pit': '全員が、それぞれ素早さで避けます。落ちるとけがをします',
+  arrow: '誰か1人を狙います。守りが固いほど当たりません',
+  'poison-arrow': '矢の罠と同じですが、当たると毒にもかかることがあります',
+  'sleeping-gas': '吸った者が眠ります。眠っている間は動けません',
+  'bear-trap': 'しばらく、その場から動けません',
+  teleporter: '同じ階の、どこか別の場所へ飛ばされます',
+}
+const CHEST_TRAPS: Readonly<Record<string, readonly [string, string]>> = {
+  'poison-needle': ['触った1人', '毒にかかります'],
+  'gas-bomb': ['全員', '吸った者が毒にかかります'],
+  'crossbow-bolt': ['触った1人', 'けがをします。深い階ほど、命に関わります'],
+  'exploding-box': ['全員', 'けがをします'],
+  splinters: ['全員', 'けがをします。当たりやすい代わりに、傷は浅めです'],
+  blades: ['全員', 'けがをします。当たりにくい代わりに、傷は深めです'],
+  stunner: ['触った1人', '麻痺します'],
+  'teleporting-chest': ['全員', '同じ階の、どこか別の場所へ飛ばされます'],
+  'anti-mage': ['魔法使いと侍', '麻痺します。魔法使いは、石化することもあります'],
+  'anti-priest': ['僧侶と司教', '麻痺します。僧侶は、石化することもあります'],
+  alarm: ['—', '近くの敵が全て目を覚まし、襲いに来ます'],
+}
+/** 説明のない行があれば、データが増えたのに本を直していない */
+function described<T>(texts: Readonly<Record<string, T>>, { id, name }: { id: string; name: string }): T {
+  const text = texts[id]
+  if (text === undefined) throw new Error(`${name}: 説明がありません`)
+  return text
+}
+
+const floorTraps: Table = ({ tables: { traps } }) =>
+  markdown(
+    ['罠', '起きること'],
+    traps.floorTraps.map((row) => [row.name, described(FLOOR_TRAPS, row)]),
+    ['left', 'left'],
+  )
+
+const chestTraps: Table = ({ tables: { traps } }) =>
+  markdown(
+    ['罠', '狙われる者', '起きること'],
+    traps.chestTraps.map((row) => [row.name, ...described(CHEST_TRAPS, row)]),
+    ['left', 'left', 'left'],
+  )
+
+/** 探索を助ける呪文。攻撃と治療の呪文は、第6章で扱う */
+const SCOUTING_SPELLS = [
+  ...['milwa', 'lomilwa', 'dumapic', 'calific', 'litofeit', 'desto', 'calfo'],
+  ...['sopic', 'masopic', 'basopic', 'latumapic', 'maporfic', 'loktofeit', 'malor'],
+]
+const scoutingSpells: Table = ({ tables: { spellLearning, spells } }) =>
+  markdown(
+    ['呪文', '系統', 'LV', '効果'],
+    SCOUTING_SPELLS.map((id) => {
+      const { name, school, level } = rowOf(spellLearning.spells, id)
+      return [name, SCHOOLS[school], level, rowOf(spells.spells, id).summary]
+    }),
+    ['left', 'center', 'center', 'left'],
+  )
+
 export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   races,
   generations,
@@ -265,6 +404,12 @@ export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   'first-shopping': firstShopping,
   temple,
   rooms,
+  symbols,
+  scouting,
+  'field-range': fieldRange,
+  'floor-traps': floorTraps,
+  'chest-traps': chestTraps,
+  'scouting-spells': scoutingSpells,
 }
 
 const OPEN = '<!-- table: '
