@@ -10,6 +10,7 @@ import spellLearning from '../src/data/t07-spell-learning.json' with { type: 'js
 import spells from '../src/data/t08-spells.json' with { type: 'json' }
 import traps from '../src/data/t10-traps.json' with { type: 'json' }
 import townServices from '../src/data/t11-town-services.json' with { type: 'json' }
+import combat from '../src/data/t12-combat.json' with { type: 'json' }
 import exploration from '../src/data/t15-exploration.json' with { type: 'json' }
 import { fillTables, type BookData } from './bookTables.ts'
 
@@ -20,6 +21,7 @@ const data = {
     races,
     classRequirements,
     classAbilities,
+    combat,
     experience,
     exploration,
     items,

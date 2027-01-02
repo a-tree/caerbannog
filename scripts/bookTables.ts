@@ -14,6 +14,7 @@ export interface BookData {
     | 'races'
     | 'classRequirements'
     | 'classAbilities'
+    | 'combat'
     | 'experience'
     | 'exploration'
     | 'items'
@@ -390,6 +391,46 @@ const scoutingSpells: Table = ({ tables: { spellLearning, spells } }) =>
     ['left', 'center', 'center', 'left'],
   )
 
+/** 武器の種類ごとの、前列と後列から届くグループの数。例は、店に並ぶ武器から挙げる */
+const weaponReach: Table = ({ tables: { items } }) => {
+  const kinds = new Map<string, { front: number; back: number; names: string[] }>()
+  for (const { name, damage, range, stock } of items.items) {
+    if (!damage || !range || stock === 0) continue
+    const key = `${range.front}-${range.back}`
+    const kind = kinds.get(key) ?? { front: range.front, back: range.back, names: [] }
+    if (!kind.names.includes(name)) kind.names.push(name)
+    kinds.set(key, kind)
+  }
+  const groups = (count: number) => (count === 0 ? '届かない' : `${count}番目まで`)
+  return markdown(
+    ['武器の例', '前列から', '後列から'],
+    [...kinds.values()]
+      .sort((a, b) => a.front - b.front || a.back - b.back)
+      .map(({ names, front, back }) => [names.slice(0, 5).join('、'), groups(front), groups(back)]),
+  )
+}
+
+/** 素早さが例の値の者が、自分と同じレベルの敵から隠れる割合と、バックスタブの威力 */
+const sneaking: Table = ({ tables: { combat, classRequirements } }) => {
+  const { hiding, backstab } = combat
+  const chance = (level: number, bonus: number) => {
+    const percent =
+      hiding.basePercent +
+      (hiding.percentPerLevel - hiding.percentPerFoeLevel) * level +
+      hiding.percentPerAgility * (SAMPLE_AGILITY - hiding.agilityBase) +
+      bonus
+    return `${Math.min(hiding.maxPercent, Math.max(hiding.minPercent, percent))}%`
+  }
+  return markdown(
+    ['職業', ...SAMPLE_LEVELS.map((level) => `隠れる（レベル ${level}）`), 'バックスタブ'],
+    hiding.classes.map(({ id, bonusPercent }) => [
+      classRequirements.classes.find((row) => row.id === id)?.name ?? id,
+      ...SAMPLE_LEVELS.map((level) => chance(level, bonusPercent)),
+      `ダメージ${rowOf(backstab.classes, id).damageMultiplier}倍`,
+    ]),
+  )
+}
+
 export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   races,
   generations,
@@ -410,6 +451,8 @@ export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   'floor-traps': floorTraps,
   'chest-traps': chestTraps,
   'scouting-spells': scoutingSpells,
+  'weapon-reach': weaponReach,
+  sneaking,
 }
 
 const OPEN = '<!-- table: '
