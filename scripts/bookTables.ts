@@ -456,6 +456,182 @@ const SPELL_LISTS: Readonly<Record<string, Table>> = Object.fromEntries(
   ),
 )
 
+type Item = BookData['tables']['items']['items'][number]
+type Kind = Item['doubleDamageTo'][number]
+
+const KIND_NAMES: Readonly<Partial<Record<Kind, string>>> = {
+  Mage: '魔法使い',
+  Giant: '巨人',
+  Mythical: '幻獣',
+  Dragon: '竜',
+  Were: '獣人',
+  Undead: 'アンデッド',
+  Demon: '悪魔',
+  Insect: '虫',
+  Enchanted: '魔法の生き物',
+}
+const kindNames = (kinds: readonly Kind[]): string =>
+  kinds
+    .map((kind) => {
+      const name = KIND_NAMES[kind]
+      if (name === undefined) throw new Error(`${kind}: 種類の名前がありません`)
+      return name
+    })
+    .join('と')
+
+const RESISTS: Readonly<Partial<Record<Item['resists'][number], string>>> = {
+  Poison: '毒にかからない',
+  LevelDrain: 'レベルを下げられない',
+  Fire: '炎に強くなる',
+}
+const SHORT_CLASSES = {
+  Fighter: '戦',
+  Mage: '魔',
+  Priest: '僧',
+  Thief: '盗',
+  Bishop: '司',
+  Samurai: '侍',
+  Lord: '君',
+  Ninja: '忍',
+} as const
+
+const wearers = ({ classes }: Item, { tables }: BookData): string =>
+  classes.length === tables.classRequirements.classes.length
+    ? '誰でも'
+    : classes.map((id) => SHORT_CLASSES[id]).join('')
+const stockMark = ({ stock }: Item): string => (stock === null ? '◎' : stock > 0 ? '○' : '—')
+const priceOf = ({ price }: Item): string => `${comma(price)} G`
+const damageOf = ({ damage }: Item): string =>
+  damage ? span(damage.count + damage.bonus, damage.count * damage.sides + damage.bonus) : '—'
+const guardOf = ({ ac }: Item): string => (ac > 0 ? `+${ac}` : `${ac}`)
+
+/** 使った後の品 */
+function afterUse({ breaks, kind }: Item, { tables }: BookData): string {
+  if (!breaks) return kind === 'Potion' ? 'なくなる' : '何度でも使える'
+  const { chance, becomes } = breaks
+  const turned =
+    becomes === 'broken-item' ? '壊れる' : `普通の${rowOf(tables.items.items, becomes).name}になる`
+  return chance === 100 ? turned : `${chance}% で${turned}`
+}
+
+/** 持ち味。秘めた力は、何が起きるかを明かさない */
+function traitsOf(item: Item, data: BookData): string {
+  const { slot, ammo, throwing, criticalHit, doubleDamageTo, protectsFrom, resists, regeneration } = item
+  const spell =
+    item.spell === null ? undefined : data.tables.spellLearning.spells.find(({ id }) => id === item.spell)
+  const traits = [
+    ...(item.alignment === null ? [] : [`${ALIGNMENTS[item.alignment]}の者だけ`]),
+    ...(ammo === null ? [] : [`${rowOf(data.tables.items.items, ammo).name}が要る`]),
+    ...(throwing === null ? [] : [throwing === 'Returns' ? '投げても手元に戻る' : '投げられる']),
+    ...(slot === 'Weapon' && item.ac !== 0 ? [`守り ${guardOf(item)}`] : []),
+    ...(criticalHit ? ['首をはねることがある'] : []),
+    ...(doubleDamageTo.length > 0 ? [`${kindNames(doubleDamageTo)}に2倍のダメージ`] : []),
+    ...(protectsFrom.length > 0 ? [`${kindNames(protectsFrom)}の打撃を防ぐことがある`] : []),
+    ...resists.map((element) => {
+      const text = RESISTS[element]
+      if (text === undefined) throw new Error(`${element}: 防ぐものの説明がありません`)
+      return text
+    }),
+    ...(regeneration > 0 ? ['HP が少しずつ戻る'] : []),
+    ...(spell ? [`使うと ${spell.name}（${afterUse(item, data)}）`] : []),
+    ...(item.invoke === null ? [] : ['秘めた力がある']),
+  ]
+  return traits.join('。') || '—'
+}
+
+/** 呪われた品は、本物と並べて別の表に載せる */
+const sound = ({ tables }: BookData): readonly Item[] => tables.items.items.filter(({ cursed }) => !cursed)
+const byPrice = (items: readonly Item[]): Item[] => items.toSorted((a, b) => a.price - b.price)
+
+const weaponList =
+  (fits: (range: NonNullable<Item['range']>) => boolean): Table =>
+  (data) =>
+    markdown(
+      ['品', '値段', '店', 'ダメージ', '命中', '回数', '職業', '持ち味'],
+      byPrice(
+        sound(data).filter(({ slot, range }) => slot === 'Weapon' && range !== null && fits(range)),
+      ).map((item) => [
+        item.name,
+        priceOf(item),
+        stockMark(item),
+        damageOf(item),
+        item.hit > 0 ? `+${item.hit}` : item.hit,
+        item.attacks > 1 ? `${item.attacks}回` : '—',
+        wearers(item, data),
+        traitsOf(item, data),
+      ]),
+      ['left', 'center', 'center', 'center', 'center', 'center', 'center', 'left'],
+    )
+
+const armorList =
+  (...slots: readonly Item['slot'][]): Table =>
+  (data) =>
+    markdown(
+      ['品', '値段', '店', '守り', '職業', '持ち味'],
+      byPrice(sound(data).filter(({ slot }) => slots.includes(slot))).map((item) => [
+        item.name,
+        priceOf(item),
+        stockMark(item),
+        guardOf(item),
+        wearers(item, data),
+        traitsOf(item, data),
+      ]),
+      ['left', 'center', 'center', 'center', 'center', 'left'],
+    )
+
+const accessories: Table = (data) =>
+  markdown(
+    ['品', '値段', '店', '職業', '持ち味'],
+    byPrice(sound(data).filter(({ slot }) => slot === 'Accessory')).map((item) => [
+      item.name,
+      priceOf(item),
+      stockMark(item),
+      wearers(item, data),
+      traitsOf(item, data),
+    ]),
+    ['left', 'center', 'center', 'center', 'left'],
+  )
+
+const consumables =
+  (kind: Item['kind']): Table =>
+  (data) =>
+    markdown(
+      ['品', '値段', '店', '使える場面', '効果', '使った後'],
+      byPrice(sound(data).filter((item) => item.kind === kind)).map((item) => {
+        if (item.spell === null) throw new Error(`${item.name}: 使ったときの効果がありません`)
+        const { usableIn, summary } = rowOf(data.tables.spells.spells, item.spell)
+        return [
+          item.name,
+          priceOf(item),
+          stockMark(item),
+          usableIn.map((place) => PLACES[place]).join('・'),
+          summary,
+          afterUse(item, data),
+        ]
+      }),
+      ['left', 'center', 'center', 'left', 'left', 'center'],
+    )
+
+/** 本物と同じ名前の、呪われた品 */
+const fakes: Table = ({ tables: { items } }) => {
+  const powerOf = (item: Item): string =>
+    [
+      ...(item.damage ? [`ダメージ ${damageOf(item)}`, `命中 ${item.hit > 0 ? '+' : ''}${item.hit}`] : []),
+      ...(item.damage && item.attacks > 1 ? [`${item.attacks}回`] : []),
+      ...(item.slot === 'Weapon' || item.slot === 'Accessory' ? [] : [`守り ${guardOf(item)}`]),
+      ...(item.regeneration === 0 ? [] : [`HP が少しずつ${item.regeneration > 0 ? '戻る' : '減る'}`]),
+    ].join('、')
+  return markdown(
+    ['品', '本物', '呪われた偽物'],
+    items.items
+      .filter(({ cursed }) => cursed)
+      .map((item) => {
+        if (item.looksLike === null) throw new Error(`${item.id}: 似ている本物がありません`)
+        return [item.name, powerOf(rowOf(items.items, item.looksLike)), powerOf(item)]
+      }),
+  )
+}
+
 export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   races,
   generations,
@@ -479,6 +655,16 @@ export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   'weapon-reach': weaponReach,
   sneaking,
   ...SPELL_LISTS,
+  'weapons-close': weaponList(({ back }) => back === 0),
+  'weapons-pole': weaponList(({ front, back }) => back > 0 && front < 4),
+  'weapons-far': weaponList(({ front }) => front === 4),
+  'armor-body': armorList('Armor'),
+  'armor-shield': armorList('Shield'),
+  'armor-small': armorList('Helmet', 'Gauntlets'),
+  accessories,
+  potions: consumables('Potion'),
+  scrolls: consumables('Scroll'),
+  fakes,
 }
 
 const OPEN = '<!-- table: '

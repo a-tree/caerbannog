@@ -312,4 +312,4 @@ DI と KADORTO は、キャンプで唱えます。仲間の生死が懸かる�
 
 ---
 
-[← 5. 戦いの心得](05-combat.md) | [目次](README.md)
+[← 5. 戦いの心得](05-combat.md) | [目次](README.md) | [7. 品物の目録 →](07-items.md)
