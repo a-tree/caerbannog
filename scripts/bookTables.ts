@@ -10,7 +10,13 @@ export interface BookData {
   readonly rules: Rules
   readonly tables: Pick<
     Tables,
-    'races' | 'classRequirements' | 'classAbilities' | 'experience' | 'spellLearning'
+    | 'races'
+    | 'classRequirements'
+    | 'classAbilities'
+    | 'experience'
+    | 'items'
+    | 'spellLearning'
+    | 'townServices'
   >
 }
 type Table = (data: BookData) => string
@@ -169,6 +175,82 @@ const aging: Table = ({ tables }) => {
   )
 }
 
+/** 範囲。同じなら1つだけ書く */
+const span = (min: Cell, max: Cell): string => (min === max ? `${min}` : `${min}〜${max}`)
+
+const minorCommissions: Table = ({ rules }) =>
+  markdown(
+    ['目安のレベル', '洞窟の深さ', '報酬のお金', '報酬の品'],
+    rules.guild.minor.map(({ recommendedLevel, floors, gold, minItems, maxItems }) => [
+      recommendedLevel,
+      `${span(floors.min, floors.max)}階`,
+      `${span(comma(gold.min * gold.unit), comma(gold.max * gold.unit))} G`,
+      `${span(minItems, maxItems)}個`,
+    ]),
+  )
+
+/** 「最初の買い物」に載せる値段の上限。作ったばかりの6人で買える品だけにする */
+const FIRST_PRICE = 100
+const SLOTS: Readonly<Record<string, string>> = { Weapon: '武器', Armor: '鎧', Shield: '盾', Helmet: '兜' }
+
+const firstShopping: Table = ({ tables: { items, classRequirements } }) =>
+  markdown(
+    ['品', '値段', '種類', '強さ', '後列から', '装備できる職業'],
+    items.items
+      .filter(({ slot, stock, price }) => slot !== null && stock === null && price <= FIRST_PRICE)
+      .map(({ name, price, slot, damage, ac, range, classes }) => {
+        const kind = SLOTS[slot ?? '']
+        if (kind === undefined) throw new Error(`${name}: 種類の名前がありません`)
+        return [
+          name,
+          `${price} G`,
+          kind,
+          damage
+            ? `ダメージ ${span(damage.count + damage.bonus, damage.count * damage.sides + damage.bonus)}`
+            : `守り ${ac}`,
+          damage ? (range && range.back > 0 ? '届く' : '届かない') : '—',
+          classes.length === classRequirements.classes.length
+            ? '誰でも'
+            : classRequirements.classes
+                .filter(({ id }) => classes.includes(id))
+                .map((row) => row.name)
+                .join('・'),
+        ]
+      }),
+  )
+
+const TREATED: Readonly<Record<string, string>> = {
+  Paralyzed: '麻痺',
+  Petrified: '石化',
+  Dead: '死亡',
+  Ashes: '灰',
+}
+/** 蘇生の成功率を示す、生命力の例 */
+const VITALITIES = [6, 10, 14, 18]
+
+const temple: Table = ({ tables: { townServices } }) =>
+  markdown(
+    ['状態', 'レベル1ごとの料金', ...VITALITIES.map((value) => `生命力 ${value}`)],
+    townServices.temple.map(({ id, costPerLevel, success }) => [
+      TREATED[id] ?? id,
+      `${costPerLevel} G`,
+      ...VITALITIES.map((value) =>
+        success ? `${Math.min(100, success.base + success.perVitality * value)}%` : '必ず治る',
+      ),
+    ]),
+  )
+
+const rooms: Table = ({ tables: { townServices } }) =>
+  markdown(
+    ['部屋', '1週の料金', '1週に回復する HP', '年'],
+    townServices.rooms.map(({ name, cost, hp, ageWeeks }) => [
+      name,
+      cost === 0 ? '無料' : `${cost} G`,
+      hp === 0 ? '回復しない' : hp,
+      ageWeeks === 0 ? '取らない' : '泊まった分だけ取る',
+    ]),
+  )
+
 export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   races,
   generations,
@@ -179,6 +261,10 @@ export const BOOK_TABLES: Readonly<Record<string, Table>> = {
   'spell-growth': spellGrowth,
   experience,
   aging,
+  'minor-commissions': minorCommissions,
+  'first-shopping': firstShopping,
+  temple,
+  rooms,
 }
 
 const OPEN = '<!-- table: '

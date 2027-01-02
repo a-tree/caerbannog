@@ -5,13 +5,15 @@ import races from '../src/data/t01-races.json' with { type: 'json' }
 import classRequirements from '../src/data/t02-class-requirements.json' with { type: 'json' }
 import classAbilities from '../src/data/t03-class-abilities.json' with { type: 'json' }
 import experience from '../src/data/t04-experience.json' with { type: 'json' }
+import items from '../src/data/t05-items.json' with { type: 'json' }
 import spellLearning from '../src/data/t07-spell-learning.json' with { type: 'json' }
+import townServices from '../src/data/t11-town-services.json' with { type: 'json' }
 import { fillTables, type BookData } from './bookTables.ts'
 
 // 形は、tests/schema/data-tables.test.ts がスキーマで確かめている
 const data = {
   rules,
-  tables: { races, classRequirements, classAbilities, experience, spellLearning },
+  tables: { races, classRequirements, classAbilities, experience, items, spellLearning, townServices },
 } as BookData
 
 for await (const file of glob('docs/books/**/*.md')) {
