@@ -68,12 +68,15 @@ describe('REQ-203: ブレス', () => {
     const frozen = perform(game, actions, { ...breath(false, true), ...seen(2) }, cold)
     expect(hpsOf(frozen.game)).toEqual([35, 42])
   })
-  test.each(['Poison', 'Petrify', 'LevelDrain'] as const)('%s の息も、ダメージだけを与える', (element) => {
-    const using = withFoe({ breath: element })
-    const game = fighting([{ level: 5 }], { groups: [group(20)], using })
-    const { game: after } = perform(game, round(DEFEND), { ...breath(false), ...seen() }, using)
-    expect(after.roster[0]).toMatchObject({ hp: 40, status: 'Ok', poisoned: false, level: 5 })
-  })
+  test.each(['Poison', 'Petrify', 'LevelDrain'] as const)(
+    '%s のブレスも、ダメージだけを与える',
+    (element) => {
+      const using = withFoe({ breath: element })
+      const game = fighting([{ level: 5 }], { groups: [group(20)], using })
+      const { game: after } = perform(game, round(DEFEND), { ...breath(false), ...seen() }, using)
+      expect(after.roster[0]).toMatchObject({ hp: 40, status: 'Ok', poisoned: false, level: 5 })
+    },
+  )
   test('吐かなければ、打撃を行う', () => {
     const game = fighting([{}], { groups: [group(20)], using: FIRE })
     const { events } = perform(game, round(DEFEND), { MonsterBreathes: [false], ...miss, ...seen() }, FIRE)
